@@ -1,0 +1,74 @@
+name: Chuva nas estações (SEIA)
+
+# Busca no SEIA a chuva diária de todas as estações (mês atual e anterior) e atualiza o painel
+# "Chuva nas estações". Horários da Bahia: 09h, 10h, 12h e 00h (12, 13, 15 e 03 UTC).
+# Também roda pelo botão "Atualizar agora" do painel (via disparador do Apps Script) ou à mão.
+# Os dados ficam no ramo "estacoes-dados", recriado a cada execução com um único commit (sem acumular histórico).
+on:
+  schedule:
+    - cron: "0 12 * * *"
+    - cron: "0 13 * * *"
+    - cron: "0 15 * * *"
+    - cron: "0 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chuva-estacoes
+  cancel-in-progress: false
+
+jobs:
+  estacoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: pip install --quiet requests openpyxl shapely
+
+      - name: Dados atuais do painel
+        run: |
+          mkdir -p dados
+          if git fetch -q --depth=1 origin estacoes-dados; then
+            git --work-tree=dados checkout FETCH_HEAD -- .
+            git reset -q
+          else
+            echo "Ramo estacoes-dados ainda não existe: começa pela cópia do ramo main."
+            cp -r estacoes dados/estacoes
+          fi
+          ls dados/estacoes | head
+
+      - name: Buscar no SEIA e atualizar
+        id: robo
+        run: python estacoes/atualizar_seia.py --dados dados --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
+
+      - name: Publicar no ramo estacoes-dados (substitui o anterior)
+        run: |
+          cd dados
+          rm -f estacoes/*.py estacoes/painel.js
+          git init -q
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b estacoes-dados
+          git add -A
+          git commit -qm "Chuva nas estações: dados do SEIA em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" estacoes-dados
+
+      - name: Limpar cache do jsDelivr
+        run: |
+          for espera in 15 90; do
+            sleep $espera
+            for f in info.json estacoes.json mensal.json; do
+              curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@estacoes-dados/estacoes/$f" > /dev/null || echo "purge falhou: $f"
+            done
+            for a in ${{ steps.robo.outputs.anos }}; do
+              curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@estacoes-dados/estacoes/diario/$a.json" > /dev/null || echo "purge falhou: $a"
+            done
+          done
