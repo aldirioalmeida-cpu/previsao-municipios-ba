@@ -47,6 +47,15 @@ jobs:
           fi
           ls dados/estacoes | head
 
+      - name: Teste de conexão com o SEIA
+        run: |
+          echo "Servidor do GitHub: $(curl -s -m 10 https://ipinfo.io/country || echo ?)"
+          for i in 1 2 3; do
+            curl -sS -m 40 -o /dev/null -w "tentativa $i: HTTP %{http_code} em %{time_total}s (conexão %{time_connect}s)\n" \
+              http://monitoramento.seia.ba.gov.br/login.xhtml || echo "tentativa $i: sem resposta"
+            sleep 5
+          done
+
       - name: Buscar no SEIA e atualizar
         id: robo
         run: python estacoes/atualizar_seia.py --dados dados --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
