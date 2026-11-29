@@ -4,12 +4,14 @@ name: Chuva nas estações (SEIA)
 # "Chuva nas estações". Horários da Bahia: 09h, 10h, 12h e 00h (12, 13, 15 e 03 UTC).
 # Também roda pelo botão "Atualizar agora" do painel (via disparador do Apps Script) ou à mão.
 # Os dados ficam no ramo "estacoes-dados", recriado a cada execução com um único commit (sem acumular histórico).
+# AGENDAMENTO PAUSADO: o SEIA não aceita conexões dos servidores do GitHub (fora do Brasil).
+# Para voltar, o robô precisa rodar numa máquina no Brasil (executor próprio, "self-hosted").
 on:
-  schedule:
-    - cron: "0 12 * * *"
-    - cron: "0 13 * * *"
-    - cron: "0 15 * * *"
-    - cron: "0 3 * * *"
+  # schedule:
+  #   - cron: "0 12 * * *"
+  #   - cron: "0 13 * * *"
+  #   - cron: "0 15 * * *"
+  #   - cron: "0 3 * * *"
   workflow_dispatch: {}
 
 permissions:
