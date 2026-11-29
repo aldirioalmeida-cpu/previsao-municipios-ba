@@ -4,7 +4,9 @@
 (function () {
   "use strict";
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
-  var BASE = (window.INEMA_EST_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/")) + "estacoes/";
+  // dados no ramo "estacoes-dados" (o robô recria esse ramo a cada busca, sem acumular histórico); reserva: ramo main
+  var BASE = (window.INEMA_EST_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@estacoes-dados/")) + "estacoes/";
+  var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://cdn.jsdelivr.net/gh/" + REPO + "@main/estacoes/";
   var RAIZ = document.getElementById("inema-est");
   if (!RAIZ) return;
 
@@ -18,6 +20,9 @@
     "#inema-est .ie-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:.3rem 0 0}#inema-est .ie-nav a{color:var(--az)}" +
     "#inema-est .ie-kpis{display:flex;flex-wrap:wrap;gap:.5rem}" +
     "#inema-est .ie-kpi{background:var(--bg2);border:1px solid var(--ln);border-radius:10px;padding:.35rem .75rem;min-width:7.5rem}" +
+    "#inema-est .ie-dir{display:grid;gap:6px;justify-items:end}#inema-est .ie-acoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;font-size:.82rem;color:var(--tx2)}" +
+    "#inema-est .ie-acoes b{color:var(--tx)}#inema-est #ie-atu-st{max-width:520px;text-align:right}" +
+    "@media (max-width:760px){#inema-est .ie-dir{justify-items:start}#inema-est .ie-acoes{justify-content:flex-start}#inema-est #ie-atu-st{text-align:left}}" +
     "#inema-est .ie-kpi b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}#inema-est .ie-kpi span{font-size:.75rem;color:var(--tx2)}" +
     "#inema-est .ie-app{display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:12px;align-items:start}" +
     "#inema-est .ie-side,#inema-est .ie-info{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:12px;display:grid;gap:12px;min-width:0}" +
@@ -127,7 +132,9 @@
 
   RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-nota'>Carregando o painel de chuva das estações…</p>";
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), json(BASE + "info.json"), json(BASE + "estacoes.json"), json(BASE + "camadas/limite.json")])
+  var infoP = json(BASE + "info.json").catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_RESERVA; return json(BASE + "info.json"); });
+  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP,
+               infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json"); })])
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
     .catch(function (e) { RAIZ.innerHTML = "<style>" + CSS + "</style><div class='ie-aviso'>Não foi possível carregar o painel (" + esc(e.message) + "). Tente recarregar a página.</div>"; });
 
@@ -141,7 +148,9 @@
     RAIZ.innerHTML = "<style>" + CSS + "</style>" +
       "<div class='ie-top'><div><h2>Chuva nas estações — Bahia</h2>" +
       "<div class='ie-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a></div></div>" +
-      "<div class='ie-kpis' id='ie-kpis'></div></div>" +
+      "<div class='ie-dir'><div class='ie-kpis' id='ie-kpis'></div>" +
+      "<div class='ie-acoes'><span id='ie-atu-hora'></span><button type='button' class='ie-bt' id='ie-atu' title='Pede ao robô uma busca agora no SEIA'>⟳ Atualizar agora</button>" +
+      "<button type='button' class='ie-bt' id='ie-png' title='Baixa o mapa atual com título, legenda e fonte (sem o mapa de fundo)'>⤓ Salvar imagem</button></div><div class='ie-nota' id='ie-atu-st' hidden></div></div></div>" +
       "<div class='ie-app'>" +
       "<aside class='ie-side' aria-label='Opções do mapa'>" +
         "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' style='font:inherit;font-size:.9rem;padding:.38rem .5rem;border:1px solid #d7dee6;border-radius:8px;width:100%'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
@@ -171,6 +180,8 @@
   }
   function montaControles() {
     var $ = function (i) { return document.getElementById(i); };
+    $("ie-atu").onclick = forcaAtualizacao;
+    $("ie-png").onclick = function () { try { salvaImagem(); } catch (e) { var st = $("ie-atu-st"); st.hidden = false; st.textContent = "Não foi possível gerar a imagem (" + e.message + ")."; } };
     $("ie-per").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.per = b.dataset.p; if (S.per === "dias" && !S.n) S.n = 30; atualiza(); };
     $("ie-vis").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.vis = b.dataset.v; atualiza(); };
     $("ie-var").value = S.vr; $("ie-var").onchange = function () { S.vr = this.value; atualiza(); };
@@ -289,7 +300,9 @@
     mapa.on("zoomend", function () { if (S.vis === "valores") desenhaEst(); });
     mapa.on("mousemove", passa); mapa.on("mouseout", function () { document.getElementById("ie-dica").hidden = true; });
     mapa.on("click", function (ev) { var r = maisPerto(ev.containerPoint); if (r) escolhe(r.e.c, false); });
-    window.addEventListener("resize", function () { setTimeout(desenhaEst, 100); });
+    var mexeu = false; mapa.on("dragstart zoomstart", function (ev) { if (ev && ev.hard !== true) mexeu = mexeu || !!ev.target._loaded && ev.type === "dragstart"; });
+    window.addEventListener("resize", function () { setTimeout(function () { mapa.invalidateSize(); if (!mexeu && !S.filtro) mapa.fitBounds(BA); desenhaEst(); }, 150); });
+    setTimeout(function () { mapa.invalidateSize(); if (!mexeu) mapa.fitBounds(BA); }, 300);
     camadas();
   }
   var BA = [[-18.4, -46.7], [-8.5, -37.3]];
@@ -379,25 +392,86 @@
     if (x > sz.x - 270) x -= 285; if (y > sz.y - 110) y -= 120; t.style.left = x + "px"; t.style.top = y + "px";
   }
 
-  // interpolação (inverso da distância ao quadrado) com máscara de 50 km e recorte no limite estadual
+  // ---------------- krigagem ordinária ----------------
+  // Semivariograma experimental (classes de 15 km até 300 km) ajustado a um modelo exponencial com efeito pepita
+  // (busca do alcance e da proporção da pepita; patamar por mínimos quadrados ponderados pelo nº de pares).
+  // Resolve o sistema uma vez: w = K⁻¹·[z;0]; o valor em cada ponto da grade é Σ γ(dᵢ)·wᵢ + w_n.
+  var KX = 111.32 * Math.cos(13 * Math.PI / 180), KY = 110.57;
+  function variograma(P) {
+    var passo = 15, nb = 20, sg = new Float64Array(nb), np = new Float64Array(nb), sh = new Float64Array(nb), n = P.length;
+    for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
+      var dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], h = Math.sqrt(dx * dx + dy * dy), b = Math.floor(h / passo);
+      if (b >= nb) continue; var dz = P[i][2] - P[j][2]; sg[b] += .5 * dz * dz; np[b]++; sh[b] += h;
+    }
+    var H = [], G = [], Wt = [];
+    for (var k = 0; k < nb; k++) if (np[k] >= 10) { H.push(sh[k] / np[k]); G.push(sg[k] / np[k]); Wt.push(np[k]); }
+    var media = P.reduce(function (s, p) { return s + p[2]; }, 0) / n, vari = P.reduce(function (s, p) { return s + (p[2] - media) * (p[2] - media); }, 0) / n;
+    var melhor = { a: 100, r: .1, S: vari || 1, sse: Infinity };
+    if (H.length >= 3) for (var a = 10; a <= 600; a += 10) for (var r = 0; r <= .6; r += .05) {
+      var sgg = 0, sgy = 0;
+      for (var q = 0; q < H.length; q++) { var gg = r + (1 - r) * (1 - Math.exp(-3 * H[q] / a)); sgg += Wt[q] * gg * gg; sgy += Wt[q] * gg * G[q]; }
+      var S2 = sgy / sgg, sse = 0;
+      for (q = 0; q < H.length; q++) { var e = S2 * (r + (1 - r) * (1 - Math.exp(-3 * H[q] / a))) - G[q]; sse += Wt[q] * e * e; }
+      if (sse < melhor.sse) melhor = { a: a, r: r, S: S2, sse: sse };
+    }
+    var c0 = melhor.r * melhor.S, c1 = (1 - melhor.r) * melhor.S, a3 = 3 / melhor.a;
+    var f = function (h) { return h <= 0 ? 0 : c0 + c1 * (1 - Math.exp(-a3 * h)); };
+    f.modelo = melhor; return f;
+  }
+  function resolve(K, y) {   // eliminação de Gauss com pivoteamento parcial (K é alterada)
+    var n = y.length, i, j, k;
+    for (k = 0; k < n; k++) {
+      var p = k, m = Math.abs(K[k][k]);
+      for (i = k + 1; i < n; i++) if (Math.abs(K[i][k]) > m) { m = Math.abs(K[i][k]); p = i; }
+      if (m < 1e-12) return null;
+      if (p !== k) { var t = K[k]; K[k] = K[p]; K[p] = t; var ty = y[k]; y[k] = y[p]; y[p] = ty; }
+      for (i = k + 1; i < n; i++) { var fa = K[i][k] / K[k][k]; if (!fa) continue; for (j = k; j < n; j++) K[i][j] -= fa * K[k][j]; y[i] -= fa * y[k]; }
+    }
+    var x = new Float64Array(n);
+    for (i = n - 1; i >= 0; i--) { var s = y[i]; for (j = i + 1; j < n; j++) s -= K[i][j] * x[j]; x[i] = s / K[i][i]; }
+    return x;
+  }
+  function krigagem(pts) {
+    // junta estações a menos de 1 km (coordenadas repetidas tornam o sistema singular)
+    var P = [];
+    pts.forEach(function (r) {
+      var x = r.e.lo * KX, y = r.e.la * KY, j;
+      for (j = 0; j < P.length; j++) if (Math.abs(P[j][0] - x) < 1 && Math.abs(P[j][1] - y) < 1) { P[j][3].push(r.v); P[j][2] = P[j][3].reduce(function (s, v) { return s + v; }, 0) / P[j][3].length; return; }
+      P.push([x, y, r.v, [r.v]]);
+    });
+    var n = P.length; if (n < 5) return null;
+    var g = variograma(P), K = [], y = new Float64Array(n + 1);
+    for (var i = 0; i <= n; i++) {
+      var lin = new Float64Array(n + 1);
+      for (var j = 0; j <= n; j++) lin[j] = i === n || j === n ? (i === n && j === n ? 0 : 1) : i === j ? 0 : g(Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]));
+      K.push(lin); if (i < n) y[i] = P[i][2];
+    }
+    var w = resolve(K, y); if (!w) return null;
+    return { P: P, w: w, g: g, n: n,
+      v: function (lo, la) { var x = lo * KX, yy = la * KY, s = w[n]; for (var t = 0; t < n; t++) s += w[t] * g(Math.hypot(P[t][0] - x, P[t][1] - yy)); return s; } };
+  }
+
+  // superfície interpolada (krigagem) com máscara de 50 km e recorte no limite estadual
   function interpola(es) {
     if (idwLayer) { mapa.removeLayer(idwLayer); idwLayer = null; }
+    window.__ieKrig = null;
     if (S.vis !== "idw") return;
-    var pts = validos(); if (pts.length < 3) return;
-    var lo0 = -46.7, lo1 = -37.2, la0 = -18.5, la1 = -8.4, W = 380;
+    var pts = validos(); if (pts.length < 5) return;
+    var kr = krigagem(pts); if (!kr) return; window.__ieKrig = kr;
+    var lo0 = -46.7, lo1 = -37.2, la0 = -18.5, la1 = -8.4, W = 320;
     function my(la) { return Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)); }
     var y0 = my(la1), y1 = my(la0), H = Math.round(W * (y1 - y0) / ((lo1 - lo0) * Math.PI / 180) * -1);
     if (H < 0) H = -H;
-    var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d"), img = g.createImageData(W, H), kx = Math.cos(13 * Math.PI / 180);
-    var P = pts.map(function (r) { return [r.e.lo, r.e.la, r.v]; });
+    var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d"), img = g.createImageData(W, H);
+    var P = kr.P;
     for (var j = 0; j < H; j++) {
       var yy = y0 + (y1 - y0) * (j + .5) / H, la = (2 * Math.atan(Math.exp(yy)) - Math.PI / 2) * 180 / Math.PI;
       for (var i = 0; i < W; i++) {
-        var lo = lo0 + (lo1 - lo0) * (i + .5) / W, sw = 0, sv = 0, dmin = 1e9;
-        for (var t = 0; t < P.length; t++) { var dx = (P[t][0] - lo) * kx * 111, dy = (P[t][1] - la) * 111, d2 = dx * dx + dy * dy; if (d2 < dmin) dmin = d2; if (d2 > 22500) continue; var w = 1 / Math.max(d2, 4); sw += w; sv += w * P[t][2]; }
+        var lo = lo0 + (lo1 - lo0) * (i + .5) / W, x = lo * KX, y = la * KY, dmin = 1e9;
+        for (var t = 0; t < P.length; t++) { var dx = P[t][0] - x, dy = P[t][1] - y, d2 = dx * dx + dy * dy; if (d2 < dmin) dmin = d2; }
         var o = (j * W + i) * 4;
-        if (!sw || dmin > 2500) continue;
-        var cor = corDe(es, sv / sw), n = parseInt(cor.slice(1), 16); img.data[o] = n >> 16; img.data[o + 1] = n >> 8 & 255; img.data[o + 2] = n & 255; img.data[o + 3] = 235;
+        if (dmin > 2500) continue;
+        var cor = corDe(es, Math.max(0, kr.v(lo, la))), n = parseInt(cor.slice(1), 16); img.data[o] = n >> 16; img.data[o + 1] = n >> 8 & 255; img.data[o + 2] = n & 255; img.data[o + 3] = 235;
       }
     }
     g.putImageData(img, 0, 0);
@@ -435,7 +509,7 @@
   function atualiza(rapido) {
     var p = periodo(); window.__iePer = p;
     controlesPeriodo();
-    chips("ie-vis", [["valores", "Valores", "Etiqueta com o valor de cada estação"], ["pontos", "Pontos"], ["idw", "Interpolado", "Superfície contínua a partir das estações (IDW)"], ["unid", "Por unidade", "Média das estações em cada território, RPGA, região…"]], S.vis, "v");
+    chips("ie-vis", [["valores", "Valores", "Etiqueta com o valor de cada estação"], ["pontos", "Pontos"], ["idw", "Interpolado", "Superfície contínua a partir das estações (krigagem ordinária)"], ["unid", "Por unidade", "Média das estações em cada território, RPGA, região…"]], S.vis, "v");
     var vo = document.getElementById("ie-vis-op");
     vo.innerHTML = S.vis === "unid" ? "<select id='ie-un' aria-label='Unidade'>" + Object.keys(UNID).map(function (k) { return "<option value='" + k + "'" + (k === S.unid ? " selected" : "") + ">" + UNID[k][1] + "</option>"; }).join("") + "</select>" : "";
     if (S.vis === "unid") document.getElementById("ie-un").onchange = function () { S.unid = this.value; atualiza(true); };
@@ -466,7 +540,78 @@
       "<div class='ie-kpi'><b>" + br(med, 1) + " mm</b><span>mediana do período</span></div>" +
       "<div class='ie-kpi'><b>" + (mx ? br(mx.tot, 1) + " mm" : "–") + "</b><span>" + (mx ? "maior: " + esc(mx.e.mun) : "maior total") + "</span></div>" +
       "<div class='ie-kpi'><b>" + (anm != null ? anm + "%" : "–") + "</b><span>mediana da anomalia</span></div>" +
-      "<div class='ie-kpi'><b>" + dBR(INFO.fim) + "</b><span>último dado</span></div>";
+      "<div class='ie-kpi'><b>" + dBR(INFO.fim) + "</b><span>último dia com dado</span></div>";
+    var at = INFO.atualizado_seia || INFO.gerado_em;
+    document.getElementById("ie-atu-hora").innerHTML = at ? "Última atualização: <b>" + dBR(at.slice(0, 10)) + " às " + at.slice(11, 16) + "</b> · busca no SEIA às 9h, 10h, 12h e 0h" : "";
+  }
+
+  // ---------------- atualização forçada ----------------
+  // O botão abre o disparador (Apps Script do INEMA), que pede ao GitHub uma execução do robô; o painel então
+  // confere o info.json a cada minuto e recarrega quando os dados novos chegam.
+  var URL_DISPARO = window.INEMA_EST_DISPARO || "";
+  function forcaAtualizacao() {
+    var st = document.getElementById("ie-atu-st"), antes = INFO.gerado_em, t0 = Date.now(), b = document.getElementById("ie-atu");
+    if (!URL_DISPARO) { st.hidden = false; st.textContent = "O disparo manual ainda não foi configurado."; return; }
+    window.open(URL_DISPARO, "_blank", "noopener");
+    b.disabled = true; st.hidden = false;
+    st.textContent = "Atualização pedida. A busca no SEIA leva de 5 a 15 minutos; o painel recarrega sozinho quando os dados chegarem.";
+    var iv = setInterval(function () {
+      fetch(BASE + "info.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j.gerado_em && j.gerado_em !== antes) { clearInterval(iv); st.textContent = "Dados atualizados (" + j.gerado_em.slice(11, 16) + "). Recarregando…"; setTimeout(function () { location.reload(); }, 1200); }
+        else if (Date.now() - t0 > 25 * 60e3) { clearInterval(iv); b.disabled = false; st.textContent = "A atualização ainda não chegou. O SEIA pode estar fora do ar; tente de novo mais tarde."; }
+      }).catch(function () { /* tenta no próximo minuto */ });
+    }, 60e3);
+  }
+
+  // ---------------- salvar imagem ----------------
+  function salvaImagem() {
+    var p = window.__iePer, es = window.__ieEsc, sz = mapa.getSize(), k = 2, topo = 64, rod = 96, W = sz.x, H = sz.y;
+    var c = document.createElement("canvas"); c.width = W * k; c.height = (H + topo + rod) * k;
+    var g = c.getContext("2d"); g.scale(k, k);
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H + topo + rod);
+    g.save(); g.translate(0, topo); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+    g.fillStyle = "#eef3f7"; g.fillRect(0, 0, W, H);
+    function pt(q) { return mapa.latLngToContainerPoint([q[1], q[0]]); }
+    function anel(r) { r.forEach(function (q, i) { var s = pt(q); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }); g.closePath(); }
+    g.fillStyle = "#fbfbf8"; g.beginPath(); CAMS.limite.f[0].g.forEach(anel); g.fill("evenodd");
+    if (S.vis === "unid" && CAMS[UNID[S.unid][0]]) {
+      var por = {}; porUnidade().forEach(function (x) { por[x.u] = x; });
+      CAMS[UNID[S.unid][0]].f.forEach(function (f) { var x = por[f.n]; g.beginPath(); f.g.forEach(anel); g.fillStyle = x ? corDe(es, x.m) : "rgba(255,255,255,.4)"; g.globalAlpha = x ? .85 : 1; g.fill("evenodd"); g.globalAlpha = 1; g.strokeStyle = "#4a5560"; g.lineWidth = .7; g.stroke(); });
+    }
+    if (idwLayer && idwLayer._image) {
+      var b = idwLayer.getBounds(), a1 = mapa.latLngToContainerPoint(b.getNorthWest()), a2 = mapa.latLngToContainerPoint(b.getSouthEast());
+      g.globalAlpha = .82; g.drawImage(idwLayer._image, a1.x, a1.y, a2.x - a1.x, a2.y - a1.y); g.globalAlpha = 1;
+    }
+    CAM.forEach(function (cm) {
+      if (!S.cam[cm[0]] || !CAMS[cm[0]]) return;
+      g.strokeStyle = cm[2]; g.lineWidth = cm[3];
+      CAMS[cm[0]].f.forEach(function (f) { g.beginPath(); f.g.forEach(anel); if (PREENCHE[cm[0]]) { g.globalAlpha = PREENCHE[cm[0]]; g.fillStyle = cm[2]; g.fill("evenodd"); g.globalAlpha = 1; } g.stroke(); });
+    });
+    g.strokeStyle = "#1d2733"; g.lineWidth = 1.6; g.beginPath(); CAMS.limite.f[0].g.forEach(anel); g.stroke();
+    g.drawImage(cv, 0, 0, W, H);
+    g.restore();
+    g.strokeStyle = "#d7dee6"; g.lineWidth = 1; g.strokeRect(.5, topo + .5, W - 1, H - 1);
+    // título
+    var f = S.filtro ? " · " + (S.filtro.t === "semi" ? "Semiárido" : S.filtro.v) : "";
+    g.fillStyle = "#0b4f8a"; g.font = "700 18px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textBaseline = "alphabetic";
+    g.fillText(NOMEVAR[S.vr] + " nas estações — " + p.nome + f, 12, 26);
+    g.fillStyle = "#5b6773"; g.font = "13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    var vis = { valores: "valores por estação", pontos: "pontos", idw: "interpolação por krigagem", unid: "média por " + UNID[S.unid][1].toLowerCase() }[S.vis];
+    g.fillText(validos().length + " estações com ≥ " + S.cob + "% dos dias com dado · " + vis, 12, 48);
+    // legenda
+    var y = topo + H + 14, x = 12;
+    g.fillStyle = "#1d2733"; g.font = "600 12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    g.fillText(S.vr === "anom" ? "% da normal CHIRPS 1991–2020" : NOMEVAR[S.vr] + " (" + es.u + ")", x, y + 10);
+    var bw = Math.min(52, (W - 24) / es.cor.length); g.font = "11px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textAlign = "center";
+    es.cor.forEach(function (cc, i) { var a = i ? es.niv[i - 1] : null, bb = es.niv[i]; g.fillStyle = cc; g.fillRect(x + i * bw, y + 18, bw - 2, 12); g.strokeStyle = "#c9d2db"; g.strokeRect(x + i * bw + .5, y + 18.5, bw - 3, 11); g.fillStyle = "#5b6773"; g.fillText(a == null ? "<" + bb : bb == null ? "≥" + a : a + "–" + bb, x + i * bw + bw / 2, y + 44); });
+    g.textAlign = "left"; g.fillStyle = "#5b6773";
+    var at = INFO.atualizado_seia || INFO.gerado_em;
+    g.fillText("Fonte: SEIA/INEMA (rede pluviométrica) · INEMA – Meteorologia · dados até " + dBR(INFO.fim) + (at ? " · atualizado em " + dBR(at.slice(0, 10)) + " " + at.slice(11, 16) : ""), x, y + 70);
+    c.toBlob(function (bl) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(bl);
+      a.download = "chuva_estacoes_" + p.de + "_" + p.ate + "_" + S.vis + ".png"; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }, "image/png");
   }
 
   // ---------------- abas ----------------
@@ -518,7 +663,9 @@
       "<p><b>Dados.</b> Chuva diária das estações do monitoramento hidrometeorológico do SEIA/INEMA (PCDs do INEMA, CEMADEN, ANA e INMET), de " + dBR(INFO.inicio) + " a " + dBR(INFO.fim) + ": " + br(INFO.n_estacoes) + " estações e " + br(INFO.n_registros) + " registros diários. Os períodos que a COTIC pediu para excluir já foram retirados.</p>" +
       "<p><b>Qualidade.</b> Uma estação só entra no mapa se tiver pelo menos o percentual de dias com dado escolhido no período (80% por padrão). Os totais somam apenas os dias com dado.</p>" +
       "<p><b>Anomalia.</b> Compara o total com a normal 1991–2020 do município da estação, estimada pelo satélite CHIRPS (proporcional aos dias do período). A rede tem poucas estações com 30 anos de dados, por isso a normal vem do satélite.</p>" +
-      "<p><b>Interpolado.</b> Inverso do quadrado da distância (IDW) com as estações válidas; áreas a mais de 50 km de qualquer estação ficam em branco. É uma aproximação visual: chuva convectiva varia muito em poucos quilômetros.</p>" +
+      "<p><b>Interpolado.</b> Krigagem ordinária com as estações válidas: o semivariograma experimental é ajustado automaticamente a um modelo exponencial (alcance, patamar e efeito pepita) a cada período escolhido" +
+        (window.__ieKrig ? " — no período atual, alcance de " + window.__ieKrig.g.modelo.a + " km e pepita de " + Math.round(100 * window.__ieKrig.g.modelo.r) + "% do patamar" : "") +
+        ". Áreas a mais de 50 km de qualquer estação ficam em branco. Chuva convectiva varia muito em poucos quilômetros: use o mapa interpolado como visão geral.</p>" +
       "<p><b>Camadas.</b> Territórios de identidade, RPGA, regiões climáticas, unidades de conservação e barragens: as mesmas camadas dos outros painéis do INEMA. Municípios (SEI 2026), bacias hidrográficas (INEMA 2012), semiárido (INSA 2024) e biomas (IBGE), do GeoServer do INEMA. Cada estação foi associada às unidades pela sua coordenada.</p>" +
       "<div class='ie-aviso'>Dados brutos de estações automáticas e convencionais, sem consistência completa. Valores isolados muito altos podem ser leituras acumuladas de vários dias. Use com cautela e confira a série da estação.</div></div>";
   }
