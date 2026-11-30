@@ -12,18 +12,18 @@
   /* ---------------- variáveis e limiares padrão ----------------
      ordem dos limiares: [amarelo, laranja, vermelho]; "sobe": alerta quando o valor é >= limiar; senão, <= limiar */
   var VARS = {
-    chuva24: { nome: "Chuva volumosa", curto: "Chuva 24 h", campo: "mm", un: "mm", casas: 1, sobe: true, lim: [30, 50, 100],
-      oque: "maior chuva acumulada no dia (00h–24h) entre os pixels do município",
-      ref: "Critério de chuva diária dos avisos meteorológicos do INMET: potencial perigo até 50 mm/dia, perigo de 50 a 100 mm/dia e grande perigo acima de 100 mm/dia. O amarelo começa em 30 mm, limiar usual de chuva forte em 24 h." },
+    chuva24: { nome: "Chuva volumosa (24 h)", curto: "Chuva 24 h", campo: "mm", un: "mm", casas: 1, sobe: true, lim: [40, 80, 150],
+      oque: "maior chuva acumulada em 24 horas (dia das 00h às 24h) entre os pixels do município",
+      ref: "Limiares do INEMA para chuva acumulada em 24 horas: potencial perigo de 40 a 80 mm, perigo de 80 a 150 mm e grande perigo a partir de 150 mm. Baseados na escala de chuva diária dos avisos do INMET (50 e 100 mm/dia), ajustados à climatologia da Bahia." },
     chuva3: { nome: "Chuva intensa (3 h)", curto: "Chuva 3 h", campo: "mm3", un: "mm", casas: 1, sobe: true, lim: [30, 50, 80],
       oque: "maior chuva em 3 horas consecutivas no dia",
       ref: "Adaptação, para janelas de 3 h, das taxas horárias dos avisos do INMET (20–30, 30–60 e mais de 60 mm/h). Volumes de 30–50 mm em poucas horas já provocam alagamentos e enxurradas em áreas urbanas." },
     chuva6: { nome: "Chuva intensa (6 h)", curto: "Chuva 6 h", campo: "mm6", un: "mm", casas: 1, sobe: true, lim: [40, 60, 100],
       oque: "maior chuva em 6 horas consecutivas no dia",
       ref: "Adaptação, para janelas de 6 h, dos critérios do INMET (taxas horárias e chuva diária). 100 mm em 6 h equivalem ao limiar de grande perigo diário concentrado em um quarto do dia." },
-    temp: { nome: "Temperatura elevada", curto: "Temp. máx.", campo: "max", un: "°C", casas: 0, sobe: true, lim: [35, 38, 40],
+    temp: { nome: "Temperatura elevada", curto: "Temp. máx.", campo: "max", un: "°C", casas: 0, sobe: true, lim: [36, 38, 41],
       oque: "maior temperatura máxima prevista entre os pixels do município",
-      ref: "Limiares absolutos de temperatura máxima. O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município; aqui se usam 35, 38 e 40 °C, faixas associadas a desconforto térmico, risco à saúde e risco elevado à saúde." },
+      ref: "Limiares absolutos de temperatura máxima definidos pelo INEMA: potencial perigo a partir de 36 °C, perigo a partir de 38 °C e grande perigo a partir de 41 °C. O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município." },
     umid: { nome: "Umidade relativa reduzida", curto: "UR mín.", campo: "urmin", un: "%", casas: 0, sobe: false, lim: [30, 20, 12],
       oque: "menor umidade relativa prevista entre os pixels do município",
       ref: "Critério de baixa umidade do INMET (alinhado à OMS e à Defesa Civil): potencial perigo de 30 a 20 %, perigo de 20 a 12 % e grande perigo abaixo de 12 %." },
