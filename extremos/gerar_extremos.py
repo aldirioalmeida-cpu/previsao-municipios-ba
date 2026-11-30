@@ -156,7 +156,8 @@ def ec_baixar(c, p, params):
             a, n = int(j["_offset"]), int(j["_length"])
             raw = http_get(ec_url(c, p, "grib2"), {"Range": f"bytes={a}-{a + n - 1}"})
             for k, v, la, lo in mensagens(raw):
-                out[j["param"]] = para_alvo(v, la, lo)
+                # entre 93 h e 144 h a rajada vem como 10fg3 (máxima das últimas 3 h); trata como 10fg
+                out["10fg" if j["param"] == "10fg3" else j["param"]] = para_alvo(v, la, lo)
     return out
 
 
@@ -165,7 +166,7 @@ def modelo_ecmwf(c, ini):
     fim = a + 24 * NDIAS
     passos = [p for p in ec_passos(c) if a - 6 <= p <= fim + 6]
     def um(p):
-        par = ["tp", "10fg", "2t", "2d", "10u", "10v"] + (["mx2t3", "mn2t3"] if p <= 144 else ["mx2t6", "mn2t6"])
+        par = ["tp", "10fg", "10fg3", "2t", "2d", "10u", "10v"] + (["mx2t3", "mn2t3"] if p <= 144 else ["mx2t6", "mn2t6"])
         return p, ec_baixar(c, p, par)
     campos = {}
     with ThreadPoolExecutor(6) as ex:
@@ -196,8 +197,19 @@ def modelo_ecmwf(c, ini):
             p = min((x for x in campos if campos[x].get("tp") is not None), key=lambda x: (abs(x - h), x))
             return campos[p]["tp"] * 1000.0
         chuva = np.maximum(tp_em(i1) - tp_em(i0), 0)
-        dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": np.nanmin(rh, axis=0), "v": np.nanmean(vel, axis=0)})
+        tp = {p: campos[p]["tp"] * 1000.0 for p in campos if campos[p].get("tp") is not None}
+        dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": np.nanmin(rh, axis=0), "v": np.nanmean(vel, axis=0),
+                     "mm3": max_janela(tp, dentro, 3), "mm6": max_janela(tp, dentro, 6)})
     return dias
+
+
+def max_janela(acum, dentro, h):
+    """Maior chuva em janelas de h horas que terminam dentro do dia, a partir da chuva acumulada desde o início da rodada.
+    Sem passos de h em h (ex.: ECMWF depois de 144 h, de 6 em 6 h, para h = 3) o resultado fica vazio."""
+    difs = [np.maximum(acum[p] - acum[p - h], 0) for p in dentro if p in acum and (p - h) in acum]
+    if not difs:
+        return np.full((len(LATS), len(LONS)), np.nan)
+    return np.nanmax(np.array(difs), axis=0)
 
 
 # ------------------------------------------------------------ GFS
@@ -258,7 +270,11 @@ def modelo_gfs(c, ini):
         okv = [p for p in dentro if g(p, "10u", "heightAboveGround", 10) is not None and g(p, "10v", "heightAboveGround", 10) is not None]
         vel = np.nanmean(pilha([np.hypot(g(p, "10u", "heightAboveGround", 10), g(p, "10v", "heightAboveGround", 10)) for p in okv]), axis=0) * 3.6
         chuva = np.maximum(A.get(i1, 0) - A.get(i0, 0), 0)
-        dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": rh, "v": vel})
+        A0 = dict(A)
+        if A:
+            A0.setdefault(0, np.zeros_like(next(iter(A.values()))))   # início da rodada: acumulado zero
+        dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": rh, "v": vel,
+                     "mm3": max_janela(A0, dentro, 3), "mm6": max_janela(A0, dentro, 6)})
     return dias
 
 
@@ -309,7 +325,8 @@ def modelo_icon(cob, datas):
 
 
 # ------------------------------------------------------------ estatística por município
-REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 0), "urmin": ("min", 0), "v": ("max", 0)}
+REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 0), "urmin": ("min", 0), "v": ("max", 0),
+         "mm3": ("max", 1), "mm6": ("max", 1)}   # mm3/mm6: maior chuva em 3 h / 6 h no dia (painel de alertas)
 
 
 def por_municipio(dias, cob):
@@ -317,6 +334,8 @@ def por_municipio(dias, cob):
     for nome, (iy, ix, w) in cob.items():
         m = {}
         for var, (op, casas) in REGRA.items():
+            if var not in dias[0]:
+                continue
             vals = []
             for d in dias:
                 px = d[var][iy, ix]
