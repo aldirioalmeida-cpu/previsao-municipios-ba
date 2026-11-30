@@ -1,0 +1,344 @@
+/* Painel de alertas automáticos por município — INEMA / Meteorologia
+   Dados: extremos.json (robô de previsão: maior ou menor valor do ECMWF IFS 0,25° entre os pixels que tocam cada município).
+   Malha municipal: estacoes/camadas/municipios.json. Tudo servido pelo jsDelivr (única origem liberada pelo CSP do ba.gov.br). */
+(function () {
+  "use strict";
+  var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
+  var BASE = window.INEMA_AL_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/");
+  var RAIZ = document.getElementById("inema-alertas");
+  if (!RAIZ) return;
+  var NDIAS = 6;   // hoje + 5
+
+  /* ---------------- variáveis e limiares padrão ----------------
+     ordem dos limiares: [amarelo, laranja, vermelho]; "sobe": alerta quando o valor é >= limiar; senão, <= limiar */
+  var VARS = {
+    chuva24: { nome: "Chuva volumosa", curto: "Chuva 24 h", campo: "mm", un: "mm", casas: 1, sobe: true, lim: [30, 50, 100],
+      oque: "maior chuva acumulada no dia (00h–24h) entre os pixels do município",
+      ref: "Critério de chuva diária dos avisos meteorológicos do INMET: potencial perigo até 50 mm/dia, perigo de 50 a 100 mm/dia e grande perigo acima de 100 mm/dia. O amarelo começa em 30 mm, limiar usual de chuva forte em 24 h." },
+    chuva3: { nome: "Chuva intensa (3 h)", curto: "Chuva 3 h", campo: "mm3", un: "mm", casas: 1, sobe: true, lim: [30, 50, 80],
+      oque: "maior chuva em 3 horas consecutivas no dia",
+      ref: "Adaptação, para janelas de 3 h, das taxas horárias dos avisos do INMET (20–30, 30–60 e mais de 60 mm/h). Volumes de 30–50 mm em poucas horas já provocam alagamentos e enxurradas em áreas urbanas." },
+    chuva6: { nome: "Chuva intensa (6 h)", curto: "Chuva 6 h", campo: "mm6", un: "mm", casas: 1, sobe: true, lim: [40, 60, 100],
+      oque: "maior chuva em 6 horas consecutivas no dia",
+      ref: "Adaptação, para janelas de 6 h, dos critérios do INMET (taxas horárias e chuva diária). 100 mm em 6 h equivalem ao limiar de grande perigo diário concentrado em um quarto do dia." },
+    temp: { nome: "Temperatura elevada", curto: "Temp. máx.", campo: "max", un: "°C", casas: 0, sobe: true, lim: [35, 38, 40],
+      oque: "maior temperatura máxima prevista entre os pixels do município",
+      ref: "Limiares absolutos de temperatura máxima. O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município; aqui se usam 35, 38 e 40 °C, faixas associadas a desconforto térmico, risco à saúde e risco elevado à saúde." },
+    umid: { nome: "Umidade relativa reduzida", curto: "UR mín.", campo: "urmin", un: "%", casas: 0, sobe: false, lim: [30, 20, 12],
+      oque: "menor umidade relativa prevista entre os pixels do município",
+      ref: "Critério de baixa umidade do INMET (alinhado à OMS e à Defesa Civil): potencial perigo de 30 a 20 %, perigo de 20 a 12 % e grande perigo abaixo de 12 %." },
+    vento: { nome: "Vento intenso", curto: "Rajada", campo: "raj", un: "km/h", casas: 0, sobe: true, lim: [40, 60, 100],
+      oque: "maior rajada de vento a 10 m prevista entre os pixels do município",
+      ref: "Critério de ventos/vendaval do INMET: potencial perigo de 40 a 60 km/h, perigo de 60 a 100 km/h e grande perigo acima de 100 km/h." }
+  };
+  var ORDEM = ["todos", "chuva24", "intensa", "temp", "umid", "vento"];
+  // mapas que juntam variáveis: o município recebe o maior nível entre elas
+  var GRUPOS = { todos: null, intensa: ["chuva3", "chuva6"] };
+  var NOMEG = { todos: "Todos os alertas", intensa: "Chuva intensa (3 h ou 6 h)" };
+  function membros(v) { return v === "todos" ? Object.keys(VARS) : GRUPOS[v] || null; }
+  var NIV = [
+    { n: "Sem alerta", c: "#eef2f5", b: "#c9d2db", t: "#5b6773" },
+    { n: "Potencial perigo", c: "#ffd400", b: "#c9a600", t: "#3a3000" },
+    { n: "Perigo", c: "#ff8c00", b: "#c96d00", t: "#3a1f00" },
+    { n: "Grande perigo", c: "#d7191c", b: "#8f0e10", t: "#fff" }
+  ];
+  var DS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  var S = { v: "todos", d: 0, mun: null, busca: "" };
+  var LIM = {}; Object.keys(VARS).forEach(function (k) { LIM[k] = VARS[k].lim.slice(); });
+  try { var g0 = JSON.parse(localStorage.getItem("inema-alertas-lim") || "{}"); Object.keys(g0).forEach(function (k) { if (LIM[k] && g0[k].length === 3) LIM[k] = g0[k].map(Number); }); } catch (e) { /* sem armazenamento */ }
+  (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva3" || qv === "chuva6") qv = "intensa"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = +q.get("dia"); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
+
+  var D = null, MUN = null, LIMITE = null, mapa = null, CAMADA = {}, DATAS = [], IDX = [];
+
+  /* ---------------- utilidades ---------------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function chave(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "").replace("lafayette", "lafaiete").replace("ibirapoa", "ibirapua"); }
+  function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " em " + u); return r.json(); }); }
+  function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
+  function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
+  function num(x, c) { return x == null ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function dataTxt(iso, longa) { var p = iso.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]); return (longa ? DS[d.getDay()] + ", " : "") + p[2] + "/" + p[1]; }
+  function hojeBahia() { var d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 10); }
+
+  function nivel(k, x) {
+    if (x == null) return null;
+    var l = LIM[k], v = VARS[k], n = 0;
+    for (var i = 0; i < 3; i++) if (v.sobe ? x >= l[i] : x <= l[i]) n = i + 1;
+    return n;
+  }
+  function valor(m, k, d) { var a = m[VARS[k].campo]; return a ? a[IDX[d]] : null; }
+  /* nível de um município num dia para a variável escolhida (ou o maior entre todas) */
+  function avalia(m, d, v) {
+    var ks = membros(v);
+    if (!ks) { var x = valor(m, v, d); return { n: nivel(v, x), x: x, k: v }; }
+    var best = { n: 0, x: null, k: null, lista: [] }, algum = false;
+    ks.forEach(function (k) {
+      var x = valor(m, k, d), n = nivel(k, x); if (n == null) return; algum = true;
+      if (n > 0) best.lista.push({ k: k, n: n, x: x });
+      if (n > best.n) { best.n = n; best.x = x; best.k = k; }
+    });
+    best.lista.sort(function (a, b) { return b.n - a.n; });
+    if (!algum) best.n = null;
+    return best;
+  }
+
+  /* ---------------- estilo ---------------- */
+  var CSS = "#inema-alertas{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--fd:#f4f6f8;color-scheme:light;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--tx);max-width:1400px;margin:0 auto;line-height:1.45}" +
+    "#inema-alertas *{box-sizing:border-box}" +
+    "#inema-alertas h2{font-size:1.45rem;margin:0 0 .2rem;color:var(--az)}" +
+    ".ia-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:.3rem 0 .6rem}.ia-nav a{color:var(--az)}" +
+    ".ia-atual{font-size:.82rem;color:var(--tx2);margin:0 0 .8rem}" +
+    ".ia-aviso{display:flex;gap:.7rem;align-items:flex-start;background:#fff4e5;color:#7a4b00;border-radius:10px;padding:.8rem 1rem;margin:0 0 1rem;font-size:.9rem}" +
+    ".ia-aviso b{color:#5c3800}.ia-aviso .ic{font-size:1.4rem;line-height:1}" +
+    ".ia-rot{font-size:.78rem;font-weight:600;letter-spacing:.03em;color:var(--tx2);text-transform:uppercase;margin:0 0 .35rem}" +
+    ".ia-bts{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .9rem}" +
+    ".ia-bts button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:999px;padding:.42rem .8rem;font-size:.88rem;cursor:pointer;font-family:inherit}" +
+    ".ia-bts button:hover{border-color:var(--az)}.ia-bts button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}" +
+    ".ia-dias{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem;margin:0 0 1rem}" +
+    ".ia-dia{border:1px solid var(--ln);background:var(--bg);border-radius:12px;padding:.55rem .6rem;cursor:pointer;text-align:left;font-family:inherit;color:var(--tx)}" +
+    ".ia-dia:hover{border-color:var(--az)}.ia-dia[aria-pressed=true]{border:2px solid var(--az);padding:calc(.55rem - 1px) calc(.6rem - 1px);background:var(--az2)}" +
+    ".ia-dia .dt{font-weight:700;font-size:.95rem}.ia-dia .ds{font-size:.78rem;color:var(--tx2)}" +
+    ".ia-dia .ct{display:flex;gap:.25rem;margin-top:.35rem;flex-wrap:wrap}.ia-dia .ct span{font-size:.74rem;font-weight:700;border-radius:6px;padding:.05rem .4rem;min-width:1.6rem;text-align:center}" +
+    ".ia-grade{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1rem}" +
+    ".ia-mapa{position:relative;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--fd)}" +
+    "#ia-map{height:640px}" +
+    ".ia-tit{position:absolute;left:12px;top:10px;z-index:500;background:rgba(255,255,255,.93);border-radius:8px;padding:.4rem .65rem;font-size:.86rem;box-shadow:0 1px 4px rgba(0,0,0,.15);max-width:calc(100% - 70px)}" +
+    ".ia-leg{position:absolute;left:12px;bottom:12px;z-index:500;background:rgba(255,255,255,.95);border-radius:8px;padding:.45rem .6rem;font-size:.8rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}" +
+    ".ia-leg div{display:flex;align-items:center;gap:.4rem;margin:.1rem 0}.ia-leg i{width:16px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25);display:inline-block}" +
+    ".ia-lado{display:flex;flex-direction:column;gap:1rem;min-width:0}" +
+    ".ia-box{border:1px solid var(--ln);border-radius:12px;padding:.85rem 1rem;background:var(--bg)}" +
+    ".ia-box h3{font-size:1.05rem;margin:0 0 .5rem}" +
+    ".ia-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:0 0 .6rem}.ia-resumo div{border-radius:8px;padding:.4rem .5rem;text-align:center}.ia-resumo b{display:block;font-size:1.4rem;line-height:1.1}.ia-resumo span{font-size:.72rem}" +
+    ".ia-lista{max-height:330px;overflow:auto;margin:0;padding:0;list-style:none}" +
+    ".ia-lista li button{display:flex;width:100%;gap:.5rem;align-items:center;border:0;border-bottom:1px solid #eef1f4;background:none;padding:.4rem .2rem;cursor:pointer;font:inherit;text-align:left;color:var(--tx)}" +
+    ".ia-lista li button:hover,.ia-lista li button.sel{background:var(--az2)}" +
+    ".ia-lista .bo{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}.ia-lista .nm{flex:1;min-width:0;font-size:.88rem}.ia-lista .vl{font-size:.82rem;color:var(--tx2);white-space:nowrap}" +
+    "#inema-alertas input[type=search],#inema-alertas input[type=number]{border:1px solid var(--ln);border-radius:8px;padding:.4rem .55rem;font:inherit;font-size:.88rem;width:100%;background:var(--bg);color:var(--tx)}" +
+    ".ia-lim{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.3rem 0 .4rem}.ia-lim label{font-size:.75rem;color:var(--tx2);display:flex;flex-direction:column;gap:.15rem}.ia-lim label i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.25rem;vertical-align:-1px}" +
+    ".ia-nota{font-size:.8rem;color:var(--tx2);margin:.35rem 0 0}" +
+    ".ia-bt{border:1px solid var(--ln);background:var(--bg);color:var(--az);border-radius:8px;padding:.4rem .9rem;font-size:.86rem;cursor:pointer;font-family:inherit}.ia-bt:hover{border-color:var(--az)}" +
+    ".ia-ficha table{width:100%;border-collapse:collapse;font-size:.8rem}.ia-ficha th{font-size:.74rem;line-height:1.2}.ia-ficha th,.ia-ficha td{padding:.25rem .2rem;border-bottom:1px solid #eef1f4;text-align:center}.ia-ficha th:first-child,.ia-ficha td:first-child{text-align:left}.ia-ficha td.n1,.ia-ficha td.n2,.ia-ficha td.n3{font-weight:700}" +
+    ".ia-fx{float:right;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--tx2);line-height:1;min-width:28px;min-height:28px}" +
+    ".ia-sobre{margin-top:1rem}.ia-sobre summary{cursor:pointer;font-weight:600;color:var(--az)}.ia-sobre table{border-collapse:collapse;font-size:.85rem;width:100%;margin:.5rem 0}.ia-sobre th,.ia-sobre td{border-bottom:1px solid var(--ln);padding:.35rem .4rem;text-align:left;vertical-align:top}" +
+    ".ia-rodape{font-size:.8rem;color:var(--tx2);margin-top:1rem}" +
+    ".ia-status{background:var(--az2);border-radius:6px;padding:.8rem 1rem}.ia-erro{background:#fdecea;color:#8a1c12;border-radius:6px;padding:.8rem 1rem}" +
+    "#inema-alertas button:focus-visible,#inema-alertas a:focus-visible,#inema-alertas input:focus-visible{outline:3px solid #f2b705;outline-offset:2px}" +
+    "@media(max-width:1000px){.ia-grade{grid-template-columns:1fr}#ia-map{height:520px}.ia-dias{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
+    "@media(max-width:560px){#ia-map{height:420px}.ia-dias{grid-template-columns:repeat(2,minmax(0,1fr))}.ia-bts button{min-height:36px}.ia-tit{font-size:.78rem;left:8px}}";
+
+  /* ---------------- montagem ---------------- */
+  var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+  RAIZ.innerHTML = "<h2>Alertas automáticos por município — Bahia</h2>" +
+    "<p class='ia-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a></p>" +
+    "<p class='ia-atual' id='ia-atual'>Carregando a previsão…</p>" +
+    "<div class='ia-aviso' role='note'><span class='ic' aria-hidden='true'>⚠</span><div><b>Página automática, sem análise humana.</b> Os níveis abaixo são calculados por computador a partir da previsão numérica do modelo ECMWF e de limiares fixos. " +
+    "<b>Não substituem os alertas emitidos pela Sala de Situação do INEMA</b>, elaborados com o acompanhamento de profissionais hidrólogos e meteorologistas. Em situação de risco, siga sempre as orientações da Defesa Civil (telefone 199).</div></div>" +
+    "<p class='ia-rot' id='ia-rot-var'>Tipo de alerta</p><div class='ia-bts' id='ia-vars' role='group' aria-labelledby='ia-rot-var'></div>" +
+    "<p class='ia-rot' id='ia-rot-dia'>Dia</p><div class='ia-dias' id='ia-dias' role='group' aria-labelledby='ia-rot-dia'></div>" +
+    "<div class='ia-grade'><div class='ia-mapa'><div id='ia-map' role='region' aria-label='Mapa dos municípios com alerta'></div><div class='ia-tit' id='ia-tit'></div><div class='ia-leg' id='ia-leg'></div></div>" +
+    "<div class='ia-lado'><div class='ia-box ia-ficha' id='ia-ficha' hidden></div>" +
+    "<div class='ia-box'><h3 id='ia-lista-tit'>Municípios em alerta</h3><div class='ia-resumo' id='ia-resumo'></div>" +
+    "<input type='search' id='ia-busca' placeholder='Procurar município…' aria-label='Procurar município'><ul class='ia-lista' id='ia-lista'></ul>" +
+    "<p class='ia-nota'><button class='ia-bt' id='ia-csv'>⤓ Baixar CSV (6 dias)</button></p></div>" +
+    "<div class='ia-box' id='ia-limbox'></div></div></div>" +
+    "<details class='ia-sobre'><summary>Como os alertas são calculados e referências</summary><div id='ia-sobre'></div></details>" +
+    "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p>";
+  $("ia-map").innerHTML = "<div class='ia-status' style='margin:1rem'>Carregando mapa e previsão…</div>";
+
+  carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
+  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), json(BASE + "extremos.json"),
+               json(BASE + "estacoes/camadas/municipios.json"), json(BASE + "estacoes/camadas/limite.json")])
+    .then(function (r) { D = r[1]; MUN = r[2]; LIMITE = r[3]; prepara(); })
+    .catch(function (e) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>Não foi possível carregar os dados (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("ia-atual").textContent = ""; });
+
+  function prepara() {
+    var ec = D.modelos && D.modelos.ecmwf;
+    if (!ec) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão do ECMWF não está disponível no momento" + (D.erros && D.erros.ecmwf ? " (" + esc(D.erros.ecmwf) + ")" : "") + ".</div>"; return; }
+    // dias a partir de hoje (horário da Bahia); se o arquivo for de ontem, descarta o primeiro dia
+    var hoje = hojeBahia();
+    D.datas.forEach(function (d, i) { if (d >= hoje && IDX.length < NDIAS) { IDX.push(i); DATAS.push(d); } });
+    if (!DATAS.length) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão disponível está desatualizada.</div>"; return; }
+    if (S.d >= DATAS.length) S.d = 0;
+    var porChave = {}; Object.keys(ec.municipios).forEach(function (n) { porChave[chave(n)] = ec.municipios[n]; });
+    MUN.f.forEach(function (f) { f.m = porChave[chave(f.n)] || null; });
+    var r = ec.rodada.match(/(\d+)-(\d+)-(\d+)T(\d+)Z/), g = D.gerado_em.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);
+    $("ia-atual").textContent = "Previsão do modelo ECMWF, rodada de " + r[3] + "/" + r[2] + " às " + r[4] + " UTC · processada em " + g[3] + "/" + g[2] + "/" + g[1] + " às " + g[4] + ":" + g[5] + " (horário da Bahia).";
+    montaMapa(); montaVars(); montaSobre(); desenha();
+    if (S.mun) { var f = MUN.f.filter(function (x) { return chave(x.n) === chave(S.mun); })[0]; if (f) abre(f, true); }
+    $("ia-busca").oninput = function () { S.busca = this.value; lista(); };
+    $("ia-csv").onclick = csv;
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && S.mun) fecha(); });
+  }
+
+  function montaMapa() {
+    $("ia-map").innerHTML = "";
+    mapa = L.map("ia-map", { preferCanvas: true, zoomSnap: .25, zoomControl: false }).setView([-13.3, -41.7], 6.25);
+    L.control.zoom({ position: "topright" }).addTo(mapa);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri", maxZoom: 13 }).addTo(mapa);
+    var rend = L.canvas({ padding: .3 });
+    MUN.f.forEach(function (f) {
+      var ll = f.g.map(function (anel) { return anel.map(function (q) { return [q[1], q[0]]; }); });
+      var p = L.polygon(ll, { renderer: rend, weight: .6, color: "#7d8a97", fillOpacity: .85 }).addTo(mapa);
+      p.on("click", function (ev) { L.DomEvent.stopPropagation(ev); abre(f); });
+      p.on("mouseover", function () { p.setStyle({ weight: 2, color: "#1d2733" }); p.bindTooltip(dica(f), { sticky: true }).openTooltip(); });
+      p.on("mouseout", function () { p.setStyle({ weight: f === S.sel ? 2.5 : .6, color: f === S.sel ? "#0b4f8a" : "#7d8a97" }); });
+      CAMADA[f.n] = p;
+    });
+    var lim = LIMITE.f || LIMITE; (lim.forEach ? lim : []).forEach(function (f) {
+      L.polygon(f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }), { renderer: rend, weight: 1.6, color: "#1d2733", fill: false, interactive: false }).addTo(mapa);
+    });
+    mapa.on("click", fecha);
+    L.control.scale({ imperial: false }).addTo(mapa);
+  }
+  function dica(f) {
+    if (!f.m) return esc(f.n) + "<br>sem dado";
+    var a = avalia(f.m, S.d, S.v);
+    if (membros(S.v)) return "<b>" + esc(f.n) + "</b><br>" + (a.n == null ? "sem dado" : a.lista.length ? a.lista.map(function (x) { return NIV[x.n].n + ": " + VARS[x.k].nome + " (" + num(x.x, VARS[x.k].casas) + " " + VARS[x.k].un + ")"; }).join("<br>") : "sem alerta" + (GRUPOS[S.v] ? "<br>" + GRUPOS[S.v].map(function (k) { return VARS[k].curto + ": " + num(valor(f.m, k, S.d), 1) + " mm"; }).join(" · ") : ""));
+    var v = VARS[S.v]; return "<b>" + esc(f.n) + "</b><br>" + v.curto + ": " + num(a.x, v.casas) + " " + v.un + "<br>" + (a.n == null ? "sem dado" : NIV[a.n].n);
+  }
+
+  function montaVars() {
+    $("ia-vars").innerHTML = ORDEM.map(function (k) { return "<button data-v='" + k + "' aria-pressed='" + (S.v === k) + "'>" + (NOMEG[k] || VARS[k].nome) + "</button>"; }).join("");
+    $("ia-vars").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.v = b.dataset.v; desenha(); };
+    $("ia-dias").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.d = +b.dataset.d; desenha(); };
+  }
+
+  function contagem(d) {
+    var c = [0, 0, 0, 0, 0];
+    MUN.f.forEach(function (f) { if (!f.m) { c[4]++; return; } var a = avalia(f.m, d, S.v); if (a.n == null) c[4]++; else c[a.n]++; });
+    return c;
+  }
+
+  function desenha() {
+    [].forEach.call($("ia-vars").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === S.v); });
+    $("ia-dias").innerHTML = DATAS.map(function (d, i) {
+      var c = contagem(i), sem = c[4] === MUN.f.length;
+      return "<button class='ia-dia' data-d='" + i + "' aria-pressed='" + (i === S.d) + "'><div class='dt'>" + (i === 0 ? "Hoje" : i === 1 ? "Amanhã" : dataTxt(d, true).split(",")[0]) + "</div><div class='ds'>" + dataTxt(d) + "</div>" +
+        "<div class='ct'>" + (sem ? "<span style='background:#eef2f5;color:#5b6773;font-weight:400'>sem previsão</span>" : [3, 2, 1].map(function (n) { return "<span title='" + NIV[n].n + "' style='background:" + NIV[n].c + ";color:" + NIV[n].t + "'>" + c[n] + "</span>"; }).join("")) + "</div></button>";
+    }).join("");
+    MUN.f.forEach(function (f) {
+      var a = f.m ? avalia(f.m, S.d, S.v) : { n: null }, p = CAMADA[f.n];
+      p.setStyle({ fillColor: a.n == null ? "#ffffff" : NIV[a.n].c, fillOpacity: a.n == null ? .5 : (a.n ? .88 : .55) });
+      f.a = a;
+    });
+    var nome = S.v === "todos" ? "Todos os alertas (maior nível entre as variáveis)" : S.v === "intensa" ? "Chuva intensa (maior nível entre 3 h e 6 h)" : VARS[S.v].nome;
+    var semDia = contagem(S.d)[4] === MUN.f.length;
+    $("ia-tit").innerHTML = "<b>" + esc(nome) + "</b><br>" + (S.d === 0 ? "Hoje, " : "") + dataTxt(DATAS[S.d], true) + " · ECMWF" +
+      (semDia ? "<br><span style='color:#8a1c12'>" + (S.v === "intensa" && DATAS.some(function (d, i) { return contagem(i)[4] < MUN.f.length; }) ? "Sem chuva em 3 h ou 6 h neste dia." : "Previsão desta variável ainda não disponível.") + "</span>" : "");
+    $("ia-leg").innerHTML = [3, 2, 1, 0].map(function (n) { return "<div><i style='background:" + NIV[n].c + "'></i>" + NIV[n].n + (!membros(S.v) && n ? " (" + faixa(S.v, n) + ")" : "") + "</div>"; }).join("") +
+      (contagem(S.d)[4] ? "<div><i style='background:#fff'></i>Sem dado do modelo</div>" : "");
+    resumo(); lista(); limites();
+    if (S.sel) ficha(S.sel);
+    url();
+  }
+  function faixa(k, n) {
+    var l = LIM[k], v = VARS[k], u = " " + v.un;
+    if (v.sobe) return n === 3 ? "≥ " + l[2] + u : l[n - 1] + "–" + l[n] + u;
+    return n === 3 ? "≤ " + l[2] + u : l[n] + "–" + l[n - 1] + u;
+  }
+
+  function resumo() {
+    var c = contagem(S.d);
+    $("ia-resumo").innerHTML = [3, 2, 1].map(function (n) { return "<div style='background:" + NIV[n].c + ";color:" + NIV[n].t + "'><b>" + c[n] + "</b><span>" + NIV[n].n + "</span></div>"; }).join("");
+    var tot = c[1] + c[2] + c[3];
+    $("ia-lista-tit").textContent = tot ? tot + (tot === 1 ? " município em alerta" : " municípios em alerta") : "Nenhum município em alerta";
+  }
+  function lista() {
+    var b = chave(S.busca || ""), fs = MUN.f.filter(function (f) { return f.a && (b ? chave(f.n).indexOf(b) >= 0 : f.a.n > 0); });
+    fs.sort(function (x, y) { return ((y.a.n || 0) - (x.a.n || 0)) || x.n.localeCompare(y.n, "pt-BR"); });
+    $("ia-lista").innerHTML = fs.length ? fs.slice(0, 200).map(function (f) {
+      var a = f.a, k = a.k, t = a.n == null ? "sem dado" : (k ? (membros(S.v) ? VARS[k].curto + " " : "") + num(a.x, VARS[k].casas) + " " + VARS[k].un : "sem alerta");
+      return "<li><button data-n='" + esc(f.n) + "'" + (f === S.sel ? " class='sel'" : "") + "><span class='bo' style='background:" + (a.n == null ? "#fff" : NIV[a.n].c) + "'></span><span class='nm'>" + esc(f.n) + "</span><span class='vl'>" + t + "</span></button></li>";
+    }).join("") : "<li class='ia-nota' style='padding:.4rem 0'>" + (b ? "Nenhum município encontrado." : "Nenhum município atinge os limiares neste dia.") + "</li>";
+    $("ia-lista").onclick = function (ev) { var bt = ev.target.closest("button"); if (!bt) return; var f = MUN.f.filter(function (x) { return x.n === bt.dataset.n; })[0]; if (f) abre(f, true); };
+  }
+
+  function limites() {
+    var box = $("ia-limbox");
+    if (S.v === "todos") {
+      box.innerHTML = "<h3>Limiares em uso</h3><table style='width:100%;font-size:.8rem;border-collapse:collapse'>" + Object.keys(VARS).map(function (k) {
+        return "<tr><td style='padding:.2rem 0'>" + VARS[k].nome + "</td>" + [1, 2, 3].map(function (n) { return "<td style='text-align:center'><span style='display:inline-block;min-width:2.2rem;border-radius:5px;padding:0 .25rem;background:" + NIV[n].c + ";color:" + NIV[n].t + "'>" + (VARS[k].sobe ? "≥" : "≤") + LIM[k][n - 1] + "</span></td>"; }).join("") + "</tr>";
+      }).join("") + "</table><p class='ia-nota'>Escolha um tipo de alerta acima para ajustar os limiares.</p>";
+      return;
+    }
+    var ks = GRUPOS[S.v] || [S.v];
+    box.innerHTML = (GRUPOS[S.v] ? "<h3>Limiares — " + NOMEG[S.v] + "</h3><p class='ia-nota' style='margin:0 0 .4rem'>O município recebe o maior nível entre as duas janelas.</p>" : "") +
+      ks.map(function (k) {
+        var v = VARS[k], mud = LIM[k].join() !== v.lim.join();
+        return "<div data-k='" + k + "'" + (GRUPOS[S.v] ? " style='margin-bottom:.8rem'" : "") + ">" + (GRUPOS[S.v] ? "<b style='font-size:.9rem'>" + esc(v.nome) + "</b>" : "<h3>Limiares — " + esc(v.nome) + "</h3>") +
+          "<p class='ia-nota' style='margin:0'>Alerta quando o valor é " + (v.sobe ? "maior ou igual a" : "menor ou igual a") + " (" + v.un + "):</p>" +
+          "<div class='ia-lim'>" + [1, 2, 3].map(function (n) { return "<label><span><i style='background:" + NIV[n].c + "'></i>" + NIV[n].n + "</span><input type='number' step='any' data-n='" + (n - 1) + "' value='" + LIM[k][n - 1] + "'></label>"; }).join("") + "</div>" +
+          "<button class='ia-bt' data-padrao='1'" + (mud ? "" : " disabled style='opacity:.4;cursor:default'") + ">Restaurar padrão (" + v.lim.join(" / ") + ")</button>" +
+          "<p class='ia-nota'><b>Valor usado:</b> " + v.oque + ". <b>Base:</b> " + v.ref + "</p></div>";
+      }).join("");
+    box.querySelectorAll("[data-k]").forEach(function (div) {
+      var k = div.dataset.k, v = VARS[k];
+      div.querySelectorAll("input").forEach(function (inp) {
+        inp.onchange = function () {
+          var x = parseFloat(this.value.replace(",", ".")); if (!isFinite(x)) { this.value = LIM[k][+this.dataset.n]; return; }
+          var l = LIM[k].slice(); l[+this.dataset.n] = x;
+          var ok = v.sobe ? (l[0] <= l[1] && l[1] <= l[2]) : (l[0] >= l[1] && l[1] >= l[2]);
+          if (!ok) { alert("Os limiares precisam estar em ordem: amarelo " + (v.sobe ? "≤" : "≥") + " laranja " + (v.sobe ? "≤" : "≥") + " vermelho."); this.value = LIM[k][+this.dataset.n]; return; }
+          LIM[k] = l; guarda(); desenha();
+        };
+      });
+      var pd = div.querySelector("[data-padrao]"); if (pd && !pd.disabled) pd.onclick = function () { LIM[k] = v.lim.slice(); guarda(); desenha(); };
+    });
+  }
+  function guarda() { try { var o = {}; Object.keys(LIM).forEach(function (k) { if (LIM[k].join() !== VARS[k].lim.join()) o[k] = LIM[k]; }); localStorage.setItem("inema-alertas-lim", JSON.stringify(o)); } catch (e) { /* sem armazenamento */ } }
+
+  /* ---------------- ficha do município ---------------- */
+  function abre(f, centraliza) {
+    if (S.sel && CAMADA[S.sel.n]) CAMADA[S.sel.n].setStyle({ weight: .6, color: "#7d8a97" });
+    S.sel = f; S.mun = f.n; CAMADA[f.n].setStyle({ weight: 2.5, color: "#0b4f8a" }); CAMADA[f.n].bringToFront();
+    if (centraliza) mapa.fitBounds(CAMADA[f.n].getBounds(), { maxZoom: 7.5, padding: [60, 60] });
+    ficha(f); lista(); url();
+  }
+  function fecha() {
+    if (!S.sel) return;
+    CAMADA[S.sel.n].setStyle({ weight: .6, color: "#7d8a97" }); S.sel = null; S.mun = null;
+    $("ia-ficha").hidden = true; lista(); url();
+  }
+  function ficha(f) {
+    var el = $("ia-ficha"); el.hidden = false;
+    if (!f.m) { el.innerHTML = "<button class='ia-fx' aria-label='Fechar'>×</button><h3>" + esc(f.n) + "</h3><p class='ia-nota'>Sem previsão para este município.</p>"; el.querySelector(".ia-fx").onclick = fecha; return; }
+    var cab = "<tr><th></th>" + DATAS.map(function (d, i) { var p = d.split("-"); return "<th" + (i === S.d ? " style='background:#e8f0f8'" : "") + ">" + (i === 0 ? "hoje" : DS[new Date(+p[0], p[1] - 1, +p[2]).getDay()]) + "<br><span style='font-weight:400'>" + p[2] + "</span></th>"; }).join("") + "</tr>";
+    var lin = Object.keys(VARS).map(function (k) {
+      var v = VARS[k];
+      return "<tr><td style='white-space:nowrap'>" + v.curto + "<br><span style='color:#5b6773;font-size:.72rem'>" + v.un + "</span></td>" + DATAS.map(function (d, i) {
+        var x = valor(f.m, k, i), n = nivel(k, x);
+        return "<td class='n" + (n || 0) + "' style='" + (n ? "background:" + NIV[n].c + ";color:" + NIV[n].t : "") + "' title='" + (n == null ? "sem dado" : NIV[n].n) + "'>" + num(x, v.casas) + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+    el.innerHTML = "<button class='ia-fx' aria-label='Fechar ficha do município'>×</button><h3>" + esc(f.n) + "</h3><div style='overflow-x:auto'><table>" + cab + lin + "</table></div>" +
+      "<p class='ia-nota'>Valores extremos do ECMWF entre os pixels que tocam o município (maior valor; para umidade, o menor). Células coloridas atingem os limiares em uso.</p>";
+    el.querySelector(".ia-fx").onclick = fecha;
+  }
+
+  /* ---------------- sobre ---------------- */
+  function montaSobre() {
+    $("ia-sobre").innerHTML = "<p>Para cada município, o robô de previsão do INEMA lê a grade de 0,25° (≈ 28 km) do modelo <b>ECMWF IFS</b> (dados abertos do Centro Europeu) e guarda, a cada dia (00h–24h, horário da Bahia), o <b>maior valor</b> previsto entre os pixels que tocam o município. Para a umidade relativa, guarda o <b>menor valor</b>. " +
+      "Cada valor é comparado com três limiares e o município recebe a cor do maior nível atingido. Em \"Chuva intensa\", vale o maior nível entre as janelas de 3 h e de 6 h; em \"Todos os alertas\", o maior nível entre todas as variáveis. A previsão é atualizada duas vezes por dia, com as rodadas das 00 UTC e 12 UTC.</p>" +
+      "<table><tr><th>Alerta</th><th>Valor do modelo</th><th>Amarelo / Laranja / Vermelho (padrão)</th><th>Base</th></tr>" + Object.keys(VARS).map(function (k) { var v = VARS[k]; return "<tr><td>" + v.nome + "</td><td>" + v.oque + "</td><td>" + (v.sobe ? "≥ " : "≤ ") + v.lim.join(" / ") + " " + v.un + "</td><td>" + v.ref + "</td></tr>"; }).join("") + "</table>" +
+      "<p><b>Limitações.</b> Um modelo global com pixels de ~28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 3 h só existe até cerca de 144 h de previsão, quando o ECMWF passa a ter passos de 6 h. A confiabilidade diminui a cada dia de antecedência. Os limiares podem ser ajustados neste navegador e voltam ao padrão em \"Restaurar padrão\".</p>" +
+      "<p><b>Referências.</b> INMET: critérios dos avisos meteorológicos (alertas2.inmet.gov.br) para acumulado de chuva, baixa umidade e ventos. OMS: umidade relativa abaixo de 30 % é inadequada à saúde humana. Protocolo de cores amarelo, laranja e vermelho conforme o padrão CAP (Common Alerting Protocol) e o Meteoalarm, usados pelo INMET e pela Defesa Civil.</p>";
+  }
+
+  /* ---------------- CSV e URL ---------------- */
+  function csv() {
+    var ks = Object.keys(VARS), linhas = [["municipio", "data"].concat(ks.map(function (k) { return VARS[k].campo + "_" + VARS[k].un.replace("°", ""); }), ks.map(function (k) { return "nivel_" + k; })).join(";")];
+    MUN.f.slice().sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); }).forEach(function (f) {
+      DATAS.forEach(function (d, i) {
+        if (!f.m) return;
+        linhas.push([f.n, d].concat(ks.map(function (k) { var x = valor(f.m, k, i); return x == null ? "" : String(x).replace(".", ","); }), ks.map(function (k) { var n = nivel(k, valor(f.m, k, i)); return n == null ? "" : NIV[n].n; })).join(";"));
+      });
+    });
+    var blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "alertas_automaticos_ecmwf_" + DATAS[0] + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function url() {
+    try { var q = new URLSearchParams(location.search); q.set("var", S.v); q.set("dia", S.d); if (S.mun) q.set("municipio", S.mun); else q.delete("municipio"); history.replaceState(null, "", location.pathname + "?" + q.toString() + location.hash); } catch (e) { /* ignora */ }
+  }
+})();
