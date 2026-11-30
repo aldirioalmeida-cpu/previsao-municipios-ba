@@ -4,10 +4,11 @@ name: Chuva nas estações (SEIA)
 # "Chuva nas estações". Horários da Bahia: 09h, 10h, 12h e 00h (12, 13, 15 e 03 UTC).
 # Também roda pelo botão "Atualizar agora" do painel (via disparador do Apps Script) ou à mão.
 # Os dados ficam no ramo "estacoes-dados", recriado a cada execução com um único commit (sem acumular histórico).
-# AGENDAMENTO PAUSADO: o SEIA não aceita conexões dos servidores do GitHub (fora do Brasil).
-# Para voltar, o robô precisa rodar numa máquina no Brasil (executor próprio, "self-hosted").
+#
+# O SEIA só aceita conexões do Brasil: este robô roda num servidor próprio em São Paulo (executor
+# "self-hosted" com o rótulo "seia"), não nos servidores do GitHub (EUA).
 on:
-  # schedule:
+  # schedule:          # religado quando o servidor de São Paulo estiver registrado
   #   - cron: "0 12 * * *"
   #   - cron: "0 13 * * *"
   #   - cron: "0 15 * * *"
@@ -23,21 +24,19 @@ concurrency:
 
 jobs:
   estacoes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, seia]
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Dependências
-        run: pip install --quiet requests openpyxl shapely
+      - name: Ambiente Python (fica no servidor entre as execuções)
+        run: |
+          [ -x ~/.venv-seia/bin/python ] || python3 -m venv ~/.venv-seia
+          ~/.venv-seia/bin/pip install --quiet --upgrade pip requests openpyxl shapely
 
       - name: Dados atuais do painel
         run: |
-          mkdir -p dados
+          rm -rf dados && mkdir -p dados
           if git fetch -q --depth=1 origin estacoes-dados; then
             git --work-tree=dados checkout FETCH_HEAD -- .
             git reset -q
@@ -49,16 +48,13 @@ jobs:
 
       - name: Teste de conexão com o SEIA
         run: |
-          echo "Servidor do GitHub: $(curl -s -m 10 https://ipinfo.io/country || echo ?)"
-          for i in 1 2 3; do
-            curl -sS -m 40 -o /dev/null -w "tentativa $i: HTTP %{http_code} em %{time_total}s (conexão %{time_connect}s)\n" \
-              http://monitoramento.seia.ba.gov.br/login.xhtml || echo "tentativa $i: sem resposta"
-            sleep 5
-          done
+          echo "Servidor: $(curl -s -m 10 https://ipinfo.io/country || echo ?)"
+          curl -sS -m 40 -o /dev/null -w "SEIA: HTTP %{http_code} em %{time_total}s\n" \
+            http://monitoramento.seia.ba.gov.br/login.xhtml || echo "SEIA: sem resposta"
 
       - name: Buscar no SEIA e atualizar
         id: robo
-        run: python estacoes/atualizar_seia.py --dados dados --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
+        run: ~/.venv-seia/bin/python estacoes/atualizar_seia.py --dados dados --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
 
       - name: Publicar no ramo estacoes-dados (substitui o anterior)
         run: |
