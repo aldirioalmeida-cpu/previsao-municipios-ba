@@ -13,9 +13,9 @@
   // ---------------- estilo ----------------
   var CSS = "" +
     "#inema-est{--az:#0b4f8a;--az2:#e8f0f8;--az3:#d3e3f3;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--bg2:#f4f7fa;--ok:#2e6b4f;--al:#9a5b00;--alb:#fff4e5;" +
-    "font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1500px;margin:0 auto}" +
+    "font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1400px;margin:0 auto;color-scheme:light}" +
     "#inema-est *{box-sizing:border-box}#inema-est [hidden]{display:none!important}" +
-    "#inema-est h2{font-size:1.5rem;margin:0;color:var(--az);line-height:1.2}" +
+    "#inema-est h2{font-size:1.45rem;margin:0;color:var(--az);line-height:1.2}" +
     "#inema-est .ie-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:.6rem 1.5rem;margin-bottom:.8rem}" +
     "#inema-est .ie-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:.3rem 0 0}#inema-est .ie-nav a{color:var(--az)}" +
     "#inema-est .ie-kpis{display:flex;flex-wrap:wrap;gap:.5rem}" +
@@ -28,16 +28,16 @@
     "#inema-est .ie-side,#inema-est .ie-info{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:12px;display:grid;gap:12px;min-width:0}" +
     "#inema-est .ie-side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}" +
     "#inema-est .ie-grp{display:grid;gap:6px}" +
-    "#inema-est .ie-rot{font-size:.72rem;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em}" +
-    "#inema-est select,#inema-est input[type=date],#inema-est input[type=number]{font:inherit;font-size:.9rem;padding:.38rem .5rem;border:1px solid var(--ln);border-radius:8px;background:#fff;color:var(--tx);width:100%;min-width:0}" +
+    "#inema-est .ie-rot{font-size:.78rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em}" +
+    "#inema-est select,#inema-est input[type=date],#inema-est input[type=number],#inema-est input[type=search]{font:inherit;font-size:.9rem;padding:.38rem .5rem;border:1px solid var(--ln);border-radius:8px;background:#fff;color:var(--tx);width:100%;min-width:0}" +
     "#inema-est .ie-chips{display:flex;flex-wrap:wrap;gap:4px}" +
-    "#inema-est .ie-chips button{font:inherit;font-size:.82rem;border:1px solid var(--ln);background:#fff;color:var(--tx);padding:.3rem .6rem;border-radius:999px;cursor:pointer}" +
+    "#inema-est .ie-chips button{font:inherit;font-size:.82rem;border:1px solid var(--ln);background:#fff;color:var(--tx);padding:.42rem .8rem;font-size:.88rem;border-radius:999px;cursor:pointer}" +
     "#inema-est .ie-chips button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}" +
     "#inema-est .ie-chips.v button[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}" +
     "#inema-est .ie-dupla{display:grid;grid-template-columns:1fr 1fr;gap:6px}" +
     "#inema-est .ie-dupla label{display:grid;gap:2px;font-size:.78rem;color:var(--tx2)}" +
     "#inema-est .ie-cam{display:grid;gap:3px}#inema-est .ie-cam label{display:flex;gap:7px;align-items:center;font-size:.88rem;cursor:pointer}" +
-    "#inema-est .ie-cam i{width:16px;height:0;border-top:2px solid;display:inline-block}" +
+    "#inema-est .ie-cam i{width:16px;height:0;border-top:3px solid;border-radius:2px;display:inline-block}#inema-est input[type=checkbox],#inema-est input[type=range]{accent-color:var(--az)}" +
     "#inema-est .ie-mapa{position:relative;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:#eef3f7;min-width:0}" +
     "#inema-est #ie-map{height:min(78vh,760px);min-height:440px}" +
     "#inema-est .ie-cv{position:absolute;inset:0;pointer-events:none;z-index:450}" +
@@ -59,41 +59,41 @@
     "#inema-est tr.cl{cursor:pointer}#inema-est tr.cl:hover td{background:var(--bg2)}" +
     "#inema-est .ie-bar{height:6px;border-radius:3px;background:var(--az);opacity:.75;margin-top:3px}" +
     "#inema-est .ie-nota{font-size:.8rem;color:var(--tx2)}" +
-    "#inema-est .ie-aviso{background:var(--alb);color:var(--tx);border-left:4px solid var(--al);border-radius:6px;padding:.5rem .7rem;font-size:.84rem}" +
+    "#inema-est .ie-aviso{background:#fff4e5;color:#7a4b00;border-radius:6px;padding:.55rem .75rem;font-size:.84rem}#inema-est .ie-erro{background:#fdecea;color:#8a1c12;border-radius:6px;padding:.8rem 1rem}#inema-est .ie-status{background:var(--az2);border-radius:6px;padding:.8rem 1rem}#inema-est .ie-rodape{font-size:.8rem;color:var(--tx2);margin-top:1rem}" +
     "#inema-est .ie-pill{display:inline-block;font-size:.72rem;padding:.1rem .5rem;border-radius:999px;background:var(--az2);color:var(--tx);margin:2px 2px 0 0}" +
     "#inema-est .ie-pill.r{background:var(--alb);color:var(--al)}" +
-    "#inema-est .ie-bt{font:inherit;font-size:.84rem;border:1px solid var(--az);background:#fff;color:var(--az);padding:.35rem .7rem;border-radius:8px;cursor:pointer}" +
+    "#inema-est .ie-bt{font:inherit;font-size:.84rem;border:1px solid var(--az);background:#fff;color:var(--az);padding:.4rem .9rem;font-size:.86rem;border-radius:8px;cursor:pointer}" +
     "#inema-est .ie-bt:hover{background:var(--az2)}" +
-    "#inema-est svg text{font-size:10.5px;fill:#5b6773}" +
+    "#inema-est svg text{font-size:10.5px;fill:var(--tx2)}" +
     "#inema-est .ie-rolar{max-height:420px;overflow:auto}" +
-    "#inema-est button:focus-visible,#inema-est select:focus-visible,#inema-est input:focus-visible{outline:3px solid #7fb2e5;outline-offset:1px}" +
+    "#inema-est button:focus-visible,#inema-est select:focus-visible,#inema-est input:focus-visible,#inema-est a:focus-visible,#inema-est [tabindex]:focus-visible{outline:3px solid #7fb2e5;outline-offset:1px}" +
     "#inema-est .ie-busca{position:relative}#inema-est .ie-sug{position:absolute;left:0;right:0;top:100%;z-index:700;background:#fff;border:1px solid var(--ln);border-radius:8px;max-height:240px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}" +
     "#inema-est .ie-sug button{display:block;width:100%;text-align:left;font:inherit;font-size:.84rem;border:0;background:#fff;padding:.35rem .55rem;cursor:pointer}#inema-est .ie-sug button:hover{background:var(--bg2)}" +
     "#inema-est .leaflet-container{font:inherit}" +
     // explorador de dados
-    "#inema-est .ie-bt-p{background:var(--az);color:#fff}#inema-est .ie-bt-p:hover{background:#093f6e}#inema-est .ie-bt:disabled{opacity:.5;cursor:default}" +
+    "#inema-est .ie-bt-p{background:var(--az);color:#fff}#inema-est .ie-bt-p:hover{background:#093f6e}#inema-est .ie-bt:disabled{opacity:.4;cursor:default}" +
     "#inema-est .ie-ex{margin-top:18px;background:linear-gradient(180deg,#f4f8fc 0,#fff 140px);border:1px solid var(--ln);border-radius:14px;padding:18px;display:grid;gap:14px}" +
     "#inema-est .ie-ex-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 20px}" +
-    "#inema-est .ie-ex-cab h3{margin:0;font-size:1.25rem;color:var(--az)}#inema-est .ie-ex-cab p{margin:.2rem 0 0;color:var(--tx2);font-size:.9rem;max-width:70ch}" +
+    "#inema-est .ie-ex-cab h3{margin:0;font-size:1.1rem;color:var(--az)}#inema-est .ie-ex-cab p{margin:.2rem 0 0;color:var(--tx2);font-size:.9rem;max-width:70ch}" +
     "#inema-est .ie-ex-ctl{display:grid;grid-template-columns:minmax(260px,1.3fr) repeat(3,minmax(0,1fr));gap:12px;align-items:start}" +
     "#inema-est .ie-ex-box{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:0}" +
     "#inema-est .ie-sel{display:flex;flex-wrap:wrap;gap:5px;min-height:28px}" +
     "#inema-est .ie-chip{display:inline-flex;align-items:center;gap:6px;background:var(--az2);border:1px solid var(--az3);border-radius:999px;padding:.18rem .3rem .18rem .65rem;font-size:.8rem;max-width:100%}" +
     "#inema-est .ie-chip i{width:10px;height:10px;border-radius:50%;flex:0 0 auto}#inema-est .ie-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-    "#inema-est .ie-chip button{border:0;background:none;cursor:pointer;font-size:1rem;line-height:1;color:var(--tx2);padding:0 .25rem}" +
+    "#inema-est .ie-chip button{border:0;background:none;cursor:pointer;font-size:1rem;line-height:1;color:var(--tx2);padding:0 .25rem;min-width:28px;min-height:28px}" +
     "#inema-est .ie-ex-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}" +
     "#inema-est .ie-ex-res div{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:.5rem .7rem}#inema-est .ie-ex-res b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}#inema-est .ie-ex-res span{font-size:.76rem;color:var(--tx2)}" +
     "#inema-est .ie-ex-graf{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}" +
     "#inema-est .ie-ex-tab{background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:auto;max-height:460px}" +
     "#inema-est .ie-ex-tab table{font-size:.84rem}#inema-est .ie-ex-tab th{position:sticky;top:0;background:#eef3f8;z-index:1;white-space:nowrap;color:var(--tx)}" +
-    "#inema-est .ie-ex-tab tbody tr:nth-child(even) td{background:#fafcfe}#inema-est .ie-ex-tab td.f{color:#c7ced6;text-align:right}" +
+    "#inema-est .ie-ex-tab tbody tr:nth-child(even) td{background:#fafcfe}#inema-est .ie-ex-tab td.f{color:#8a96a3;text-align:right}" +
     "#inema-est .ie-ex-pe{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:.84rem;color:var(--tx2)}" +
     "#inema-est .ie-ex-exp{display:flex;flex-wrap:wrap;gap:6px}" +
     "#inema-est .ie-prog{height:6px;border-radius:3px;background:var(--az2);overflow:hidden}#inema-est .ie-prog i{display:block;height:100%;background:var(--az);transition:width .2s}" +
     "#inema-est .ie-vazio{padding:28px 16px;text-align:center;color:var(--tx2);background:#fff;border:1px dashed var(--ln);border-radius:10px}" +
     "@media (max-width:1100px){#inema-est .ie-ex-ctl{grid-template-columns:1fr 1fr}}@media (max-width:620px){#inema-est .ie-ex-ctl{grid-template-columns:1fr}#inema-est .ie-ex{padding:12px}}" +
     "@media (max-width:1250px){#inema-est .ie-app{grid-template-columns:250px minmax(0,1fr)}#inema-est .ie-info{grid-column:1/-1}}" +
-    "@media (max-width:760px){#inema-est .ie-app{grid-template-columns:minmax(0,1fr)}#inema-est .ie-side{position:static;max-height:none}#inema-est #ie-map{height:62vh;min-height:360px}}";
+    "@media (max-width:760px){#inema-est .ie-app{grid-template-columns:minmax(0,1fr)}#inema-est .ie-side{position:static;max-height:none}#inema-est #ie-map{height:62vh;min-height:360px}#inema-est .ie-mapa{order:-1}#inema-est .ie-chips button{min-height:36px}#inema-est .ie-tit{left:50px;right:8px;top:8px;max-width:none;font-size:.76rem;padding:.3rem .5rem}#inema-est .ie-leg .es i{width:24px}#inema-est .ie-leg .es span{min-width:24px}}";
 
   // ---------------- utilidades ----------------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -109,6 +109,8 @@
   function dias(a, b) { return Math.round((D(b) - D(a)) / 864e5); }
   function dBR(s) { return s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "–"; }
   function dCurto(s) { return s.slice(8, 10) + "/" + s.slice(5, 7); }
+  // data completa e dentro da série (o Chrome dispara change enquanto o ano é digitado: 0002, 0020, 0202…)
+  function dataOk(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") && v >= INFO.inicio && v <= INFO.fim; }
   function diasNoMes(a, m) { return new Date(Date.UTC(a, m, 0)).getUTCDate(); }
 
   // ---------------- escalas ----------------
@@ -144,38 +146,45 @@
   var S = { per: "mes", n: 30, mes: null, ano: null, de: null, ate: null, vis: "valores", vr: "total", cob: 80, unid: "ter",
             cam: { regioes: true }, base: "claro", filtro: null, est: null, aba: "resumo" };
   try { var q = new URLSearchParams(location.search);
-    if (q.get("estacao")) S.est = q.get("estacao");
-    if (q.get("vis")) S.vis = q.get("vis"); if (q.get("var")) S.vr = q.get("var");
-    if (q.get("per")) S.per = q.get("per"); if (q.get("mes")) S.mes = q.get("mes"); if (q.get("ano")) S.ano = +q.get("ano");
-    if (q.get("de")) S.de = q.get("de"); if (q.get("ate")) S.ate = q.get("ate"); if (q.get("n")) S.n = +q.get("n");
+    var dt = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+    if (q.get("estacao")) { S.est = q.get("estacao"); S.aba = "est"; }
+    if (["valores", "pontos", "idw", "unid"].indexOf(q.get("vis")) >= 0) S.vis = q.get("vis");
+    if (["total", "anom", "dias", "max"].indexOf(q.get("var")) >= 0) S.vr = q.get("var");
+    if (["dias", "mes", "ano", "livre"].indexOf(q.get("per")) >= 0) S.per = q.get("per");
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get("mes") || "")) S.mes = q.get("mes");
+    if (/^\d{4}$/.test(q.get("ano") || "")) S.ano = +q.get("ano");
+    if (dt.test(q.get("de") || "")) S.de = q.get("de"); if (dt.test(q.get("ate") || "")) S.ate = q.get("ate");
+    var nq = parseInt(q.get("n"), 10); if (nq >= 1 && nq <= 90) S.n = nq;
   } catch (e) { /* ignora */ }
 
-  var INFO, EST = [], POR = {}, MENS = {}, ANOS = {}, CAMS = {}, L, mapa, cv, ctx, layersCam = {}, idwLayer = null, unidLayer = null, VAL = [], baseLayers = {};
+  var INFO, EST = [], POR = {}, MENS = {}, ANOS = {}, ANOSP = {}, CAMS = {}, L, mapa, cv, ctx, layersCam = {}, idwLayer = null, unidLayer = null, VAL = [], baseLayers = {};
 
-  RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-nota'>Carregando o painel de chuva das estações…</p>";
+  RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-status'>Carregando o painel de chuva das estações…</p>";
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
   var infoP = json(BASE + "info.json").catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_RESERVA; return json(BASE + "info.json"); });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP,
                infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json"); })])
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
-    .catch(function (e) { RAIZ.innerHTML = "<style>" + CSS + "</style><div class='ie-aviso'>Não foi possível carregar o painel (" + esc(e.message) + "). Tente recarregar a página.</div>"; });
+    .catch(function (e) { RAIZ.innerHTML = "<style>" + CSS + "</style><div class='ie-erro'>Não foi possível carregar o painel (" + esc(e.message) + "). Tente recarregar a página.</div>"; });
 
   // ---------------- estrutura ----------------
   function monta() {
     var fim = INFO.fim;
+    if (S.est && !POR[S.est]) { S.est = null; S.aba = "resumo"; }
+    if (S.ano && INFO.anos.indexOf(S.ano) < 0) S.ano = null;
     if (!S.mes) S.mes = fim.slice(0, 7);
     if (!S.ano) S.ano = +fim.slice(0, 4);
     if (!S.ate) S.ate = fim; if (!S.de) S.de = soma(fim, -29);
     var anosOpt = INFO.anos.slice().reverse().map(function (a) { return "<option>" + a + "</option>"; }).join("");
     RAIZ.innerHTML = "<style>" + CSS + "</style>" +
       "<div class='ie-top'><div><h2>Chuva nas estações — Bahia</h2>" +
-      "<div class='ie-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a></div></div>" +
+      "<div class='ie-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/alertas'>Alertas automáticos</a></div></div>" +
       "<div class='ie-dir'><div class='ie-kpis' id='ie-kpis'></div>" +
       "<div class='ie-acoes'><span id='ie-atu-hora'></span><button type='button' class='ie-bt' id='ie-atu' title='Pede ao robô uma busca agora no SEIA'>⟳ Atualizar agora</button>" +
       "<button type='button' class='ie-bt' id='ie-png' title='Baixa o mapa atual com título, legenda e fonte (sem o mapa de fundo)'>⤓ Salvar imagem</button></div><div class='ie-nota' id='ie-atu-st' hidden></div></div></div>" +
       "<div class='ie-app'>" +
       "<aside class='ie-side' aria-label='Opções do mapa'>" +
-        "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' style='font:inherit;font-size:.9rem;padding:.38rem .5rem;border:1px solid #d7dee6;border-radius:8px;width:100%'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
+        "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' aria-label='Buscar estação ou município'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Período</span><div class='ie-chips' id='ie-per'></div><div id='ie-per-op'></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Informação</span><select id='ie-var'>" +
           "<option value='total'>Chuva acumulada (mm)</option><option value='anom'>Anomalia (% da normal CHIRPS)</option><option value='dias'>Dias com chuva (≥ 1 mm)</option><option value='max'>Maior chuva em um dia (mm)</option></select></div>" +
@@ -191,7 +200,8 @@
         "<button type='button' role='tab' data-a='resumo'>Resumo</button><button type='button' role='tab' data-a='unid'>Por unidade</button><button type='button' role='tab' data-a='est'>Estação</button><button type='button' role='tab' data-a='dados'>Dados</button><button type='button' role='tab' data-a='sobre'>Sobre</button></div>" +
         "<div id='ie-aba'></div></section>" +
       "</div>" +
-      "<section class='ie-ex' id='ie-ex' aria-labelledby='ie-ex-tit'></section>";
+      "<section class='ie-ex' id='ie-ex' aria-labelledby='ie-ex-tit'></section>" +
+      "<p class='ie-rodape'>Fonte: SEIA/INEMA (rede pluviométrica, dados sem consistência completa) · normal climatológica CHIRPS 1991–2020 · dados até " + dBR(INFO.fim) + ".</p>";
     window.__ieAnos = anosOpt;
     montaControles();
     montaMapa();
@@ -209,7 +219,8 @@
     $("ie-per").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.per = b.dataset.p; if (S.per === "dias" && !S.n) S.n = 30; atualiza(); };
     $("ie-vis").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.vis = b.dataset.v; atualiza(); };
     $("ie-var").value = S.vr; $("ie-var").onchange = function () { S.vr = this.value; atualiza(); };
-    $("ie-cob").oninput = function () { S.cob = +this.value; $("ie-cob-v").textContent = S.cob; atualiza(true); };
+    $("ie-cob").oninput = function () { $("ie-cob-v").textContent = this.value; };
+    $("ie-cob").onchange = function () { S.cob = +this.value; $("ie-cob-v").textContent = S.cob; atualiza(true); };
     $("ie-base").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.base = b.dataset.b; [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b); }); fundo(); };
     $("ie-cam").innerHTML = CAM.map(function (c) { return "<label><input type='checkbox' data-c='" + c[0] + "'" + (S.cam[c[0]] ? " checked" : "") + "><i style='border-color:" + c[2] + "'></i>" + c[1] + "</label>"; }).join("");
     $("ie-cam").onchange = function (ev) { var c = ev.target.dataset.c; if (!c) return; S.cam[c] = ev.target.checked; camadas(); };
@@ -238,7 +249,7 @@
   function periodo() {
     var fim = INFO.fim, p = { tipo: S.per };
     if (S.per === "dias") { p.de = soma(fim, -(S.n - 1)); p.ate = fim; p.nome = S.n === 1 ? "Último dia (" + dBR(fim) + ")" : "Últimos " + S.n + " dias (" + dCurto(p.de) + " a " + dCurto(fim) + ")"; }
-    else if (S.per === "mes") { var a = +S.mes.slice(0, 4), m = +S.mes.slice(5); p.de = S.mes + "-01"; p.ate = S.mes + "-" + ("0" + diasNoMes(a, m)).slice(-2); if (p.ate > fim) { p.ate = fim; p.parcial = true; } p.nome = MESESL[m - 1] + " de " + a + (p.parcial ? " (até " + dCurto(fim) + ")" : ""); }
+    else if (S.per === "mes") { if (S.mes > fim.slice(0, 7) || S.mes < INFO.inicio.slice(0, 7)) S.mes = fim.slice(0, 7); var a = +S.mes.slice(0, 4), m = +S.mes.slice(5); p.de = S.mes + "-01"; p.ate = S.mes + "-" + ("0" + diasNoMes(a, m)).slice(-2); if (p.ate > fim) { p.ate = fim; p.parcial = true; } p.nome = MESESL[m - 1] + " de " + a + (p.parcial ? " (até " + dCurto(fim) + ")" : ""); }
     else if (S.per === "ano") { p.de = S.ano + "-01-01"; p.ate = S.ano + "-12-31"; if (p.ate > fim) { p.ate = fim; p.parcial = true; } p.nome = "Ano de " + S.ano + (p.parcial ? " (até " + dCurto(fim) + ")" : ""); }
     else { p.de = S.de < INFO.inicio ? INFO.inicio : S.de; p.ate = S.ate > fim ? fim : S.ate; if (p.de > p.ate) { var t = p.de; p.de = p.ate; p.ate = t; } p.nome = dBR(p.de) + " a " + dBR(p.ate); }
     p.n = dias(p.de, p.ate) + 1;
@@ -260,7 +271,7 @@
     else o.onclick = null;
     if (S.per === "mes") { var mm = document.getElementById("ie-mm"), ma = document.getElementById("ie-ma"); mm.value = S.mes.slice(5); ma.value = S.mes.slice(0, 4); mm.onchange = ma.onchange = function () { S.mes = ma.value + "-" + mm.value; atualiza(); }; }
     if (S.per === "ano") { var aa = document.getElementById("ie-aa"); aa.value = S.ano; aa.onchange = function () { S.ano = +aa.value; atualiza(); }; }
-    if (S.per === "livre") { document.getElementById("ie-de").onchange = function () { if (this.value) { S.de = this.value; atualiza(); } }; document.getElementById("ie-ate").onchange = function () { if (this.value) { S.ate = this.value; atualiza(); } }; }
+    if (S.per === "livre") { document.getElementById("ie-de").onchange = function () { if (dataOk(this.value)) { S.de = this.value; atualiza(); } }; document.getElementById("ie-ate").onchange = function () { if (dataOk(this.value)) { S.ate = this.value; atualiza(); } }; }
   }
 
   // ---------------- dados ----------------
@@ -269,7 +280,9 @@
     var falta = lista.filter(function (a) { return !ANOS[a]; });
     if (!falta.length) return Promise.resolve();
     document.getElementById("ie-carr").hidden = false;
-    return Promise.all(falta.map(function (a) { return json(BASE + "diario/" + a + ".json").then(function (j) { ANOS[a] = j; }); }))
+    return Promise.all(falta.map(function (a) {
+      return ANOSP[a] = ANOSP[a] || json(BASE + "diario/" + a + ".json").then(function (j) { ANOS[a] = j; }, function (e) { delete ANOSP[a]; throw e; });
+    }))
       .then(function () { document.getElementById("ie-carr").hidden = true; }, function (e) { document.getElementById("ie-carr").hidden = true; throw e; });
   }
   function garanteMensal() { return MENS.est ? Promise.resolve() : json(BASE + "mensal.json").then(function (j) { MENS = j; }); }
@@ -323,9 +336,16 @@
     mapa.on("move zoom resize viewreset", desenhaEst);
     mapa.on("zoomend", function () { if (S.vis === "valores") desenhaEst(); });
     mapa.on("mousemove", passa); mapa.on("mouseout", function () { document.getElementById("ie-dica").hidden = true; });
-    mapa.on("click", function (ev) { var r = maisPerto(ev.containerPoint); if (r) escolhe(r.e.c, false); });
-    var mexeu = false; mapa.on("dragstart zoomstart", function (ev) { if (ev && ev.hard !== true) mexeu = mexeu || !!ev.target._loaded && ev.type === "dragstart"; });
-    window.addEventListener("resize", function () { setTimeout(function () { mapa.invalidateSize(); if (!mexeu && !S.filtro) mapa.fitBounds(BA); desenhaEst(); }, 150); });
+    // clique numa estação seleciona; clique em área vazia do mapa (ou tecla Esc, ou o × da ficha) desmarca
+    mapa.on("click", function (ev) { var r = maisPerto(ev.containerPoint); if (r) escolhe(r.e.c, false); else desmarca(); });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      if (ev.target.closest && ev.target.closest("input,select,textarea")) { ["ie-sug", "ie-ex-sug"].forEach(function (i) { var s = document.getElementById(i); if (s) s.hidden = true; }); return; }
+      if (S.est) desmarca();
+    });
+    // depois do ajuste inicial, qualquer movimento (do usuário ou ao abrir uma estação) desliga o reajuste automático
+    var mexeu = false, largura = window.innerWidth; setTimeout(function () { mapa.on("dragstart zoomstart movestart", function () { mexeu = true; }); }, 1200);
+    window.addEventListener("resize", function () { setTimeout(function () { mapa.invalidateSize(); if (!mexeu && !S.filtro && window.innerWidth !== largura) mapa.fitBounds(BA); largura = window.innerWidth; desenhaEst(); }, 150); });
     setTimeout(function () { mapa.invalidateSize(); if (!mexeu) mapa.fitBounds(BA); }, 300);
     camadas();
   }
@@ -530,20 +550,22 @@
   }
 
   // ---------------- atualização ----------------
+  var atuVez = 0;
   function atualiza(rapido) {
-    var p = periodo(); window.__iePer = p;
+    var p = periodo(), vez = ++atuVez; window.__iePer = p;
     controlesPeriodo();
     chips("ie-vis", [["valores", "Valores", "Etiqueta com o valor de cada estação"], ["pontos", "Pontos"], ["idw", "Interpolado", "Superfície contínua a partir das estações (krigagem ordinária)"], ["unid", "Por unidade", "Média das estações em cada território, RPGA, região…"]], S.vis, "v");
     var vo = document.getElementById("ie-vis-op");
     vo.innerHTML = S.vis === "unid" ? "<select id='ie-un' aria-label='Unidade'>" + Object.keys(UNID).map(function (k) { return "<option value='" + k + "'" + (k === S.unid ? " selected" : "") + ">" + UNID[k][1] + "</option>"; }).join("") + "</select>" : "";
     if (S.vis === "unid") document.getElementById("ie-un").onchange = function () { S.unid = this.value; atualiza(true); };
     garanteAnos(anos(p)).then(function () {
+      if (vez !== atuVez) return;   // outro período foi escolhido enquanto este carregava
       calcula(p);
       var es = escala(p); window.__ieEsc = es;
       titulo(p, es); legenda(es); kpis(p);
       desenhaEst(); interpola(es); coropletico(es);
       aba(); url();
-    }).catch(function (e) { document.getElementById("ie-tit").innerHTML = "<span style='color:#8a1c12'>Não foi possível carregar os dados (" + esc(e.message) + ").</span>"; });
+    }).catch(function (e) { if (vez !== atuVez) return; document.getElementById("ie-tit").innerHTML = "<span style='color:#8a1c12'>Não foi possível carregar os dados (" + esc(e.message) + ").</span>"; });
   }
   var NOMEVAR = { total: "Chuva acumulada", anom: "Anomalia (% da normal)", dias: "Dias com chuva ≥ 1 mm", max: "Maior chuva em um dia" };
   function titulo(p, es) {
@@ -701,6 +723,11 @@
     if (centraliza && e) mapa.setView([e.la, e.lo], Math.max(mapa.getZoom(), 9));
     desenhaEst(); aba(); url();
   }
+  function desmarca() {
+    if (!S.est) return;
+    S.est = null; if (S.aba === "est") S.aba = "resumo";
+    desenhaEst(); aba(); url();
+  }
   function abaEst(el) {
     var e = S.est && POR[S.est];
     if (!e) { el.innerHTML = "<p class='ie-nota'>Clique numa estação no mapa, ou busque pelo nome ou município, para ver a série de chuva.</p>"; return; }
@@ -708,7 +735,8 @@
     Promise.all([garanteMensal(), garanteAnos([+de.slice(0, 4), +fim.slice(0, 4)].filter(function (a, i, l) { return l.indexOf(a) === i; }))]).then(function () {
       if (S.est !== e.c || S.aba !== "est") return;
       var r = VAL.filter(function (x) { return x.e.c === e.c; })[0], p = window.__iePer, m = MENS.est[e.c];
-      var h = "<div class='ie-grp'><div><b style='font-size:1.05rem'>" + esc(e.n) + "</b><br><span class='ie-nota'>código " + esc(e.c) + " · " + esc(e.tipo) + " · " + e.la.toFixed(4) + ", " + e.lo.toFixed(4) + "</span></div>" +
+      var h = "<div class='ie-grp'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><div><b style='font-size:1.05rem'>" + esc(e.n) + "</b><br><span class='ie-nota'>código " + esc(e.c) + " · " + esc(e.tipo) + " · " + e.la.toFixed(4) + ", " + e.lo.toFixed(4) + "</span></div>" +
+        "<button type='button' class='ie-bt' data-x='fechar' title='Desmarcar a estação (ou clique numa área vazia do mapa, ou tecle Esc)' aria-label='Fechar a ficha da estação' style='padding:.15rem .55rem;font-size:1.1rem;line-height:1'>×</button></div>" +
         "<div>" + [["Município", e.mun], ["Território", e.ter], ["RPGA", e.rpga], ["Região", e.reg], ["Bacia", e.bac], ["Bioma", e.bio]].filter(function (x) { return x[1]; }).map(function (x) { return "<span class='ie-pill' title='" + x[0] + "'>" + esc(x[1]) + "</span>"; }).join("") + (e.semi ? "<span class='ie-pill'>Semiárido</span>" : "") + "</div>" +
         "<div class='ie-res'><div><b>" + (r ? br(r.tot, 1) + " mm" : "–") + "</b><span>" + esc(p.nome) + "</span></div><div><b>" + (r && r.anom != null ? r.anom + "%" : "–") + "</b><span>da normal no período</span></div>" +
         "<div><b>" + dBR(e.ini).slice(3) + "</b><span>início da série</span></div><div><b>" + e.cob + "%</b><span>dos dias com dado desde o início</span></div></div>" +
@@ -771,6 +799,7 @@
   function num(v, c) { return v == null ? "" : Number(v).toFixed(c == null ? 1 : c).replace(".", ","); }
   function exporta(t) {
     var p = window.__iePer, e = POR[S.est];
+    if (t === "fechar") { desmarca(); return; }
     if (t === "explorar" && e) { exAdiciona(e.c, true); return; }
     if (t === "periodo") {
       var l = [["codigo", "estacao", "municipio", "territorio", "rpga", "regiao", "latitude", "longitude", "de", "ate", "chuva_mm", "normal_mm", "pct_normal", "dias_com_chuva", "max_diaria_mm", "pct_dias_com_dado"]];
@@ -796,14 +825,20 @@
     var el = document.getElementById("ie-ex");
     el.innerHTML =
       "<div class='ie-ex-cab'><div><h3 id='ie-ex-tit'>Explorador de dados</h3><p>Escolha uma ou mais estações e veja a série diária, mensal ou anual — completa ou num intervalo. Exporte para Excel ou CSV.</p></div>" +
-      "<div class='ie-ex-exp'><button type='button' class='ie-bt ie-bt-p' id='ie-ex-xlsx' disabled>⤓ Excel (.xlsx)</button><button type='button' class='ie-bt' id='ie-ex-csv' disabled>⤓ CSV</button></div></div>" +
+      "<div class='ie-ex-exp'><button type='button' class='ie-bt ie-bt-p' id='ie-ex-xlsx' disabled>⤓ Excel (.xlsx)</button><button type='button' class='ie-bt' id='ie-ex-csv' disabled>⤓ CSV</button>" +
+        "<button type='button' class='ie-bt' id='ie-ex-rel' disabled title='Uma estação: totais diários por ano (dia × mês), com total, máxima, dia da máxima e dias de chuva de cada mês'>⤓ Relatório pluviométrico</button><span class='ie-nota' id='ie-ex-dica' style='flex-basis:100%;text-align:right'></span></div></div>" +
       "<div class='ie-ex-ctl'>" +
-        "<div class='ie-ex-box'><span class='ie-rot'>Estações <span id='ie-ex-n'></span></span><div class='ie-busca'><input id='ie-ex-busca' type='search' autocomplete='off' placeholder='Adicionar estação: nome, código ou município' style='font:inherit;font-size:.88rem;padding:.38rem .5rem;border:1px solid #d7dee6;border-radius:8px;width:100%'><div class='ie-sug' id='ie-ex-sug' hidden></div></div>" +
+        "<div class='ie-ex-box'><span class='ie-rot'>Estações <span id='ie-ex-n'></span></span><div class='ie-busca'><input id='ie-ex-busca' type='search' autocomplete='off' placeholder='Adicionar estação: nome, código ou município' aria-label='Adicionar estação ao explorador'><div class='ie-sug' id='ie-ex-sug' hidden></div></div>" +
           "<div class='ie-sel' id='ie-ex-sel'></div><div style='display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='ie-bt' id='ie-ex-mapa' title='Adiciona a estação aberta na ficha'>+ Estação selecionada no mapa</button><button type='button' class='ie-bt' id='ie-ex-recorte' title='Adiciona as estações do recorte atual (até " + EX_MAX + ")'>+ Estações do recorte</button><button type='button' class='ie-bt' id='ie-ex-limpa'>Limpar</button></div></div>" +
         "<div class='ie-ex-box'><span class='ie-rot'>Resolução</span><div class='ie-chips' id='ie-ex-res'></div><span class='ie-rot'>Formato da tabela</span><div class='ie-chips' id='ie-ex-forma'></div></div>" +
         "<div class='ie-ex-box'><span class='ie-rot'>Período</span><div class='ie-chips' id='ie-ex-per'></div><div class='ie-dupla' id='ie-ex-datas' hidden><label>De<input type='date' id='ie-ex-de'></label><label>Até<input type='date' id='ie-ex-ate'></label></div></div>" +
-        "<div class='ie-ex-box'><span class='ie-rot'>Dicas</span><span class='ie-nota'>“Uma coluna por estação” é melhor para comparar e fazer gráficos no Excel; “lista” traz dias com dado e normal. Dias sem registro ficam vazios.</span></div>" +
-      "</div><div id='ie-ex-corpo'></div>";
+        "<div class='ie-ex-box'><span class='ie-rot'>Procurar por</span>" +
+          "<select id='ie-fx-reg' aria-label='Região climática'></select><select id='ie-fx-ter' aria-label='Território de identidade'></select>" +
+          "<select id='ie-fx-rpga' aria-label='RPGA'></select><select id='ie-fx-mun' aria-label='Município'></select>" +
+          "<label class='ie-nota' style='display:flex;gap:6px;align-items:center'><input type='checkbox' id='ie-fx-ativa' checked> só estações com dado nos últimos 12 meses</label></div>" +
+      "</div><div class='ie-ex-box' id='ie-fx-res' hidden></div>" +
+      "<p class='ie-nota' style='margin:0'>“Uma coluna por estação” é melhor para comparar e fazer gráficos no Excel; “Lista” traz dias com dado e normal. Dias sem registro ficam vazios. O relatório pluviométrico (uma estação) traz cada ano em uma aba, no formato dia × mês.</p>" +
+      "<div id='ie-ex-corpo'></div>";
     var $ = function (i) { return document.getElementById(i); };
     var bi = $("ie-ex-busca"), sg = $("ie-ex-sug");
     bi.oninput = function () {
@@ -824,12 +859,53 @@
     $("ie-ex-res").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; EX.res = b.dataset.r; EX.pag = 0; exAtualiza(); };
     $("ie-ex-forma").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; EX.forma = b.dataset.f; EX.pag = 0; exAtualiza(); };
     $("ie-ex-per").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; EX.per = b.dataset.p; if (EX.per === "int" && !EX.de) { EX.ate = INFO.fim; EX.de = soma(INFO.fim, -364); } EX.pag = 0; exAtualiza(); };
-    $("ie-ex-de").onchange = function () { if (this.value) { EX.de = this.value; EX.pag = 0; exAtualiza(); } };
-    $("ie-ex-ate").onchange = function () { if (this.value) { EX.ate = this.value; EX.pag = 0; exAtualiza(); } };
+    $("ie-ex-de").onchange = function () { if (dataOk(this.value)) { EX.de = this.value; EX.pag = 0; exAtualiza(); } };
+    $("ie-ex-ate").onchange = function () { if (dataOk(this.value)) { EX.ate = this.value; EX.pag = 0; exAtualiza(); } };
     $("ie-ex-xlsx").onclick = function () { exExcel(); };
     $("ie-ex-csv").onclick = function () { exCsv(); };
+    $("ie-ex-rel").onclick = function () { relatorio(); };
     $("ie-ex-corpo").onclick = function (ev) { var b = ev.target.closest("button[data-pg]"); if (!b) return; EX.pag += +b.dataset.pg; exTabela(); };
+    // filtros: região, território, RPGA e município (listas dependentes entre si)
+    ["reg", "ter", "rpga", "mun"].forEach(function (k) { $("ie-fx-" + k).onchange = fxAtualiza; });
+    $("ie-fx-ativa").onchange = fxAtualiza;
+    $("ie-fx-res").onclick = function (ev) {
+      var b = ev.target.closest("button[data-a]"); if (!b) return;
+      if (b.dataset.a === "todas") fxLista().forEach(function (e) { if (EX.sel.length < EX_MAX && EX.sel.indexOf(e.c) < 0) EX.sel.push(e.c); });
+      else if (EX.sel.indexOf(b.dataset.a) < 0) { if (EX.sel.length >= EX_MAX) EX.sel.shift(); EX.sel.push(b.dataset.a); }
+      exAtualiza(); fxAtualiza();
+    };
+    fxAtualiza();
     exAtualiza();
+  }
+  var FX = [["reg", "Região climática"], ["ter", "Território de identidade"], ["rpga", "RPGA"], ["mun", "Município"]];
+  function fxValores() { var v = {}; FX.forEach(function (f) { v[f[0]] = document.getElementById("ie-fx-" + f[0]).value; }); return v; }
+  function fxLista(ignora) {
+    var v = fxValores(), ativa = document.getElementById("ie-fx-ativa").checked, corte = soma(INFO.fim, -365);
+    return EST.filter(function (e) {
+      if (ativa && e.fim < corte) return false;
+      return FX.every(function (f) { return f[0] === ignora || !v[f[0]] || e[f[0]] === v[f[0]]; });
+    }).sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); });   // mesma ordem da lista mostrada
+  }
+  function fxAtualiza() {
+    var v = fxValores();
+    FX.forEach(function (f) {   // cada lista mostra só as opções compatíveis com os outros filtros
+      var el = document.getElementById("ie-fx-" + f[0]), ops = {};
+      fxLista(f[0]).forEach(function (e) { if (e[f[0]]) ops[e[f[0]]] = (ops[e[f[0]]] || 0) + 1; });
+      el.innerHTML = "<option value=''>" + f[1] + ": todos</option>" + Object.keys(ops).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); })
+        .map(function (o) { return "<option" + (o === v[f[0]] ? " selected" : "") + " value='" + esc(o) + "'>" + esc(o) + " (" + ops[o] + ")</option>"; }).join("");
+    });
+    v = fxValores();   // uma opção pode ter sumido ao refazer as listas
+    var res = document.getElementById("ie-fx-res"), algum = FX.some(function (f) { return v[f[0]]; });
+    if (!algum) { res.hidden = true; return; }
+    var l = fxLista();
+    res.hidden = false;
+    res.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><span class='ie-rot'>" + l.length + " estaç" + (l.length === 1 ? "ão encontrada" : "ões encontradas") + "</span>" +
+      (l.length ? "<button type='button' class='ie-bt' data-a='todas'>+ Adicionar " + (l.length > EX_MAX ? "as " + EX_MAX + " primeiras" : "todas") + "</button>" : "") + "</div>" +
+      "<div class='ie-rolar' style='max-height:220px'><table><tbody>" + l.map(function (e) {
+        var ja = EX.sel.indexOf(e.c) >= 0;
+        return "<tr><td>" + esc(e.n) + "<br><span class='ie-nota'>" + esc(e.mun) + " · " + e.ini.slice(0, 4) + "–" + e.fim.slice(0, 4) + " · " + e.cob + "% dos dias</span></td>" +
+          "<td class='n'>" + (ja ? "<span class='ie-nota'>adicionada</span>" : "<button type='button' class='ie-bt' data-a='" + esc(e.c) + "'>+ Adicionar</button>") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
   }
   function exAdiciona(c, rola) {
     if (EX.sel.indexOf(c) < 0) { if (EX.sel.length >= EX_MAX) EX.sel.shift(); EX.sel.push(c); }
@@ -857,7 +933,117 @@
     chips("ie-ex-per", [["tudo", "Série completa"], ["10a", "Últimos 10 anos"], ["ano", "Últimos 12 meses"], ["int", "Intervalo"]], EX.per, "p");
     $("ie-ex-datas").hidden = EX.per !== "int";
     if (EX.per === "int") { $("ie-ex-de").value = EX.de; $("ie-ex-ate").value = EX.ate; $("ie-ex-de").min = $("ie-ex-ate").min = INFO.inicio; $("ie-ex-de").max = $("ie-ex-ate").max = INFO.fim; }
+    $("ie-ex-rel").disabled = EX.sel.length !== 1;
+    $("ie-ex-dica").textContent = !EX.sel.length ? "Escolha uma estação para exportar." : EX.sel.length > 1 ? "Relatório pluviométrico: escolha só 1 estação." : "";
+    $("ie-ex-rel").title = EX.sel.length === 1 ? "Relatório pluviométrico de " + POR[EX.sel[0]].n + " (anos do período escolhido)" : "Escolha uma única estação para gerar o relatório pluviométrico";
+    if ($("ie-fx-res") && !$("ie-fx-res").hidden) fxAtualiza();
     exMonta();
+  }
+
+  // ---------------- relatório pluviométrico (uma estação, modelo SEIA melhorado) ----------------
+  // Uma aba por ano: cabeçalho da estação, tabela dia × mês (mm) e, por mês: total, máxima, dia da máxima,
+  // dias com chuva (≥ 1 mm), dias com dado, normal CHIRPS e % da normal; mais o resumo anual.
+  // Aba "Resumo" com o total de cada ano. Gerado com ExcelJS (permite formatação), carregado só quando usado.
+  var EXCELJS_P = null;
+  function relatorio() {
+    var e = POR[EX.sel[0]]; if (!e) return;
+    var b = document.getElementById("ie-ex-rel"), t0 = b.textContent; b.disabled = true; b.textContent = "Gerando…";
+    var iv = exIntervalo(), a0 = Math.max(+iv.de.slice(0, 4), +e.ini.slice(0, 4)), a1 = Math.min(+iv.ate.slice(0, 4), +e.fim.slice(0, 4)), lista = [];
+    for (var a = a0; a <= a1; a++) if (INFO.anos.indexOf(a) >= 0) lista.push(a);
+    if (!lista.length) { b.disabled = false; b.textContent = t0; alert("Esta estação não tem dados no período escolhido. Use “Série completa”."); return; }
+    (EXCELJS_P = EXCELJS_P || (window.ExcelJS ? Promise.resolve() : carregaScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js")))
+      .then(function () { return garanteAnos(lista); })
+      .then(function () { return relMonta(e, lista); })
+      .then(function (buf) {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+        a.download = "relatorio_pluviometrico_" + e.c.replace(/[^\w-]+/g, "_") + "_" + lista[0] + "-" + lista[lista.length - 1] + ".xlsx";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      })
+      .catch(function (er) { alert("Não foi possível gerar o relatório (" + er.message + ")."); })
+      .then(function () { b.disabled = EX.sel.length !== 1; b.textContent = t0; });
+  }
+  function relMonta(e, anos) {
+    var X = window.ExcelJS, wb = new X.Workbook(); wb.creator = "INEMA – Meteorologia"; wb.created = new Date();
+    var AZUL = "FF0B4F8A", AZUL2 = "FFE8F0F8", CINZA = "FFF1F3F5", LINHA = "FFD7DEE6", MESC = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+    var CH = [[1, null], [5, "FFE3F2DC"], [10, "FFC7E6B9"], [20, "FFA3D68E"], [30, "FF7CC36A"], [50, "FF9FD3EF"], [75, "FF6FB3E0"], [100, "FF3F8FCC"], [Infinity, "FF2166AC"]];
+    function corChuva(v) { for (var i = 0; i < CH.length; i++) if (v < CH[i][0]) return CH[i][1]; return null; }
+    var borda = { top: { style: "thin", color: { argb: LINHA } }, left: { style: "thin", color: { argb: LINHA } }, bottom: { style: "thin", color: { argb: LINHA } }, right: { style: "thin", color: { argb: LINHA } } };
+    function cab(ws) {
+      ws.mergeCells("A1:M1"); var c = ws.getCell("A1"); c.value = "Relatório Pluviométrico — " + e.n;
+      c.font = { bold: true, size: 14, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL } }; c.alignment = { vertical: "middle" }; ws.getRow(1).height = 24;
+      var cod = e.c; if (cod === e.n || cod.length > 20) { var mc = /([A-Z]{2}-[A-Z]{2}-\d+|\d{6,}[A-Z]?|A\d{3})\s*$/.exec(e.n); cod = mc ? mc[1] : "—"; }
+      var info = [["Estação", e.n, "Código", cod, "Tipo", e.tipo], ["Município", e.mun + " – BA", "Território", e.ter || "", "Região climática", e.reg || ""],
+                  ["RPGA", e.rpga || "", "Bacia", e.bac || "", "Bioma", (e.bio || "") + (e.semi ? " · Semiárido" : "")], ["Latitude", e.la, "Longitude", e.lo, "Série", dBR(e.ini) + " a " + dBR(e.fim)]];
+      info.forEach(function (l, i) {
+        var r = ws.getRow(2 + i);
+        [[1, 2, 4], [5, 6, 8], [9, 10, 13]].forEach(function (p, k) {
+          r.getCell(p[0]).value = l[k * 2]; r.getCell(p[0]).font = { bold: true, color: { argb: "FF5B6773" } };
+          ws.mergeCells(2 + i, p[1], 2 + i, p[2]); r.getCell(p[1]).value = l[k * 2 + 1];
+          if (typeof l[k * 2 + 1] === "number") r.getCell(p[1]).numFmt = "0.0000";
+          r.getCell(p[1]).alignment = { horizontal: "left" };
+        });
+      });
+    }
+    var resumo = [], rs = wb.addWorksheet("Resumo", { views: [{ state: "frozen", ySplit: 7 }] });   // primeira aba
+    anos.forEach(function (ano) {
+      var ws = wb.addWorksheet(String(ano), { views: [{ state: "frozen", ySplit: 9, xSplit: 1 }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9 } });
+      ws.columns = [{ width: 24 }].concat(MESC.map(function () { return { width: 9 }; }));
+      cab(ws);
+      ws.mergeCells("A7:M7"); var t = ws.getCell("A7"); t.value = "Totais pluviométricos diários (mm) — " + ano;
+      t.font = { bold: true, size: 12, color: { argb: AZUL } };
+      ws.mergeCells("A8:M8"); ws.getCell("A8").value = "Cada valor é a chuva acumulada no dia, conforme registrada no SEIA. Célula vazia (cinza): dia sem dado. Fonte: SEIA/INEMA.";
+      ws.getCell("A8").font = { italic: true, size: 9, color: { argb: "FF5B6773" } };
+      var h = ws.getRow(9); h.values = ["DIA"].concat(MESC);
+      h.eachCell(function (c) { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL } }; c.alignment = { horizontal: "center" }; c.border = borda; });
+      var Y = ANOS[ano], arr = (Y && Y.est[e.c]) || [], ini = ano + "-01-01", porMes = MESC.map(function () { return { t: 0, n: 0, mx: null, dmx: null, ch: 0 }; });
+      for (var d = 1; d <= 31; d++) {
+        var r = ws.getRow(9 + d); r.getCell(1).value = d; r.getCell(1).alignment = { horizontal: "center" }; r.getCell(1).font = { bold: true }; r.getCell(1).border = borda;
+        for (var m = 1; m <= 12; m++) {
+          var c = r.getCell(m + 1); c.border = borda; c.alignment = { horizontal: "center" };
+          if (d > diasNoMes(ano, m)) { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } }; c.border = {}; continue; }
+          var k = dias(ini, ano + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2)), v = k < arr.length ? arr[k] : null;
+          if (v == null) { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CINZA } }; continue; }
+          c.value = v; c.numFmt = "0.0"; var cor = corChuva(v); if (cor) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: cor } };
+          if (v >= 75) c.font = { color: { argb: "FFFFFFFF" }, bold: true };
+          var pm = porMes[m - 1]; pm.t += v; pm.n++; if (v >= 1) pm.ch++; if (pm.mx == null || v > pm.mx) { pm.mx = v; pm.dmx = d; }
+        }
+      }
+      var linhas = [["Total (mm)", function (p) { return p.n ? Math.round(p.t * 10) / 10 : null; }, "0.0"], ["Máxima diária (mm)", function (p) { return p.mx; }, "0.0"],
+        ["Dia da máxima", function (p) { return p.mx ? p.dmx : null; }, "0"], ["Dias com chuva (≥ 1 mm)", function (p) { return p.n ? p.ch : null; }, "0"],
+        ["Dias com dado", function (p, m) { return p.n + " / " + diasNoMes(ano, m); }, "@"],
+        ["Normal CHIRPS 1991–2020 (mm)", function (p, m) { return e.nm ? e.nm[m - 1] : null; }, "0.0"],
+        ["% da normal", function (p, m) { return p.n >= 0.8 * diasNoMes(ano, m) && e.nm && e.nm[m - 1] ? Math.round(100 * p.t / (e.nm[m - 1] * p.n / diasNoMes(ano, m))) : null; }, "0\"%\""]];
+      linhas.forEach(function (l, i) {
+        var r = ws.getRow(42 + i); r.getCell(1).value = l[0]; r.getCell(1).font = { bold: true }; r.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL2 } }; r.getCell(1).border = borda;
+        for (var m = 1; m <= 12; m++) { var c = r.getCell(m + 1), v = l[1](porMes[m - 1], m); c.value = v; c.numFmt = l[2]; c.alignment = { horizontal: "center" }; c.border = borda; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL2 } }; if (i === 0) c.font = { bold: true }; }
+      });
+      var tot = porMes.reduce(function (s, p) { return s + p.t; }, 0), nd = porMes.reduce(function (s, p) { return s + p.n; }, 0), ch = porMes.reduce(function (s, p) { return s + p.ch; }, 0);
+      var mx = null, dmx = null; porMes.forEach(function (p, i) { if (p.mx != null && (mx == null || p.mx > mx)) { mx = p.mx; dmx = ("0" + p.dmx).slice(-2) + "/" + ("0" + (i + 1)).slice(-2) + "/" + ano; } });
+      var nAno = e.nm ? Math.round(e.nm.reduce(function (s, v) { return s + (v || 0); }, 0)) : null, dAno = (ano % 4 === 0 && (ano % 100 !== 0 || ano % 400 === 0)) ? 366 : 365;
+      // normal só dos dias com dado: compara o total observado com o esperado para os mesmos dias
+      var nDias = e.nm ? porMes.reduce(function (s, p, i) { return s + (e.nm[i] || 0) * p.n / diasNoMes(ano, i + 1); }, 0) : null, pAno = nd >= 0.8 * dAno && nDias ? Math.round(100 * tot / nDias) : null;
+      ws.mergeCells("A50:M50"); var ra = ws.getCell("A50"); ra.value = "Resumo anual"; ra.font = { bold: true, size: 12, color: { argb: AZUL } };
+      [["Total anual (mm)", nd ? Math.round(tot * 10) / 10 : "–"], ["Máxima diária (mm)", mx == null ? "–" : mx], ["Data da máxima", dmx || "–"], ["Dias com chuva (≥ 1 mm)", nd ? ch : "–"],
+       ["Dias com dado", nd + " de " + dAno + " (" + Math.round(100 * nd / dAno) + "%)"], ["Normal anual CHIRPS (mm)", nAno == null ? "–" : nAno], ["% da normal (dias com dado)", pAno == null ? "– (menos de 80% dos dias com dado)" : pAno + "%"]]
+        .forEach(function (l, i) { var r = ws.getRow(51 + i); r.getCell(1).value = l[0]; r.getCell(1).font = { bold: true }; ws.mergeCells(51 + i, 2, 51 + i, 4); r.getCell(2).value = l[1]; r.getCell(2).alignment = { horizontal: "left" }; });
+      ws.getCell("A59").value = "Escala de cores (mm): <1 · 1–5 · 5–10 · 10–20 · 20–30 · 30–50 · 50–75 · 75–100 · ≥100"; ws.getCell("A59").font = { italic: true, size: 9, color: { argb: "FF5B6773" } };
+      resumo.push([ano, nd ? Math.round(tot * 10) / 10 : null, mx, dmx, nd ? ch : null, nd, Math.round(100 * nd / dAno), nAno, pAno]);
+    });
+    // aba de resumo
+    rs.columns = [{ width: 24 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 13 }, { width: 13 }, { width: 14 }, { width: 13 }, { width: 6 }, { width: 6 }, { width: 6 }, { width: 6 }];
+    cab(rs);
+    var hr = rs.getRow(7); hr.values = ["Ano", "Total (mm)", "Máx. diária (mm)", "Data da máxima", "Dias c/ chuva", "Dias c/ dado", "% dias c/ dado", "Normal (mm)", "% da normal"];
+    hr.eachCell(function (c) { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL } }; c.alignment = { horizontal: "center", wrapText: true }; c.border = borda; });
+    resumo.forEach(function (l, i) {
+      var r = rs.getRow(8 + i); r.values = l;
+      r.eachCell({ includeEmpty: true }, function (c, j) { if (j > 9) return; c.border = borda; c.alignment = { horizontal: "center" }; if (j === 2 || j === 3) c.numFmt = "0.0"; if (l[6] < 80) c.font = { color: { argb: "FF9A5B00" } }; });
+    });
+    var nr = 9 + resumo.length;
+    rs.getCell("A" + nr).value = "Anos em laranja têm menos de 80% dos dias com dado: o total do ano fica subestimado e o % da normal não é calculado. O % da normal compara o total com a normal dos mesmos dias com dado (vale também para o ano corrente, ainda incompleto).";
+    rs.getCell("A" + (nr + 1)).value = "Fonte: SEIA/INEMA (monitoramento hidrometeorológico). Períodos inconsistentes listados pela COTIC e valores fora do intervalo 0–400 mm/dia foram retirados.";
+    rs.getCell("A" + (nr + 2)).value = "Normal: CHIRPS 1991–2020 do município da estação (estimativa por satélite). Gerado em " + new Date().toLocaleString("pt-BR") + " no painel Chuva nas estações (INEMA – Meteorologia).";
+    [nr, nr + 1, nr + 2].forEach(function (n) { rs.getCell("A" + n).font = { italic: true, size: 9, color: { argb: "FF5B6773" } }; });
+    return wb.xlsx.writeBuffer();
   }
   var exVez = 0;
   function exMonta() {
@@ -1006,8 +1192,9 @@
       var dados = [d.cab].concat(d.rows.map(function (r) { return r.slice(); }));
       // datas como data do Excel (diária) — facilita filtros e gráficos
       var colT = EX.forma === "larga" ? 0 : 3;
-      if (EX.res === "dia") dados.forEach(function (r, i) { if (i) r[colT] = new Date(r[colT] + "T00:00:00"); });
-      var ws = X.utils.aoa_to_sheet(dados, { cellDates: true, dateNF: "dd/mm/yyyy" });
+      var ws = X.utils.aoa_to_sheet(dados);
+      // número de série do Excel calculado em UTC (Date local pode cair no dia anterior por causa do fuso de 1899)
+      if (EX.res === "dia") dados.forEach(function (r, i) { if (!i) return; var s = r[colT], ref = X.utils.encode_cell({ r: i, c: colT }); ws[ref] = { t: "n", v: (Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5, z: "dd/mm/yyyy" }; });
       ws["!cols"] = d.cab.map(function (c, j) { return { wch: j === colT ? 12 : Math.min(42, Math.max(10, String(c).length + 2)) }; });
       ws["!freeze"] = { xSplit: EX.forma === "larga" ? 1 : 0, ySplit: 1 };
       ws["!autofilter"] = { ref: ws["!ref"] };
@@ -1037,11 +1224,11 @@
   // ---------------- link da página ----------------
   function url() {
     try {
-      var q = new URLSearchParams(); q.set("per", S.per); q.set("var", S.vr); q.set("vis", S.vis);
+      var q = new URLSearchParams(location.search); ["n", "mes", "ano", "de", "ate", "estacao"].forEach(function (k) { q.delete(k); }); q.set("per", S.per); q.set("var", S.vr); q.set("vis", S.vis);
       if (S.per === "dias") q.set("n", S.n); if (S.per === "mes") q.set("mes", S.mes); if (S.per === "ano") q.set("ano", S.ano);
       if (S.per === "livre") { q.set("de", S.de); q.set("ate", S.ate); }
       if (S.est) q.set("estacao", S.est);
-      history.replaceState(null, "", location.pathname + "?" + q.toString());
+      history.replaceState(null, "", location.pathname + "?" + q.toString() + location.hash);
     } catch (e) { /* ignora */ }
   }
 })();
