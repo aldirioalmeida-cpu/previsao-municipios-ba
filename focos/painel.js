@@ -477,8 +477,14 @@
   // ---------- mapa
   function iniciaMapa() {
     mapa = L.map("fc-mapa", { preferCanvas: true, zoomSnap: .25, attributionControl: true }).setView([-12.6, -41.7], 6);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri" }).addTo(mapa);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9 }).addTo(mapa);
+    // mapas de fundo: claro (padrão) ou imagem de satélite (Esri World Imagery), escolhidos no botão de camadas
+    var fundoClaro = L.layerGroup([
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri" }),
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9 })]).addTo(mapa);
+    var fundoSat = L.layerGroup([
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, attribution: "Imagens de satélite © Esri" }),
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, pane: "overlayPane", opacity: .85 })]);
+    var fundos = { "Mapa claro": fundoClaro, "Satélite": fundoSat };
     Promise.all([json("regioes_ba.geojson"), json("ti_ba.geojson"), json("uc_ba_mapa.geojson").catch(function () { return null; })]).then(function (g) {
       camadasRef.reg = L.geoJSON(g[0], { style: { color: "#0b4f8a", weight: 1.4, fill: false }, interactive: false }).addTo(mapa);
       camadasRef.ti = L.geoJSON(g[1], { style: { color: "#6b7a8f", weight: .8, dashArray: "3 3", fill: false }, interactive: false });
@@ -499,7 +505,7 @@
           onEachFeature: function (f, l) { ucLayers[f.properties.nome] = l; l.bindTooltip("<b>" + esc(f.properties.nome) + "</b><br>UC " + esc(f.properties.dominio).toLowerCase() + " · " + esc(f.properties.grupo) + "<br>" + fmt(f.properties.area_km2) + " km²", { sticky: true }); } }).addTo(mapa);
         camadas["Unidades de conservação"] = camadaUC;
       }
-      L.control.layers(null, camadas, { collapsed: true, position: "topright" }).addTo(mapa);
+      L.control.layers(fundos, camadas, { collapsed: true, position: "topright" }).addTo(mapa);
       mapa.fitBounds(camadasRef.reg.getBounds(), { padding: [10, 10] });
     }).catch(function () {});
   }
