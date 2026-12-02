@@ -197,7 +197,7 @@ def main():
     lista.sort(key=lambda m: (m["ano"], m["mes"]))
     log(f"{len(lista)} mapas na API (de {lista[0]['ano']}-{lista[0]['mes']:02d} a {lista[-1]['ano']}-{lista[-1]['mes']:02d})")
     if A.esperado and not any(f"{m['ano']}-{m['mes']:02d}" == A.esperado for m in lista):
-        log(f"mapa de {A.esperado} ainda não publicado"); sys.exit(3)
+        log(f"mapa de {A.esperado} ainda não publicado pela ANA (os meses já publicados que faltarem são processados)")
 
     mun, info = le_camadas()
     feitos = {x["m"]: i for i, x in enumerate(atual["meses"])} if atual else {}
