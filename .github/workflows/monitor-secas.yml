@@ -1,0 +1,77 @@
+name: Monitor de Secas
+
+# A ANA publica o mapa do Monitor de Secas do mês anterior por volta da metade de cada mês.
+# Do dia 10 em diante, todo dia às 14h (horário da Bahia, 17 UTC), o robô confere se o mapa do mês anterior
+# já saiu. Enquanto não sair, termina em segundos; quando sai, calcula os municípios e publica. Depois disso,
+# nos dias seguintes do mês, ele vê que já está atualizado e não faz nada.
+on:
+  schedule:
+    - cron: "0 17 10-31 * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Recalcular tudo (todo o histórico)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor-secas
+  cancel-in-progress: false
+
+jobs:
+  secas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Já está atualizado?
+        id: ver
+        run: |
+          ESPERADO=$(TZ=America/Bahia date -d "$(TZ=America/Bahia date +%Y-%m-15) -1 month" +%Y-%m)
+          ULTIMO=$(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])" 2>/dev/null || echo "")
+          echo "esperado=$ESPERADO" >> "$GITHUB_OUTPUT"
+          echo "Mapa esperado: $ESPERADO | último no painel: ${ULTIMO:-nenhum}"
+          if [ "${{ inputs.forcar }}" = "true" ]; then rm -f secas/secas.json; echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -n "$ULTIMO" ] && [ "$ULTIMO" \> "$ESPERADO" -o "$ULTIMO" = "$ESPERADO" ]; then echo "rodar=false" >> "$GITHUB_OUTPUT"; else echo "rodar=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.rodar == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Calcular por município
+        if: steps.ver.outputs.rodar == 'true'
+        id: calc
+        run: |
+          pip install --quiet pyshp shapely
+          set +e
+          python secas/gerar_secas.py --saida secas --esperado "${{ steps.ver.outputs.esperado }}"
+          rc=$?
+          set -e
+          if [ $rc -eq 3 ]; then echo "O mapa de ${{ steps.ver.outputs.esperado }} ainda não foi publicado pela ANA; tento de novo amanhã."; fi
+          if [ $rc -ne 0 ] && [ $rc -ne 3 ]; then exit $rc; fi
+
+      - name: Publicar
+        if: steps.ver.outputs.rodar == 'true'
+        id: pub
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add secas/secas.json
+          if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Monitor de Secas: mapas até $(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])")"
+          git pull --rebase -q || true
+          git push
+          echo "mudou=true" >> "$GITHUB_OUTPUT"
+
+      - name: Limpar cache do jsDelivr
+        if: steps.pub.outputs.mudou == 'true'
+        run: |
+          for espera in 20 120; do
+            sleep $espera
+            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/secas/secas.json" > /dev/null || echo "purge falhou"
+          done
