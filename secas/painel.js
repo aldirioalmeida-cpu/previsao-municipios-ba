@@ -67,6 +67,7 @@
     ".ms-tab{border-collapse:separate;border-spacing:0;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}.ms-tab th{position:sticky;top:0;background:var(--az);color:#fff;font-weight:600;padding:.4rem .45rem;text-align:right;white-space:nowrap;cursor:pointer;z-index:2}" +
     ".ms-tab th:first-child,.ms-tab td:first-child{text-align:left;position:sticky;left:0;z-index:1}.ms-tab td:first-child{background:#fff}.ms-tab th:first-child{z-index:3}.ms-tab td{padding:.32rem .45rem;border-bottom:1px solid #eef1f4;text-align:right;white-space:nowrap}.ms-tab tr:hover td{background:var(--az2);cursor:pointer}" +
     ".ms-tab .ch{display:inline-block;border-radius:5px;padding:.05rem .4rem;font-size:.76rem;font-weight:600}.ms-tab .ds{display:inline-block;min-width:2.6rem;border-radius:5px;padding:.05rem .35rem;font-weight:700;text-align:center}" +
+    ".ms-exp{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.6rem 0 0}.ms-exp .ms-bt{font-size:.84rem}.ms-exp .ms-bt[disabled]{opacity:.55;cursor:wait}" +
     ".ms-sobre{margin-top:1rem}.ms-sobre summary{cursor:pointer;font-weight:600;color:var(--az)}.ms-sobre p{font-size:.9rem}" +
     ".ms-erro{background:#fdecea;color:#8a1c12;border-radius:6px;padding:.8rem 1rem}.ms-status{background:var(--az2);border-radius:6px;padding:.8rem 1rem}" +
     "#inema-secas button:focus-visible,#inema-secas select:focus-visible,#inema-secas input:focus-visible,#inema-secas a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}" +
@@ -81,7 +82,8 @@
     "<div class='ms-barra' id='ms-barra'><div class='ms-mes'><span class='ms-rot'>Mês</span><button type='button' class='ms-bt' id='ms-ant' aria-label='Mês anterior'>‹</button><select id='ms-sel' aria-label='Mês do mapa'></select><button type='button' class='ms-bt' id='ms-prox' aria-label='Próximo mês'>›</button><button type='button' class='ms-bt' id='ms-play' title='Animar a sequência de mapas'>▶ Animar</button></div>" +
     "<div class='ms-grp'><span class='ms-rot'>Mapa</span><span class='ms-chips' id='ms-modo'><button type='button' data-m='orig' aria-pressed='false'>Traçado original</button><button type='button' data-m='pior' aria-pressed='true'>Pior categoria</button><button type='button' data-m='dsci' aria-pressed='false'>Índice DSCI</button><button type='button' data-m='var' aria-pressed='false'>Mudança no mês</button></span></div>" +
     "<div class='ms-grp'><span class='ms-rot'>Por</span><span class='ms-chips' id='ms-tipo'><button type='button' data-t='mun' aria-pressed='true'>Município</button><button type='button' data-t='ter' aria-pressed='false'>Território</button><button type='button' data-t='rpga' aria-pressed='false'>RPGA</button></span></div></div>" +
-    "<div class='ms-grade'><div class='ms-mapa'><div id='ms-map' role='region' aria-label='Mapa do Monitor de Secas'></div><div class='ms-tit' id='ms-tit'></div><div class='ms-leg' id='ms-leg'></div></div>" +
+    "<div class='ms-grade'><div style='min-width:0'><div class='ms-mapa'><div id='ms-map' role='region' aria-label='Mapa do Monitor de Secas'></div><div class='ms-tit' id='ms-tit'></div><div class='ms-leg' id='ms-leg'></div></div>" +
+    "<div class='ms-exp'><span class='ms-rot'>Exportar</span><button type='button' class='ms-bt' id='ms-png' title='Figura do mapa como está na tela (modo, mês e divisão escolhidos)'>🖼 Imagem do mapa (PNG)</button><button type='button' class='ms-bt' id='ms-gj' title='Camada vetorial com os valores do mês, para abrir no QGIS'>🗺 Arquivo para QGIS</button><button type='button' class='ms-bt' id='ms-gjo' title='Polígonos oficiais do mês (traçado original), recortados na Bahia'>🗺 Traçado original para QGIS</button><button type='button' class='ms-bt' id='ms-xls' title='Planilha do mês com a classificação dos municípios, territórios e RPGA'>📊 Planilha categorizada (Excel)</button><span class='ms-nota' id='ms-exp-msg' style='margin:0'></span></div></div>" +
     "<div class='ms-lado'><div class='ms-box'><div class='ms-busca'><input type='search' id='ms-busca' placeholder='Procurar município…' aria-label='Procurar' autocomplete='off'><div class='ms-sug' id='ms-sug' hidden></div></div></div>" +
     "<div class='ms-box' id='ms-ficha' hidden></div><div class='ms-box' id='ms-resumo'></div></div></div>" +
     "<div class='ms-sec ms-box'><h3>Bahia — área em cada categoria e índice DSCI ao longo do tempo</h3><div id='ms-graf'></div><div id='ms-graf2' style='margin-top:.6rem'></div><p class='ms-nota'>Em cima, % da área do estado em cada categoria (ANA); embaixo, o índice DSCI do estado (0 a 500). Clique num dos gráficos para ver o mês no mapa.</p></div>" +
@@ -219,11 +221,13 @@
       });
     }).catch(function () { delete ORIGC[m.m]; $("ms-tit").innerHTML += "<br><span style='color:#8a1c12'>Não foi possível carregar o traçado deste mês.</span>"; });
   }
+  function itensLeg() {
+    if (S.modo === "dsci") return { tit: "DSCI (0–500)", it: FX.map(function (f) { return [f[1], f[2]]; }) };
+    if (S.modo === "var") return { tit: "Mudança do DSCI", it: [["#b30000", "piorou 50 ou mais"], ["#ff8c42", "piorou 10 a 49"], ["#f3f3f3", "estável (±9)"], ["#9fd6a4", "melhorou 10 a 49"], ["#2e8b57", "melhorou 50 ou mais"]] };
+    return { tit: "", it: CAT.map(function (c) { return [c.c, c.s]; }) };
+  }
   function legenda() {
-    var it, tit = "";
-    if (S.modo === "dsci") { tit = "DSCI (0–500)"; it = FX.map(function (f) { return [f[1], f[2]]; }); }
-    else if (S.modo === "var") { tit = "Mudança do DSCI"; it = [["#b30000", "piorou 50 ou mais"], ["#ff8c42", "piorou 10 a 49"], ["#f3f3f3", "estável (±9)"], ["#9fd6a4", "melhorou 10 a 49"], ["#2e8b57", "melhorou 50 ou mais"]]; }
-    else it = CAT.map(function (c) { return [c.c, c.s]; });
+    var l = itensLeg(), it = l.it, tit = l.tit;
     $("ms-leg").innerHTML = (tit ? "<b>" + tit + "</b>" : "") + it.map(function (x) { return "<div><i style='background:" + x[0] + "'></i>" + x[1] + "</div>"; }).join("");
   }
 
@@ -256,6 +260,15 @@
     $("ms-tab").tBodies[0].onclick = function (e) { var tr = e.target.closest("tr[data-k]"); if (tr) escolhe(+tr.dataset.k, true); };
     $("ms-csv").onclick = function () { csvMes(); };
     $("ms-csv2").onclick = function () { csvHist(); };
+    exporta("ms-png", fotoMapa); exporta("ms-gj", function () { return geojsonUnid(); }); exporta("ms-gjo", geojsonOrig); exporta("ms-xls", planilha);
+  }
+  // executa uma exportação com o botão desabilitado e mensagem de erro, se houver
+  function exporta(id, fn) {
+    $(id).onclick = function () {
+      var b = this, txt = b.textContent; b.disabled = true; b.textContent = "Gerando…"; $("ms-exp-msg").textContent = "";
+      Promise.resolve().then(fn).catch(function (e) { $("ms-exp-msg").textContent = "Não foi possível exportar: " + e.message; })
+        .then(function () { b.disabled = false; b.textContent = txt; });
+    };
   }
   function para() { if (anima) { clearInterval(anima); anima = null; $("ms-play").textContent = "▶ Animar"; } }
   function escolhe(k, centra) {
@@ -413,6 +426,229 @@
   function csvMes() { var l = [cab()]; nomes().forEach(function (_, k) { l.push(linhaCsv(k, S.i)); }); baixa(l.join("\r\n"), "monitor_secas_" + S.tipo + "_" + D.meses[S.i].m + ".csv"); }
   function csvUnid(k) { var l = [cab()]; D.meses.forEach(function (_, i) { l.push(linhaCsv(k, i)); }); baixa(l.join("\r\n"), "monitor_secas_" + arqNome(nomes()[k]) + ".csv"); }
   function csvHist() { var l = [cab()]; D.meses.forEach(function (_, i) { nomes().forEach(function (_, k) { l.push(linhaCsv(k, i)); }); }); baixa(l.join("\r\n"), "monitor_secas_" + S.tipo + "_historico.csv"); }
+
+  // ---------- exportações: imagem, QGIS e planilha ----------
+  var NIVEL = ["Sem Seca Relativa", "Seca Fraca", "Seca Moderada", "Seca Grave", "Seca Extrema", "Seca Excepcional"];
+  var SIG = ["Sem seca", "S0", "S1", "S2", "S3", "S4"];
+  var COD = null;
+  function codigos() { if (!COD) COD = json(BASE + "secas/codigos_ibge.json").catch(function () { return {}; }); return COD; }
+  function limite() { if (!limite.p) limite.p = json(BASE + "estacoes/camadas/limite.json"); return limite.p; }
+  function tracadoMes(i) { var m = D.meses[i]; if (!m.mapa) return Promise.reject(new Error("traçado não disponível em " + nomeMes(m.m))); return ORIGC[m.m] || (ORIGC[m.m] = json(BASE + "secas/mapas/" + m.m + ".json")); }
+  function baixaBlob(b, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+  function sufixo() { return D.meses[S.i].m + "_" + (S.modo === "orig" ? "tracado" : S.modo) + (S.modo === "orig" ? "" : "_" + S.tipo); }
+  function hoje() { return new Date().toLocaleDateString("pt-BR"); }
+  function idx(t) { var o = {}; nomes(t).forEach(function (n, k) { o[n] = k; }); return o; }
+
+  // imagem do mapa desenhada a partir dos vetores (sem mapa de fundo), com título, legenda e fonte
+  function fotoMapa() {
+    var i = S.i, orig = S.modo === "orig";
+    if (!orig && !tem(i)) throw new Error("sem dado por área em " + nomeMes(D.meses[i].m));
+    return Promise.all([geo(S.tipo), limite(), orig ? tracadoMes(i) : null]).then(function (r) {
+      var G = r[0], LIM = r[1], TR = r[2], W = 1500, H = 1640, topo = 150, base = 120, mg = 50;
+      var x0 = -46.75, x1 = -37.25, y0 = -18.45, y1 = -8.45, kx = Math.cos(13.5 * Math.PI / 180);
+      var esc_ = Math.min((W - 2 * mg) / ((x1 - x0) * kx), (H - topo - base) / (y1 - y0));
+      var ox = (W - (x1 - x0) * kx * esc_) / 2, oy = topo;
+      function P(p) { return [ox + (p[0] - x0) * kx * esc_, oy + (y1 - p[1]) * esc_]; }
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+      c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+      function caminho(aneis) { c.beginPath(); aneis.forEach(function (a) { a.forEach(function (p, j) { var q = P(p); if (j) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); }); }
+      var ix = idx(S.tipo);
+      if (orig) {
+        LIM.f.forEach(function (f) { caminho(f.g); c.fillStyle = "#f3f3f3"; c.fill("evenodd"); });
+        TR.cat.slice().sort(function (a, b) { return a.k - b.k; }).forEach(function (ct) { ct.g.forEach(function (pol) { caminho(pol); c.fillStyle = cat(ct.k).c; c.fill("evenodd"); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = .6; c.stroke(); }); });
+        G.f.forEach(function (f) { caminho(f.g); c.strokeStyle = S.tipo === "mun" ? "rgba(60,70,80,.45)" : "rgba(40,50,60,.85)"; c.lineWidth = S.tipo === "mun" ? .6 : 1.2; c.stroke(); });
+      } else {
+        G.f.forEach(function (f) {
+          var k = ix[f.n]; if (k == null) return;
+          var v = valorMapa(k); caminho(f.g);
+          c.fillStyle = S.modo === "dsci" ? corDsci(v) : S.modo === "var" ? corVar(v) : cat(v).c; c.fill("evenodd");
+          c.strokeStyle = S.tipo === "mun" ? "#8a96a3" : "#55606b"; c.lineWidth = S.tipo === "mun" ? .6 : 1.2; c.stroke();
+        });
+      }
+      LIM.f.forEach(function (f) { caminho(f.g); c.strokeStyle = "#1d2733"; c.lineWidth = 1.6; c.stroke(); });
+      if (S.sel != null) G.f.forEach(function (f) { if (ix[f.n] === S.sel) { caminho(f.g); c.strokeStyle = "#0b4f8a"; c.lineWidth = 4; c.stroke(); } });
+      // textos
+      c.fillStyle = "#0b4f8a"; c.font = "bold 40px system-ui, Segoe UI, Arial, sans-serif"; c.fillText("Monitor de Secas — Bahia", mg, 62);
+      c.fillStyle = "#1d2733"; c.font = "600 27px system-ui, Segoe UI, Arial, sans-serif";
+      c.fillText(MODOS[S.modo] + (orig ? "" : " — " + (S.tipo === "rpga" ? "RPGA" : TIPOS[S.tipo].s.toLowerCase())), mg, 104);
+      c.fillStyle = "#5b6773"; c.font = "26px system-ui, Segoe UI, Arial, sans-serif"; c.fillText(nomeMes(D.meses[i].m) + (S.sel != null ? "   ·   destaque: " + nomes()[S.sel] : ""), mg, 138);
+      // legenda (canto inferior direito, no mar)
+      var l = itensLeg(), lh = 36, lx = W - mg - 330, ly = H - base - 30 - (l.it.length + (l.tit ? 1 : 0)) * lh - 20;
+      c.fillStyle = "rgba(255,255,255,.95)"; c.strokeStyle = "#d7dee6"; c.lineWidth = 1.5; c.beginPath(); c.rect(lx - 16, ly - 16, 346, (l.it.length + (l.tit ? 1 : 0)) * lh + 22); c.fill(); c.stroke();
+      c.font = "24px system-ui, Segoe UI, Arial, sans-serif"; var yy = ly;
+      if (l.tit) { c.fillStyle = "#1d2733"; c.font = "bold 24px system-ui, Segoe UI, Arial, sans-serif"; c.fillText(l.tit, lx, yy + 22); yy += lh; c.font = "24px system-ui, Segoe UI, Arial, sans-serif"; }
+      l.it.forEach(function (x) { c.fillStyle = x[0]; c.fillRect(lx, yy + 4, 34, 24); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.strokeRect(lx, yy + 4, 34, 24); c.fillStyle = "#1d2733"; c.fillText(x[1], lx + 48, yy + 25); yy += lh; });
+      // rodapé
+      c.fillStyle = "#5b6773"; c.font = "21px system-ui, Segoe UI, Arial, sans-serif";
+      c.fillText("Fonte: Monitor de Secas do Brasil (ANA e instituições parceiras, incluindo o INEMA)" + (orig ? "." : "; cálculo por área: INEMA/Meteorologia."), mg, H - 72);
+      c.fillText("INEMA – Instituto do Meio Ambiente e Recursos Hídricos · www.ba.gov.br/inema · gerado em " + hoje(), mg, H - 40);
+      return new Promise(function (ok) { cv.toBlob(function (b) { baixaBlob(b, "monitor_secas_" + sufixo() + ".png"); ok(); }, "image/png"); });
+    });
+  }
+
+  // anéis em par-ímpar -> polígonos GeoJSON (cada anel externo com os buracos que contém)
+  function dentro(p, anel) { var x = p[0], y = p[1], d = false; for (var a = 0, b = anel.length - 1; a < anel.length; b = a++) { var xi = anel[a][0], yi = anel[a][1], xj = anel[b][0], yj = anel[b][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; }
+  function poligonos(aneis) {
+    var prof = aneis.map(function (r, a) { return aneis.filter(function (s, b) { return b !== a && dentro(r[0], s); }).length; });
+    var out = [];
+    aneis.forEach(function (r, a) { if (prof[a] % 2 === 0) out.push({ a: a, r: [r] }); });
+    aneis.forEach(function (r, a) {
+      if (prof[a] % 2 === 0) return;
+      var dono = out.filter(function (o) { return prof[o.a] === prof[a] - 1 && dentro(r[0], aneis[o.a]); })[0];
+      if (dono) dono.r.push(r);
+    });
+    return { type: "MultiPolygon", coordinates: out.map(function (o) { return o.r; }) };
+  }
+  function props(k, i, t) {
+    var p = pct(i, k, t), w = pior(i, k, t), mi = t === "mun" ? D.municipios[k] : null, o = {};
+    o.nome = nomes(t)[k];
+    if (mi) { o.cod_ibge = (COD_V || {})[mi.n] || null; o.territorio = mi.ter; o.rpga = mi.rpga || null; }
+    o.mes = D.meses[i].m;
+    if (!p) { o.categoria = "sem dado"; return o; }
+    o.categoria = SIG[w + 1]; o.cat_num = w; o.nivel = NIVEL[w + 1]; o.dsci = dsci(p);
+    var pa = i > 0 ? pct(i - 1, k, t) : null; o.mud_dsci = pa ? o.dsci - dsci(pa) : null;
+    o.pct_sem = p[0]; o.pct_s0 = p[1]; o.pct_s1 = p[2]; o.pct_s2 = p[3]; o.pct_s3 = p[4]; o.pct_s4 = p[5];
+    o.acum_s0 = acum(p, 1); o.acum_s1 = acum(p, 2); o.acum_s2 = acum(p, 3); o.acum_s3 = acum(p, 4);
+    o.meses_seg = seguidosT(k, i, t);
+    return o;
+  }
+  function seguidosT(k, i, t) { var n = 0; for (var j = i; j >= 0; j--) { if (!tem(j)) continue; var v = dsci(pct(j, k, t)); if (!v) break; n++; } return n; }
+  var COD_V = null;
+  function geojsonUnid() {
+    var i = S.i, t = S.tipo;
+    if (!tem(i)) throw new Error("sem dado por área em " + nomeMes(D.meses[i].m));
+    return Promise.all([geo(t), codigos()]).then(function (r) {
+      COD_V = r[1]; var ix = idx(t);
+      var fc = { type: "FeatureCollection", name: "monitor_secas_" + t + "_" + D.meses[i].m,
+        crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+        features: r[0].f.filter(function (f) { return ix[f.n] != null; }).map(function (f) { return { type: "Feature", properties: props(ix[f.n], i, t), geometry: poligonos(f.g) }; }) };
+      var nome = "monitor_secas_" + t + "_" + D.meses[i].m;
+      baixaBlob(new Blob([JSON.stringify(fc)], { type: "application/geo+json" }), nome + ".geojson");
+      setTimeout(function () { baixaBlob(new Blob([qml("categoria")], { type: "application/xml" }), nome + ".qml"); }, 600);
+      $("ms-exp-msg").textContent = "Baixados o .geojson e o estilo .qml (com o mesmo nome; o QGIS aplica as cores oficiais ao abrir a camada).";
+    });
+  }
+  function geojsonOrig() {
+    var i = S.i;
+    return tracadoMes(i).then(function (o) {
+      var fc = { type: "FeatureCollection", name: "monitor_secas_tracado_" + o.m,
+        crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+        features: o.cat.slice().sort(function (a, b) { return a.k - b.k; }).map(function (ct) { return { type: "Feature", properties: { mes: o.m, categoria: SIG[ct.k + 1], cat_num: ct.k, nivel: NIVEL[ct.k + 1], fonte: "Monitor de Secas do Brasil (ANA)" }, geometry: { type: "MultiPolygon", coordinates: ct.g } }; }) };
+      var nome = "monitor_secas_tracado_" + o.m;
+      baixaBlob(new Blob([JSON.stringify(fc)], { type: "application/geo+json" }), nome + ".geojson");
+      setTimeout(function () { baixaBlob(new Blob([qml("categoria")], { type: "application/xml" }), nome + ".qml"); }, 600);
+      $("ms-exp-msg").textContent = "Baixados o .geojson do traçado original (categorias isoladas, recortadas na Bahia) e o estilo .qml.";
+    });
+  }
+  // estilo categorizado do QGIS com as cores oficiais
+  function qml(campo) {
+    function rgb(h) { return [1, 3, 5].map(function (j) { return parseInt(h.substr(j, 2), 16); }).join(",") + ",255"; }
+    var cats = "", syms = "";
+    CAT.forEach(function (ct, j) {
+      cats += "<category symbol='" + j + "' value='" + SIG[j] + "' label='" + (j ? SIG[j] + " – " : "") + NIVEL[j] + "' render='true'/>";
+      syms += "<symbol type='fill' name='" + j + "' alpha='1' clip_to_extent='1' force_rhr='0'><layer class='SimpleFill' enabled='1' locked='0' pass='0'><Option type='Map'><Option name='color' value='" + rgb(ct.c) + "' type='QString'/><Option name='outline_color' value='110,110,110,255' type='QString'/><Option name='outline_width' value='0.2' type='QString'/><Option name='outline_width_unit' value='MM' type='QString'/><Option name='style' value='solid' type='QString'/><Option name='outline_style' value='solid' type='QString'/></Option>" +
+        "<prop k='color' v='" + rgb(ct.c) + "'/><prop k='outline_color' v='110,110,110,255'/><prop k='outline_width' v='0.2'/><prop k='style' v='solid'/><prop k='outline_style' v='solid'/></layer></symbol>";
+    });
+    return "<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>\n<qgis version='3.28.0' styleCategories='Symbology'><renderer-v2 type='categorizedSymbol' attr='" + campo + "' symbollevels='0' enableorderby='0' forceraster='0'><categories>" + cats + "</categories><symbols>" + syms + "</symbols></renderer-v2></qgis>\n";
+  }
+
+  // planilha Excel categorizada (ExcelJS, carregado só quando pedida)
+  function planilha() {
+    var i = S.i;
+    if (!tem(i)) throw new Error("sem dado por área em " + nomeMes(D.meses[i].m));
+    return Promise.all([window.ExcelJS ? null : carregaScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"), codigos()]).then(function (r) {
+      COD_V = r[1];
+      var X = window.ExcelJS, wb = new X.Workbook(), mes = nomeMes(D.meses[i].m), MES = mes.charAt(0).toUpperCase() + mes.slice(1);
+      wb.creator = "INEMA – Meteorologia"; wb.created = new Date();
+      function argb(h) { return "FF" + h.slice(1).toUpperCase(); }
+      function pinta(cel, w) { var ct = cat(w); cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(ct.c) } }; cel.font = { bold: true, color: { argb: argb(ct.t) } }; }
+      function pintaDsci(cel, v) { cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(corDsci(v)) } }; if (v > 300) cel.font = { bold: true, color: { argb: "FFFFFFFF" } }; else cel.font = { bold: true }; }
+      var borda = { top: { style: "thin", color: { argb: "FFD7DEE6" } }, bottom: { style: "thin", color: { argb: "FFD7DEE6" } }, left: { style: "thin", color: { argb: "FFD7DEE6" } }, right: { style: "thin", color: { argb: "FFD7DEE6" } } };
+      function cabecalho(ws, linha) { var rw = ws.getRow(linha); rw.eachCell(function (c) { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B4F8A" } }; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; c.border = borda; }); rw.height = 32; }
+      function titulo(ws, txt, sub, ncol) {
+        ws.mergeCells(1, 1, 1, ncol); ws.getCell(1, 1).value = txt; ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: "FF0B4F8A" } };
+        ws.mergeCells(2, 1, 2, ncol); ws.getCell(2, 1).value = sub; ws.getCell(2, 1).font = { italic: true, size: 10, color: { argb: "FF5B6773" } };
+      }
+      var FONTE = "Fonte: Monitor de Secas do Brasil (ANA e parceiros) – mapa de " + mes + "; classificação por área: INEMA/Meteorologia. Gerado em " + hoje() + ".";
+      var mun = D.municipios.map(function (m, k) { return props(k, i, "mun"); });
+      var cont = [0, 0, 0, 0, 0, 0]; mun.forEach(function (o) { cont[o.cat_num + 1]++; });
+
+      // 1. Resumo
+      var ws = wb.addWorksheet("Resumo", { views: [{ showGridLines: false }] });
+      ws.columns = [{ width: 12 }, { width: 26 }, { width: 18 }, { width: 18 }, { width: 22 }];
+      titulo(ws, "Monitor de Secas – classificação dos municípios da Bahia – " + MES, FONTE, 5);
+      ws.addRow([]); ws.addRow(["Categoria", "Nível de seca", "Nº de municípios", "% dos municípios", "% da área do estado (ANA)"]); cabecalho(ws, 4);
+      var e = D.estado[i] || [];
+      for (var j = 5; j >= 0; j--) {
+        var rw = ws.addRow([SIG[j], NIVEL[j], cont[j], cont[j] / mun.length, e[j] != null ? e[j] / 100 : null]);
+        pinta(rw.getCell(1), j - 1); pinta(rw.getCell(2), j - 1); rw.getCell(4).numFmt = "0.0%"; rw.getCell(5).numFmt = "0.0%"; rw.eachCell(function (c) { c.border = borda; });
+      }
+      var tot = ws.addRow(["Total", "", mun.length, 1, e.length ? 1 : null]); tot.font = { bold: true }; tot.getCell(4).numFmt = "0.0%"; tot.getCell(5).numFmt = "0.0%"; tot.eachCell(function (c) { c.border = borda; });
+      ws.addRow([]);
+      var de = dsciEst(i), rd = ws.addRow(["DSCI da Bahia", "", de]); rd.font = { bold: true }; pintaDsci(rd.getCell(3), de);
+      ws.addRow(["", "Índice de severidade e cobertura da seca: 1·S0 + 2·S1 + 3·S2 + 4·S3 + 5·S4 (% da área), de 0 a 500."]).getCell(2).font = { italic: true, size: 9, color: { argb: "FF5B6773" } };
+      ws.addRow([]);
+      ws.addRow(["Abas: Municípios (lista completa, com filtros) · Por categoria (municípios agrupados pelo nível de seca) · Territórios · RPGA · Notas."]).getCell(1).font = { size: 9, color: { argb: "FF5B6773" } };
+
+      // 2. Municípios (ordem alfabética, com filtro)
+      var cols = [["Município", 30], ["Código IBGE", 13], ["Território de Identidade", 30], ["RPGA", 44], ["Categoria", 11], ["Nível de seca", 20], ["DSCI", 8], ["Mudança DSCI", 10], ["% sem seca", 9], ["% S0", 8], ["% S1", 8], ["% S2", 8], ["% S3", 8], ["% S4", 8], ["Meses seguidos com seca", 12]];
+      ws = wb.addWorksheet("Municípios", { views: [{ state: "frozen", ySplit: 3, xSplit: 1 }] });
+      ws.columns = cols.map(function (c) { return { width: c[1] }; });
+      titulo(ws, "Classificação dos municípios – " + MES, FONTE, cols.length);
+      ws.addRow(cols.map(function (c) { return c[0]; })); cabecalho(ws, 3);
+      mun.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); }).forEach(function (o) {
+        var rw = ws.addRow([o.nome, o.cod_ibge ? +o.cod_ibge : "", o.territorio, o.rpga || "", o.categoria, o.nivel, o.dsci, o.mud_dsci, o.pct_sem, o.pct_s0, o.pct_s1, o.pct_s2, o.pct_s3, o.pct_s4, o.meses_seg]);
+        pinta(rw.getCell(5), o.cat_num); pinta(rw.getCell(6), o.cat_num); pintaDsci(rw.getCell(7), o.dsci);
+        if (o.mud_dsci) rw.getCell(8).font = { color: { argb: o.mud_dsci > 0 ? "FFB30000" : "FF2E8B57" } };
+        rw.eachCell({ includeEmpty: true }, function (c, n) { c.border = borda; if (n > 4) c.alignment = { horizontal: "center" }; });
+      });
+      ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + mun.length, column: cols.length } };
+
+      // 3. Por categoria (agrupado, do pior para sem seca)
+      ws = wb.addWorksheet("Por categoria", { views: [{ state: "frozen", ySplit: 3 }] });
+      ws.columns = [{ width: 30 }, { width: 13 }, { width: 30 }, { width: 8 }, { width: 12 }];
+      titulo(ws, "Municípios por nível de seca – " + MES, FONTE, 5);
+      ws.addRow(["Município", "Código IBGE", "Território de Identidade", "DSCI", "% da área com seca"]); cabecalho(ws, 3);
+      for (j = 5; j >= 0; j--) {
+        var grupo = mun.filter(function (o) { return o.cat_num === j - 1; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
+        var rg = ws.addRow([SIG[j] + (j ? " – " : " ") + NIVEL[j] + "  (" + grupo.length + " município" + (grupo.length === 1 ? "" : "s") + ")"]);
+        ws.mergeCells(rg.number, 1, rg.number, 5); pinta(rg.getCell(1), j - 1); rg.height = 22;
+        grupo.forEach(function (o) { var rw = ws.addRow([o.nome, o.cod_ibge ? +o.cod_ibge : "", o.territorio, o.dsci, 100 - o.pct_sem]); rw.eachCell(function (c) { c.border = borda; }); rw.getCell(4).alignment = rw.getCell(5).alignment = { horizontal: "center" }; });
+        if (!grupo.length) ws.addRow(["(nenhum)"]).getCell(1).font = { italic: true, color: { argb: "FF5B6773" } };
+      }
+
+      // 4 e 5. Territórios e RPGA
+      [["ter", "Territórios", "Território de Identidade"], ["rpga", "RPGA", "RPGA"]].forEach(function (tp) {
+        if (!D.unid || !D.unid[tp[0]]) return;
+        var lst = nomes(tp[0]).map(function (_, k) { return props(k, i, tp[0]); }).sort(function (a, b) { return b.dsci - a.dsci || a.nome.localeCompare(b.nome, "pt-BR"); });
+        var c2 = [[tp[2], tp[0] === "rpga" ? 50 : 32]].concat(tp[0] === "ter" ? [["Nº de municípios", 11]] : [], [["Pior categoria", 11], ["Nível", 18], ["DSCI", 8], ["Mudança DSCI", 10], ["% sem seca", 9], ["% S0", 8], ["% S1", 8], ["% S2", 8], ["% S3", 8], ["% S4", 8], ["Meses seguidos com seca", 12]]);
+        var w2 = wb.addWorksheet(tp[1], { views: [{ state: "frozen", ySplit: 3, xSplit: 1 }] });
+        w2.columns = c2.map(function (c) { return { width: c[1] }; });
+        titulo(w2, tp[2] + " – " + MES + " (ordem decrescente de DSCI)", FONTE, c2.length);
+        w2.addRow(c2.map(function (c) { return c[0]; })); cabecalho(w2, 3);
+        lst.forEach(function (o) {
+          var v = [o.nome].concat(tp[0] === "ter" ? [D.municipios.filter(function (m) { return m.ter === o.nome; }).length] : [], [o.categoria, o.nivel, o.dsci, o.mud_dsci, o.pct_sem, o.pct_s0, o.pct_s1, o.pct_s2, o.pct_s3, o.pct_s4, o.meses_seg]);
+          var rw = w2.addRow(v), b0 = tp[0] === "ter" ? 3 : 2;
+          pinta(rw.getCell(b0), o.cat_num); pinta(rw.getCell(b0 + 1), o.cat_num); pintaDsci(rw.getCell(b0 + 2), o.dsci);
+          rw.eachCell({ includeEmpty: true }, function (c, n) { c.border = borda; if (n > 1) c.alignment = { horizontal: "center" }; });
+        });
+        w2.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + lst.length, column: c2.length } };
+      });
+
+      // 6. Notas
+      ws = wb.addWorksheet("Notas", { views: [{ showGridLines: false }] });
+      ws.columns = [{ width: 120 }];
+      ["Notas", "", "Categorias do Monitor de Secas: S0 – seca fraca; S1 – moderada; S2 – grave; S3 – extrema; S4 – excepcional. “Sem Seca Relativa”: nenhuma parte da área em seca no mapa do mês.",
+        "Categoria do município/território/RPGA: a pior categoria presente em alguma parte da área (mesmo critério do painel).",
+        "% S0 … % S4: percentual da área em cada categoria (não acumulado). A soma com “% sem seca” dá 100 (pode diferir 1 ponto pelo arredondamento).",
+        "DSCI (índice de severidade e cobertura da seca, adaptado do U.S. Drought Monitor): 1×%S0 + 2×%S1 + 3×%S2 + 4×%S3 + 5×%S4; vai de 0 (sem seca) a 500 (toda a área em seca excepcional).",
+        "Mudança DSCI: diferença em relação ao mês anterior. Meses seguidos com seca: meses consecutivos com DSCI acima de zero até o mês da planilha.",
+        "O mapa é elaborado mensalmente por consenso (ANA, instituições estaduais e federais, incluindo o INEMA) e retrata a seca no último dia do mês.",
+        FONTE, "Painel: www.ba.gov.br/inema/meteorologia/monitor-de-secas"].forEach(function (t, n) { var c = ws.addRow([t]).getCell(1); c.alignment = { wrapText: true, vertical: "top" }; if (!n) c.font = { bold: true, size: 14, color: { argb: "FF0B4F8A" } }; });
+
+      return wb.xlsx.writeBuffer().then(function (buf) { baixaBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Classificacao_Municipios_Seca_" + D.meses[i].m + ".xlsx"); });
+    });
+  }
 
   function sobre() {
     $("ms-sobre").innerHTML = "<p><b>O que é.</b> O Monitor de Secas do Brasil acompanha mensalmente a situação da seca, integrando conhecimento técnico e científico de instituições estaduais e federais. O mapa é elaborado por consenso, a partir de indicadores de chuva (SPI e outros), umidade do solo, vegetação, reservatórios e impactos observados.</p>" +
