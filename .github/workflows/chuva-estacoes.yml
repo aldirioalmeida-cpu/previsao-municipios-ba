@@ -8,11 +8,11 @@ name: Chuva nas estações (SEIA)
 # O SEIA só aceita conexões do Brasil: este robô roda num servidor próprio em São Paulo (executor
 # "self-hosted" com o rótulo "seia"), não nos servidores do GitHub (EUA).
 on:
-  # schedule:          # religado quando o servidor de São Paulo estiver registrado
-  #   - cron: "0 12 * * *"
-  #   - cron: "0 13 * * *"
-  #   - cron: "0 15 * * *"
-  #   - cron: "0 3 * * *"
+  schedule:              # servidor de São Paulo (Oracle, "sp-seia") registrado em 02/12/2026
+    - cron: "0 12 * * *"
+    - cron: "0 13 * * *"
+    - cron: "0 15 * * *"
+    - cron: "0 3 * * *"
   workflow_dispatch: {}
 
 permissions:
