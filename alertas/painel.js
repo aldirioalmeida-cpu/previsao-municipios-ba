@@ -109,7 +109,7 @@
     ".ia-dia:hover{border-color:var(--az)}.ia-dia[aria-pressed=true]{border:2px solid var(--az);padding:calc(.55rem - 1px) calc(.6rem - 1px);background:var(--az2)}" +
     ".ia-dia .dt{font-weight:700;font-size:.95rem}.ia-dia .ds{font-size:.78rem;color:var(--tx2)}" +
     ".ia-dia .ct{display:flex;gap:.25rem;margin-top:.35rem;flex-wrap:wrap}.ia-dia .ct span{font-size:.74rem;font-weight:700;border-radius:6px;padding:.05rem .4rem;min-width:1.6rem;text-align:center}" +
-    ".ia-grade{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1rem}" +
+    ".ia-grade{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1rem;align-items:start}" +
     ".ia-mapa{position:relative;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--fd)}" +
     "#ia-map{height:640px}" +
     ".ia-tit{position:absolute;left:12px;top:10px;z-index:500;background:rgba(255,255,255,.93);border-radius:8px;padding:.4rem .65rem;font-size:.86rem;box-shadow:0 1px 4px rgba(0,0,0,.15);max-width:calc(100% - 70px)}" +
@@ -126,6 +126,8 @@
     "#inema-alertas input[type=search],#inema-alertas input[type=number]{border:1px solid var(--ln);border-radius:8px;padding:.4rem .55rem;font:inherit;font-size:.88rem;width:100%;background:var(--bg);color:var(--tx)}" +
     ".ia-lim{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.3rem 0 .4rem}.ia-lim label{font-size:.75rem;color:var(--tx2);display:flex;flex-direction:column;gap:.15rem}.ia-lim label i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.25rem;vertical-align:-1px}" +
     ".ia-nota{font-size:.8rem;color:var(--tx2);margin:.35rem 0 0}" +
+    ".ia-crit{padding:.4rem 0;border-bottom:1px solid #eef1f4}.ia-crit .nm{font-size:.84rem;font-weight:600;margin-bottom:.25rem}.ia-crit .fx{display:flex;flex-wrap:wrap;gap:.3rem}.ia-crit .fx span{font-size:.76rem;border-radius:5px;padding:.1rem .45rem;line-height:1.35}" +
+    ".ia-exp{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}.ia-ctl{background:#fff;border-radius:4px;box-shadow:0 1px 5px rgba(0,0,0,.25)}.ia-ctl button{display:block;width:34px;height:34px;border:0;background:#fff;cursor:pointer;font-size:1.05rem;color:#1d2733;border-radius:4px}.ia-ctl button:hover{background:#f4f4f4}" +
     ".ia-bt{border:1px solid var(--ln);background:var(--bg);color:var(--az);border-radius:8px;padding:.4rem .9rem;font-size:.86rem;cursor:pointer;font-family:inherit}.ia-bt:hover{border-color:var(--az)}" +
     ".ia-ficha table{width:100%;border-collapse:collapse;font-size:.8rem}.ia-ficha th{font-size:.74rem;line-height:1.2}.ia-ficha th,.ia-ficha td{padding:.25rem .2rem;border-bottom:1px solid #eef1f4;text-align:center}.ia-ficha th:first-child,.ia-ficha td:first-child{text-align:left}.ia-ficha td.n1,.ia-ficha td.n2,.ia-ficha td.n3{font-weight:700}" +
     ".ia-fx{float:right;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--tx2);line-height:1;min-width:28px;min-height:28px}" +
@@ -149,7 +151,7 @@
     "<div class='ia-lado'><div class='ia-box ia-ficha' id='ia-ficha' hidden></div>" +
     "<div class='ia-box'><h3 id='ia-lista-tit'>Municípios em alerta</h3><div class='ia-resumo' id='ia-resumo'></div>" +
     "<input type='search' id='ia-busca' placeholder='Procurar município…' aria-label='Procurar município'><ul class='ia-lista' id='ia-lista'></ul>" +
-    "<p class='ia-nota'><button class='ia-bt' id='ia-csv'>⤓ Baixar CSV (6 dias)</button></p></div>" +
+    "<div class='ia-exp'><button class='ia-bt' id='ia-png' title='Mapa do dia e do alerta escolhidos, com título, legenda e fonte'>⤓ Imagem (PNG)</button><button class='ia-bt' id='ia-geo' title='Polígonos dos municípios com nível e valores (abre no QGIS)'>⤓ GeoJSON (QGIS)</button><button class='ia-bt' id='ia-csv'>⤓ CSV (6 dias)</button></div></div>" +
     "<div class='ia-box' id='ia-limbox'></div></div></div>" +
     "<details class='ia-sobre'><summary>Como os alertas são calculados e referências</summary><div id='ia-sobre'></div></details>" +
     "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p>";
@@ -176,14 +178,18 @@
     montaMapa(); montaVars(); montaSobre(); desenha();
     if (S.mun) { var f = MUN.f.filter(function (x) { return chave(x.n) === chave(S.mun); })[0]; if (f) abre(f, true); }
     $("ia-busca").oninput = function () { S.busca = this.value; lista(); };
-    $("ia-csv").onclick = csv;
+    $("ia-csv").onclick = csv; $("ia-png").onclick = png; $("ia-geo").onclick = geojson;
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && S.mun) fecha(); });
   }
 
   function montaMapa() {
     $("ia-map").innerHTML = "";
-    mapa = L.map("ia-map", { preferCanvas: true, zoomSnap: .25, zoomControl: false }).setView([-13.3, -41.7], 6.25);
+    mapa = L.map("ia-map", { preferCanvas: true, zoomSnap: .25, zoomControl: false }).fitBounds(BA);
     L.control.zoom({ position: "topright" }).addTo(mapa);
+    var Centro = L.Control.extend({ options: { position: "topright" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "ia-ctl leaflet-bar"); d.innerHTML = "<button type='button' title='Recentralizar o mapa na Bahia' aria-label='Recentralizar o mapa'>⌖</button>";
+      L.DomEvent.disableClickPropagation(d); d.firstChild.onclick = function () { mapa.fitBounds(BA); }; return d; } });
+    new Centro().addTo(mapa);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri", maxZoom: 13 }).addTo(mapa);
     var rend = L.canvas({ padding: .3 });
     MUN.f.forEach(function (f) {
@@ -200,6 +206,7 @@
     mapa.on("click", fecha);
     L.control.scale({ imperial: false }).addTo(mapa);
   }
+  var BA = [[-18.4, -46.7], [-8.5, -37.3]];
   function dica(f) {
     if (!f.m) return esc(f.n) + "<br>sem dado";
     var a = avalia(f.m, S.d, S.v);
@@ -268,13 +275,11 @@
     var box = $("ia-limbox"), ks = membros(S.v) || [S.v];
     var semDado = function (k) { return !MUN.f.some(function (f) { return f.m && f.m[VARS[k].campo]; }); };
     box.innerHTML = "<h3>Critérios" + (S.v === "todos" ? "" : " — " + esc(NOMEG[S.v] || VARS[S.v].nome)) + "</h3>" +
-      "<table style='width:100%;font-size:.8rem;border-collapse:collapse'>" + ks.map(function (k) {
-        return "<tr><td style='padding:.3rem .3rem .3rem 0;border-bottom:1px solid #eef1f4'>" + VARS[k].nome + (semDado(k) ? " <span style='color:#8a1c12'>(sem dado)</span>" : "") + "</td>" + [1, 2, 3].map(function (n) {
-          return "<td style='text-align:center;border-bottom:1px solid #eef1f4;padding:.2rem'><span style='display:inline-block;white-space:nowrap;border-radius:5px;padding:.05rem .35rem;background:" + NIV[n].c + ";color:" + NIV[n].t + "'>" + faixa(k, n) + "</span></td>";
-        }).join("") + "</tr>";
-      }).join("") + "</table>" +
-      (S.v !== "todos" ? ks.map(function (k) { return "<p class='ia-nota'><b>" + VARS[k].curto + ":</b> " + VARS[k].oque + ". " + VARS[k].ref + "</p>"; }).join("") : "") +
-      "";
+      ks.map(function (k) {
+        return "<div class='ia-crit'><div class='nm'>" + VARS[k].nome + (semDado(k) ? " <span style='color:#8a1c12;font-weight:400'>(sem dado)</span>" : "") + "</div><div class='fx'>" +
+          [1, 2, 3].map(function (n) { return "<span style='background:" + NIV[n].c + ";color:" + NIV[n].t + "' title='" + NIV[n].n + "'>" + faixa(k, n) + "</span>"; }).join("") + "</div></div>";
+      }).join("") +
+      (S.v !== "todos" ? ks.map(function (k) { return "<p class='ia-nota'><b>" + VARS[k].curto + ":</b> " + VARS[k].oque + ". " + VARS[k].ref + "</p>"; }).join("") : "");
   }
 
   /* ---------------- ficha do município ---------------- */
@@ -315,6 +320,60 @@
   }
 
   /* ---------------- CSV e URL ---------------- */
+  function arquivo(blob, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  function nomeArq(ext) { return "alertas_" + S.v + "_" + DATAS[S.d] + "." + ext; }
+  function titulo() { return (S.v === "todos" ? "Todos os alertas" : VARS[S.v].nome) + " — " + dataTxt(DATAS[S.d], true) + "/" + DATAS[S.d].slice(0, 4); }
+
+  /* PNG desenhado direto dos polígonos (sem o mapa de fundo), com título, legenda e fonte */
+  function png() {
+    var W = 1400, H = 1560, M = 40, TOP = 150, BOT = 190, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    MUN.f.forEach(function (f) { f.g.forEach(function (r) { r.forEach(function (q) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }); }); });
+    var kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), sc = Math.min((W - 2 * M) / ((x1 - x0) * kx), (H - TOP - BOT) / (y1 - y0));
+    var ox = (W - (x1 - x0) * kx * sc) / 2, oy = TOP + (H - TOP - BOT - (y1 - y0) * sc) / 2;
+    function P(q) { return [ox + (q[0] - x0) * kx * sc, oy + (y1 - q[1]) * sc]; }
+    function anel(r) { r.forEach(function (q, i) { var p = P(q); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.closePath(); }
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    MUN.f.forEach(function (f) { var a = f.a || { n: null }; g.beginPath(); f.g.forEach(anel); g.fillStyle = a.n == null ? "#ffffff" : NIV[a.n].c; g.fill("evenodd"); g.strokeStyle = "#8c97a3"; g.lineWidth = .7; g.stroke(); });
+    var lim = LIMITE.f || []; g.strokeStyle = "#1d2733"; g.lineWidth = 2; lim.forEach(function (f) { g.beginPath(); f.g.forEach(anel); g.stroke(); });
+    g.fillStyle = "#0b4f8a"; g.font = "bold 34px system-ui,Segoe UI,Arial"; g.fillText("Alertas automáticos — Bahia", M, 58);
+    g.fillStyle = "#1d2733"; g.font = "26px system-ui,Segoe UI,Arial"; g.fillText(titulo(), M, 98);
+    g.fillStyle = "#5b6773"; g.font = "18px system-ui,Segoe UI,Arial"; g.fillText("Previsão ECMWF, rodada " + D.modelos.ecmwf.rodada.replace("T", " ").replace("Z", " UTC") + " · maior (ou menor) valor do modelo no município", M, 128);
+    var c = contagem(S.d), ly = H - BOT + 30, lx = M;
+    [3, 2, 1, 0].forEach(function (n) {
+      g.fillStyle = NIV[n].c; g.fillRect(lx, ly, 26, 20); g.strokeStyle = "#8c97a3"; g.strokeRect(lx, ly, 26, 20);
+      var txt = NIV[n].n + (n ? " (" + c[n] + ")" : "") + (!membros(S.v) && n && !VARS[S.v].faixas ? ": " + faixa(S.v, n) : "");
+      g.fillStyle = "#1d2733"; g.font = "18px system-ui,Segoe UI,Arial"; g.fillText(txt, lx + 34, ly + 16); lx += g.measureText(txt).width + 70;
+      if (lx > W - 300) { lx = M; ly += 32; }
+    });
+    g.fillStyle = "#7a4b00"; g.font = "bold 17px system-ui,Segoe UI,Arial";
+    g.fillText("Página automática: não substitui os alertas da Sala de Situação do INEMA, elaborados por hidrólogos e meteorologistas.", M, H - 70);
+    g.fillStyle = "#5b6773"; g.font = "16px system-ui,Segoe UI,Arial";
+    g.fillText("Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha IBGE 2024 · gerado em " + new Date().toLocaleString("pt-BR"), M, H - 40);
+    cv.toBlob(function (b) { arquivo(b, nomeArq("png")); }, "image/png");
+  }
+
+  /* GeoJSON para QGIS: um polígono por município (anéis internos viram buracos), com nível e valores do dia */
+  function dentro(pt, r) { var c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var a = r[i], b = r[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function fecha_(r) { var a = r[0], b = r[r.length - 1]; return a[0] === b[0] && a[1] === b[1] ? r : r.concat([a]); }
+  function geom(rs) {
+    var prof = rs.map(function (r, i) { return rs.filter(function (o, j) { return j !== i && dentro(r[0], o); }).length; }), polis = [];
+    rs.forEach(function (r, i) { if (prof[i] % 2 === 0) polis.push([fecha_(r)]); });
+    rs.forEach(function (r, i) { if (prof[i] % 2 === 1) { var dono = polis.filter(function (p) { return dentro(r[0], p[0]); })[0]; if (dono) dono.push(fecha_(r)); } });
+    return polis.length === 1 ? { type: "Polygon", coordinates: polis[0] } : { type: "MultiPolygon", coordinates: polis };
+  }
+  function geojson() {
+    var fs = MUN.f.map(function (f) {
+      var a = f.a || { n: null }, pr = { municipio: f.n, data: DATAS[S.d], alerta: S.v === "todos" ? "todos" : VARS[S.v].nome, nivel: a.n, nivel_nome: a.n == null ? "sem dado" : NIV[a.n].n,
+        variavel_do_nivel: a.k ? VARS[a.k].nome : null, cor: a.n == null ? null : NIV[a.n].c };
+      Object.keys(VARS).forEach(function (k) { var x = f.m ? valor(f.m, k, S.d) : null; pr["valor_" + k] = x == null ? null : x; pr["nivel_" + k] = f.m ? nivelM(f.m, k, S.d) : null; });
+      return { type: "Feature", properties: pr, geometry: geom(f.g) };
+    });
+    var gj = { type: "FeatureCollection", name: "alertas_" + S.v + "_" + DATAS[S.d], crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+      metadata: { fonte: "ECMWF IFS 0,25° (dados abertos), processado pelo INEMA", rodada: D.modelos.ecmwf.rodada, aviso: "Página automática: não substitui os alertas da Sala de Situação do INEMA." }, features: fs };
+    arquivo(new Blob([JSON.stringify(gj)], { type: "application/geo+json" }), nomeArq("geojson"));
+  }
+
   function csv() {
     var ks = Object.keys(VARS), linhas = [["municipio", "data"].concat(ks.map(function (k) { return VARS[k].campo + "_" + VARS[k].un.replace("°", ""); }), ks.map(function (k) { return "nivel_" + k; })).join(";")];
     MUN.f.slice().sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); }).forEach(function (f) {
