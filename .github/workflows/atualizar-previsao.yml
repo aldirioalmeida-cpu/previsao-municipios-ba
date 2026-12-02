@@ -67,6 +67,13 @@ jobs:
         timeout-minutes: 10
         run: python agro/gerar_agro.py
 
+      # Painel "Mar e marés": ondas (MFWAM), nível do mar/maré (Copernicus SMOC) e vento (ECMWF) nas praias (Open-Meteo).
+      - name: Gerar mar.json (ondas, marés e vento nas praias)
+        if: steps.verifica.outputs.rodar == 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python mar/gerar_mar.py
+
       - name: Publicar no repositório
         if: steps.verifica.outputs.rodar == 'true'
         id: commit
@@ -77,6 +84,7 @@ jobs:
           if [ -f iuv.json ]; then git add iuv.json; fi
           if [ -f extremos.json ]; then git add extremos.json; fi
           if [ -f agro.json ]; then git add agro.json; fi
+          if [ -f mar.json ]; then git add mar.json; fi
           if git diff --cached --quiet; then
             echo "Sem mudanças."
             echo "mudou=false" >> "$GITHUB_OUTPUT"
@@ -94,7 +102,7 @@ jobs:
         run: |
           for espera in 20 120; do
             sleep $espera
-            for f in previsao.json iuv.json extremos.json agro.json; do
+            for f in previsao.json iuv.json extremos.json agro.json mar.json; do
               curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/$f" || echo "Aviso: purge de $f falhou; o jsDelivr atualiza sozinho em até 12 h."
             done
           done
