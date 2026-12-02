@@ -104,7 +104,8 @@
   // ---------------- utilidades ----------------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function br(v, c) { return v == null || isNaN(v) ? "–" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
-  function json(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " em " + u.split("/").pop()); return r.json(); }); }
+  // "no-cache": o navegador confere com o jsDelivr se o arquivo mudou (o jsDelivr manda guardar por 7 dias)
+  function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("falha ao carregar " + u)); }; document.head.appendChild(s); }); }
   function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
