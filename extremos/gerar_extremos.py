@@ -166,7 +166,7 @@ def modelo_ecmwf(c, ini):
     fim = a + 24 * NDIAS
     passos = [p for p in ec_passos(c) if a - 6 <= p <= fim + 6]
     def um(p):
-        par = ["tp", "10fg", "10fg3", "2t", "2d", "10u", "10v"] + (["mx2t3", "mn2t3"] if p <= 144 else ["mx2t6", "mn2t6"])
+        par = ["tp", "cp", "mucape", "10fg", "10fg3", "2t", "2d", "10u", "10v"] + (["mx2t3", "mn2t3"] if p <= 144 else ["mx2t6", "mn2t6"])
         return p, ec_baixar(c, p, par)
     campos = {}
     with ThreadPoolExecutor(6) as ex:
@@ -198,9 +198,44 @@ def modelo_ecmwf(c, ini):
             return campos[p]["tp"] * 1000.0
         chuva = np.maximum(tp_em(i1) - tp_em(i0), 0)
         tp = {p: campos[p]["tp"] * 1000.0 for p in campos if campos[p].get("tp") is not None}
+        cp = {p: campos[p]["cp"] * 1000.0 for p in campos if campos[p].get("cp") is not None}
+        cape = {p: campos[p]["mucape"] for p in campos if campos[p].get("mucape") is not None}
+        trov, capemax, cp6 = potencial_tempestade(cape, cp, dentro, raj)
         dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": np.nanmin(rh, axis=0), "v": np.nanmean(vel, axis=0),
-                     "mm3": max_janela(tp, dentro, 3), "mm6": max_janela(tp, dentro, 6)})
+                     "mm6": max_janela(tp, dentro, 6), "trov": trov, "cape": capemax, "cp6": cp6})
     return dias
+
+
+# Potencial de tempestade (painel de alertas): em cada janela de 6 h do dia, combina a instabilidade (CAPE da parcela
+# mais instável, mucape, maior valor nos passos da janela) com o disparo da convecção (chuva convectiva cp nas 6 h):
+#   1 amarelo   CAPE >= 1000 J/kg e chuva convectiva >= 5 mm/6 h
+#   2 laranja   CAPE >= 2000 J/kg e chuva convectiva >= 15 mm/6 h
+#   3 vermelho  CAPE >= 3000 J/kg e chuva convectiva >= 30 mm/6 h, ou nível 2 com rajada > 90 km/h no dia
+# O nível é avaliado pixel a pixel (CAPE e chuva no mesmo lugar e na mesma janela); guarda o maior nível do dia.
+TROV = [(1000, 5), (2000, 15), (3000, 30)]
+
+
+def potencial_tempestade(cape, cp, dentro, raj):
+    forma = (len(LATS), len(LONS))
+    nivel = np.zeros(forma); capemax = np.full(forma, np.nan); cp6max = np.full(forma, np.nan); algum = False
+    for p in dentro:
+        if p not in cp or (p - 6) not in cp:
+            continue
+        cs = [cape[q] for q in cape if p - 6 < q <= p]
+        if not cs:
+            continue
+        algum = True
+        c = np.nanmax(np.array(cs), axis=0)
+        chuva = np.maximum(cp[p] - cp[p - 6], 0)
+        n = np.zeros(forma)
+        for i, (lc, lp) in enumerate(TROV):
+            n = np.where((c >= lc) & (chuva >= lp), i + 1, n)
+        nivel = np.maximum(nivel, n)
+        capemax = np.fmax(capemax, c); cp6max = np.fmax(cp6max, chuva)
+    if not algum:
+        return np.full(forma, np.nan), capemax, cp6max
+    nivel = np.where((nivel == 2) & (np.nan_to_num(raj) > 90), 3, nivel)
+    return nivel, capemax, cp6max
 
 
 def max_janela(acum, dentro, h):
@@ -274,7 +309,7 @@ def modelo_gfs(c, ini):
         if A:
             A0.setdefault(0, np.zeros_like(next(iter(A.values()))))   # início da rodada: acumulado zero
         dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": rh, "v": vel,
-                     "mm3": max_janela(A0, dentro, 3), "mm6": max_janela(A0, dentro, 6)})
+                     "mm6": max_janela(A0, dentro, 6)})
     return dias
 
 
@@ -326,7 +361,8 @@ def modelo_icon(cob, datas):
 
 # ------------------------------------------------------------ estatística por município
 REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 0), "urmin": ("min", 0), "v": ("max", 0),
-         "mm3": ("max", 1), "mm6": ("max", 1)}   # mm3/mm6: maior chuva em 3 h / 6 h no dia (painel de alertas)
+         "mm6": ("max", 1),                       # maior chuva em 6 h no dia (painel de alertas)
+         "trov": ("max", 0), "cape": ("max", 0), "cp6": ("max", 1)}   # potencial de tempestade (só ECMWF)
 
 
 def por_municipio(dias, cob):
