@@ -84,6 +84,14 @@
     ".im2-chip{display:inline-block;border-radius:6px;padding:.05rem .4rem;font-size:.78rem;font-weight:600}" +
     "#inema-mar button:focus-visible,#inema-mar input:focus-visible,#inema-mar a:focus-visible,#inema-mar tr:focus-visible{outline:3px solid #f2b705;outline-offset:2px}" +
     "#inema-mar svg text{font-family:inherit}" +
+    ".im2-mh{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin:0 0 .4rem}.im2-mh h3{margin:0}.im2-set{display:flex;gap:.3rem}" +
+    ".im2-set button{width:36px;height:36px;border:1px solid var(--ln);background:#fff;border-radius:10px;cursor:pointer;font-size:1.1rem;color:var(--az);font-family:inherit}.im2-set button:hover:not(:disabled){border-color:var(--az)}.im2-set button:disabled{opacity:.35;cursor:default}" +
+    ".im2-flut{position:fixed;left:0;right:0;bottom:0;z-index:1200;display:flex;gap:.35rem;overflow-x:auto;background:rgba(255,255,255,.97);box-shadow:0 -2px 12px rgba(0,0,0,.18);padding:.45rem .5rem calc(.45rem + env(safe-area-inset-bottom));transform:translateY(120%);visibility:hidden;transition:transform .2s,visibility .2s}" +
+    ".im2-flut.on{transform:none;visibility:visible}" +
+    ".im2-flut button{flex:1 1 0;min-width:44px;border:1px solid var(--ln);background:#fff;border-radius:10px;padding:.3rem .15rem;font-family:inherit;font-size:.8rem;line-height:1.2;color:var(--tx);cursor:pointer;text-align:center}" +
+    ".im2-flut button b{display:block;font-size:.85rem}.im2-flut button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}" +
+    ".im2-flut button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}" +
+    "@media(min-width:760px){.im2-flut{left:50%;right:auto;width:min(760px,calc(100% - 24px));bottom:12px;border-radius:14px;transform:translate(-50%,130%)}.im2-flut.on{transform:translate(-50%,0)}}" +
     "@media(max-width:1050px){.im2-grade{grid-template-columns:1fr}.im2-mapa{position:relative}#im2-map{height:520px}.im2-dias{grid-template-columns:repeat(4,minmax(0,1fr))}}" +
     "@media(max-width:600px){.im2-leg{font-size:.66rem;padding:.3rem .45rem;bottom:18px}.im2-leg i{width:9px;height:9px}.im2-tit{font-size:.76rem}.im2-barra{grid-template-columns:1fr}#im2-map{height:420px}.im2-dias{grid-template-columns:repeat(3,minmax(0,1fr))}.im2-bts button{min-height:36px}}";
 
@@ -102,7 +110,8 @@
     "<div class='im2-sec'><div class='im2-box'><h3 id='im2-h-tit'>Hora a hora</h3><div id='im2-horas'></div></div></div>" +
     "<div class='im2-sec'><div class='im2-box'><div class='im2-acoes'><h3 style='margin:0' id='im2-t-tit'>Tábua de marés — municípios litorâneos</h3><button class='im2-bt' id='im2-csv2'>⤓ Tábua de marés de todas as praias (7 dias, CSV)</button></div><div id='im2-tabua'></div></div></div>" +
     "<details class='im2-sec'><summary style='cursor:pointer;font-weight:600;color:var(--az)'>Como esta previsão é feita</summary><div id='im2-sobre' style='font-size:.9rem'></div></details>" +
-    "<p class='im2-rodape' id='im2-rodape'></p>";
+    "<p class='im2-rodape' id='im2-rodape'></p>" +
+    "<div class='im2-flut' id='im2-flut' role='group' aria-label='Trocar o dia'></div>";
   $("im2-map").innerHTML = "<div class='im2-status' style='margin:1rem'>Carregando mapa e previsão…</div>";
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
@@ -181,7 +190,18 @@
   function montaControles() {
     $("im2-cam").innerHTML = [["ondas", "Ondas"], ["vento", "Vento"], ["mare", "Maré agora"], ["agua", "Temp. da água"]].map(function (c) { return "<button data-c='" + c[0] + "' aria-pressed='" + (S.camada === c[0]) + "'>" + c[1] + "</button>"; }).join("");
     $("im2-cam").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.camada = b.dataset.c; desenha(); };
-    $("im2-dias").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.d = +b.dataset.d; desenha(); };
+    $("im2-dias").onclick = $("im2-flut").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.d = +b.dataset.d; desenha(); };
+    $("im2-mare").onclick = function (e) { var b = e.target.closest("button[data-passo]"); if (!b || b.disabled) return; S.d = Math.max(0, Math.min(S.nd - 1, S.d + +b.dataset.passo)); desenha(); };
+    // barra de dias flutuante: aparece quando o seletor de dias saiu da tela e o painel ainda está à vista
+    var fl = $("im2-flut"), pend = false;
+    function barra() {
+      pend = false;
+      var a = $("im2-dias").getBoundingClientRect(), r = RAIZ.getBoundingClientRect(), on = a.bottom < 0 && r.bottom > window.innerHeight * 0.6;
+      if (on !== fl.classList.contains("on")) { fl.classList.toggle("on", on); fl.setAttribute("aria-hidden", !on); }
+    }
+    window.addEventListener("scroll", function () { if (!pend) { pend = true; requestAnimationFrame(barra); } }, { passive: true });
+    window.addEventListener("resize", barra);
+    fl.setAttribute("aria-hidden", "true");
     var bi = $("im2-busca"), sg = $("im2-sug");
     bi.oninput = function () {
       var t = norm(bi.value.trim()); if (t.length < 2) { sg.hidden = true; return; }
@@ -210,6 +230,10 @@
       var r = resumoDia(p, S.d0 + i), cm = r.hs == null ? null : cat(MARCAT, r.hs);
       return "<button class='im2-dia' data-d='" + i + "' aria-pressed='" + (i === S.d) + "'><div class='a'>" + rotDiaRel(i) + "</div><div class='b'>" + ddmm(S.d0 + i) + "</div>" +
         "<div class='c'>" + (cm ? "<i style='background:" + cm[2] + "'></i>" + n1(r.hs, 1) + " m" : "—") + (r.v != null ? " · " + r.v + " km/h" : "") + "</div></button>";
+    }).join("");
+    $("im2-flut").innerHTML = Array.apply(null, Array(S.nd)).map(function (_, i) {
+      var r = resumoDia(p, S.d0 + i), cm = r.hs == null ? null : cat(MARCAT, r.hs);
+      return "<button data-d='" + i + "' aria-pressed='" + (i === S.d) + "'><b>" + (i === 0 ? "Hoje" : DS[dataDia(S.d0 + i).getUTCDay()]) + "</b>" + (cm ? "<i style='background:" + cm[2] + "'></i>" : "") + ddmm(S.d0 + i) + "</button>";
     }).join("");
     P.forEach(function (q) { var m = MK[q.id]; m.setStyle({ fillColor: corPonto(q), radius: q.id === S.p ? 11 : 7, weight: q.id === S.p ? 3 : 1.5, color: q.id === S.p ? "#1d2733" : "#fff" }); if (q.id === S.p) m.bringToFront(); });
     var nomeCam = { ondas: "Ondas — maior altura do dia", vento: "Vento — maior velocidade média do dia", mare: "Maré agora (altura acima da referência)", agua: "Temperatura da água" }[S.camada];
@@ -253,9 +277,11 @@
     ev.forEach(function (e) { svg += "<circle cx='" + X(e[0]) + "' cy='" + Y(e[1]) + "' r='3.5' fill='" + (e[2] === "P" ? "#0b4f8a" : "#c27c0e") + "'/><text x='" + X(e[0]) + "' y='" + (Y(e[1]) + (e[2] === "P" ? -7 : 13)) + "' font-size='9.5' text-anchor='middle' fill='#1d2733'>" + hm(e[0]) + "</text>"; });
     var ag = agoraH(); if (ag >= i0 && ag < i0 + 24) svg += "<line x1='" + X(ag) + "' x2='" + X(ag) + "' y1='" + mt + "' y2='" + (H - mb) + "' stroke='#d7191c' stroke-dasharray='3 3'/><text x='" + (X(ag) + 3) + "' y='" + (mt + 8) + "' font-size='9' fill='#d7191c'>agora</text>";
     svg += "</svg>";
-    $("im2-mare").innerHTML = "<h3>Tábua de marés — " + rotDiaRel(S.d).toLowerCase() + ", " + ddmm(d) + "</h3>" +
+    $("im2-mare").innerHTML = "<div class='im2-mh'><h3>Tábua de marés — " + rotDiaRel(S.d).toLowerCase() + ", " + ddmm(d) + "</h3>" +
+      "<div class='im2-set'><button type='button' data-passo='-1' aria-label='Dia anterior'" + (S.d ? "" : " disabled") + ">‹</button><button type='button' data-passo='1' aria-label='Próximo dia'" + (S.d < S.nd - 1 ? "" : " disabled") + ">›</button></div></div>" +
       (ev.length ? "<table class='im2-mares'>" + ev.map(function (e) { return "<tr><td class='" + (e[2] === "P" ? "im2-p" : "im2-b") + "'>" + (e[2] === "P" ? "▲ Preamar" : "▼ Baixa-mar") + "</td><td class='t'>" + hm(e[0]) + "</td><td class='h'>" + n1(e[1], 1) + " m</td></tr>"; }).join("") + "</table>" : "<p class='im2-nota'>Sem dado de maré para este dia.</p>") +
-      svg + "<p class='im2-nota'>Alturas acima do nível de referência (menor maré dos últimos 3 meses no modelo), em horário de Brasília. Inclui a maré astronômica e o efeito do vento e da pressão.</p>";
+      svg + "<p class='im2-nota'><b>Altura</b>: quanto a água está acima do zero da tábua, que aqui é a maré mais baixa do modelo neste ponto nos últimos 3 meses (como o nível de redução das tábuas da Marinha, por isso as alturas são sempre positivas). " +
+      "<b>Maré total</b>: astronômica (Lua e Sol) somada à meteorológica (vento e pressão do ar). Horário de Brasília.</p>";
   }
 
   /* ---------------- gráfico de 7 dias ---------------- */
@@ -335,7 +361,7 @@
   function montaSobre() {
     $("im2-sobre").innerHTML = "<p><b>Ondas.</b> Modelo de ondas MFWAM da Météo-France (grade de ~8 km), via Open-Meteo: altura significativa, período, direção, swell e mar de vento, de hora em hora, por 7 dias. O estado do mar segue a escala de Douglas: calmo (até 0,5 m), pouco agitado (0,5–1,25 m), moderado (1,25–2,5 m), agitado (2,5–4 m), muito agitado (4–6 m) e mar grosso (acima de 6 m).</p>" +
       "<p><b>Vento.</b> Modelo ECMWF IFS (0,25°), célula de mar mais próxima de cada praia; categorias pela escala Beaufort.</p>" +
-      "<p><b>Marés.</b> Nível do mar do modelo oceânico Mercator/Copernicus (SMOC), que inclui a maré astronômica e o efeito do vento e da pressão. Preamares e baixa-mares são encontradas na série horária e refinadas por interpolação. As alturas são dadas acima de um nível de referência próprio de cada ponto (a menor maré do modelo nos últimos 3 meses), parecido com o nível de redução das tábuas, mas não idêntico. " +
+      "<p><b>Marés.</b> Nível do mar do modelo oceânico Mercator/Copernicus (SMOC), que dá a maré total: a maré astronômica (atração da Lua e do Sol) somada à maré meteorológica (água empilhada pelo vento e elevação ou rebaixamento pela pressão do ar). Na Bahia a parte meteorológica costuma ficar em poucos centímetros a 1–2 decímetros, mais em frentes frias e ventos fortes. O empilhamento de água causado pela arrebentação das ondas na praia não entra.Preamares e baixa-mares são encontradas na série horária e refinadas por interpolação. As alturas são dadas acima de um nível de referência próprio de cada ponto (a menor maré do modelo nos últimos 3 meses), parecido com o nível de redução das tábuas, mas não idêntico. " +
       "Comparado com a previsão da tábua de Salvador, o modelo adianta as marés em cerca de 40 minutos e subestima a amplitude em 10 a 15%. Em baías, estuários e canais (Baía de Todos os Santos, Camamu, Canavieiras, Caravelas) a diferença pode ser maior.</p>" +
       "<p><b>Praias.</b> Coordenadas do OpenStreetMap; nos municípios sem praia mapeada usamos um ponto na orla. Santo Amaro e Cachoeira ficam no interior da baía/estuário, fora da grade do modelo, e não têm previsão.</p>" +
       "<p><b>Não use para navegação.</b> Para navegação e operações portuárias, use as Tábuas de Marés e os avisos da Marinha do Brasil (Centro de Hidrografia da Marinha).</p>";
