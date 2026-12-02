@@ -61,6 +61,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f secas/secas.json ]; then echo "nada para publicar"; echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git add secas/secas.json
           if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Monitor de Secas: mapas até $(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])")"
