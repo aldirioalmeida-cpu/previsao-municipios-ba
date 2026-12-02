@@ -56,6 +56,10 @@ jobs:
         id: robo
         run: ~/.venv-seia/bin/python estacoes/atualizar_seia.py --dados dados --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
 
+      # A lista de exclusão vale para todo o histórico (o passo anterior só trata os meses baixados)
+      - name: Aplicar a lista de exclusão em todo o histórico
+        run: ~/.venv-seia/bin/python estacoes/aplica_exclusoes.py dados/estacoes estacoes/periodos_excluidos.csv
+
       - name: Publicar no ramo estacoes-dados (substitui o anterior)
         run: |
           cd dados
