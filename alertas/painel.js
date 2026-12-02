@@ -31,7 +31,7 @@
     umid: { nome: "Umidade relativa reduzida", curto: "UR mín.", campo: "urmin", un: "%", casas: 0, sobe: false, lim: [30, 20, 12],
       oque: "menor umidade relativa prevista entre os pixels do município",
       ref: "Critério de baixa umidade do INMET, alinhado à OMS e à Defesa Civil." },
-    vento: { nome: "Vento intenso", curto: "Rajada", campo: "raj", un: "km/h", casas: 0, sobe: true, lim: [70, 90, 130],
+    vento: { nome: "Vento intenso", curto: "Rajada", campo: "raj", un: "km/h", casas: 0, sobe: true, lim: [60, 80, 120],
       oque: "maior rajada de vento a 10 m prevista entre os pixels do município",
       ref: "Critério do INEMA para rajadas de vento." }
   };
