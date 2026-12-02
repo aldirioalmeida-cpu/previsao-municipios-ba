@@ -79,7 +79,8 @@ jobs:
             for f in info.json estacoes.json mensal.json; do
               curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@estacoes-dados/estacoes/$f" > /dev/null || echo "purge falhou: $f"
             done
-            for a in ${{ steps.robo.outputs.anos }}; do
+            # todos os anos: a exclusão em todo o histórico pode mudar qualquer ano, não só os meses baixados
+            for a in $(python3 -c "import json;print(' '.join(map(str,json.load(open('dados/estacoes/info.json'))['anos'])))"); do
               curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@estacoes-dados/estacoes/diario/$a.json" > /dev/null || echo "purge falhou: $a"
             done
           done
