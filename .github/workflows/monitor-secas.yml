@@ -36,6 +36,8 @@ jobs:
           echo "esperado=$ESPERADO" >> "$GITHUB_OUTPUT"
           echo "Mapa esperado: $ESPERADO | último no painel: ${ULTIMO:-nenhum}"
           if [ "${{ inputs.forcar }}" = "true" ]; then rm -f secas/secas.json; echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # arquivo de versão antiga (sem os índices por território/RPGA): o script recalcula tudo
+          if ! python3 -c "import json,sys;sys.exit(0 if 'unid' in json.load(open('secas/secas.json')) else 1)" 2>/dev/null; then echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -n "$ULTIMO" ] && [ "$ULTIMO" \> "$ESPERADO" -o "$ULTIMO" = "$ESPERADO" ]; then echo "rodar=false" >> "$GITHUB_OUTPUT"; else echo "rodar=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-python@v5
@@ -62,7 +64,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ ! -f secas/secas.json ]; then echo "nada para publicar"; echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git add secas/secas.json
+          git add secas/secas.json secas/mapas
           if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Monitor de Secas: mapas até $(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])")"
           git pull --rebase -q || true
