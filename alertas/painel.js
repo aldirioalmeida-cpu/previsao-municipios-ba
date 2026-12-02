@@ -7,6 +7,9 @@
   var BASE = window.INEMA_AL_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/");
   var RAIZ = document.getElementById("inema-alertas");
   if (!RAIZ) return;
+  // aba "Tabelas de extremos": painel extremos/painel.js da mesma versão (mesmo commit) deste arquivo
+  var EU = document.currentScript && document.currentScript.src;
+  var SRC_EXT = EU && /alertas\/painel\.js/.test(EU) ? EU.replace(/alertas\/painel\.js.*$/, "extremos/painel.js") : BASE + "extremos/painel.js";
   var NDIAS = 6;   // hoje + 5
 
   /* ---------------- variáveis e critérios ----------------
@@ -133,6 +136,10 @@
     ".ia-fx{float:right;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--tx2);line-height:1;min-width:28px;min-height:28px}" +
     ".ia-sobre{margin-top:1rem}.ia-sobre summary{cursor:pointer;font-weight:600;color:var(--az)}.ia-sobre table{border-collapse:collapse;font-size:.85rem;width:100%;margin:.5rem 0}.ia-sobre th,.ia-sobre td{border-bottom:1px solid var(--ln);padding:.35rem .4rem;text-align:left;vertical-align:top}" +
     ".ia-rodape{font-size:.8rem;color:var(--tx2);margin-top:1rem}" +
+    ".ia-abas{display:flex;gap:.25rem;border-bottom:2px solid var(--ln);margin:0 0 1rem}" +
+    ".ia-abas button{border:0;background:none;font:inherit;font-size:.98rem;font-weight:600;color:var(--tx2);padding:.6rem 1rem;margin-bottom:-2px;border-bottom:3px solid transparent;cursor:pointer;border-radius:8px 8px 0 0}" +
+    ".ia-abas button:hover{color:var(--az);background:var(--az2)}.ia-abas button[aria-selected=true]{color:var(--az);border-bottom-color:var(--az)}" +
+    "@media(max-width:560px){.ia-abas button{flex:1;padding:.55rem .4rem;font-size:.9rem}}" +
     ".ia-status{background:var(--az2);border-radius:6px;padding:.8rem 1rem}.ia-erro{background:#fdecea;color:#8a1c12;border-radius:6px;padding:.8rem 1rem}" +
     "#inema-alertas button:focus-visible,#inema-alertas a:focus-visible,#inema-alertas input:focus-visible{outline:3px solid #f2b705;outline-offset:2px}" +
     "@media(max-width:1000px){.ia-grade{grid-template-columns:1fr}#ia-map{height:520px}.ia-dias{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
@@ -140,11 +147,14 @@
 
   /* ---------------- montagem ---------------- */
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-  RAIZ.innerHTML = "<h2>Alertas automáticos por município — Bahia</h2>" +
-    "<p class='ia-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a></p>" +
+  RAIZ.innerHTML = "<h2>Alertas automáticos e extremos previstos — Bahia</h2>" +
+    "<p class='ia-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a><a href='/inema/meteorologia/mar-e-mares'>Ondas e marés</a></p>" +
     "<p class='ia-atual' id='ia-atual'>Carregando a previsão…</p>" +
     "<div class='ia-aviso' role='note'><span class='ic' aria-hidden='true'>⚠</span><div><b>Página automática, sem análise humana.</b> Os níveis abaixo são calculados por computador a partir da previsão numérica do modelo ECMWF e de limiares fixos. " +
     "<b>Não substituem os alertas emitidos pela Sala de Situação do INEMA</b>, elaborados com o acompanhamento de profissionais hidrólogos e meteorologistas. Em situação de risco, siga sempre as orientações da Defesa Civil (telefone 199).</div></div>" +
+    "<div class='ia-abas' role='tablist' aria-label='Conteúdo da página'><button type='button' role='tab' id='ia-t-mapa' aria-controls='ia-aba-mapa' aria-selected='true'>Mapa de alertas</button><button type='button' role='tab' id='ia-t-ext' aria-controls='ia-aba-ext' aria-selected='false'>Tabelas de extremos</button></div>" +
+    "<div id='ia-aba-ext' role='tabpanel' aria-labelledby='ia-t-ext' hidden><div id='inema-prev'><p class='ip-status'>Carregando as tabelas de extremos…</p></div></div>" +
+    "<div id='ia-aba-mapa' role='tabpanel' aria-labelledby='ia-t-mapa'>" +
     "<p class='ia-rot' id='ia-rot-var'>Tipo de alerta</p><div class='ia-bts' id='ia-vars' role='group' aria-labelledby='ia-rot-var'></div>" +
     "<p class='ia-rot' id='ia-rot-dia'>Dia</p><div class='ia-dias' id='ia-dias' role='group' aria-labelledby='ia-rot-dia'></div>" +
     "<div class='ia-grade'><div class='ia-mapa'><div id='ia-map' role='region' aria-label='Mapa dos municípios com alerta'></div><div class='ia-tit' id='ia-tit'></div><div class='ia-leg' id='ia-leg'></div></div>" +
@@ -154,8 +164,32 @@
     "<div class='ia-exp'><button class='ia-bt' id='ia-png' title='Mapa do dia e do alerta escolhidos, com título, legenda e fonte'>⤓ Imagem (PNG)</button><button class='ia-bt' id='ia-geo' title='Polígonos dos municípios com nível e valores (abre no QGIS)'>⤓ GeoJSON (QGIS)</button><button class='ia-bt' id='ia-csv'>⤓ CSV (6 dias)</button></div></div>" +
     "<div class='ia-box' id='ia-limbox'></div></div></div>" +
     "<details class='ia-sobre'><summary>Como os alertas são calculados e referências</summary><div id='ia-sobre'></div></details>" +
-    "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p>";
+    "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p></div>";
   $("ia-map").innerHTML = "<div class='ia-status' style='margin:1rem'>Carregando mapa e previsão…</div>";
+
+  /* ---------------- abas: mapa de alertas × tabelas de extremos ---------------- */
+  var extCarregado = false, mapaVisto = !/^#(extremos|tabelas)$/.test(location.hash);
+  function abreAba(qual, rola) {
+    var ext = qual === "ext";
+    $("ia-t-mapa").setAttribute("aria-selected", !ext); $("ia-t-ext").setAttribute("aria-selected", ext);
+    $("ia-aba-mapa").hidden = ext; $("ia-aba-ext").hidden = !ext;
+    if (ext && !extCarregado) {
+      extCarregado = true;
+      carregaScript(SRC_EXT).catch(function () { extCarregado = false; $("inema-prev").innerHTML = "<p class='ia-erro'>Não foi possível carregar as tabelas de extremos. Tente recarregar a página.</p>"; });
+    }
+    // o mapa pode ter sido criado com a aba escondida (página aberta em #extremos): reajusta tamanho e enquadramento
+    if (!ext && mapa) setTimeout(function () { mapa.invalidateSize(); if (!mapaVisto) mapa.fitBounds(BA); mapaVisto = true; }, 50);
+    try { history.replaceState(null, "", location.pathname + location.search + (ext ? "#extremos" : "")); } catch (e) { /* ignora */ }
+    if (rola) $("ia-t-mapa").parentNode.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("ia-t-mapa").onclick = function () { abreAba("mapa"); };
+  $("ia-t-ext").onclick = function () { abreAba("ext"); };
+  RAIZ.querySelector(".ia-abas").onkeydown = function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var ext = $("ia-t-mapa").getAttribute("aria-selected") === "true";
+    abreAba(ext ? "ext" : "mapa"); $(ext ? "ia-t-ext" : "ia-t-mapa").focus();
+  };
+  if (/^#(extremos|tabelas)$/.test(location.hash)) abreAba("ext");
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), json(BASE + "extremos.json"),
