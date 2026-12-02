@@ -29,10 +29,12 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290020701C,Abaré - 290020701C,2025-12-01,2025-12-31,3 - Baixa (mês com muitas falhas),A
 290020701C,Abaré - 290020701C,2026-04-01,2026-04-15,3 - Baixa (mês com muitas falhas),A
 290040501C,Água Fria - 290040501C,2026-08-19,2026-08-31,3 - Baixa (mês com muitas falhas),A
+290040501C,Água Fria - 290040501C,2026-08-19,2099-12-31,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 290115501A,América Dourada (Centro) - 290115501A,2019-04-01,2019-04-06,3 - Baixa (mês com muitas falhas),A
 290115501A,América Dourada (Centro) - 290115501A,2019-05-12,2019-05-14,3 - Baixa (mês com muitas falhas),A
 290115501A,América Dourada (Centro) - 290115501A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
 290115501A,América Dourada (Centro) - 290115501A,2019-10-13,2019-10-31,3 - Baixa (mês com muitas falhas),A
+290115501A,América Dourada (Centro) - 290115501A,2020-04-01,2020-06-30,2 - Média (inconsistente com vizinhas),I
 290115501A,América Dourada (Centro) - 290115501A,2022-07-28,2022-07-28,3 - Baixa (mês com muitas falhas),A
 290115501A,América Dourada (Centro) - 290115501A,2022-08-04,2022-08-23,3 - Baixa (mês com muitas falhas),A
 290115501C,América Dourada - 290115501C,2024-03-01,2024-03-13,3 - Baixa (mês com muitas falhas),A
@@ -43,11 +45,14 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290160101C,Antas - 290160101C,2026-08-19,2026-08-31,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2019-01-01,2019-01-29,3 - Baixa (mês com muitas falhas),A
+290170001C,Antônio Cardoso - 290170001C,2020-12-01,2021-02-22,2 - Média (inconsistente com vizinhas),I
 290170001C,Antônio Cardoso - 290170001C,2025-09-01,2025-09-03,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2025-10-01,2025-10-31,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2025-12-31,2026-04-30,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2026-06-01,2026-06-30,3 - Baixa (mês com muitas falhas),A
 290170001C,Antônio Cardoso - 290170001C,2026-07-07,2026-07-07,1 - Alta (valor errado),B
+290200501C,Aracatu - 290200501C,2024-02-01,2024-04-30,2 - Média (inconsistente com vizinhas),I
+290200501C,Aracatu - 290200501C,2024-12-01,2025-02-28,2 - Média (inconsistente com vizinhas),I
 290200501C,Aracatu - 290200501C,2025-04-02,2025-04-24,3 - Baixa (mês com muitas falhas),A
 290200501C,Aracatu - 290200501C,2025-05-07,2025-05-09,3 - Baixa (mês com muitas falhas),A
 290270801C,Barra - 290270801C,2025-01-05,2025-02-03,3 - Baixa (mês com muitas falhas),A
@@ -57,7 +62,9 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290270801C,Barra - 290270801C,2025-09-12,2025-09-30,3 - Baixa (mês com muitas falhas),A
 290270801C,Barra - 290270801C,2026-03-04,2026-03-27,3 - Baixa (mês com muitas falhas),A
 290270801C,Barra - 290270801C,2026-04-17,2026-04-30,3 - Baixa (mês com muitas falhas),A
+290270801C,Barra - 290270801C,2026-08-01,2026-10-31,2 - Média (inconsistente com vizinhas),I
 290270803A,Barra - 290270803A,2026-02-20,2026-02-20,1 - Alta (valor errado),C
+290270803A,Barra - 290270803A,2026-04-01,2026-06-30,2 - Média (inconsistente com vizinhas),I
 290280701U,Barra da Estiva - 290280701U,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 290280701U,Barra da Estiva - 290280701U,2018-09-03,2018-09-04,3 - Baixa (mês com muitas falhas),A
 290280701U,Barra da Estiva - 290280701U,2019-10-06,2019-10-09,3 - Baixa (mês com muitas falhas),A
@@ -82,6 +89,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290390401C,Bom Jesus da Lapa - 290390401C,2024-09-01,2024-09-30,3 - Baixa (mês com muitas falhas),A
 290390401C,Bom Jesus da Lapa - 290390401C,2026-07-01,2026-07-14,3 - Baixa (mês com muitas falhas),A
 290390401C,Bom Jesus da Lapa - 290390401C,2026-08-19,2026-08-31,3 - Baixa (mês com muitas falhas),A
+290390401C,Bom Jesus da Lapa - 290390401C,2026-08-19,2099-12-31,2 - Média (inconsistente com vizinhas),"A,I"
 290390401C,Bom Jesus da Lapa - 290390401C,2026-10-01,2026-10-20,3 - Baixa (mês com muitas falhas),A
 290410001C,Boquira - 290410001C,2020-03-02,2020-03-20,3 - Baixa (mês com muitas falhas),A
 290410001C,Boquira - 290410001C,2020-04-06,2020-04-30,3 - Baixa (mês com muitas falhas),A
@@ -115,14 +123,18 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290460501C,Brumado - 290460501C,2026-06-01,2026-06-30,3 - Baixa (mês com muitas falhas),A
 290460501C,Brumado - 290460501C,2026-10-01,2026-10-31,3 - Baixa (mês com muitas falhas),A
 290485201C,Cabaceiras do Paraguaçu - 290485201C,2019-04-07,2019-07-01,2 - Média (inconsistente com vizinhas),D
+290485201C,Cabaceiras do Paraguaçu - 290485201C,2022-10-08,2022-11-02,2 - Média (inconsistente com vizinhas),"A,H"
 290485201C,Cabaceiras do Paraguaçu - 290485201C,2022-11-01,2022-11-02,3 - Baixa (mês com muitas falhas),A
 290485201C,Cabaceiras do Paraguaçu - 290485201C,2022-12-03,2022-12-07,3 - Baixa (mês com muitas falhas),A
+290490201A,Cachoeira - 290490201A,2023-01-01,2023-04-25,2 - Média (inconsistente com vizinhas),I
 290490201A,Cachoeira - 290490201A,2024-04-02,2024-04-30,3 - Baixa (mês com muitas falhas),A
 290490201A,Cachoeira - 290490201A,2024-09-01,2024-09-19,3 - Baixa (mês com muitas falhas),A
 290490201A,Cachoeira - 290490201A,2026-07-01,2026-07-12,3 - Baixa (mês com muitas falhas),A
 290500801C,Caculé - 290500801C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 290520601U,Caetité - 290520601U,2018-09-01,2018-09-30,3 - Baixa (mês com muitas falhas),A
 290530501C,Cafarnaum - 290530501C,2019-12-05,2019-12-31,3 - Baixa (mês com muitas falhas),A
+290560201A,Camacan (Centro) - 290560201A,2024-08-01,2024-11-30,2 - Média (inconsistente com vizinhas),"D,I"
+290560201A,Camacan (Centro) - 290560201A,2026-04-13,2026-05-06,2 - Média (inconsistente com vizinhas),D
 290560202A,Camacan (São João do Panelinha) - 290560202A,2015-06-01,2015-06-25,3 - Baixa (mês com muitas falhas),A
 290560202A,Camacan (São João do Panelinha) - 290560202A,2018-04-18,2018-04-29,3 - Baixa (mês com muitas falhas),A
 290560202A,Camacan (São João do Panelinha) - 290560202A,2018-05-09,2018-05-14,3 - Baixa (mês com muitas falhas),A
@@ -131,6 +143,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290560202A,Camacan (São João do Panelinha) - 290560202A,2025-09-01,2025-09-20,3 - Baixa (mês com muitas falhas),A
 290560202A,Camacan (São João do Panelinha) - 290560202A,2025-10-16,2025-10-31,3 - Baixa (mês com muitas falhas),A
 290560203A,Camacan (Centro) - 290560203A,2015-08-01,2015-08-31,3 - Baixa (mês com muitas falhas),A
+290560203A,Camacan (Centro) - 290560203A,2024-11-01,2025-03-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 290560203A,Camacan (Centro) - 290560203A,2024-11-13,2025-03-31,2 - Média (inconsistente com vizinhas),"D, E"
 290570101H,Camaçari (Hidro) - 290570101H,2018-04-27,2018-05-31,2 - Média (inconsistente com vizinhas),"A, E"
 290580001A,Camamu (Centro) - 290580001A,2024-02-07,2024-02-29,3 - Baixa (mês com muitas falhas),A
@@ -141,7 +154,9 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290650101A,Candeias (Centro) - 290650101A,2016-07-01,2016-07-20,3 - Baixa (mês com muitas falhas),A
 290650101A,Candeias (Centro) - 290650101A,2016-11-01,2016-11-08,3 - Baixa (mês com muitas falhas),A
 290650101A,Candeias (Centro) - 290650101A,2016-12-01,2016-12-13,3 - Baixa (mês com muitas falhas),A
+290650101A,Candeias (Centro) - 290650101A,2021-02-01,2021-04-30,2 - Média (inconsistente com vizinhas),I
 290650101A,Candeias (Centro) - 290650101A,2021-04-01,2021-04-30,2 - Média (inconsistente com vizinhas),E
+290650101A,Candeias (Centro) - 290650101A,2021-06-01,2021-09-30,2 - Média (inconsistente com vizinhas),"E,F,I"
 290650101A,Candeias (Centro) - 290650101A,2021-07-01,2021-08-02,2 - Média (inconsistente com vizinhas),"E, F"
 290650101A,Candeias (Centro) - 290650101A,2021-09-02,2021-09-05,2 - Média (inconsistente com vizinhas),F
 290650101A,Candeias (Centro) - 290650101A,2022-12-01,2022-12-31,3 - Baixa (mês com muitas falhas),A
@@ -159,14 +174,17 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290650102A,Candeias (Malemba) - 290650102A,2019-12-01,2019-12-31,3 - Baixa (mês com muitas falhas),A
 290650102A,Candeias (Malemba) - 290650102A,2020-02-01,2020-02-13,3 - Baixa (mês com muitas falhas),A
 290650102A,Candeias (Malemba) - 290650102A,2020-04-02,2020-04-02,1 - Alta (valor errado),B
+290650102A,Candeias (Malemba) - 290650102A,2021-06-17,2021-07-07,2 - Média (inconsistente com vizinhas),D
 290650102A,Candeias (Malemba) - 290650102A,2021-06-18,2021-07-07,2 - Média (inconsistente com vizinhas),D
 290650102A,Candeias (Malemba) - 290650102A,2023-06-01,2023-06-30,3 - Baixa (mês com muitas falhas),A
+290650102A,Candeias (Malemba) - 290650102A,2024-09-01,2025-03-31,2 - Média (inconsistente com vizinhas),"D,I"
 290650102A,Candeias (Malemba) - 290650102A,2024-11-01,2024-11-30,2 - Média (inconsistente com vizinhas),E
 290650102A,Candeias (Malemba) - 290650102A,2025-03-01,2025-03-31,2 - Média (inconsistente com vizinhas),D
 290650102A,Candeias (Malemba) - 290650102A,2026-11-20,2026-11-20,1 - Alta (valor errado),C
 290650103A,Candeias (Santo Antônio) - 290650103A,2014-06-01,2014-08-14,2 - Média (inconsistente com vizinhas),"D, E"
 290650103A,Candeias (Santo Antônio) - 290650103A,2015-05-01,2015-05-18,3 - Baixa (mês com muitas falhas),A
 290650103A,Candeias (Santo Antônio) - 290650103A,2015-06-27,2015-06-30,3 - Baixa (mês com muitas falhas),A
+290650104A,Candeias (Sarandi) - 290650104A,2023-03-01,2023-06-30,2 - Média (inconsistente com vizinhas),"E,I"
 290650104A,Candeias (Sarandi) - 290650104A,2023-05-01,2023-05-31,2 - Média (inconsistente com vizinhas),E
 290650104A,Candeias (Sarandi) - 290650104A,2023-05-01,2023-06-30,2 - Média (inconsistente com vizinhas),E
 290660001C,Candiba - 290660001C,2025-01-01,2025-01-31,3 - Baixa (mês com muitas falhas),A
@@ -179,7 +197,9 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290670901C,Cândido Sales - 290670901C,2021-10-08,2021-10-08,3 - Baixa (mês com muitas falhas),A
 290670901C,Cândido Sales - 290670901C,2022-09-11,2022-09-11,3 - Baixa (mês com muitas falhas),A
 290685701C,Capela do Alto Alegre - 290685701C,2018-04-05,2018-04-30,3 - Baixa (mês com muitas falhas),A
+290685701C,Capela do Alto Alegre - 290685701C,2022-10-11,2022-11-30,2 - Média (inconsistente com vizinhas),H
 290689901C,Caraíbas - 290689901C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
+290689901C,Caraíbas - 290689901C,2020-04-01,2020-10-31,2 - Média (inconsistente com vizinhas),I
 290689901C,Caraíbas - 290689901C,2022-11-01,2022-11-30,3 - Baixa (mês com muitas falhas),A
 290689901C,Caraíbas - 290689901C,2022-11-01,2022-12-02,2 - Média (inconsistente com vizinhas),"A, D"
 290689901C,Caraíbas - 290689901C,2025-05-17,2025-05-26,3 - Baixa (mês com muitas falhas),A
@@ -199,6 +219,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290730101C,Castro Alves - 290730101C,2024-03-21,2024-03-31,3 - Baixa (mês com muitas falhas),A
 290730101C,Castro Alves - 290730101C,2024-08-27,2024-08-29,3 - Baixa (mês com muitas falhas),A
 290730101C,Castro Alves - 290730101C,2024-09-06,2024-10-21,3 - Baixa (mês com muitas falhas),A
+290730101C,Castro Alves - 290730101C,2024-09-06,2024-12-31,2 - Média (inconsistente com vizinhas),"A,I"
 290730101C,Castro Alves - 290730101C,2025-06-01,2025-06-17,3 - Baixa (mês com muitas falhas),A
 290730101C,Castro Alves - 290730101C,2026-03-01,2026-03-26,3 - Baixa (mês com muitas falhas),A
 290730101C,Castro Alves - 290730101C,2026-11-07,2026-11-23,3 - Baixa (mês com muitas falhas),A
@@ -220,6 +241,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 290920801C,Coronel João Sá - 290920801C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 290920801C,Coronel João Sá - 290920801C,2019-10-03,2019-10-06,3 - Baixa (mês com muitas falhas),A
 290920801C,Coronel João Sá - 290920801C,2020-05-14,2020-05-31,3 - Baixa (mês com muitas falhas),A
+290960401C,Crisópolis - 290960401C,2026-11-12,2099-12-31,2 - Média (inconsistente com vizinhas),"A,H"
 291010701C,Dom Basilio - 291010701C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 291010701C,Dom Basilio - 291010701C,2018-12-01,2019-01-23,3 - Baixa (mês com muitas falhas),A
 291010701C,Dom Basilio - 291010701C,2023-11-14,2023-11-29,3 - Baixa (mês com muitas falhas),A
@@ -228,7 +250,10 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291010701C,Dom Basilio - 291010701C,2026-11-01,2026-11-04,3 - Baixa (mês com muitas falhas),A
 291085901C,Filadélfia - 291085901C,2025-08-28,2025-08-28,3 - Baixa (mês com muitas falhas),A
 291120401A,Gandú (Dois de Julho) - 291120401A,2016-09-17,2016-09-30,3 - Baixa (mês com muitas falhas),A
+291120401A,Gandú (Dois de Julho) - 291120401A,2023-01-01,2023-04-30,2 - Média (inconsistente com vizinhas),"E,I"
+291120401A,Gandú (Dois de Julho) - 291120401A,2023-06-01,2024-03-22,2 - Média (inconsistente com vizinhas),"A,E,I"
 291120401A,Gandú (Dois de Julho) - 291120401A,2024-03-01,2024-03-22,3 - Baixa (mês com muitas falhas),A
+291120401A,Gandú (Dois de Julho) - 291120401A,2024-06-01,2024-06-30,2 - Média (inconsistente com vizinhas),E
 291125301C,Gavião - 291125301C,2024-11-06,2024-11-21,3 - Baixa (mês com muitas falhas),A
 291130301C,Gentio do Ouro - 291130301C,2024-12-04,2024-12-31,3 - Baixa (mês com muitas falhas),A
 291170901C,Guanambi - 291170901C,2021-05-19,2021-05-22,3 - Baixa (mês com muitas falhas),A
@@ -262,13 +287,16 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291360601A,Ilhéus (Conquista) - 291360601A,2015-09-01,2015-09-20,3 - Baixa (mês com muitas falhas),A
 291360601A,Ilhéus (Conquista) - 291360601A,2015-10-01,2015-10-15,3 - Baixa (mês com muitas falhas),A
 291360601A,Ilhéus (Conquista) - 291360601A,2015-11-13,2015-11-30,3 - Baixa (mês com muitas falhas),A
+291360601A,Ilhéus (Conquista) - 291360601A,2024-03-01,2024-03-31,2 - Média (inconsistente com vizinhas),E
 291360601A,Ilhéus (Conquista) - 291360601A,2024-10-01,2024-10-31,3 - Baixa (mês com muitas falhas),A
 291360601A,Ilhéus (Conquista) - 291360601A,2025-07-01,2025-07-31,1 - Alta (valor errado),"C, E"
 291360601A,Ilhéus (Conquista) - 291360601A,2026-01-02,2026-01-02,1 - Alta (valor errado),C
 291360601A,Ilhéus (Conquista) - 291360601A,2026-06-01,2026-06-30,1 - Alta (valor errado),"C, E"
 291360601A,Ilhéus (Conquista) - 291360601A,2026-10-01,2026-10-31,2 - Média (inconsistente com vizinhas),E
 291360602A,Ilhéus (Malhado) - 291360602A,2018-03-01,2018-03-31,3 - Baixa (mês com muitas falhas),A
+291360602A,Ilhéus (Malhado) - 291360602A,2023-01-01,2023-04-25,2 - Média (inconsistente com vizinhas),"D,E,I"
 291360602A,Ilhéus (Malhado) - 291360602A,2023-02-01,2023-04-25,2 - Média (inconsistente com vizinhas),"D, E"
+291360602A,Ilhéus (Malhado) - 291360602A,2024-03-01,2024-03-26,2 - Média (inconsistente com vizinhas),H
 291360602A,Ilhéus (Malhado) - 291360602A,2026-06-01,2026-06-10,3 - Baixa (mês com muitas falhas),A
 291360602A,Ilhéus (Malhado) - 291360602A,2026-07-21,2026-07-31,3 - Baixa (mês com muitas falhas),A
 291360602A,Ilhéus (Malhado) - 291360602A,2026-10-01,2026-10-31,2 - Média (inconsistente com vizinhas),E
@@ -279,15 +307,21 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291460401C,Irecê - 291460401C,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
 291460401C,Irecê - 291460401C,2024-11-06,2025-01-28,3 - Baixa (mês com muitas falhas),A
 291460401C,Irecê - 291460401C,2025-02-02,2025-02-28,3 - Baixa (mês com muitas falhas),A
+291460401C,Irecê - 291460401C,2025-09-01,2025-11-30,2 - Média (inconsistente com vizinhas),I
 291460401C,Irecê - 291460401C,2025-12-05,2025-12-26,3 - Baixa (mês com muitas falhas),A
+291460401C,Irecê - 291460401C,2026-09-02,2099-12-31,2 - Média (inconsistente com vizinhas),I
 291480201A,Itabuna (Centro) - 291480201A,2018-04-15,2018-04-16,3 - Baixa (mês com muitas falhas),A
 291480201A,Itabuna (Centro) - 291480201A,2019-10-13,2019-10-31,3 - Baixa (mês com muitas falhas),A
+291480201A,Itabuna (Centro) - 291480201A,2020-09-30,2020-10-18,2 - Média (inconsistente com vizinhas),H
 291480201A,Itabuna (Centro) - 291480201A,2022-11-01,2022-11-30,2 - Média (inconsistente com vizinhas),E
+291480201A,Itabuna (Centro) - 291480201A,2024-03-01,2024-03-24,2 - Média (inconsistente com vizinhas),H
 291480201A,Itabuna (Centro) - 291480201A,2024-04-23,2024-04-26,2 - Média (inconsistente com vizinhas),F
+291480201A,Itabuna (Centro) - 291480201A,2026-04-01,2026-11-06,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 291480201A,Itabuna (Centro) - 291480201A,2026-04-24,2026-11-06,2 - Média (inconsistente com vizinhas),"A, D, E"
 291480202A,Itabuna (São Caetano) - 291480202A,2023-12-01,2023-12-31,2 - Média (inconsistente com vizinhas),E
 291480202A,Itabuna (São Caetano) - 291480202A,2024-03-01,2024-03-22,3 - Baixa (mês com muitas falhas),A
 291480202A,Itabuna (São Caetano) - 291480202A,2024-04-10,2024-04-30,3 - Baixa (mês com muitas falhas),A
+291480202A,Itabuna (São Caetano) - 291480202A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 291480202H,Itabuna (Rio Cachoeira) - 291480202H,2018-03-01,2018-03-21,3 - Baixa (mês com muitas falhas),A
 291480202H,Itabuna (Rio Cachoeira) - 291480202H,2018-04-27,2018-04-30,3 - Baixa (mês com muitas falhas),A
 291480203A,Itabuna (Nova Ferradas) - 291480203A,2015-02-01,2015-02-09,3 - Baixa (mês com muitas falhas),A
@@ -299,12 +333,14 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291480203A,Itabuna (Nova Ferradas) - 291480203A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
 291480203A,Itabuna (Nova Ferradas) - 291480203A,2019-10-13,2019-10-31,3 - Baixa (mês com muitas falhas),A
 291490101A,Itacaré (Passagem) - 291490101A,2025-11-01,2025-11-30,3 - Baixa (mês com muitas falhas),A
+291490101A,Itacaré (Passagem) - 291490101A,2025-11-01,2026-02-28,2 - Média (inconsistente com vizinhas),"A,I"
 291500701C,Itaetê - 291500701C,2017-04-01,2017-04-09,3 - Baixa (mês com muitas falhas),A
 291500701C,Itaetê - 291500701C,2017-06-04,2017-06-08,3 - Baixa (mês com muitas falhas),A
 291500701C,Itaetê - 291500701C,2017-07-01,2017-07-30,3 - Baixa (mês com muitas falhas),A
 291500701C,Itaetê - 291500701C,2017-08-17,2017-08-31,3 - Baixa (mês com muitas falhas),A
 291500701C,Itaetê - 291500701C,2017-12-01,2017-12-12,3 - Baixa (mês com muitas falhas),A
 291530401A,Itagimirim (Estádio Municipal) - 291530401A,2023-11-01,2023-11-30,3 - Baixa (mês com muitas falhas),A
+291530401A,Itagimirim (Estádio Municipal) - 291530401A,2026-05-01,2026-09-30,2 - Média (inconsistente com vizinhas),I
 291560101A,Itamaraju (Centro) - 291560101A,2019-03-16,2019-03-16,3 - Baixa (mês com muitas falhas),A
 291560101A,Itamaraju (Centro) - 291560101A,2019-05-12,2019-05-14,3 - Baixa (mês com muitas falhas),A
 291560101A,Itamaraju (Centro) - 291560101A,2019-07-17,2019-07-17,3 - Baixa (mês com muitas falhas),A
@@ -324,6 +360,9 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291640101A,Itapetinga (Clerolândia) - 291640101A,2019-10-13,2019-10-31,3 - Baixa (mês com muitas falhas),A
 291640101A,Itapetinga (Clerolândia) - 291640101A,2023-08-02,2023-08-09,3 - Baixa (mês com muitas falhas),A
 291640101A,Itapetinga (Clerolândia) - 291640101A,2023-10-17,2023-10-31,3 - Baixa (mês com muitas falhas),A
+291640101A,Itapetinga (Clerolândia) - 291640101A,2024-03-01,2024-06-30,2 - Média (inconsistente com vizinhas),I
+291640101A,Itapetinga (Clerolândia) - 291640101A,2025-01-01,2025-03-31,2 - Média (inconsistente com vizinhas),I
+291640101A,Itapetinga (Clerolândia) - 291640101A,2026-04-01,2026-11-17,2 - Média (inconsistente com vizinhas),"A,I"
 291640101A,Itapetinga (Clerolândia) - 291640101A,2026-10-01,2026-11-17,2 - Média (inconsistente com vizinhas),"A, E"
 291640103H,Itapetinga (Hidro) - 291640103H,2017-09-01,2017-09-15,3 - Baixa (mês com muitas falhas),A
 291640103H,Itapetinga (Hidro) - 291640103H,2018-04-27,2018-04-30,3 - Baixa (mês com muitas falhas),A
@@ -333,8 +372,13 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291710201A,Itororó (Centro) - 291710201A,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
 291710201A,Itororó (Centro) - 291710201A,2020-06-01,2020-06-05,3 - Baixa (mês com muitas falhas),A
 291710201A,Itororó (Centro) - 291710201A,2020-09-25,2020-11-02,2 - Média (inconsistente com vizinhas),D
+291730002A,Ituberá - 291730002A,2026-08-19,2026-09-20,2 - Média (inconsistente com vizinhas),"D,H"
 291733401C,Iuiú - 291733401C,2023-03-01,2023-03-30,3 - Baixa (mês com muitas falhas),A
 291733401C,Iuiú - 291733401C,2024-01-01,2024-01-10,3 - Baixa (mês com muitas falhas),A
+291750801A,Jacobina (Ladeira Vermelha) - 291750801A,2021-02-01,2021-09-30,2 - Média (inconsistente com vizinhas),I
+291750801A,Jacobina (Ladeira Vermelha) - 291750801A,2022-06-01,2022-10-31,2 - Média (inconsistente com vizinhas),I
+291750801A,Jacobina (Ladeira Vermelha) - 291750801A,2025-06-01,2025-08-31,2 - Média (inconsistente com vizinhas),I
+291750802A,Jacobina (Feliz Tomaz) - 291750802A,2023-01-01,2023-01-31,2 - Média (inconsistente com vizinhas),E
 291800101U,Jequié - 291800101U,2018-09-09,2018-09-30,3 - Baixa (mês com muitas falhas),A
 291810001C,Jeremoabo - 291810001C,2015-07-01,2015-08-19,3 - Baixa (mês com muitas falhas),A
 291810001C,Jeremoabo - 291810001C,2017-10-06,2017-10-15,3 - Baixa (mês com muitas falhas),A
@@ -342,10 +386,13 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291810001C,Jeremoabo - 291810001C,2018-06-03,2018-06-30,3 - Baixa (mês com muitas falhas),A
 291810001C,Jeremoabo - 291810001C,2018-08-03,2018-08-14,3 - Baixa (mês com muitas falhas),A
 291835701C,João Dourado - 291835701C,2018-01-01,2018-01-31,3 - Baixa (mês com muitas falhas),A
+291835701C,João Dourado - 291835701C,2020-01-01,2020-07-17,2 - Média (inconsistente com vizinhas),"A,E,I"
 291835701C,João Dourado - 291835701C,2020-07-01,2020-07-17,3 - Baixa (mês com muitas falhas),A
 291835701C,João Dourado - 291835701C,2022-07-27,2022-07-28,3 - Baixa (mês com muitas falhas),A
 291840701A,Juazeiro (Itaberaba) - 291840701A,2019-07-01,2019-07-31,3 - Baixa (mês com muitas falhas),A
+291840701A,Juazeiro (Itaberaba) - 291840701A,2022-01-01,2022-05-31,2 - Média (inconsistente com vizinhas),"D,I"
 291840701A,Juazeiro (Itaberaba) - 291840701A,2022-01-12,2022-03-16,2 - Média (inconsistente com vizinhas),D
+291840701A,Juazeiro (Itaberaba) - 291840701A,2024-08-01,2025-02-28,2 - Média (inconsistente com vizinhas),"E,I"
 291840701A,Juazeiro (Itaberaba) - 291840701A,2025-01-01,2025-01-31,2 - Média (inconsistente com vizinhas),E
 291840703A,Juazeiro (Maria Gorete) - 291840703A,2019-07-01,2019-07-31,3 - Baixa (mês com muitas falhas),A
 291840703A,Juazeiro (Maria Gorete) - 291840703A,2020-01-01,2020-01-16,3 - Baixa (mês com muitas falhas),A
@@ -369,6 +416,8 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291910801C,Lamarão - 291910801C,2026-03-01,2026-03-21,3 - Baixa (mês com muitas falhas),A
 291910801C,Lamarão - 291910801C,2026-04-07,2026-04-28,3 - Baixa (mês com muitas falhas),A
 291910801C,Lamarão - 291910801C,2026-07-01,2026-07-20,3 - Baixa (mês com muitas falhas),A
+291915701A,Lapão - 291915701A,2025-04-01,2025-04-30,2 - Média (inconsistente com vizinhas),E
+291920701A,Lauro de Freitas (Portão) - 291920701A,2022-03-01,2022-06-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 291920701A,Lauro de Freitas (Portão) - 291920701A,2022-04-01,2022-04-30,2 - Média (inconsistente com vizinhas),E
 291920701A,Lauro de Freitas (Portão) - 291920701A,2022-10-01,2022-10-18,3 - Baixa (mês com muitas falhas),A
 291920701A,Lauro de Freitas (Portão) - 291920701A,2023-01-01,2023-01-18,3 - Baixa (mês com muitas falhas),A
@@ -380,23 +429,31 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291920701A,Lauro de Freitas (Portão) - 291920701A,2024-06-01,2024-06-13,3 - Baixa (mês com muitas falhas),A
 291920701A,Lauro de Freitas (Portão) - 291920701A,2025-01-15,2025-01-19,3 - Baixa (mês com muitas falhas),A
 291920701A,Lauro de Freitas (Portão) - 291920701A,2025-10-09,2025-10-09,3 - Baixa (mês com muitas falhas),A
+291920701A,Lauro de Freitas (Portão) - 291920701A,2026-06-21,2026-07-20,2 - Média (inconsistente com vizinhas),D
 291920701A,Lauro de Freitas (Portão) - 291920701A,2026-06-25,2026-07-20,2 - Média (inconsistente com vizinhas),D
 291920701A,Lauro de Freitas (Portão) - 291920701A,2026-08-01,2026-08-31,2 - Média (inconsistente com vizinhas),E
 291920701A,Lauro de Freitas (Portão) - 291920701A,2026-11-01,2026-11-06,3 - Baixa (mês com muitas falhas),A
 291920702A,Lauro de Freitas (Vila Praiana) - 291920702A,2017-04-17,2017-04-20,3 - Baixa (mês com muitas falhas),A
 291920702A,Lauro de Freitas (Vila Praiana) - 291920702A,2019-05-12,2019-05-14,3 - Baixa (mês com muitas falhas),A
 291920702A,Lauro de Freitas (Vila Praiana) - 291920702A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
+291920702A,Lauro de Freitas (Vila Praiana) - 291920702A,2022-03-04,2022-03-21,2 - Média (inconsistente com vizinhas),D
 291920702A,Lauro de Freitas (Vila Praiana) - 291920702A,2022-03-05,2022-03-21,2 - Média (inconsistente com vizinhas),D
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2018-06-01,2018-06-22,3 - Baixa (mês com muitas falhas),A
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2018-09-12,2018-10-14,3 - Baixa (mês com muitas falhas),A
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2019-04-02,2019-04-30,3 - Baixa (mês com muitas falhas),A
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2024-04-01,2024-04-09,3 - Baixa (mês com muitas falhas),A
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2024-05-25,2024-05-31,3 - Baixa (mês com muitas falhas),A
+291920703A,Lauro de Freitas (Itinga) - 291920703A,2025-04-01,2025-07-31,1 - Alta (valor errado),"B,D,E,I"
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2025-07-22,2025-07-22,1 - Alta (valor errado),B
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2025-11-01,2025-11-30,2 - Média (inconsistente com vizinhas),E
 291920703A,Lauro de Freitas (Itinga) - 291920703A,2026-01-01,2026-02-28,1 - Alta (valor errado),"C, E"
+291920703A,Lauro de Freitas (Itinga) - 291920703A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),"D,I"
 291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2015-05-05,2015-05-31,3 - Baixa (mês com muitas falhas),A
 291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2017-07-13,2017-07-21,3 - Baixa (mês com muitas falhas),A
+291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2022-09-10,2022-10-25,2 - Média (inconsistente com vizinhas),D
+291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2025-06-01,2025-09-30,2 - Média (inconsistente com vizinhas),"D,E,I"
+291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2025-11-01,2026-02-28,2 - Média (inconsistente com vizinhas),I
+291920704A,Lauro de Freitas (Itinga 02) - 291920704A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 291920704H,Lauro de Freitas (Rio Ipitanga) - 291920704H,2016-12-01,2016-12-31,3 - Baixa (mês com muitas falhas),A
 291920704H,Lauro de Freitas (Rio Ipitanga) - 291920704H,2017-04-01,2017-04-06,3 - Baixa (mês com muitas falhas),A
 291920704H,Lauro de Freitas (Rio Ipitanga) - 291920704H,2018-04-27,2018-04-30,3 - Baixa (mês com muitas falhas),A
@@ -404,14 +461,19 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 291920705A,Lauro de Freitas (Rua 02 de Julho) - 291920705A,2014-08-21,2014-08-31,3 - Baixa (mês com muitas falhas),A
 291920705A,Lauro de Freitas (Rua 02 de Julho) - 291920705A,2017-11-01,2017-11-08,3 - Baixa (mês com muitas falhas),A
 291920705A,Lauro de Freitas (Rua 02 de Julho) - 291920705A,2019-05-01,2019-05-31,3 - Baixa (mês com muitas falhas),A
+291920705A,Lauro de Freitas (Rua 02 de Julho) - 291920705A,2023-03-28,2023-04-21,2 - Média (inconsistente com vizinhas),D
 291920705A,Lauro de Freitas (Rua 02 de Julho) - 291920705A,2024-10-01,2024-10-21,3 - Baixa (mês com muitas falhas),A
+291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2022-11-01,2023-01-31,2 - Média (inconsistente com vizinhas),I
+291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2023-11-01,2024-08-26,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2024-03-03,2024-03-31,3 - Baixa (mês com muitas falhas),A
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2024-03-03,2024-04-30,2 - Média (inconsistente com vizinhas),"A, E"
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2024-06-01,2024-06-30,2 - Média (inconsistente com vizinhas),E
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2024-08-01,2024-08-26,3 - Baixa (mês com muitas falhas),A
+291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2025-09-01,2026-04-30,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2026-02-01,2026-04-30,2 - Média (inconsistente com vizinhas),"A, E"
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2026-03-01,2026-03-31,3 - Baixa (mês com muitas falhas),A
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2026-06-01,2026-06-30,3 - Baixa (mês com muitas falhas),A
+291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2026-06-01,2026-11-06,2 - Média (inconsistente com vizinhas),"A,I"
 291920706A,Lauro de Freitas (Areia Branca) - 291920706A,2026-11-01,2026-11-06,3 - Baixa (mês com muitas falhas),A
 291940501C,Licínio de Almeida - 291940501C,2023-05-02,2023-05-06,3 - Baixa (mês com muitas falhas),A
 291940501C,Licínio de Almeida - 291940501C,2023-06-29,2023-06-30,3 - Baixa (mês com muitas falhas),A
@@ -433,16 +495,20 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292050201C,Maracás - 292050201C,2020-10-01,2020-10-16,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2020-11-20,2020-11-30,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2025-03-19,2025-03-31,3 - Baixa (mês com muitas falhas),A
+292050201C,Maracás - 292050201C,2025-03-19,2025-07-31,2 - Média (inconsistente com vizinhas),"A,I"
 292050201C,Maracás - 292050201C,2025-09-02,2025-09-04,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2025-10-01,2025-10-31,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2025-12-02,2026-03-07,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2026-04-01,2026-04-30,3 - Baixa (mês com muitas falhas),A
 292050201C,Maracás - 292050201C,2026-06-01,2026-06-30,3 - Baixa (mês com muitas falhas),A
+292050201C,Maracás - 292050201C,2026-08-01,2026-11-17,2 - Média (inconsistente com vizinhas),"A,I"
 292050201C,Maracás - 292050201C,2026-10-01,2026-11-17,3 - Baixa (mês com muitas falhas),A
 292060101A,Maragogipe (Centro) - 292060101A,2024-04-11,2024-04-30,3 - Baixa (mês com muitas falhas),A
 292060101A,Maragogipe (Centro) - 292060101A,2025-04-01,2025-04-17,3 - Baixa (mês com muitas falhas),A
 292060101A,Maragogipe (Centro) - 292060101A,2025-05-02,2025-05-29,3 - Baixa (mês com muitas falhas),A
+292110401A,Medeiros Neto (Planalto I) - 292110401A,2020-02-01,2020-08-31,2 - Média (inconsistente com vizinhas),"E,I"
 292110401A,Medeiros Neto (Planalto I) - 292110401A,2020-04-01,2020-04-30,2 - Média (inconsistente com vizinhas),E
+292110401A,Medeiros Neto (Planalto I) - 292110401A,2021-04-01,2021-09-16,2 - Média (inconsistente com vizinhas),"A,I"
 292110401A,Medeiros Neto (Planalto I) - 292110401A,2021-09-01,2021-09-16,3 - Baixa (mês com muitas falhas),A
 292110401A,Medeiros Neto (Planalto I) - 292110401A,2021-10-07,2021-10-30,3 - Baixa (mês com muitas falhas),A
 292110401A,Medeiros Neto (Planalto I) - 292110401A,2022-01-26,2022-01-26,3 - Baixa (mês com muitas falhas),A
@@ -458,6 +524,8 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292250801A,Nazaré (Centro) - 292250801A,2019-05-30,2019-06-23,2 - Média (inconsistente com vizinhas),D
 292250801A,Nazaré (Centro) - 292250801A,2020-07-07,2020-07-31,3 - Baixa (mês com muitas falhas),A
 292273001C,Nova Fátima - 292273001C,2018-01-01,2018-01-31,3 - Baixa (mês com muitas falhas),A
+292280501C,Nova Itarana - 292280501C,2023-06-01,2023-09-30,2 - Média (inconsistente com vizinhas),I
+292280501C,Nova Itarana - 292280501C,2023-11-01,2025-06-30,2 - Média (inconsistente com vizinhas),I
 292290401U,Nova Soure - 292290401U,2018-10-03,2018-10-13,3 - Baixa (mês com muitas falhas),A
 292290401U,Nova Soure - 292290401U,2019-06-29,2019-06-29,3 - Baixa (mês com muitas falhas),A
 292290401U,Nova Soure - 292290401U,2019-08-05,2019-12-15,2 - Média (inconsistente com vizinhas),"A, D"
@@ -478,6 +546,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292340701U,Palmas do Monte Alto - 292340701U,2025-07-31,2025-07-31,3 - Baixa (mês com muitas falhas),A
 292370401U,Paratinga - 292370401U,2021-07-22,2021-07-30,3 - Baixa (mês com muitas falhas),A
 292390201A,Pau Brasil - 292390201A,2018-09-01,2018-09-30,3 - Baixa (mês com muitas falhas),A
+292390201A,Pau Brasil - 292390201A,2020-12-01,2021-03-31,2 - Média (inconsistente com vizinhas),I
 292390201A,Pau Brasil - 292390201A,2026-10-01,2026-10-20,3 - Baixa (mês com muitas falhas),A
 292390201A,Pau Brasil - 292390201A,2026-11-10,2026-11-17,3 - Baixa (mês com muitas falhas),A
 292440501U,Pilão Arcado - 292440501U,2022-09-07,2022-09-15,3 - Baixa (mês com muitas falhas),A
@@ -499,12 +568,15 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292490001C,Planaltino - 292490001C,2019-12-26,2019-12-29,3 - Baixa (mês com muitas falhas),A
 292490001C,Planaltino - 292490001C,2020-01-21,2020-02-21,3 - Baixa (mês com muitas falhas),A
 292490001C,Planaltino - 292490001C,2020-05-23,2020-05-27,3 - Baixa (mês com muitas falhas),A
+292490001C,Planaltino - 292490001C,2026-08-01,2026-10-31,2 - Média (inconsistente com vizinhas),I
+292530301A,Porto Seguro (Areião) - 292530301A,2022-09-01,2022-11-30,2 - Média (inconsistente com vizinhas),"E,I"
 292530301A,Porto Seguro (Areião) - 292530301A,2022-11-01,2022-11-30,2 - Média (inconsistente com vizinhas),E
 292530301A,Porto Seguro (Areião) - 292530301A,2025-09-01,2025-09-03,3 - Baixa (mês com muitas falhas),A
 292530301A,Porto Seguro (Areião) - 292530301A,2025-10-01,2025-10-02,3 - Baixa (mês com muitas falhas),A
 292530301A,Porto Seguro (Areião) - 292530301A,2025-12-01,2025-12-02,3 - Baixa (mês com muitas falhas),A
 292530301A,Porto Seguro (Areião) - 292530301A,2026-01-01,2026-01-14,3 - Baixa (mês com muitas falhas),A
 292530301A,Porto Seguro (Areião) - 292530301A,2026-02-01,2026-03-31,3 - Baixa (mês com muitas falhas),A
+292530302A,Porto Seguro (Paraguai) - 292530302A,2020-02-01,2020-06-30,2 - Média (inconsistente com vizinhas),"A,E,I"
 292530302A,Porto Seguro (Paraguai) - 292530302A,2020-04-01,2020-05-31,2 - Média (inconsistente com vizinhas),"A, E"
 292530302A,Porto Seguro (Paraguai) - 292530302A,2022-11-01,2022-11-30,3 - Baixa (mês com muitas falhas),A
 292530302A,Porto Seguro (Paraguai) - 292530302A,2025-05-09,2025-05-25,3 - Baixa (mês com muitas falhas),A
@@ -518,6 +590,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292530303A,Porto Seguro (Trancoso) - 292530303A,2025-03-03,2025-03-07,3 - Baixa (mês com muitas falhas),A
 292530303A,Porto Seguro (Trancoso) - 292530303A,2026-06-13,2026-06-30,3 - Baixa (mês com muitas falhas),A
 292530304A,Porto Seguro (São Pedro) - 292530304A,2019-11-01,2019-11-30,3 - Baixa (mês com muitas falhas),A
+292530304A,Porto Seguro (São Pedro) - 292530304A,2024-03-01,2024-11-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 292530304A,Porto Seguro (São Pedro) - 292530304A,2024-04-01,2024-04-30,2 - Média (inconsistente com vizinhas),E
 292530304A,Porto Seguro (São Pedro) - 292530304A,2024-06-01,2024-06-30,2 - Média (inconsistente com vizinhas),E
 292530304A,Porto Seguro (São Pedro) - 292530304A,2024-08-01,2024-08-31,2 - Média (inconsistente com vizinhas),E
@@ -533,6 +606,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292570901U,Presidente Jânio Quadros - 292570901U,2018-05-09,2018-05-10,3 - Baixa (mês com muitas falhas),A
 292570901U,Presidente Jânio Quadros - 292570901U,2018-07-09,2018-07-14,3 - Baixa (mês com muitas falhas),A
 292570901U,Presidente Jânio Quadros - 292570901U,2025-05-02,2025-05-26,3 - Baixa (mês com muitas falhas),A
+292593101C,Quixabeira - 292593101C,2021-02-01,2021-12-31,2 - Média (inconsistente com vizinhas),"A,E,I"
 292593101C,Quixabeira - 292593101C,2021-04-01,2021-04-30,2 - Média (inconsistente com vizinhas),E
 292593101C,Quixabeira - 292593101C,2021-12-01,2021-12-31,3 - Baixa (mês com muitas falhas),A
 292595601U,Rafael Jambeiro - 292595601U,2018-09-19,2018-09-19,3 - Baixa (mês com muitas falhas),A
@@ -540,6 +614,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292610301C,Retirolândia - 292610301C,2026-02-01,2026-02-28,2 - Média (inconsistente com vizinhas),E
 292630101U,Riachão do Jacuípe - 292630101U,2024-11-06,2024-11-17,3 - Baixa (mês com muitas falhas),A
 292630101U,Riachão do Jacuípe - 292630101U,2025-05-02,2025-05-26,3 - Baixa (mês com muitas falhas),A
+292630101U,Riachão do Jacuípe - 292630101U,2025-09-01,2026-08-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 292630101U,Riachão do Jacuípe - 292630101U,2026-02-01,2026-03-31,2 - Média (inconsistente com vizinhas),E
 292630101U,Riachão do Jacuípe - 292630101U,2026-11-01,2026-11-05,3 - Baixa (mês com muitas falhas),A
 292630103A,Riachão do Jacuípe - 292630103A,2026-08-01,2026-08-20,3 - Baixa (mês com muitas falhas),A
@@ -554,8 +629,10 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292710101C,Rodelas - 292710101C,2018-04-09,2018-04-30,3 - Baixa (mês com muitas falhas),A
 292740801A,Salvador (Pirajá) - 292740801A,2014-03-05,2014-04-25,2 - Média (inconsistente com vizinhas),D
 292740801A,Salvador (Pirajá) - 292740801A,2014-12-01,2014-12-31,2 - Média (inconsistente com vizinhas),E
+292740801A,Salvador (Pirajá) - 292740801A,2020-01-01,2020-03-31,2 - Média (inconsistente com vizinhas),I
 292740801A,Salvador (Pirajá) - 292740801A,2023-10-01,2023-10-31,3 - Baixa (mês com muitas falhas),A
 292740801A,Salvador (Pirajá) - 292740801A,2024-04-01,2024-04-09,3 - Baixa (mês com muitas falhas),A
+292740801A,Salvador (Pirajá) - 292740801A,2025-04-09,2025-05-07,2 - Média (inconsistente com vizinhas),D
 292740802A,Salvador (Centro) - 292740802A,2015-05-01,2015-05-16,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2015-06-17,2015-06-18,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2016-11-01,2016-11-22,3 - Baixa (mês com muitas falhas),A
@@ -564,11 +641,14 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740802A,Salvador (Centro) - 292740802A,2019-05-12,2019-05-14,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2019-07-18,2019-07-18,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
+292740802A,Salvador (Centro) - 292740802A,2020-09-01,2021-01-31,2 - Média (inconsistente com vizinhas),I
 292740802A,Salvador (Centro) - 292740802A,2021-07-17,2021-07-31,2 - Média (inconsistente com vizinhas),D
 292740802A,Salvador (Centro) - 292740802A,2022-11-01,2022-11-30,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2024-04-01,2024-04-09,3 - Baixa (mês com muitas falhas),A
+292740802A,Salvador (Centro) - 292740802A,2024-05-06,2024-09-28,2 - Média (inconsistente com vizinhas),"A,I"
 292740802A,Salvador (Centro) - 292740802A,2024-09-01,2024-09-28,3 - Baixa (mês com muitas falhas),A
 292740802A,Salvador (Centro) - 292740802A,2024-10-14,2024-10-31,3 - Baixa (mês com muitas falhas),A
+292740802A,Salvador (Centro) - 292740802A,2024-10-14,2025-01-31,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 292740803A,Salvador (Federação) - 292740803A,2015-07-24,2015-07-24,3 - Baixa (mês com muitas falhas),A
 292740803A,Salvador (Federação) - 292740803A,2018-04-01,2018-04-30,3 - Baixa (mês com muitas falhas),A
 292740803A,Salvador (Federação) - 292740803A,2023-12-01,2023-12-19,3 - Baixa (mês com muitas falhas),A
@@ -583,6 +663,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740804A,Salvador (Monte Serrat) - 292740804A,2020-02-03,2020-02-03,1 - Alta (valor errado),C
 292740804A,Salvador (Monte Serrat) - 292740804A,2022-10-01,2022-10-26,3 - Baixa (mês com muitas falhas),A
 292740804A,Salvador (Monte Serrat) - 292740804A,2023-08-01,2023-09-16,2 - Média (inconsistente com vizinhas),"A, E"
+292740804A,Salvador (Monte Serrat) - 292740804A,2024-01-30,2024-03-07,2 - Média (inconsistente com vizinhas),"D,E"
 292740804A,Salvador (Monte Serrat) - 292740804A,2024-02-01,2024-03-07,2 - Média (inconsistente com vizinhas),"D, E"
 292740805A,Salvador (Rio Sena) - 292740805A,2020-03-28,2020-03-31,3 - Baixa (mês com muitas falhas),A
 292740805A,Salvador (Rio Sena) - 292740805A,2025-10-01,2025-10-31,3 - Baixa (mês com muitas falhas),A
@@ -595,6 +676,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740806A,Salvador (São tomé de Paripe) - 292740806A,2017-03-01,2017-03-31,2 - Média (inconsistente com vizinhas),E
 292740806A,Salvador (São tomé de Paripe) - 292740806A,2018-07-01,2018-07-14,3 - Baixa (mês com muitas falhas),A
 292740806A,Salvador (São tomé de Paripe) - 292740806A,2019-06-26,2019-06-29,2 - Média (inconsistente com vizinhas),F
+292740806A,Salvador (São tomé de Paripe) - 292740806A,2022-12-01,2023-04-30,2 - Média (inconsistente com vizinhas),"E,I"
 292740806A,Salvador (São tomé de Paripe) - 292740806A,2023-03-01,2023-03-31,2 - Média (inconsistente com vizinhas),E
 292740806A,Salvador (São tomé de Paripe) - 292740806A,2023-11-13,2023-11-14,1 - Alta (valor errado),C
 292740808A,Salvador (Águas Claras) - 292740808A,2017-06-01,2017-06-17,3 - Baixa (mês com muitas falhas),A
@@ -602,6 +684,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740808A,Salvador (Águas Claras) - 292740808A,2018-03-01,2018-03-17,3 - Baixa (mês com muitas falhas),A
 292740808A,Salvador (Águas Claras) - 292740808A,2023-04-01,2023-04-12,3 - Baixa (mês com muitas falhas),A
 292740808A,Salvador (Águas Claras) - 292740808A,2023-05-20,2023-05-31,3 - Baixa (mês com muitas falhas),A
+292740808A,Salvador (Águas Claras) - 292740808A,2024-06-01,2024-08-27,2 - Média (inconsistente com vizinhas),I
 292740810A,Salvador (Cabula) - 292740810A,2015-05-01,2015-05-06,3 - Baixa (mês com muitas falhas),A
 292740810A,Salvador (Cabula) - 292740810A,2015-06-04,2015-06-17,3 - Baixa (mês com muitas falhas),A
 292740810A,Salvador (Cabula) - 292740810A,2016-04-14,2016-04-18,3 - Baixa (mês com muitas falhas),A
@@ -610,6 +693,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740810A,Salvador (Cabula) - 292740810A,2024-10-01,2024-10-22,3 - Baixa (mês com muitas falhas),A
 292740810A,Salvador (Cabula) - 292740810A,2024-12-07,2024-12-30,3 - Baixa (mês com muitas falhas),A
 292740810A,Salvador (Cabula) - 292740810A,2025-01-11,2025-01-31,3 - Baixa (mês com muitas falhas),A
+292740810A,Salvador (Cabula) - 292740810A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 292740811A,Salvador (CAB) - 292740811A,2015-03-03,2015-03-06,2 - Média (inconsistente com vizinhas),F
 292740811A,Salvador (CAB) - 292740811A,2015-07-24,2015-07-31,3 - Baixa (mês com muitas falhas),A
 292740811A,Salvador (CAB) - 292740811A,2015-09-01,2015-09-21,3 - Baixa (mês com muitas falhas),A
@@ -626,6 +710,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740811A,Salvador (CAB) - 292740811A,2026-08-19,2026-09-25,3 - Baixa (mês com muitas falhas),A
 292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2015-06-01,2015-06-24,3 - Baixa (mês com muitas falhas),A
 292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2022-10-01,2022-10-16,3 - Baixa (mês com muitas falhas),A
+292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2022-12-01,2023-04-30,2 - Média (inconsistente com vizinhas),I
 292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2024-04-01,2024-04-09,3 - Baixa (mês com muitas falhas),A
 292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2024-05-14,2024-05-31,3 - Baixa (mês com muitas falhas),A
 292740812A,Salvador (Fazenda Grande do Retiro) - 292740812A,2025-01-01,2025-01-29,3 - Baixa (mês com muitas falhas),A
@@ -641,11 +726,14 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740814A,Salvador (São Caetano) - 292740814A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
 292740814A,Salvador (São Caetano) - 292740814A,2024-03-06,2024-03-14,3 - Baixa (mês com muitas falhas),A
 292740814A,Salvador (São Caetano) - 292740814A,2024-05-10,2024-05-21,3 - Baixa (mês com muitas falhas),A
+292740814A,Salvador (São Caetano) - 292740814A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 292740815A,Salvador (Caminho das Árvores) - 292740815A,2015-06-01,2015-06-19,3 - Baixa (mês com muitas falhas),A
 292740815A,Salvador (Caminho das Árvores) - 292740815A,2016-04-12,2016-04-30,3 - Baixa (mês com muitas falhas),A
+292740815A,Salvador (Caminho das Árvores) - 292740815A,2020-11-01,2021-03-31,2 - Média (inconsistente com vizinhas),"E,I"
 292740815A,Salvador (Caminho das Árvores) - 292740815A,2021-01-01,2021-01-31,2 - Média (inconsistente com vizinhas),E
 292740815A,Salvador (Caminho das Árvores) - 292740815A,2022-01-01,2022-01-06,3 - Baixa (mês com muitas falhas),A
 292740815A,Salvador (Caminho das Árvores) - 292740815A,2023-11-04,2023-12-19,2 - Média (inconsistente com vizinhas),D
+292740816A,Salvador (Matatu) - 292740816A,2022-08-01,2023-02-28,2 - Média (inconsistente com vizinhas),"D,E,I"
 292740816A,Salvador (Matatu) - 292740816A,2022-11-01,2022-11-30,2 - Média (inconsistente com vizinhas),E
 292740816A,Salvador (Matatu) - 292740816A,2023-01-01,2023-01-31,2 - Média (inconsistente com vizinhas),E
 292740816A,Salvador (Matatu) - 292740816A,2026-08-19,2026-09-26,3 - Baixa (mês com muitas falhas),A
@@ -660,6 +748,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292740820A,Salvador (Periperi) - 292740820A,2025-12-22,2025-12-25,3 - Baixa (mês com muitas falhas),A
 292740820A,Salvador (Periperi) - 292740820A,2026-01-01,2026-01-28,3 - Baixa (mês com muitas falhas),A
 292740820A,Salvador (Periperi) - 292740820A,2026-02-13,2026-02-28,3 - Baixa (mês com muitas falhas),A
+292740821A,Salvador (Mussurunga) - 292740821A,2023-12-01,2024-03-07,2 - Média (inconsistente com vizinhas),"D,E,I"
 292740821A,Salvador (Mussurunga) - 292740821A,2024-01-27,2024-03-07,2 - Média (inconsistente com vizinhas),"D, E"
 292740822A,Salvador (Fazenda Coutos) - 292740822A,2020-06-23,2020-06-23,3 - Baixa (mês com muitas falhas),A
 292740822A,Salvador (Fazenda Coutos) - 292740822A,2020-07-05,2020-07-12,3 - Baixa (mês com muitas falhas),A
@@ -674,14 +763,17 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292770505H,Santa Cruz Cabrália - 292770505H,2018-01-17,2018-01-31,3 - Baixa (mês com muitas falhas),A
 292770505H,Santa Cruz Cabrália - 292770505H,2018-04-01,2018-04-30,3 - Baixa (mês com muitas falhas),A
 292790301C,Santa Inês - 292790301C,2020-10-03,2020-10-31,3 - Baixa (mês com muitas falhas),A
+292790301C,Santa Inês - 292790301C,2024-02-24,2024-03-27,2 - Média (inconsistente com vizinhas),D
 292790301C,Santa Inês - 292790301C,2024-11-06,2024-11-23,3 - Baixa (mês com muitas falhas),A
 292790301C,Santa Inês - 292790301C,2024-12-12,2024-12-31,3 - Baixa (mês com muitas falhas),A
+292790301C,Santa Inês - 292790301C,2025-06-01,2025-08-31,2 - Média (inconsistente com vizinhas),I
 292790301C,Santa Inês - 292790301C,2026-01-01,2026-01-30,3 - Baixa (mês com muitas falhas),A
 292790301C,Santa Inês - 292790301C,2026-02-05,2026-02-26,3 - Baixa (mês com muitas falhas),A
 292790301C,Santa Inês - 292790301C,2026-03-04,2026-03-21,3 - Baixa (mês com muitas falhas),A
 292790301C,Santa Inês - 292790301C,2026-04-30,2026-04-30,3 - Baixa (mês com muitas falhas),A
 292805901A,Santa Luzia (Centro) - 292805901A,2023-05-17,2023-06-30,1 - Alta (valor errado),"C, D, E"
 292805901A,Santa Luzia (Centro) - 292805901A,2025-05-01,2025-05-31,1 - Alta (valor errado),"C, E"
+292805901A,Santa Luzia (Centro) - 292805901A,2025-06-18,2025-12-16,2 - Média (inconsistente com vizinhas),"D,I"
 292805901A,Santa Luzia (Centro) - 292805901A,2025-07-13,2025-10-15,2 - Média (inconsistente com vizinhas),D
 292805901A,Santa Luzia (Centro) - 292805901A,2025-10-27,2025-12-16,2 - Média (inconsistente com vizinhas),D
 292820801U,Santana - 292820801U,2023-10-01,2023-10-22,3 - Baixa (mês com muitas falhas),A
@@ -710,13 +802,17 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 292925501C,São Gabriel - 292925501C,2024-12-01,2024-12-31,3 - Baixa (mês com muitas falhas),A
 292925501C,São Gabriel - 292925501C,2026-07-01,2026-07-31,3 - Baixa (mês com muitas falhas),A
 292925501C,São Gabriel - 292925501C,2026-11-01,2026-11-19,3 - Baixa (mês com muitas falhas),A
+292980001C,Saúde - 292980001C,2026-08-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 293010501A,Senhor do Bonfim (Centro) - 293010501A,2017-12-23,2017-12-25,3 - Baixa (mês com muitas falhas),A
+293010501A,Senhor do Bonfim (Centro) - 293010501A,2022-04-01,2022-06-29,2 - Média (inconsistente com vizinhas),"E,I"
 293010501A,Senhor do Bonfim (Centro) - 293010501A,2022-07-05,2022-07-31,3 - Baixa (mês com muitas falhas),A
 293010501A,Senhor do Bonfim (Centro) - 293010501A,2022-10-01,2022-10-18,3 - Baixa (mês com muitas falhas),A
+293010501A,Senhor do Bonfim (Centro) - 293010501A,2022-11-07,2023-08-31,2 - Média (inconsistente com vizinhas),"E,I"
 293010501A,Senhor do Bonfim (Centro) - 293010501A,2022-12-01,2022-12-31,2 - Média (inconsistente com vizinhas),E
 293050101C,Lamarão (Divisa Serrinha) - 293050101C,2024-04-01,2024-04-09,3 - Baixa (mês com muitas falhas),A
 293050101C,Lamarão (Divisa Serrinha) - 293050101C,2024-05-24,2024-05-31,3 - Baixa (mês com muitas falhas),A
 293060001C,Serrolândia - 293060001C,2018-12-01,2018-12-13,3 - Baixa (mês com muitas falhas),A
+293060001C,Serrolândia - 293060001C,2022-10-01,2022-12-14,2 - Média (inconsistente com vizinhas),"D,E,H"
 293060001C,Serrolândia - 293060001C,2022-10-30,2022-12-14,2 - Média (inconsistente com vizinhas),"D, E"
 293070901A,Simões Filho (Góes Calmon) - 293070901A,2018-04-04,2018-04-30,3 - Baixa (mês com muitas falhas),A
 293070901A,Simões Filho (Góes Calmon) - 293070901A,2026-04-01,2026-04-30,2 - Média (inconsistente com vizinhas),E
@@ -726,28 +822,36 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 293070902A,Simões Filho (CIA) - 293070902A,2019-09-14,2019-09-16,3 - Baixa (mês com muitas falhas),A
 293070902A,Simões Filho (CIA) - 293070902A,2019-10-13,2019-10-31,3 - Baixa (mês com muitas falhas),A
 293070902A,Simões Filho (CIA) - 293070902A,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
+293070902A,Simões Filho (CIA) - 293070902A,2024-11-01,2025-01-31,2 - Média (inconsistente com vizinhas),I
 293070902A,Simões Filho (CIA) - 293070902A,2025-04-01,2025-04-17,3 - Baixa (mês com muitas falhas),A
 293070902A,Simões Filho (CIA) - 293070902A,2025-05-02,2025-05-29,3 - Baixa (mês com muitas falhas),A
 293070903A,Simões Filho (Centro) - 293070903A,2021-04-20,2021-04-30,3 - Baixa (mês com muitas falhas),A
 293070903A,Simões Filho (Centro) - 293070903A,2022-01-23,2022-02-08,2 - Média (inconsistente com vizinhas),D
 293070903A,Simões Filho (Centro) - 293070903A,2023-06-01,2023-06-30,2 - Média (inconsistente com vizinhas),E
+293070903A,Simões Filho (Centro) - 293070903A,2024-03-26,2024-04-10,2 - Média (inconsistente com vizinhas),D
+293070903A,Simões Filho (Centro) - 293070903A,2024-09-01,2024-12-14,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 293070903A,Simões Filho (Centro) - 293070903A,2024-10-30,2024-12-14,2 - Média (inconsistente com vizinhas),"A, D"
 293070903A,Simões Filho (Centro) - 293070903A,2025-01-14,2025-01-31,3 - Baixa (mês com muitas falhas),A
+293070903A,Simões Filho (Centro) - 293070903A,2025-05-12,2025-06-13,2 - Média (inconsistente com vizinhas),D
 293070903A,Simões Filho (Centro) - 293070903A,2026-04-01,2026-04-30,2 - Média (inconsistente com vizinhas),E
 293075801C,Sítio do Mato - 293075801C,2023-01-01,2023-01-14,3 - Baixa (mês com muitas falhas),A
 293075801C,Sítio do Mato - 293075801C,2023-09-01,2023-09-30,3 - Baixa (mês com muitas falhas),A
 293076601C,Sítio do Quinto - 293076601C,2019-04-05,2019-07-31,2 - Média (inconsistente com vizinhas),"A, D, E"
 293100401U,Tanhaçu - 293100401U,2018-04-01,2018-05-21,3 - Baixa (mês com muitas falhas),A
 293100401U,Tanhaçu - 293100401U,2022-06-01,2022-06-05,3 - Baixa (mês com muitas falhas),A
+293100401U,Tanhaçu - 293100401U,2024-08-01,2024-12-31,2 - Média (inconsistente com vizinhas),I
 293100401U,Tanhaçu - 293100401U,2025-12-19,2025-12-31,3 - Baixa (mês com muitas falhas),A
 293105301C,Tanque Novo - 293105301C,2025-03-01,2025-03-31,3 - Baixa (mês com muitas falhas),A
 293105301C,Tanque Novo - 293105301C,2026-02-01,2026-02-18,3 - Baixa (mês com muitas falhas),A
 293120201A,Taperoá (Centro) - 293120201A,2018-04-10,2018-04-30,3 - Baixa (mês com muitas falhas),A
+293120201A,Taperoá (Centro) - 293120201A,2024-02-24,2024-03-31,2 - Média (inconsistente com vizinhas),"D,E"
 293120201A,Taperoá (Centro) - 293120201A,2024-02-26,2024-03-27,2 - Média (inconsistente com vizinhas),D
 293120201A,Taperoá (Centro) - 293120201A,2024-04-01,2024-06-30,2 - Média (inconsistente com vizinhas),E
+293240801C,Uibaí - 293240801C,2024-09-01,2024-12-31,2 - Média (inconsistente com vizinhas),"A,I"
 293240801C,Uibaí - 293240801C,2024-11-06,2024-12-31,3 - Baixa (mês com muitas falhas),A
 293290301A,Valença (Rua São Roque) - 293290301A,2016-08-01,2016-08-31,3 - Baixa (mês com muitas falhas),A
 293290301A,Valença (Rua São Roque) - 293290301A,2018-05-01,2018-05-19,3 - Baixa (mês com muitas falhas),A
+293290301A,Valença (Rua São Roque) - 293290301A,2024-02-01,2024-07-04,2 - Média (inconsistente com vizinhas),"D,E,I"
 293290301A,Valença (Rua São Roque) - 293290301A,2024-03-29,2024-07-04,2 - Média (inconsistente com vizinhas),"D, E"
 293290307H,Valença - 293290307H,2018-04-27,2018-04-30,3 - Baixa (mês com muitas falhas),A
 293330701A,Vitória da Conquista (Centro) - 293330701A,2024-03-02,2024-03-02,3 - Baixa (mês com muitas falhas),A
@@ -768,15 +872,19 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 293330705A,Vitória da Conquista (Barcelar) - 293330705A,2022-07-06,2022-07-31,3 - Baixa (mês com muitas falhas),A
 293330705A,Vitória da Conquista (Barcelar) - 293330705A,2024-03-01,2024-03-05,3 - Baixa (mês com muitas falhas),A
 293330705A,Vitória da Conquista (Barcelar) - 293330705A,2024-04-16,2024-04-30,3 - Baixa (mês com muitas falhas),A
+321,Lauro de Freitas (Joanes I) - 321,2021-01-01,2021-03-31,2 - Média (inconsistente com vizinhas),"H,I"
 321,Lauro de Freitas (Joanes I) - 321,2021-10-01,2021-10-31,2 - Média (inconsistente com vizinhas),E
 322,Simões Filho (Joanes II) - 322,2018-04-01,2018-04-09,3 - Baixa (mês com muitas falhas),A
 322,Simões Filho (Joanes II) - 322,2022-02-01,2022-02-28,2 - Média (inconsistente com vizinhas),E
 323,Camaçari (Santa Helena) - 323,2018-04-01,2018-04-09,3 - Baixa (mês com muitas falhas),A
+323,Camaçari (Santa Helena) - 323,2021-12-01,2022-02-28,2 - Média (inconsistente com vizinhas),I
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2015-04-01,2015-04-17,3 - Baixa (mês com muitas falhas),A
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2015-05-01,2015-05-31,3 - Baixa (mês com muitas falhas),A
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2016-12-01,2016-12-09,3 - Baixa (mês com muitas falhas),A
+45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2021-05-14,2021-11-30,2 - Média (inconsistente com vizinhas),"D,I"
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2021-10-27,2021-11-20,2 - Média (inconsistente com vizinhas),D
+45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2022-09-01,2022-12-01,2 - Média (inconsistente com vizinhas),"D,E,I"
 45588000,Correntina (PCH Pres. Goulart-M1) - 45588000,2022-11-01,2022-11-30,2 - Média (inconsistente com vizinhas),E
 45590000,Correntina - 45590000,2014-04-01,2014-04-15,3 - Baixa (mês com muitas falhas),A
 45590000,Correntina - 45590000,2014-05-27,2014-05-31,3 - Baixa (mês com muitas falhas),A
@@ -794,16 +902,19 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 45590000,Correntina - 45590000,2025-01-07,2025-01-30,3 - Baixa (mês com muitas falhas),A
 45590000,Correntina - 45590000,2025-02-05,2025-03-14,3 - Baixa (mês com muitas falhas),A
 45590000,Correntina - 45590000,2026-03-01,2026-03-31,3 - Baixa (mês com muitas falhas),A
+45590000,Correntina - 45590000,2026-08-01,2026-10-31,2 - Média (inconsistente com vizinhas),I
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2015-09-20,2015-09-30,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2018-11-01,2018-11-30,2 - Média (inconsistente com vizinhas),E
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2020-08-01,2020-08-23,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2023-08-01,2023-08-31,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2023-10-01,2023-10-31,3 - Baixa (mês com muitas falhas),A
+45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2024-01-01,2024-06-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2024-02-01,2024-02-29,2 - Média (inconsistente com vizinhas),E
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2025-03-01,2025-03-17,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2025-04-16,2025-04-30,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2026-08-01,2026-11-06,2 - Média (inconsistente com vizinhas),"A,E,I"
 45600000,Correntina (PCH Pres. Goulart-J) - 45600000,2026-11-01,2026-11-06,3 - Baixa (mês com muitas falhas),A
 45740001,Correntina (Mocambo) - 45740001,2016-10-01,2016-10-21,3 - Baixa (mês com muitas falhas),A
 45740001,Correntina (Mocambo) - 45740001,2017-07-01,2017-07-17,3 - Baixa (mês com muitas falhas),A
@@ -818,6 +929,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 45840000,Jaborandi (Gatos) - 45840000,2024-09-01,2024-09-30,3 - Baixa (mês com muitas falhas),A
 45840000,Jaborandi (Gatos) - 45840000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 45840000,Jaborandi (Gatos) - 45840000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+45840000,Jaborandi (Gatos) - 45840000,2026-01-01,2026-04-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 45840000,Jaborandi (Gatos) - 45840000,2026-02-01,2026-02-28,2 - Média (inconsistente com vizinhas),E
 45880000,Jaborandi (Colônia do Formoso) - 45880000,2023-01-06,2023-01-31,3 - Baixa (mês com muitas falhas),A
 45880000,Jaborandi (Colônia do Formoso) - 45880000,2023-10-24,2023-10-31,3 - Baixa (mês com muitas falhas),A
@@ -826,6 +938,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 45880000,Jaborandi (Colônia do Formoso) - 45880000,2026-06-23,2026-06-30,3 - Baixa (mês com muitas falhas),A
 45910001,Santa Maria da Vitória - 45910001,2014-11-01,2014-11-10,3 - Baixa (mês com muitas falhas),A
 45910001,Santa Maria da Vitória - 45910001,2014-12-03,2015-01-14,3 - Baixa (mês com muitas falhas),A
+45910001,Santa Maria da Vitória - 45910001,2022-08-03,2022-10-31,2 - Média (inconsistente com vizinhas),I
 45910001,Santa Maria da Vitória - 45910001,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
 46150000,Ibotirama - 46150000,2025-09-16,2025-09-17,3 - Baixa (mês com muitas falhas),A
 46150001,Ibotirama - 46150001,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
@@ -842,27 +955,34 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 46360000,Morpará - 46360000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 46360001,Morpará - 46360001,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 46360001,Morpará - 46360001,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+46360001,Morpará - 46360001,2025-12-01,2026-06-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 46360001,Morpará - 46360001,2026-02-01,2026-05-14,2 - Média (inconsistente com vizinhas),"D, E"
 46409990,São Desidério (PCH Santa Luzia Montante II) - 46409990,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 46409990,São Desidério (PCH Santa Luzia Montante II) - 46409990,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 46411000,São Desidério (PCH Santa Luzia Montante) - 46411000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 46411000,São Desidério (PCH Santa Luzia Montante) - 46411000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+46411000,São Desidério (PCH Santa Luzia Montante) - 46411000,2025-09-01,2025-11-30,2 - Média (inconsistente com vizinhas),"E,I"
 46411000,São Desidério (PCH Santa Luzia Montante) - 46411000,2025-10-27,2025-12-02,2 - Média (inconsistente com vizinhas),"D, E"
 46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2016-02-01,2016-02-04,3 - Baixa (mês com muitas falhas),A
 46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2016-06-01,2016-06-17,3 - Baixa (mês com muitas falhas),A
 46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
 46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2023-01-01,2023-01-31,2 - Média (inconsistente com vizinhas),E
+46450500,São Desidério (PCH Alto Fêmeas 1-M) - 46450500,2023-01-01,2023-03-01,2 - Média (inconsistente com vizinhas),"D,E"
 46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2015-04-01,2015-04-05,3 - Baixa (mês com muitas falhas),A
 46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2015-12-18,2015-12-31,3 - Baixa (mês com muitas falhas),A
 46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2019-11-01,2019-11-30,2 - Média (inconsistente com vizinhas),E
+46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2020-02-01,2020-02-29,2 - Média (inconsistente com vizinhas),E
+46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2022-03-01,2022-05-31,2 - Média (inconsistente com vizinhas),I
+46453500,São Desidério (PCH Sítio Grande-J) - 46453500,2022-08-01,2022-11-30,2 - Média (inconsistente com vizinhas),"E,I"
 46455000,São Desidério (Derocal) - 46455000,2020-02-01,2020-02-29,2 - Média (inconsistente com vizinhas),E
 46455000,São Desidério (Derocal) - 46455000,2021-09-24,2021-09-30,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2013-12-14,2013-12-15,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2018-12-01,2018-12-03,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2019-01-18,2019-01-31,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2019-04-01,2019-05-31,3 - Baixa (mês com muitas falhas),A
+46543000,Barreiras (Fazenda Redenção) - 46543000,2020-08-01,2020-10-31,2 - Média (inconsistente com vizinhas),I
 46543000,Barreiras (Fazenda Redenção) - 46543000,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 46543000,Barreiras (Fazenda Redenção) - 46543000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
@@ -902,9 +1022,12 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 48020000,Juazeiro - 48020000,2020-01-01,2020-01-07,3 - Baixa (mês com muitas falhas),A
 48020000,Juazeiro - 48020000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 48020000,Juazeiro - 48020000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+48570000,Juazeiro (Itaparica Montante) - 48570000,2023-11-07,2024-01-31,2 - Média (inconsistente com vizinhas),I
 48570000,Juazeiro (Itaparica Montante) - 48570000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 48570000,Juazeiro (Itaparica Montante) - 48570000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 50380000,Ponto Novo - 50380000,2018-09-01,2018-09-06,3 - Baixa (mês com muitas falhas),A
+50380000,Ponto Novo - 50380000,2022-02-01,2022-04-30,2 - Média (inconsistente com vizinhas),I
+50430000,Capim Grosso (Pedras Altas) - 50430000,2022-12-12,2022-12-27,2 - Média (inconsistente com vizinhas),D
 50520000,Tucano (Ponte Euclides da Cunha) - 50520000,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
 50520000,Tucano (Ponte Euclides da Cunha) - 50520000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 50520000,Tucano (Ponte Euclides da Cunha) - 50520000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
@@ -927,8 +1050,12 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 51280000,Iaçu - 51280000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 51346050,Rafael Jambeiro (PC Fazenda Jurema) - 51346050,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 51346050,Rafael Jambeiro (PC Fazenda Jurema) - 51346050,2018-06-01,2018-06-30,3 - Baixa (mês com muitas falhas),A
+51346050,Rafael Jambeiro (PC Fazenda Jurema) - 51346050,2020-04-01,2020-06-30,2 - Média (inconsistente com vizinhas),I
 51351000,Rafael Jambeiro (PC Argoim) - 51351000,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 51351000,Rafael Jambeiro (PC Argoim) - 51351000,2018-09-01,2018-09-01,3 - Baixa (mês com muitas falhas),A
+51351000,Rafael Jambeiro (PC Argoim) - 51351000,2020-12-01,2021-02-28,2 - Média (inconsistente com vizinhas),I
+51351000,Rafael Jambeiro (PC Argoim) - 51351000,2021-05-01,2021-09-30,2 - Média (inconsistente com vizinhas),I
+51351000,Rafael Jambeiro (PC Argoim) - 51351000,2022-02-01,2022-06-30,2 - Média (inconsistente com vizinhas),I
 51351000,Rafael Jambeiro (PC Argoim) - 51351000,2024-06-06,2024-06-06,1 - Alta (valor errado),B
 51351000,Rafael Jambeiro (PC Argoim) - 51351000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 51351000,Rafael Jambeiro (PC Argoim) - 51351000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
@@ -937,28 +1064,41 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 51370000,Santo Estevão (PC Rio Paratigi) - 51370000,2018-05-01,2018-05-29,3 - Baixa (mês com muitas falhas),A
 51370000,Santo Estevão (PC Rio Paratigi) - 51370000,2018-10-08,2018-10-31,3 - Baixa (mês com muitas falhas),A
 51370000,Santo Estevão (PC Rio Paratigi) - 51370000,2019-03-11,2019-03-31,3 - Baixa (mês com muitas falhas),A
+51370000,Santo Estevão (PC Rio Paratigi) - 51370000,2022-08-01,2022-10-31,2 - Média (inconsistente com vizinhas),I
+51370000,Santo Estevão (PC Rio Paratigi) - 51370000,2022-12-01,2023-04-25,2 - Média (inconsistente com vizinhas),"D,E,I"
+51790000,Valença (Rio Piau) - 51790000,2022-12-30,2023-02-07,2 - Média (inconsistente com vizinhas),"D,E,H"
 51794100,Valença (Candengo Jusante) - 51794100,2022-12-30,2023-01-31,2 - Média (inconsistente com vizinhas),"D, E"
+51794100,Valença (Candengo Jusante) - 51794100,2022-12-30,2023-02-04,2 - Média (inconsistente com vizinhas),"D,E,H"
 51890000,Nilo Peçanha - 51890000,2023-10-24,2023-10-31,3 - Baixa (mês com muitas falhas),A
 51890000,Nilo Peçanha - 51890000,2025-06-04,2025-06-15,3 - Baixa (mês com muitas falhas),A
 51890000,Nilo Peçanha - 51890000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 52080120,Contendas do Sincorá (Barragem de Pedra Montante) - 52080120,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 52080120,Contendas do Sincorá (Barragem de Pedra Montante) - 52080120,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 52270000,Tanhaçu (Santo Antônio) - 52270000,2026-05-08,2026-05-15,3 - Baixa (mês com muitas falhas),A
+52370010,Anagé (Rio Gavião) - 52370010,2024-09-01,2025-02-15,2 - Média (inconsistente com vizinhas),"A,E,I"
 52370010,Anagé (Rio Gavião) - 52370010,2025-01-01,2025-02-15,2 - Média (inconsistente com vizinhas),"A, E"
 52370010,Anagé (Rio Gavião) - 52370010,2025-02-01,2025-02-15,3 - Baixa (mês com muitas falhas),A
 52370010,Anagé (Rio Gavião) - 52370010,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 52370010,Anagé (Rio Gavião) - 52370010,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+52370010,Anagé (Rio Gavião) - 52370010,2025-07-15,2026-05-31,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 52370010,Anagé (Rio Gavião) - 52370010,2025-11-01,2025-11-30,2 - Média (inconsistente com vizinhas),E
 52568080,Jequié (UHE Pedra Barramento) - 52568080,2023-10-31,2023-10-31,3 - Baixa (mês com muitas falhas),A
+52568080,Jequié (UHE Pedra Barramento) - 52568080,2024-06-01,2024-09-30,2 - Média (inconsistente com vizinhas),I
+52568080,Jequié (UHE Pedra Barramento) - 52568080,2024-11-01,2025-01-31,2 - Média (inconsistente com vizinhas),I
 52568080,Jequié (UHE Pedra Barramento) - 52568080,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 52568080,Jequié (UHE Pedra Barramento) - 52568080,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+52568080,Jequié (UHE Pedra Barramento) - 52568080,2025-12-01,2026-03-31,2 - Média (inconsistente com vizinhas),I
+52568080,Jequié (UHE Pedra Barramento) - 52568080,2026-08-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
+52680010,Itagibá (UHE Funil Montante II) - 52680010,2023-06-01,2023-09-01,2 - Média (inconsistente com vizinhas),"D,I"
 52680010,Itagibá (UHE Funil Montante II) - 52680010,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 52680010,Itagibá (UHE Funil Montante II) - 52680010,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+52680010,Itagibá (UHE Funil Montante II) - 52680010,2025-12-01,2026-04-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 52680010,Itagibá (UHE Funil Montante II) - 52680010,2026-02-01,2026-02-28,2 - Média (inconsistente com vizinhas),E
 52697080,Gongogi (UHE Funil Barramento) - 52697080,2023-10-31,2023-10-31,3 - Baixa (mês com muitas falhas),A
 52697080,Gongogi (UHE Funil Barramento) - 52697080,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 52697080,Gongogi (UHE Funil Barramento) - 52697080,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 52697080,Gongogi (UHE Funil Barramento) - 52697080,2026-04-01,2026-04-30,3 - Baixa (mês com muitas falhas),A
+52697080,Gongogi (UHE Funil Barramento) - 52697080,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 53620000,Cândido Sales - 53620000,2015-11-19,2015-11-30,3 - Baixa (mês com muitas falhas),A
 53620000,Cândido Sales - 53620000,2016-11-01,2016-11-03,3 - Baixa (mês com muitas falhas),A
 53620000,Cândido Sales - 53620000,2017-07-12,2017-08-11,3 - Baixa (mês com muitas falhas),A
@@ -970,6 +1110,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 53620000,Cândido Sales - 53620000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 53620000,Cândido Sales - 53620000,2026-10-01,2026-10-21,3 - Baixa (mês com muitas falhas),A
 53780000,Itapetinga - 53780000,2023-10-24,2023-10-31,3 - Baixa (mês com muitas falhas),A
+53780000,Itapetinga - 53780000,2024-03-01,2024-06-30,2 - Média (inconsistente com vizinhas),I
 53780000,Itapetinga - 53780000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 53780000,Itapetinga - 53780000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 53880000,Camacã (Fz Nanci) - 53880000,2014-03-01,2014-03-20,3 - Baixa (mês com muitas falhas),A
@@ -978,6 +1119,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 53880000,Camacã (Fz Nanci) - 53880000,2019-02-01,2019-02-14,3 - Baixa (mês com muitas falhas),A
 53880000,Camacã (Fz Nanci) - 53880000,2019-03-20,2019-03-31,3 - Baixa (mês com muitas falhas),A
 53880000,Camacã (Fz Nanci) - 53880000,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
+53880000,Camacã (Fz Nanci) - 53880000,2024-02-01,2024-06-30,2 - Média (inconsistente com vizinhas),"E,I"
 53880000,Camacã (Fz Nanci) - 53880000,2024-04-01,2024-04-30,2 - Média (inconsistente com vizinhas),E
 53880000,Camacã (Fz Nanci) - 53880000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 53880000,Camacã (Fz Nanci) - 53880000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
@@ -998,9 +1140,10 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 53950000,Mascote - 53950000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 53950000,Mascote - 53950000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 53950000,Mascote - 53950000,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
-53950000,Mascote - 53950000,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 54945000,Itapebi (Jusante) - 54945000,2015-09-01,2015-09-07,3 - Baixa (mês com muitas falhas),A
 54945000,Itapebi (Jusante) - 54945000,2020-04-01,2020-04-30,2 - Média (inconsistente com vizinhas),E
+54945000,Itapebi (Jusante) - 54945000,2023-01-01,2023-03-31,2 - Média (inconsistente com vizinhas),I
+54945000,Itapebi (Jusante) - 54945000,2024-05-01,2024-11-30,2 - Média (inconsistente com vizinhas),I
 55354000,Jucuruçu (PCH Cach. da Lixa M) - 55354000,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
 55354000,Jucuruçu (PCH Cach. da Lixa M) - 55354000,2016-11-07,2016-11-10,2 - Média (inconsistente com vizinhas),F
 55354000,Jucuruçu (PCH Cach. da Lixa M) - 55354000,2018-06-01,2018-06-29,3 - Baixa (mês com muitas falhas),A
@@ -1011,6 +1154,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 55355600,Vereda (PCH Colino II M) - 55355600,2024-04-12,2024-04-30,3 - Baixa (mês com muitas falhas),A
 55355600,Vereda (PCH Colino II M) - 55355600,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 55355600,Vereda (PCH Colino II M) - 55355600,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+55357000,Jucuruçu (PCH Colino I J) - 55357000,2021-05-01,2021-08-31,2 - Média (inconsistente com vizinhas),"D,I"
 55357000,Jucuruçu (PCH Colino I J) - 55357000,2023-10-01,2023-10-31,3 - Baixa (mês com muitas falhas),A
 55357000,Jucuruçu (PCH Colino I J) - 55357000,2025-05-16,2025-05-27,3 - Baixa (mês com muitas falhas),A
 55357000,Jucuruçu (PCH Colino I J) - 55357000,2025-06-02,2025-06-15,3 - Baixa (mês com muitas falhas),A
@@ -1062,6 +1206,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 83182,Irecê - 83182,2019-07-01,2019-07-31,3 - Baixa (mês com muitas falhas),A
 83182,Irecê - 83182,2021-07-01,2021-07-23,3 - Baixa (mês com muitas falhas),A
 83184,Morro do Chapéu - 83184,1993-02-22,1993-02-28,3 - Baixa (mês com muitas falhas),A
+83184,Morro do Chapéu - 83184,2024-10-01,2025-01-15,2 - Média (inconsistente com vizinhas),"A,I"
 83184,Morro do Chapéu - 83184,2025-01-01,2025-01-15,3 - Baixa (mês com muitas falhas),A
 83184,Morro do Chapéu - 83184,2025-02-04,2025-02-28,3 - Baixa (mês com muitas falhas),A
 83184,Morro do Chapéu - 83184,2026-01-05,2026-01-14,3 - Baixa (mês com muitas falhas),A
@@ -1082,6 +1227,8 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 83192,Cipó - 83192,2020-02-04,2020-02-04,3 - Baixa (mês com muitas falhas),A
 83192,Cipó - 83192,2020-04-25,2020-04-27,3 - Baixa (mês com muitas falhas),A
 83192,Cipó - 83192,2020-12-23,2020-12-23,3 - Baixa (mês com muitas falhas),A
+83192,Cipó - 83192,2024-11-01,2025-01-31,2 - Média (inconsistente com vizinhas),I
+83192,Cipó - 83192,2025-03-01,2025-07-15,2 - Média (inconsistente com vizinhas),"A,I"
 83192,Cipó - 83192,2025-07-01,2025-07-15,3 - Baixa (mês com muitas falhas),A
 83192,Cipó - 83192,2025-08-14,2025-08-31,3 - Baixa (mês com muitas falhas),A
 83192,Cipó - 83192,2026-01-05,2026-01-31,3 - Baixa (mês com muitas falhas),A
@@ -1147,6 +1294,8 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 83242,Lençóis - 83242,2008-11-01,2008-11-30,2 - Média (inconsistente com vizinhas),E
 83242,Lençóis - 83242,2009-04-01,2009-04-30,2 - Média (inconsistente com vizinhas),E
 83242,Lençóis - 83242,2010-10-01,2010-10-31,2 - Média (inconsistente com vizinhas),E
+83242,Lençóis - 83242,2021-10-01,2021-10-31,2 - Média (inconsistente com vizinhas),E
+83242,Lençóis - 83242,2022-01-01,2022-01-31,2 - Média (inconsistente com vizinhas),E
 83242,Lençóis - 83242,2023-03-01,2023-03-31,2 - Média (inconsistente com vizinhas),E
 83242,Lençóis - 83242,2024-02-01,2024-02-29,2 - Média (inconsistente com vizinhas),E
 83242,Lençóis - 83242,2025-04-01,2025-05-31,2 - Média (inconsistente com vizinhas),E
@@ -1183,6 +1332,7 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 83286,Correntina - 83286,2019-11-28,2019-12-12,2 - Média (inconsistente com vizinhas),D
 83286,Correntina - 83286,2020-01-31,2020-01-31,3 - Baixa (mês com muitas falhas),A
 83286,Correntina - 83286,2021-09-09,2021-09-09,3 - Baixa (mês com muitas falhas),A
+83286,Correntina - 83286,2021-10-05,2022-01-31,2 - Média (inconsistente com vizinhas),"A,E,I"
 83286,Correntina - 83286,2021-12-01,2022-01-31,2 - Média (inconsistente com vizinhas),"A, E"
 83286,Correntina - 83286,2022-06-01,2022-06-15,3 - Baixa (mês com muitas falhas),A
 83286,Correntina - 83286,2024-02-01,2024-02-29,3 - Baixa (mês com muitas falhas),A
@@ -1238,10 +1388,12 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 83446,Guaratinga - 83446,1992-02-18,1992-02-29,3 - Baixa (mês com muitas falhas),A
 83446,Guaratinga - 83446,2020-11-16,2020-11-29,3 - Baixa (mês com muitas falhas),A
 83446,Guaratinga - 83446,2026-05-05,2026-05-26,3 - Baixa (mês com muitas falhas),A
+83446,Guaratinga - 83446,2026-05-05,2026-07-29,2 - Média (inconsistente com vizinhas),"A,I"
 83446,Guaratinga - 83446,2026-10-14,2026-11-03,3 - Baixa (mês com muitas falhas),A
 83498,Caravelas - 83498,2009-08-01,2009-08-31,2 - Média (inconsistente com vizinhas),E
 83498,Caravelas - 83498,2019-11-01,2019-11-01,3 - Baixa (mês com muitas falhas),A
 83498,Caravelas - 83498,2020-04-01,2020-04-30,2 - Média (inconsistente com vizinhas),E
+83498,Caravelas - 83498,2020-12-01,2021-04-30,2 - Média (inconsistente com vizinhas),I
 83498,Caravelas - 83498,2022-03-01,2022-03-31,3 - Baixa (mês com muitas falhas),A
 83498,Caravelas - 83498,2023-05-01,2023-05-31,3 - Baixa (mês com muitas falhas),A
 83498,Caravelas - 83498,2024-05-01,2024-05-29,3 - Baixa (mês com muitas falhas),A
@@ -1270,6 +1422,7 @@ A402,Barreiras - A402,2018-02-01,2018-02-28,2 - Média (inconsistente com vizinh
 A402,Barreiras - A402,2018-03-20,2018-03-31,3 - Baixa (mês com muitas falhas),A
 A402,Barreiras - A402,2019-07-01,2019-07-20,3 - Baixa (mês com muitas falhas),A
 A402,Barreiras - A402,2019-08-22,2019-08-31,3 - Baixa (mês com muitas falhas),A
+A402,Barreiras - A402,2020-01-01,2020-04-10,2 - Média (inconsistente com vizinhas),"D,E,I"
 A402,Barreiras - A402,2020-02-13,2020-03-31,2 - Média (inconsistente com vizinhas),"D, E"
 A402,Barreiras - A402,2026-04-09,2026-04-11,3 - Baixa (mês com muitas falhas),A
 A404,Luís Eduardo Magalhães - A404,2013-01-01,2013-01-31,3 - Baixa (mês com muitas falhas),A
@@ -1287,8 +1440,11 @@ A406,Cruz das Almas - A406,2006-05-01,2006-05-31,3 - Baixa (mês com muitas falh
 A406,Cruz das Almas - A406,2015-05-29,2015-05-31,3 - Baixa (mês com muitas falhas),A
 A406,Cruz das Almas - A406,2015-12-03,2015-12-31,3 - Baixa (mês com muitas falhas),A
 A406,Cruz das Almas - A406,2018-04-10,2018-04-30,3 - Baixa (mês com muitas falhas),A
+A406,Cruz das Almas - A406,2020-07-01,2020-10-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 A406,Cruz das Almas - A406,2020-08-01,2020-10-19,2 - Média (inconsistente com vizinhas),"D, E"
+A406,Cruz das Almas - A406,2022-04-29,2022-07-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 A406,Cruz das Almas - A406,2022-07-01,2022-07-31,2 - Média (inconsistente com vizinhas),E
+A406,Cruz das Almas - A406,2023-09-01,2024-01-31,2 - Média (inconsistente com vizinhas),I
 A407,Itiruçu - A407,2005-07-01,2005-07-13,3 - Baixa (mês com muitas falhas),A
 A407,Itiruçu - A407,2005-08-13,2005-08-31,3 - Baixa (mês com muitas falhas),A
 A407,Itiruçu - A407,2005-11-01,2005-11-26,3 - Baixa (mês com muitas falhas),A
@@ -1303,9 +1459,13 @@ A408,Itaberaba - A408,2008-11-21,2008-11-30,3 - Baixa (mês com muitas falhas),A
 A408,Itaberaba - A408,2009-07-01,2009-07-17,3 - Baixa (mês com muitas falhas),A
 A408,Itaberaba - A408,2009-08-13,2009-08-31,3 - Baixa (mês com muitas falhas),A
 A408,Itaberaba - A408,2019-02-20,2019-03-23,2 - Média (inconsistente com vizinhas),D
+A408,Itaberaba - A408,2020-01-01,2020-04-10,2 - Média (inconsistente com vizinhas),"D,E,I"
 A408,Itaberaba - A408,2020-03-01,2020-03-31,2 - Média (inconsistente com vizinhas),E
 A408,Itaberaba - A408,2021-10-20,2021-11-30,2 - Média (inconsistente com vizinhas),"A, E"
+A408,Itaberaba - A408,2021-10-20,2023-09-30,2 - Média (inconsistente com vizinhas),"A,D,E,I"
+A408,Itaberaba - A408,2023-11-01,2024-02-21,2 - Média (inconsistente com vizinhas),"D,E,I"
 A408,Itaberaba - A408,2024-01-01,2024-01-31,2 - Média (inconsistente com vizinhas),"D, E"
+A408,Itaberaba - A408,2026-08-01,2026-11-04,2 - Média (inconsistente com vizinhas),"A,I"
 A408,Itaberaba - A408,2026-11-01,2026-11-04,3 - Baixa (mês com muitas falhas),A
 A410,Ilhéus - A410,2003-01-25,2003-01-31,3 - Baixa (mês com muitas falhas),A
 A410,Ilhéus - A410,2003-05-01,2003-05-31,3 - Baixa (mês com muitas falhas),A
@@ -1318,6 +1478,7 @@ A410,Ilhéus - A410,2009-04-27,2009-04-29,3 - Baixa (mês com muitas falhas),A
 A410,Ilhéus - A410,2012-06-01,2012-06-30,3 - Baixa (mês com muitas falhas),A
 A410,Ilhéus - A410,2026-04-11,2026-05-10,3 - Baixa (mês com muitas falhas),A
 A410,Ilhéus - A410,2026-07-10,2026-07-31,3 - Baixa (mês com muitas falhas),A
+A410,Ilhéus - A410,2026-07-10,2099-12-31,2 - Média (inconsistente com vizinhas),"A,D,I"
 A410,Ilhéus - A410,2026-11-07,2026-11-25,2 - Média (inconsistente com vizinhas),D
 A411,Paulo Afonso - A411,2005-01-01,2005-01-31,3 - Baixa (mês com muitas falhas),A
 A411,Paulo Afonso - A411,2005-07-01,2005-07-04,3 - Baixa (mês com muitas falhas),A
@@ -1333,6 +1494,7 @@ A411,Paulo Afonso - A411,2009-06-04,2009-06-30,3 - Baixa (mês com muitas falhas
 A411,Paulo Afonso - A411,2014-01-16,2014-01-31,3 - Baixa (mês com muitas falhas),A
 A411,Paulo Afonso - A411,2017-04-17,2017-04-19,3 - Baixa (mês com muitas falhas),A
 A412,Macajuba - A412,2017-09-01,2017-09-03,3 - Baixa (mês com muitas falhas),A
+A412,Macajuba - A412,2020-01-01,2020-04-10,2 - Média (inconsistente com vizinhas),"D,E,I"
 A412,Macajuba - A412,2020-02-29,2020-04-10,2 - Média (inconsistente com vizinhas),"D, E"
 A412,Macajuba - A412,2021-10-20,2021-10-29,3 - Baixa (mês com muitas falhas),A
 A413,Feira de Santana - A413,2010-03-01,2010-04-30,2 - Média (inconsistente com vizinhas),E
@@ -1346,9 +1508,11 @@ A413,Feira de Santana - A413,2018-04-07,2018-04-30,3 - Baixa (mês com muitas fa
 A413,Feira de Santana - A413,2020-10-01,2020-10-01,3 - Baixa (mês com muitas falhas),A
 A413,Feira de Santana - A413,2020-11-20,2020-11-30,3 - Baixa (mês com muitas falhas),A
 A413,Feira de Santana - A413,2021-03-01,2021-03-22,3 - Baixa (mês com muitas falhas),A
+A413,Feira de Santana - A413,2024-08-01,2024-11-28,2 - Média (inconsistente com vizinhas),I
 A414,Vitória da Conquista - A414,2015-06-01,2015-06-02,3 - Baixa (mês com muitas falhas),A
 A414,Vitória da Conquista - A414,2015-07-18,2015-07-31,3 - Baixa (mês com muitas falhas),A
 A414,Vitória da Conquista - A414,2018-03-01,2018-04-30,3 - Baixa (mês com muitas falhas),A
+A414,Vitória da Conquista - A414,2024-01-31,2024-05-31,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 A414,Vitória da Conquista - A414,2024-03-01,2024-03-31,2 - Média (inconsistente com vizinhas),E
 A415,Santa Rita de Cássia - A415,2013-12-01,2013-12-31,2 - Média (inconsistente com vizinhas),E
 A415,Santa Rita de Cássia - A415,2014-11-01,2014-11-17,3 - Baixa (mês com muitas falhas),A
@@ -1361,11 +1525,13 @@ A416,Correntina - A416,2009-06-04,2009-06-08,3 - Baixa (mês com muitas falhas),
 A416,Correntina - A416,2011-04-11,2011-04-13,3 - Baixa (mês com muitas falhas),A
 A416,Correntina - A416,2012-07-21,2012-07-31,3 - Baixa (mês com muitas falhas),A
 A416,Correntina - A416,2012-09-01,2012-09-14,3 - Baixa (mês com muitas falhas),A
+A416,Correntina - A416,2020-02-24,2020-04-10,2 - Média (inconsistente com vizinhas),"D,E"
 A416,Correntina - A416,2020-03-01,2020-04-10,2 - Média (inconsistente com vizinhas),"D, E"
 A416,Correntina - A416,2021-10-20,2021-10-31,3 - Baixa (mês com muitas falhas),A
 A416,Correntina - A416,2024-01-31,2024-02-23,2 - Média (inconsistente com vizinhas),D
 A416,Correntina - A416,2024-03-06,2024-03-31,3 - Baixa (mês com muitas falhas),A
 A416,Correntina - A416,2024-04-16,2024-04-30,3 - Baixa (mês com muitas falhas),A
+A416,Correntina - A416,2024-12-01,2025-02-28,2 - Média (inconsistente com vizinhas),"D,E,I"
 A416,Correntina - A416,2025-01-01,2025-01-31,2 - Média (inconsistente com vizinhas),E
 A418,Bom Jesus da Lapa - A418,2014-07-01,2014-07-21,3 - Baixa (mês com muitas falhas),A
 A418,Bom Jesus da Lapa - A418,2016-10-14,2016-11-30,3 - Baixa (mês com muitas falhas),A
@@ -1378,6 +1544,7 @@ A422,Caravelas (Abrolhos) - A422,2014-06-27,2014-06-30,3 - Baixa (mês com muita
 A422,Caravelas (Abrolhos) - A422,2015-04-01,2015-05-31,2 - Média (inconsistente com vizinhas),E
 A422,Caravelas (Abrolhos) - A422,2018-10-01,2018-10-31,2 - Média (inconsistente com vizinhas),E
 A422,Caravelas (Abrolhos) - A422,2019-04-01,2019-04-30,2 - Média (inconsistente com vizinhas),E
+A422,Caravelas (Abrolhos) - A422,2020-02-01,2020-06-26,2 - Média (inconsistente com vizinhas),I
 A423,Remanso - A423,2011-10-01,2011-10-30,3 - Baixa (mês com muitas falhas),A
 A423,Remanso - A423,2016-07-01,2016-07-06,3 - Baixa (mês com muitas falhas),A
 A423,Remanso - A423,2016-08-18,2016-08-26,3 - Baixa (mês com muitas falhas),A
@@ -1392,6 +1559,9 @@ A425,Lençóis - A425,2009-04-01,2009-04-30,2 - Média (inconsistente com vizinh
 A425,Lençóis - A425,2013-03-22,2013-03-31,3 - Baixa (mês com muitas falhas),A
 A425,Lençóis - A425,2017-01-01,2017-01-13,3 - Baixa (mês com muitas falhas),A
 A425,Lençóis - A425,2017-02-22,2017-02-28,3 - Baixa (mês com muitas falhas),A
+A425,Lençóis - A425,2020-12-01,2021-06-30,2 - Média (inconsistente com vizinhas),"E,I"
+A425,Lençóis - A425,2023-02-01,2023-04-25,2 - Média (inconsistente com vizinhas),"D,I"
+A425,Lençóis - A425,2024-09-01,2024-12-31,2 - Média (inconsistente com vizinhas),"A,E,I"
 A425,Lençóis - A425,2024-12-01,2024-12-31,3 - Baixa (mês com muitas falhas),A
 A425,Lençóis - A425,2025-01-11,2025-01-20,3 - Baixa (mês com muitas falhas),A
 A425,Lençóis - A425,2025-02-05,2025-02-25,3 - Baixa (mês com muitas falhas),A
@@ -1409,8 +1579,10 @@ A426,Guanambí - A426,2024-03-22,2024-03-24,3 - Baixa (mês com muitas falhas),A
 A426,Guanambí - A426,2024-04-04,2024-04-30,3 - Baixa (mês com muitas falhas),A
 A427,Porto Seguro - A427,2012-02-01,2012-02-29,3 - Baixa (mês com muitas falhas),A
 A427,Porto Seguro - A427,2012-08-02,2012-08-14,3 - Baixa (mês com muitas falhas),A
+A427,Porto Seguro - A427,2023-11-01,2024-05-29,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 A427,Porto Seguro - A427,2024-02-01,2024-02-29,2 - Média (inconsistente com vizinhas),E
 A427,Porto Seguro - A427,2024-05-01,2024-05-29,3 - Baixa (mês com muitas falhas),A
+A427,Porto Seguro - A427,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 A428,Senhor do Bonfim  - A428,2014-06-27,2014-08-09,2 - Média (inconsistente com vizinhas),D
 A428,Senhor do Bonfim  - A428,2014-09-07,2014-11-04,2 - Média (inconsistente com vizinhas),D
 A428,Senhor do Bonfim  - A428,2015-02-01,2015-02-28,2 - Média (inconsistente com vizinhas),E
@@ -1424,12 +1596,14 @@ A428,Senhor do Bonfim  - A428,2016-07-22,2016-07-31,3 - Baixa (mês com muitas f
 A428,Senhor do Bonfim  - A428,2016-10-18,2016-10-31,3 - Baixa (mês com muitas falhas),A
 A428,Senhor do Bonfim  - A428,2024-07-01,2024-07-19,3 - Baixa (mês com muitas falhas),A
 A428,Senhor do Bonfim  - A428,2024-08-17,2024-08-31,3 - Baixa (mês com muitas falhas),A
+A428,Senhor do Bonfim  - A428,2025-04-01,2025-09-02,2 - Média (inconsistente com vizinhas),"D,E,I"
 A429,Barra - A429,2011-10-01,2011-10-30,3 - Baixa (mês com muitas falhas),A
 A429,Barra - A429,2014-12-01,2014-12-31,3 - Baixa (mês com muitas falhas),A
 A429,Barra - A429,2017-02-01,2017-02-10,3 - Baixa (mês com muitas falhas),A
 A429,Barra - A429,2017-03-20,2017-03-22,3 - Baixa (mês com muitas falhas),A
 A429,Barra - A429,2017-04-27,2017-04-30,3 - Baixa (mês com muitas falhas),A
 A430,Piatã - A430,2017-04-17,2017-04-27,3 - Baixa (mês com muitas falhas),A
+A430,Piatã - A430,2021-04-01,2021-06-30,2 - Média (inconsistente com vizinhas),I
 A431,Conde - A431,2011-04-15,2011-04-30,3 - Baixa (mês com muitas falhas),A
 A431,Conde - A431,2011-07-01,2011-07-13,3 - Baixa (mês com muitas falhas),A
 A431,Conde - A431,2011-08-11,2011-08-31,3 - Baixa (mês com muitas falhas),A
@@ -1465,6 +1639,7 @@ A436,Queimadas - A436,2013-10-01,2013-10-31,3 - Baixa (mês com muitas falhas),A
 A436,Queimadas - A436,2014-04-01,2014-04-30,2 - Média (inconsistente com vizinhas),E
 A436,Queimadas - A436,2014-11-01,2014-11-03,3 - Baixa (mês com muitas falhas),A
 A436,Queimadas - A436,2018-02-01,2018-03-31,3 - Baixa (mês com muitas falhas),A
+A436,Queimadas - A436,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
 A436,Queimadas - A436,2025-03-09,2025-03-28,3 - Baixa (mês com muitas falhas),A
 A436,Queimadas - A436,2025-05-27,2025-06-03,3 - Baixa (mês com muitas falhas),A
 A437,Una - A437,2010-07-01,2010-07-31,3 - Baixa (mês com muitas falhas),A
@@ -1472,7 +1647,9 @@ A437,Una - A437,2010-09-01,2010-09-08,3 - Baixa (mês com muitas falhas),A
 A437,Una - A437,2010-10-30,2010-10-31,3 - Baixa (mês com muitas falhas),A
 A437,Una - A437,2015-04-01,2015-04-30,3 - Baixa (mês com muitas falhas),A
 A437,Una - A437,2017-10-18,2017-10-31,3 - Baixa (mês com muitas falhas),A
+A437,Una - A437,2020-01-01,2020-04-10,2 - Média (inconsistente com vizinhas),"D,E,I"
 A437,Una - A437,2020-02-16,2020-04-10,2 - Média (inconsistente com vizinhas),"D, E"
+A437,Una - A437,2024-02-01,2025-08-29,2 - Média (inconsistente com vizinhas),"D,E,I"
 A437,Una - A437,2024-02-29,2025-04-17,2 - Média (inconsistente com vizinhas),"D, E"
 A437,Una - A437,2025-04-22,2025-08-29,2 - Média (inconsistente com vizinhas),"D, E"
 A438,Maraú - A438,2010-07-21,2010-08-10,3 - Baixa (mês com muitas falhas),A
@@ -1492,6 +1669,7 @@ A440,Jacobina - A440,2016-01-01,2016-01-04,3 - Baixa (mês com muitas falhas),A
 A440,Jacobina - A440,2017-04-17,2017-05-10,3 - Baixa (mês com muitas falhas),A
 A440,Jacobina - A440,2017-06-28,2017-06-28,3 - Baixa (mês com muitas falhas),A
 A440,Jacobina - A440,2019-05-20,2019-07-27,2 - Média (inconsistente com vizinhas),D
+A440,Jacobina - A440,2020-01-01,2020-05-27,2 - Média (inconsistente com vizinhas),"D,E,I"
 A440,Jacobina - A440,2020-03-07,2020-04-30,2 - Média (inconsistente com vizinhas),"D, E"
 A441,Serrinha - A441,2013-01-01,2013-01-31,2 - Média (inconsistente com vizinhas),E
 A441,Serrinha - A441,2015-04-01,2015-04-07,3 - Baixa (mês com muitas falhas),A
@@ -1503,6 +1681,7 @@ A441,Serrinha - A441,2022-10-12,2022-10-26,3 - Baixa (mês com muitas falhas),A
 A441,Serrinha - A441,2022-12-05,2022-12-16,3 - Baixa (mês com muitas falhas),A
 A441,Serrinha - A441,2024-07-01,2024-07-31,3 - Baixa (mês com muitas falhas),A
 A441,Serrinha - A441,2024-08-05,2024-08-31,3 - Baixa (mês com muitas falhas),A
+A441,Serrinha - A441,2024-08-05,2025-05-28,2 - Média (inconsistente com vizinhas),"A,I"
 A441,Serrinha - A441,2025-05-01,2025-05-28,3 - Baixa (mês com muitas falhas),A
 A441,Serrinha - A441,2025-06-06,2025-06-29,3 - Baixa (mês com muitas falhas),A
 A442,Euclides da Cunha - A442,2016-04-14,2016-06-06,2 - Média (inconsistente com vizinhas),"A, D"
@@ -1515,17 +1694,23 @@ A444,Valença - A444,2013-05-01,2013-05-17,3 - Baixa (mês com muitas falhas),A
 A444,Valença - A444,2013-06-30,2013-06-30,3 - Baixa (mês com muitas falhas),A
 A444,Valença - A444,2018-04-01,2018-04-30,3 - Baixa (mês com muitas falhas),A
 A444,Valença - A444,2021-10-20,2021-10-31,3 - Baixa (mês com muitas falhas),A
+A444,Valença - A444,2023-01-01,2023-11-05,2 - Média (inconsistente com vizinhas),"D,E,I"
 A444,Valença - A444,2023-02-01,2023-02-28,2 - Média (inconsistente com vizinhas),E
 A444,Valença - A444,2023-02-01,2023-03-31,2 - Média (inconsistente com vizinhas),E
 A444,Valença - A444,2023-04-24,2023-09-12,2 - Média (inconsistente com vizinhas),"D, E"
+A444,Valença - A444,2023-12-01,2024-08-14,2 - Média (inconsistente com vizinhas),"D,E,I"
 A444,Valença - A444,2024-02-01,2024-08-14,2 - Média (inconsistente com vizinhas),"D, E"
 A445,Ipiaú - A445,2000-01-02,2000-01-03,3 - Baixa (mês com muitas falhas),A
 A445,Ipiaú - A445,2015-08-01,2015-08-01,3 - Baixa (mês com muitas falhas),A
 A445,Ipiaú - A445,2015-09-14,2015-09-30,3 - Baixa (mês com muitas falhas),A
 A446,Itapetinga - A446,2012-02-11,2012-02-25,3 - Baixa (mês com muitas falhas),A
 A446,Itapetinga - A446,2015-08-01,2015-08-20,3 - Baixa (mês com muitas falhas),A
+A446,Itapetinga - A446,2020-12-01,2021-03-27,2 - Média (inconsistente com vizinhas),"A,D,I"
 A446,Itapetinga - A446,2021-03-01,2021-03-27,3 - Baixa (mês com muitas falhas),A
 A446,Itapetinga - A446,2021-04-02,2021-04-20,3 - Baixa (mês com muitas falhas),A
+A446,Itapetinga - A446,2022-09-01,2022-11-30,2 - Média (inconsistente com vizinhas),"E,I"
+A446,Itapetinga - A446,2022-12-27,2023-02-26,2 - Média (inconsistente com vizinhas),D
+A446,Itapetinga - A446,2024-09-01,2024-11-29,2 - Média (inconsistente com vizinhas),I
 A446,Itapetinga - A446,2024-12-06,2024-12-16,3 - Baixa (mês com muitas falhas),A
 A447,Belmonte - A447,2012-08-01,2012-08-05,3 - Baixa (mês com muitas falhas),A
 A447,Belmonte - A447,2012-09-29,2012-09-30,3 - Baixa (mês com muitas falhas),A
@@ -1533,7 +1718,10 @@ A447,Belmonte - A447,2015-07-01,2015-08-31,2 - Média (inconsistente com vizinha
 A447,Belmonte - A447,2017-07-01,2017-07-31,2 - Média (inconsistente com vizinhas),"D, E"
 A447,Belmonte - A447,2018-06-01,2018-06-19,2 - Média (inconsistente com vizinhas),D
 A447,Belmonte - A447,2019-03-09,2019-04-29,2 - Média (inconsistente com vizinhas),D
+A447,Belmonte - A447,2020-02-01,2020-05-27,2 - Média (inconsistente com vizinhas),"D,E,I"
 A447,Belmonte - A447,2020-04-01,2020-05-13,2 - Média (inconsistente com vizinhas),"D, E"
+A447,Belmonte - A447,2024-06-01,2024-06-30,2 - Média (inconsistente com vizinhas),E
+A447,Belmonte - A447,2024-09-01,2025-03-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 A447,Belmonte - A447,2024-11-01,2024-11-30,2 - Média (inconsistente com vizinhas),E
 A447,Belmonte - A447,2025-01-01,2025-01-31,2 - Média (inconsistente com vizinhas),E
 A448,Curaçá - A448,2017-04-01,2017-04-13,3 - Baixa (mês com muitas falhas),A
@@ -1560,7 +1748,9 @@ A455,Itamaraju - A455,2000-01-03,2000-01-03,3 - Baixa (mês com muitas falhas),A
 A455,Itamaraju - A455,2001-02-18,2001-02-18,3 - Baixa (mês com muitas falhas),A
 A455,Itamaraju - A455,2018-04-01,2018-05-26,3 - Baixa (mês com muitas falhas),A
 A455,Itamaraju - A455,2018-06-07,2018-06-30,3 - Baixa (mês com muitas falhas),A
+A455,Itamaraju - A455,2026-09-21,2026-10-03,2 - Média (inconsistente com vizinhas),H
 A455,Itamaraju - A455,2026-11-01,2026-11-17,3 - Baixa (mês com muitas falhas),A
+A456,Salvador (Estação Rádio Marinha) - A456,2026-08-01,2026-10-31,2 - Média (inconsistente com vizinhas),I
 A458,Ribeira do Amparo - A458,2000-11-22,2000-11-28,3 - Baixa (mês com muitas falhas),A
 A458,Ribeira do Amparo - A458,2026-04-09,2026-04-16,3 - Baixa (mês com muitas falhas),A
 A458,Ribeira do Amparo - A458,2026-05-16,2026-05-27,3 - Baixa (mês com muitas falhas),A
@@ -1593,6 +1783,7 @@ AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Águ
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2023-01-01,2023-01-19,3 - Baixa (mês com muitas falhas),A
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2023-02-28,2023-02-28,3 - Baixa (mês com muitas falhas),A
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2025-08-02,2025-08-22,3 - Baixa (mês com muitas falhas),A
+AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2025-12-11,2026-01-28,2 - Média (inconsistente com vizinhas),"D,H"
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2025-12-13,2026-01-28,2 - Média (inconsistente com vizinhas),D
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2026-02-03,2026-02-08,3 - Baixa (mês com muitas falhas),A
 AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),AÇUDE MIRORÓS MONTANTE (Faz. Água Quente),2026-03-27,2026-03-27,3 - Baixa (mês com muitas falhas),A
@@ -1611,8 +1802,10 @@ AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MON
 AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2023-10-24,2023-10-25,3 - Baixa (mês com muitas falhas),A
 AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2023-11-04,2023-11-25,3 - Baixa (mês com muitas falhas),A
 AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2024-12-20,2025-01-31,3 - Baixa (mês com muitas falhas),A
+AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2025-05-16,2025-06-15,2 - Média (inconsistente com vizinhas),"A,H"
 AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),AÇUDE PONTO NOVO MONTANTE MONT.1 (Faz. Porteira),2025-07-15,2025-12-15,2 - Média (inconsistente com vizinhas),"A,D,I"
 BR367-km4,BR367-km4,2018-04-19,2018-04-19,3 - Baixa (mês com muitas falhas),A
 Bara do Mendes (Milagres) VJ-PR-16,Bara do Mendes (Milagres) VJ-PR-16,2001-03-18,2001-03-18,3 - Baixa (mês com muitas falhas),A
 Bara do Mendes (Milagres) VJ-PR-16,Bara do Mendes (Milagres) VJ-PR-16,2001-04-06,2001-04-25,3 - Baixa (mês com muitas falhas),A
@@ -1653,6 +1846,7 @@ CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2025-04-06,2025-04-18,3 - Baixa (
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2025-08-23,2025-08-30,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2025-11-01,2025-11-14,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2025-12-04,2026-01-31,3 - Baixa (mês com muitas falhas),A
+CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2025-12-04,2026-05-31,2 - Média (inconsistente com vizinhas),"A,D,I"
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2026-03-01,2026-05-09,2 - Média (inconsistente com vizinhas),D
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2026-07-01,2026-07-31,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2026-08-06,2026-08-28,3 - Baixa (mês com muitas falhas),A
@@ -1664,6 +1858,7 @@ CHESF,Carinhanha - CHESF,2000-01-11,2000-01-20,3 - Baixa (mês com muitas falhas
 CHESF,Carinhanha - CHESF,2000-03-02,2000-03-31,3 - Baixa (mês com muitas falhas),A
 CHESF,Carinhanha - CHESF,2000-05-17,2000-05-17,3 - Baixa (mês com muitas falhas),A
 CHESF,Carinhanha - CHESF,2002-10-01,2002-10-20,3 - Baixa (mês com muitas falhas),A
+CO-CL-01,Anagé - CO-CL-01,2020-05-01,2020-07-31,2 - Média (inconsistente com vizinhas),I
 CO-CL-04,Piatã - CO-CL-04,2022-10-11,2022-10-31,3 - Baixa (mês com muitas falhas),A
 CO-PR-01,Licínio de Almeida (Fazenda Piabanha) - CO-PR-01,2001-04-05,2001-04-30,3 - Baixa (mês com muitas falhas),A
 CO-PR-01,Licínio de Almeida (Fazenda Piabanha) - CO-PR-01,2003-12-01,2003-12-15,3 - Baixa (mês com muitas falhas),A
@@ -1687,9 +1882,11 @@ CO-PR-03,Tremedal - CO-PR-03,2003-04-16,2003-04-30,3 - Baixa (mês com muitas fa
 CO-PR-03,Tremedal - CO-PR-03,2010-12-01,2010-12-15,3 - Baixa (mês com muitas falhas),A
 CO-PR-03,Tremedal - CO-PR-03,2015-07-01,2015-07-31,3 - Baixa (mês com muitas falhas),A
 CO-PR-03,Tremedal - CO-PR-03,2018-10-09,2018-10-10,3 - Baixa (mês com muitas falhas),A
+CT-CL-01,Correntina (Fazenda Morinaga) - CT-CL-01,2022-10-25,2022-11-26,2 - Média (inconsistente com vizinhas),D
 CT-CL-01,Correntina (Fazenda Morinaga) - CT-CL-01,2022-10-26,2022-11-26,2 - Média (inconsistente com vizinhas),D
 CT-CL-01,Correntina (Fazenda Morinaga) - CT-CL-01,2025-12-01,2025-12-15,3 - Baixa (mês com muitas falhas),A
 CT-CL-02,Jaborandi (Fazenda Porta do Céu) - CT-CL-02,2022-02-11,2022-02-27,3 - Baixa (mês com muitas falhas),A
+CT-CL-02,Jaborandi (Fazenda Porta do Céu) - CT-CL-02,2022-09-01,2022-12-30,2 - Média (inconsistente com vizinhas),"A,I"
 CT-CL-02,Jaborandi (Fazenda Porta do Céu) - CT-CL-02,2022-12-01,2022-12-30,3 - Baixa (mês com muitas falhas),A
 CT-CL-02,Jaborandi (Fazenda Porta do Céu) - CT-CL-02,2024-03-16,2024-05-28,3 - Baixa (mês com muitas falhas),A
 CT-CL-02,Jaborandi (Fazenda Porta do Céu) - CT-CL-02,2024-06-04,2024-06-17,3 - Baixa (mês com muitas falhas),A
@@ -1722,6 +1919,7 @@ CT-PR-02,Jaborandi (Arrojolândia) - CT-PR-02,2007-10-10,2007-10-28,3 - Baixa (m
 CT-PR-02,Jaborandi (Arrojolândia) - CT-PR-02,2022-02-13,2022-02-13,1 - Alta (valor errado),B
 CT-PR-02,Jaborandi (Arrojolândia) - CT-PR-02,2022-08-01,2022-08-21,3 - Baixa (mês com muitas falhas),A
 CT-PR-02,Jaborandi (Arrojolândia) - CT-PR-02,2022-09-14,2022-09-30,3 - Baixa (mês com muitas falhas),A
+CT-PR-02,Jaborandi (Arrojolândia) - CT-PR-02,2024-08-01,2024-10-22,2 - Média (inconsistente com vizinhas),I
 CT-PR-03,Correntina (Rosário) - CT-PR-03,2022-05-09,2022-05-09,1 - Alta (valor errado),B
 CT-PR-04,Jaborandi (Fazenda Nova Esperança) - CT-PR-04,2011-07-01,2011-07-31,3 - Baixa (mês com muitas falhas),A
 CT-PR-05,Jaborandi (Fazenda Cachoeirinha) - CT-PR-05,2006-08-01,2006-08-15,3 - Baixa (mês com muitas falhas),A
@@ -1755,11 +1953,15 @@ Cafarnaum,Cafarnaum,2011-02-01,2011-02-04,3 - Baixa (mês com muitas falhas),A
 Cafarnaum,Cafarnaum,2011-03-21,2011-03-31,3 - Baixa (mês com muitas falhas),A
 Cafarnaum,Cafarnaum,2011-05-01,2011-05-06,3 - Baixa (mês com muitas falhas),A
 Cafarnaum,Cafarnaum,2011-06-15,2011-06-30,3 - Baixa (mês com muitas falhas),A
+Cafarnaum,Cafarnaum,2020-08-08,2021-04-30,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 Cairu G2-290540402A,Cairu G2-290540402A,2026-01-25,2026-01-31,3 - Baixa (mês com muitas falhas),A
+Cairu G2-290540402A,Cairu G2-290540402A,2026-05-01,2026-09-23,2 - Média (inconsistente com vizinhas),"D,E,I"
 Cairu G2-290540402A,Cairu G2-290540402A,2026-06-01,2026-08-06,2 - Média (inconsistente com vizinhas),"D, E"
 Cairu G2-290540402A,Cairu G2-290540402A,2026-07-01,2026-08-06,2 - Média (inconsistente com vizinhas),"D, E"
+Cardeal da Silva G2-290700403A,Cardeal da Silva G2-290700403A,2026-08-26,2026-09-17,2 - Média (inconsistente com vizinhas),H
 Cipó,Cipó,2026-05-22,2026-05-23,3 - Baixa (mês com muitas falhas),A
 Coaraci,Coaraci,2006-01-01,2006-01-09,3 - Baixa (mês com muitas falhas),A
+Conde G2-290860601A,Conde G2-290860601A,2026-01-01,2099-12-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 Conde G2-290860601A,Conde G2-290860601A,2026-03-01,2026-08-10,2 - Média (inconsistente com vizinhas),"D, E"
 Conde G2-290860603A,Conde G2-290860603A,2026-07-01,2026-07-20,3 - Baixa (mês com muitas falhas),A
 Conde G2-290860603A,Conde G2-290860603A,2026-08-25,2026-08-31,3 - Baixa (mês com muitas falhas),A
@@ -1771,6 +1973,7 @@ Coronel João Sá,Coronel João Sá,2000-01-11,2000-01-20,3 - Baixa (mês com mu
 Coronel João Sá,Coronel João Sá,2000-03-02,2000-03-31,3 - Baixa (mês com muitas falhas),A
 Coronel João Sá,Coronel João Sá,2000-05-17,2000-05-17,3 - Baixa (mês com muitas falhas),A
 Coronel João Sá,Coronel João Sá,2000-06-09,2000-06-25,3 - Baixa (mês com muitas falhas),A
+Coronel João Sá G2-290920802A,Coronel João Sá G2-290920802A,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 DERBA,Teixeira de Freitas - DERBA,2005-10-01,2005-10-14,3 - Baixa (mês com muitas falhas),A
 DERBA,Teixeira de Freitas - DERBA,2009-08-01,2009-08-31,2 - Média (inconsistente com vizinhas),E
 DERBA,Teixeira de Freitas - DERBA,2009-10-01,2009-10-29,2 - Média (inconsistente com vizinhas),E
@@ -1836,6 +2039,9 @@ Fazenda Brasil Uvas,Juazeiro - Fazenda Brasil Uvas,2013-04-01,2013-04-30,1 - Alt
 Fazenda Brasil Uvas,Juazeiro - Fazenda Brasil Uvas,2013-07-01,2013-07-30,3 - Baixa (mês com muitas falhas),A
 Fazenda Brasil Uvas,Juazeiro - Fazenda Brasil Uvas,2013-12-03,2013-12-03,1 - Alta (valor errado),C
 Fazenda Palotina (Diamantina),Fazenda Palotina (Diamantina),2006-09-21,2006-11-03,2 - Média (inconsistente com vizinhas),"D, E"
+Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2020-07-01,2020-09-30,2 - Média (inconsistente com vizinhas),I
+Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2021-06-01,2021-08-31,2 - Média (inconsistente com vizinhas),I
+Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2022-01-01,2022-07-22,2 - Média (inconsistente com vizinhas),"A,I"
 Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2022-07-01,2022-07-22,3 - Baixa (mês com muitas falhas),A
 Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2022-08-12,2022-08-25,3 - Baixa (mês com muitas falhas),A
 Fazenda Terra Grapiúna- PG-FR-04,Fazenda Terra Grapiúna- PG-FR-04,2022-09-04,2022-09-30,3 - Baixa (mês com muitas falhas),A
@@ -1845,6 +2051,7 @@ Feira de Santana G2-291080005A,Feira de Santana G2-291080005A,2026-08-20,2026-08
 Feira de Santana G2-291080005A,Feira de Santana G2-291080005A,2026-09-11,2026-09-11,3 - Baixa (mês com muitas falhas),A
 Feira de Santana G2-291080005A,Feira de Santana G2-291080005A,2026-10-19,2026-10-31,3 - Baixa (mês com muitas falhas),A
 Ferradas,Ferradas,2023-09-05,2023-09-22,3 - Baixa (mês com muitas falhas),A
+Ferradas,Ferradas,2023-11-03,2024-04-30,2 - Média (inconsistente com vizinhas),"A,E,I"
 Ferradas,Ferradas,2024-04-01,2024-04-30,3 - Baixa (mês com muitas falhas),A
 Ferradas,Ferradas,2024-05-08,2024-05-28,3 - Baixa (mês com muitas falhas),A
 Ferradas,Ferradas,2024-08-01,2024-08-31,3 - Baixa (mês com muitas falhas),A
@@ -1872,14 +2079,17 @@ Fz.C. Mocó - EBDA,Feira de Santana - Fz.C. Mocó - EBDA,2013-07-01,2013-07-19,3
 Fz.C. Mocó - EBDA,Feira de Santana - Fz.C. Mocó - EBDA,2013-10-11,2013-11-30,2 - Média (inconsistente com vizinhas),D
 Fz.C. Mocó - EBDA,Feira de Santana - Fz.C. Mocó - EBDA,2014-02-22,2014-10-12,2 - Média (inconsistente com vizinhas),"D, E"
 G2 91080001U,Feira de Santana - G2 91080001U,2025-05-02,2025-05-13,3 - Baixa (mês com muitas falhas),A
+G2 91080001U,Feira de Santana - G2 91080001U,2025-07-31,2025-12-03,2 - Média (inconsistente com vizinhas),"E,H"
 G2 91080001U,Feira de Santana - G2 91080001U,2026-03-04,2026-03-04,3 - Baixa (mês com muitas falhas),A
 G2-293220002A,Ubaitaba - G2-293220002A,2026-11-03,2026-11-17,3 - Baixa (mês com muitas falhas),A
 GR-CL-05,São Desidério (Fazenda Decisão) - GR-CL-05,2019-03-01,2019-03-31,2 - Média (inconsistente com vizinhas),E
 GR-CL-05,São Desidério (Fazenda Decisão) - GR-CL-05,2020-01-01,2020-01-31,2 - Média (inconsistente com vizinhas),E
 GR-FR-14,São Desidério (Ponte do Mosquito) - GR-FR-14,2020-12-01,2020-12-11,3 - Baixa (mês com muitas falhas),A
+GR-FR-20,São Desidério (Fazenda Vereda Nova) - GR-FR-20,2023-03-29,2023-04-25,2 - Média (inconsistente com vizinhas),D
 GR-FR-20,São Desidério (Fazenda Vereda Nova) - GR-FR-20,2023-03-31,2023-04-25,2 - Média (inconsistente com vizinhas),D
 GR-FR-20,São Desidério (Fazenda Vereda Nova) - GR-FR-20,2025-05-17,2025-05-31,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2020-12-01,2020-12-12,3 - Baixa (mês com muitas falhas),A
+GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2022-02-24,2022-02-24,1 - Alta (valor errado),C
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2022-04-02,2022-04-28,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2022-12-13,2022-12-18,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2023-01-02,2023-01-29,3 - Baixa (mês com muitas falhas),A
@@ -1891,7 +2101,7 @@ GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2025-12-01,2
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2026-02-01,2026-02-19,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2026-09-19,2026-09-25,3 - Baixa (mês com muitas falhas),A
 GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
-GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+GR-FR-44,São Desidério (Ponte Perdizes) - GR-FR-44,2026-10-28,2099-12-31,1 - Alta (valor errado),"D,G"
 GR-FR-44,São Desidério (Ponte Perdizes) - GR-FR-44,2026-11-01,2099-12-31,1 - Alta (valor errado),G
 GR-PR-01,Formosa do Rio Preto (Fazenda Evandro) - GR-PR-01,2000-01-10,2000-01-15,3 - Baixa (mês com muitas falhas),A
 GR-PR-01,Formosa do Rio Preto (Fazenda Evandro) - GR-PR-01,2004-11-02,2004-11-24,3 - Baixa (mês com muitas falhas),A
@@ -1913,6 +2123,7 @@ GR-PR-05,Formosa do Rio Preto (Rio do Ouro) - GR-PR-05,2020-12-25,2020-12-25,3 -
 GR-PR-06,Riachão das Neves (Restaurante Anel da Soja) - GR-PR-06,2009-04-05,2009-04-13,3 - Baixa (mês com muitas falhas),A
 GR-PR-06,Riachão das Neves (Restaurante Anel da Soja) - GR-PR-06,2010-10-16,2010-10-31,3 - Baixa (mês com muitas falhas),A
 GR-PR-06,Riachão das Neves (Restaurante Anel da Soja) - GR-PR-06,2016-12-10,2016-12-11,3 - Baixa (mês com muitas falhas),A
+GR-PR-06,Riachão das Neves (Restaurante Anel da Soja) - GR-PR-06,2023-03-01,2023-06-16,2 - Média (inconsistente com vizinhas),"D,I"
 GR-PR-07,Riachão das Neves (Fazenda Santa Rita de Cássia) - GR-PR-07,2006-08-01,2006-08-11,3 - Baixa (mês com muitas falhas),A
 GR-PR-07,Riachão das Neves (Fazenda Santa Rita de Cássia) - GR-PR-07,2006-09-14,2006-09-30,3 - Baixa (mês com muitas falhas),A
 GR-PR-07,Riachão das Neves (Fazenda Santa Rita de Cássia) - GR-PR-07,2007-02-01,2007-02-01,3 - Baixa (mês com muitas falhas),A
@@ -1930,11 +2141,14 @@ GR-PR-09,Luís Eduardo Magalhães (Fazenda Vila Verde) - GR-PR-09,2009-10-13,200
 GR-PR-09,Luís Eduardo Magalhães (Fazenda Vila Verde) - GR-PR-09,2009-12-18,2009-12-24,3 - Baixa (mês com muitas falhas),A
 GR-PR-09,Luís Eduardo Magalhães (Fazenda Vila Verde) - GR-PR-09,2010-03-19,2010-03-25,3 - Baixa (mês com muitas falhas),A
 GR-PR-09,Luís Eduardo Magalhães (Fazenda Vila Verde) - GR-PR-09,2011-09-01,2011-09-15,3 - Baixa (mês com muitas falhas),A
+GR-PR-09,Luís Eduardo Magalhães (Fazenda Vila Verde) - GR-PR-09,2021-08-01,2021-10-31,2 - Média (inconsistente com vizinhas),I
 GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2003-10-01,2003-10-06,3 - Baixa (mês com muitas falhas),A
 GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2004-05-01,2004-05-31,3 - Baixa (mês com muitas falhas),A
 GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2009-12-01,2009-12-27,3 - Baixa (mês com muitas falhas),A
 GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2015-12-10,2015-12-14,3 - Baixa (mês com muitas falhas),A
 GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2020-03-10,2020-03-30,3 - Baixa (mês com muitas falhas),A
+GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2021-03-01,2021-04-30,2 - Média (inconsistente com vizinhas),E
+GR-PR-11,Luiz Eduardo Magalhães (Fazenda Poletto) - GR-PR-11,2024-03-01,2024-06-30,2 - Média (inconsistente com vizinhas),I
 GR-PR-13,Barreiras (Fazenda Novo Horizonte) - GR-PR-13,2007-04-19,2007-04-25,3 - Baixa (mês com muitas falhas),A
 GR-PR-13,Barreiras (Fazenda Novo Horizonte) - GR-PR-13,2007-10-18,2007-10-27,3 - Baixa (mês com muitas falhas),A
 GR-PR-13,Barreiras (Fazenda Novo Horizonte) - GR-PR-13,2007-11-30,2007-11-30,3 - Baixa (mês com muitas falhas),A
@@ -1952,6 +2166,7 @@ GR-PR-15,Barreiras (Fazenda Dona Izeta) - GR-PR-15,2024-09-22,2024-09-22,3 - Bai
 GR-PR-16,Barreiras (Fazenda São Roque) - GR-PR-16,2005-01-01,2005-01-31,2 - Média (inconsistente com vizinhas),E
 GR-PR-16,Barreiras (Fazenda São Roque) - GR-PR-16,2005-10-01,2005-10-31,2 - Média (inconsistente com vizinhas),E
 GR-PR-16,Barreiras (Fazenda São Roque) - GR-PR-16,2022-01-25,2022-01-25,1 - Alta (valor errado),B
+GR-PR-16,Barreiras (Fazenda São Roque) - GR-PR-16,2024-11-07,2024-11-07,1 - Alta (valor errado),C
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2008-09-14,2008-10-20,3 - Baixa (mês com muitas falhas),A
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2008-11-23,2008-11-30,3 - Baixa (mês com muitas falhas),A
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2009-07-10,2009-07-29,3 - Baixa (mês com muitas falhas),A
@@ -1967,9 +2182,11 @@ GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2013-03-21,2013-0
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2013-12-14,2013-12-17,3 - Baixa (mês com muitas falhas),A
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2014-09-01,2014-09-02,3 - Baixa (mês com muitas falhas),A
 GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2023-01-01,2023-01-31,1 - Alta (valor errado),B
+GR-PR-17,Luís Eduardo Magalhães (Fazenda Sinimbu) - GR-PR-17,2023-01-01,2023-06-14,1 - Alta (valor errado),"B,D,E,I"
 GR-PR-18,Barreiras (Escola Limoeiro) - GR-PR-18,2010-08-01,2010-08-12,3 - Baixa (mês com muitas falhas),A
 GR-PR-18,Barreiras (Escola Limoeiro) - GR-PR-18,2010-09-30,2010-10-04,3 - Baixa (mês com muitas falhas),A
 GR-PR-18,Barreiras (Escola Limoeiro) - GR-PR-18,2010-11-20,2010-11-30,3 - Baixa (mês com muitas falhas),A
+GR-PR-18,Barreiras (Escola Limoeiro) - GR-PR-18,2021-02-09,2021-08-01,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 GR-PR-19,Barreiras (Fazenda Pró Café) - GR-PR-19,2010-05-01,2010-05-13,3 - Baixa (mês com muitas falhas),A
 GR-PR-19,Barreiras (Fazenda Pró Café) - GR-PR-19,2010-06-02,2010-06-30,3 - Baixa (mês com muitas falhas),A
 GR-PR-19,Barreiras (Fazenda Pró Café) - GR-PR-19,2010-11-22,2010-11-25,3 - Baixa (mês com muitas falhas),A
@@ -2011,13 +2228,19 @@ INEMA-CAB - RN-PL-07,Salvador - INEMA-CAB - RN-PL-07,2025-07-01,2025-09-30,3 - B
 INEMA-CAB - RN-PL-07,Salvador - INEMA-CAB - RN-PL-07,2025-11-03,2025-12-30,3 - Baixa (mês com muitas falhas),A
 INEMA-CAB - RN-PL-07,Salvador - INEMA-CAB - RN-PL-07,2026-01-05,2026-04-10,3 - Baixa (mês com muitas falhas),A
 IT-CL-02,Campo Formoso - IT-CL-02,2023-06-01,2023-06-30,2 - Média (inconsistente com vizinhas),E
+IT-CL-02,Campo Formoso - IT-CL-02,2024-05-01,2024-12-31,2 - Média (inconsistente com vizinhas),"D,I"
 IT-CL-02,Campo Formoso - IT-CL-02,2024-11-01,2024-11-30,2 - Média (inconsistente com vizinhas),E
+IT-CL-03,Capim Grosso - IT-CL-03,2020-12-01,2021-03-31,2 - Média (inconsistente com vizinhas),I
 IT-CL-03,Capim Grosso - IT-CL-03,2024-07-01,2024-07-13,3 - Baixa (mês com muitas falhas),A
 IT-CL-03,Capim Grosso - IT-CL-03,2025-01-01,2025-01-30,3 - Baixa (mês com muitas falhas),A
 IT-CL-03,Capim Grosso - IT-CL-03,2025-02-19,2025-02-19,3 - Baixa (mês com muitas falhas),A
 IT-CL-03,Capim Grosso - IT-CL-03,2025-04-16,2025-05-11,3 - Baixa (mês com muitas falhas),A
+IT-CL-04,Saúde - IT-CL-04,2022-04-01,2022-07-31,2 - Média (inconsistente com vizinhas),I
 IT-CL-04,Saúde - IT-CL-04,2024-03-01,2024-03-11,3 - Baixa (mês com muitas falhas),A
 IT-CL-04,Saúde - IT-CL-04,2024-04-02,2024-04-30,3 - Baixa (mês com muitas falhas),A
+IT-CL-04,Saúde - IT-CL-04,2024-04-02,2025-05-22,2 - Média (inconsistente com vizinhas),"A,I"
+IT-CL-05,Tucano (Caldas do Jorro) - IT-CL-05,2021-01-01,2021-03-31,2 - Média (inconsistente com vizinhas),I
+IT-CL-05,Tucano (Caldas do Jorro) - IT-CL-05,2022-08-01,2022-11-30,2 - Média (inconsistente com vizinhas),"E,I"
 IT-CL-05,Tucano (Caldas do Jorro) - IT-CL-05,2022-11-01,2022-11-30,2 - Média (inconsistente com vizinhas),E
 IT-CL-05,Tucano (Caldas do Jorro) - IT-CL-05,2023-05-01,2023-05-31,2 - Média (inconsistente com vizinhas),E
 IT-CL-05,Tucano (Caldas do Jorro) - IT-CL-05,2024-01-01,2024-02-16,3 - Baixa (mês com muitas falhas),A
@@ -2064,7 +2287,9 @@ IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2023-04-19,2023-04-30,3 - Baixa (mês
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2023-12-01,2023-12-19,3 - Baixa (mês com muitas falhas),A
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2024-01-29,2024-01-31,3 - Baixa (mês com muitas falhas),A
+IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2024-08-01,2024-10-31,2 - Média (inconsistente com vizinhas),"D,I"
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2025-02-15,2025-02-15,3 - Baixa (mês com muitas falhas),A
+IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2025-05-31,2025-06-15,2 - Média (inconsistente com vizinhas),"A,D"
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 IT-FD-27,Conde (Usina Altamira) - IT-FD-27,2026-08-01,2026-08-19,3 - Baixa (mês com muitas falhas),A
@@ -2086,6 +2311,7 @@ IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2010-11-02,2010-11-10,3 - B
 IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2010-12-02,2010-12-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2011-06-08,2011-06-13,3 - Baixa (mês com muitas falhas),A
 IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2011-12-01,2011-12-10,3 - Baixa (mês com muitas falhas),A
+IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2022-11-01,2023-01-31,2 - Média (inconsistente com vizinhas),I
 IT-PR-01,Ribeira do Pombal (Curral Falso) - IT-PR-01,2023-12-01,2023-12-15,3 - Baixa (mês com muitas falhas),A
 IT-PR-02,Euclides da Cunha (Aribicé) - IT-PR-02,2001-04-05,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-02,Euclides da Cunha (Aribicé) - IT-PR-02,2008-06-25,2008-09-09,2 - Média (inconsistente com vizinhas),D
@@ -2112,6 +2338,7 @@ IT-PR-04,Ribeira do Pombal - IT-PR-04,2010-11-02,2010-11-10,3 - Baixa (mês com 
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2010-12-02,2010-12-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2011-12-01,2011-12-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2015-11-01,2015-11-10,3 - Baixa (mês com muitas falhas),A
+IT-PR-04,Ribeira do Pombal - IT-PR-04,2020-02-01,2020-10-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2020-04-01,2020-08-19,2 - Média (inconsistente com vizinhas),"D, E"
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2024-04-01,2024-04-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-04,Ribeira do Pombal - IT-PR-04,2024-05-17,2024-05-31,3 - Baixa (mês com muitas falhas),A
@@ -2125,7 +2352,10 @@ IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2011-12-02,2011-12-10,3
 IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2020-02-01,2020-02-29,2 - Média (inconsistente com vizinhas),E
 IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2020-06-24,2020-07-31,2 - Média (inconsistente com vizinhas),D
 IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2021-02-16,2021-04-22,2 - Média (inconsistente com vizinhas),D
+IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2021-02-16,2021-12-31,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2021-05-11,2021-12-04,2 - Média (inconsistente com vizinhas),"D, E"
+IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2023-06-30,2023-12-20,2 - Média (inconsistente com vizinhas),H
+IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2024-03-01,2025-01-31,1 - Alta (valor errado),"C,D,E,I"
 IT-PR-05,Quijingue (BR 116 E. Cunha / Tucano) - IT-PR-05,2024-04-01,2024-04-30,2 - Média (inconsistente com vizinhas),E
 IT-PR-06,Euclides da Cunha (Fazenda Santo Antônio) - IT-PR-06,2001-04-07,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-06,Euclides da Cunha (Fazenda Santo Antônio) - IT-PR-06,2003-02-01,2003-02-28,3 - Baixa (mês com muitas falhas),A
@@ -2149,6 +2379,7 @@ IT-PR-08,Crisópolis - IT-PR-08,2011-12-01,2011-12-10,3 - Baixa (mês com muitas
 IT-PR-08,Crisópolis - IT-PR-08,2013-05-01,2013-05-12,3 - Baixa (mês com muitas falhas),A
 IT-PR-08,Crisópolis - IT-PR-08,2013-12-08,2013-12-22,3 - Baixa (mês com muitas falhas),A
 IT-PR-08,Crisópolis - IT-PR-08,2018-08-09,2018-08-23,3 - Baixa (mês com muitas falhas),A
+IT-PR-08,Crisópolis - IT-PR-08,2020-12-01,2021-02-28,2 - Média (inconsistente com vizinhas),I
 IT-PR-08,Crisópolis - IT-PR-08,2024-04-03,2024-04-13,3 - Baixa (mês com muitas falhas),A
 IT-PR-08,Crisópolis - IT-PR-08,2026-03-12,2026-03-14,3 - Baixa (mês com muitas falhas),A
 IT-PR-08,Crisópolis - IT-PR-08,2026-10-01,2026-11-04,3 - Baixa (mês com muitas falhas),A
@@ -2175,6 +2406,8 @@ IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2020-12-10,2020-12-10,3 - Ba
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2021-01-13,2021-01-13,3 - Baixa (mês com muitas falhas),A
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2021-02-15,2021-02-15,3 - Baixa (mês com muitas falhas),A
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2021-06-01,2021-06-14,3 - Baixa (mês com muitas falhas),A
+IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2021-10-01,2021-12-31,2 - Média (inconsistente com vizinhas),"D,E,I"
+IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2023-06-01,2023-08-31,2 - Média (inconsistente com vizinhas),I
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2024-08-01,2024-08-24,3 - Baixa (mês com muitas falhas),A
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2024-09-01,2024-09-30,3 - Baixa (mês com muitas falhas),A
 IT-PR-09,Araci (Fazenda Laranjeiras III) - IT-PR-09,2025-01-31,2025-01-31,3 - Baixa (mês com muitas falhas),A
@@ -2288,6 +2521,7 @@ IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2010-12-01,2010-12-05,3 - B
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2011-06-16,2011-06-21,3 - Baixa (mês com muitas falhas),A
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2015-11-01,2015-11-04,3 - Baixa (mês com muitas falhas),A
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2015-12-14,2015-12-31,3 - Baixa (mês com muitas falhas),A
+IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2026-05-15,2099-12-31,1 - Alta (valor errado),"G,H,I"
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2026-11-01,2099-12-31,1 - Alta (valor errado),G
 IT-PR-17,Santaluz - IT-PR-17,2001-04-04,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-17,Santaluz - IT-PR-17,2003-01-13,2003-01-31,3 - Baixa (mês com muitas falhas),A
@@ -2316,6 +2550,7 @@ IT-PR-19,Cansanção (Ambrósio) - IT-PR-19,2015-10-06,2015-10-26,3 - Baixa (mê
 IT-PR-19,Cansanção (Ambrósio) - IT-PR-19,2015-12-10,2015-12-23,3 - Baixa (mês com muitas falhas),A
 IT-PR-19,Cansanção (Ambrósio) - IT-PR-19,2016-10-01,2016-10-07,3 - Baixa (mês com muitas falhas),A
 IT-PR-19,Cansanção (Ambrósio) - IT-PR-19,2017-03-15,2017-03-24,3 - Baixa (mês com muitas falhas),A
+IT-PR-19,Cansanção (Ambrósio) - IT-PR-19,2020-04-03,2020-04-03,1 - Alta (valor errado),C
 IT-PR-20,Cansanção - IT-PR-20,2001-04-05,2001-05-21,3 - Baixa (mês com muitas falhas),A
 IT-PR-20,Cansanção - IT-PR-20,2001-06-01,2001-06-29,3 - Baixa (mês com muitas falhas),A
 IT-PR-20,Cansanção - IT-PR-20,2001-07-06,2001-07-27,3 - Baixa (mês com muitas falhas),A
@@ -2352,6 +2587,7 @@ IT-PR-21,Euclides da Cunha - IT-PR-21,2015-10-02,2015-10-02,3 - Baixa (mês com 
 IT-PR-21,Euclides da Cunha - IT-PR-21,2023-11-25,2023-11-25,3 - Baixa (mês com muitas falhas),A
 IT-PR-21,Euclides da Cunha - IT-PR-21,2023-12-04,2023-12-04,3 - Baixa (mês com muitas falhas),A
 IT-PR-21,Euclides da Cunha - IT-PR-21,2025-01-18,2025-01-18,3 - Baixa (mês com muitas falhas),A
+IT-PR-21,Euclides da Cunha - IT-PR-21,2026-08-01,2026-11-12,2 - Média (inconsistente com vizinhas),"A,I"
 IT-PR-21,Euclides da Cunha - IT-PR-21,2026-11-01,2026-11-12,3 - Baixa (mês com muitas falhas),A
 IT-PR-22,Nordestina - IT-PR-22,2001-04-04,2001-05-21,3 - Baixa (mês com muitas falhas),A
 IT-PR-22,Nordestina - IT-PR-22,2003-04-01,2003-04-30,3 - Baixa (mês com muitas falhas),A
@@ -2442,6 +2678,7 @@ IT-PR-28,Jaguarari - IT-PR-28,2012-03-01,2012-03-31,3 - Baixa (mês com muitas f
 IT-PR-28,Jaguarari - IT-PR-28,2013-05-01,2013-05-13,3 - Baixa (mês com muitas falhas),A
 IT-PR-28,Jaguarari - IT-PR-28,2013-06-18,2013-06-30,3 - Baixa (mês com muitas falhas),A
 IT-PR-28,Jaguarari - IT-PR-28,2020-05-01,2020-05-31,2 - Média (inconsistente com vizinhas),E
+IT-PR-28,Jaguarari - IT-PR-28,2023-04-01,2023-06-30,2 - Média (inconsistente com vizinhas),I
 IT-PR-28,Jaguarari - IT-PR-28,2025-02-22,2025-02-22,3 - Baixa (mês com muitas falhas),A
 IT-PR-28,Jaguarari - IT-PR-28,2025-10-08,2025-10-13,3 - Baixa (mês com muitas falhas),A
 IT-PR-29,Mirangaba - IT-PR-29,2001-03-14,2001-05-31,3 - Baixa (mês com muitas falhas),A
@@ -2454,6 +2691,7 @@ IT-PR-29,Mirangaba - IT-PR-29,2018-09-12,2018-09-30,3 - Baixa (mês com muitas f
 IT-PR-29,Mirangaba - IT-PR-29,2020-11-29,2020-11-29,3 - Baixa (mês com muitas falhas),A
 IT-PR-29,Mirangaba - IT-PR-29,2021-01-14,2021-01-25,3 - Baixa (mês com muitas falhas),A
 IT-PR-29,Mirangaba - IT-PR-29,2021-02-23,2021-02-28,3 - Baixa (mês com muitas falhas),A
+IT-PR-29,Mirangaba - IT-PR-29,2021-11-01,2022-02-28,2 - Média (inconsistente com vizinhas),"E,I"
 IT-PR-29,Mirangaba - IT-PR-29,2024-07-01,2024-07-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-31,Conde - IT-PR-31,2001-03-27,2001-03-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-31,Conde - IT-PR-31,2001-05-01,2001-05-06,3 - Baixa (mês com muitas falhas),A
@@ -2497,6 +2735,7 @@ IT-PR-33,Caém (Gonçalo) - IT-PR-33,2015-04-01,2015-04-30,2 - Média (inconsist
 IT-PR-33,Caém (Gonçalo) - IT-PR-33,2024-01-01,2024-01-23,3 - Baixa (mês com muitas falhas),A
 IT-PR-33,Caém (Gonçalo) - IT-PR-33,2024-02-11,2024-02-29,3 - Baixa (mês com muitas falhas),A
 IT-PR-33,Caém (Gonçalo) - IT-PR-33,2024-04-15,2024-04-30,3 - Baixa (mês com muitas falhas),A
+IT-PR-33,Caém (Gonçalo) - IT-PR-33,2024-09-01,2025-01-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2001-03-18,2001-03-22,3 - Baixa (mês com muitas falhas),A
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2001-04-02,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2005-05-01,2005-05-03,3 - Baixa (mês com muitas falhas),A
@@ -2515,7 +2754,9 @@ IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2019-08-31,2019-08-31,3 - Baixa (mês co
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2019-12-01,2019-12-31,2 - Média (inconsistente com vizinhas),E
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2022-10-01,2022-10-31,2 - Média (inconsistente com vizinhas),E
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2023-10-12,2023-10-12,3 - Baixa (mês com muitas falhas),A
+IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2024-04-17,2024-05-03,2 - Média (inconsistente com vizinhas),"D,H"
 IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2024-07-01,2024-07-16,3 - Baixa (mês com muitas falhas),A
+IT-PR-34,Jacobina (Itapeipu) - IT-PR-34,2026-02-01,2026-08-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 IT-PR-35,Caém - IT-PR-35,2001-03-17,2001-05-31,2 - Média (inconsistente com vizinhas),"A, F"
 IT-PR-35,Caém - IT-PR-35,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-35,Caém - IT-PR-35,2014-10-01,2014-10-27,3 - Baixa (mês com muitas falhas),A
@@ -2540,9 +2781,12 @@ IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2003-04-12,2003-04-30,3 - Bai
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2009-03-26,2009-03-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2013-06-16,2013-06-21,3 - Baixa (mês com muitas falhas),A
+IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2020-01-01,2020-04-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2020-03-01,2020-03-31,2 - Média (inconsistente com vizinhas),E
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2020-11-08,2020-11-08,1 - Alta (valor errado),C
+IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2021-03-01,2021-09-30,2 - Média (inconsistente com vizinhas),"D,I"
 IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2021-06-23,2021-08-29,2 - Média (inconsistente com vizinhas),"D, E"
+IT-PR-37,Senhor do Bonfim (Carrapichel) - IT-PR-37,2026-04-01,2026-06-30,2 - Média (inconsistente com vizinhas),I
 IT-PR-40,Andorinha II - IT-PR-40,2013-06-17,2013-06-22,3 - Baixa (mês com muitas falhas),A
 IT-PR-40,Andorinha II - IT-PR-40,2013-12-01,2013-12-31,2 - Média (inconsistente com vizinhas),E
 IT-PR-40,Andorinha II - IT-PR-40,2014-03-01,2014-03-31,3 - Baixa (mês com muitas falhas),A
@@ -2564,12 +2808,15 @@ IT-PR-42,Itiúba - IT-PR-42,2020-11-08,2020-11-26,3 - Baixa (mês com muitas fal
 IT-PR-42,Itiúba - IT-PR-42,2020-12-02,2020-12-26,3 - Baixa (mês com muitas falhas),A
 IT-PR-42,Itiúba - IT-PR-42,2021-01-05,2021-01-25,3 - Baixa (mês com muitas falhas),A
 IT-PR-42,Itiúba - IT-PR-42,2021-02-03,2021-03-31,3 - Baixa (mês com muitas falhas),A
+IT-PR-42,Itiúba - IT-PR-42,2021-02-03,2021-05-31,2 - Média (inconsistente com vizinhas),"A,I"
 IT-PR-42,Itiúba - IT-PR-42,2023-04-01,2023-04-09,3 - Baixa (mês com muitas falhas),A
 IT-PR-42,Itiúba - IT-PR-42,2023-05-04,2023-05-07,3 - Baixa (mês com muitas falhas),A
 IT-PR-42,Itiúba - IT-PR-42,2023-06-30,2023-06-30,3 - Baixa (mês com muitas falhas),A
 IT-PR-42,Itiúba - IT-PR-42,2024-05-01,2024-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2018-09-12,2018-09-30,3 - Baixa (mês com muitas falhas),A
+IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2020-03-01,2020-05-31,2 - Média (inconsistente com vizinhas),I
 IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2025-02-03,2025-02-28,3 - Baixa (mês com muitas falhas),A
+IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2025-12-01,2026-05-22,2 - Média (inconsistente com vizinhas),I
 IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2026-07-04,2026-07-16,3 - Baixa (mês com muitas falhas),A
 IT-PR-43,Campo Formoso (Aeródromo) - IT-PR-43,2026-08-31,2026-08-31,3 - Baixa (mês com muitas falhas),A
 Ibicaraí G2-291210301A,Ibicaraí G2-291210301A,2026-08-01,2026-08-31,3 - Baixa (mês com muitas falhas),A
@@ -2587,22 +2834,34 @@ Itaetê,Itaetê,2018-01-01,2018-01-29,3 - Baixa (mês com muitas falhas),A
 Itaetê,Itaetê,2018-02-15,2018-02-21,3 - Baixa (mês com muitas falhas),A
 Itaetê,Itaetê,2018-09-10,2018-09-28,3 - Baixa (mês com muitas falhas),A
 Itaetê,Itaetê,2020-02-05,2020-02-05,1 - Alta (valor errado),B
+Itagibá G2-291520503A,Itagibá G2-291520503A,2026-08-29,2026-09-07,2 - Média (inconsistente com vizinhas),H
+Itaju do Colônia,Itaju do Colônia,2023-05-01,2023-09-27,2 - Média (inconsistente com vizinhas),I
 Itaju do Colônia,Itaju do Colônia,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
+Itaju do Colônia,Itaju do Colônia,2024-03-01,2024-08-31,2 - Média (inconsistente com vizinhas),"E,I"
 Itaju do Colônia,Itaju do Colônia,2024-04-01,2024-04-30,2 - Média (inconsistente com vizinhas),E
 Itaju do Colônia,Itaju do Colônia,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 Itaju do Colônia,Itaju do Colônia,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 Itaju do Colônia,Itaju do Colônia,2025-10-01,2025-10-21,3 - Baixa (mês com muitas falhas),A
+Itaju do Colônia,Itaju do Colônia,2026-06-08,2026-10-31,2 - Média (inconsistente com vizinhas),I
 Itajuípe,Itajuípe,2017-03-01,2017-03-31,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2019-11-01,2019-11-30,3 - Baixa (mês com muitas falhas),A
+Itajuípe,Itajuípe,2021-09-01,2022-01-31,2 - Média (inconsistente com vizinhas),"D,E,I"
+Itajuípe,Itajuípe,2023-01-01,2023-03-31,2 - Média (inconsistente com vizinhas),"D,I"
+Itajuípe,Itajuípe,2023-07-01,2023-09-27,2 - Média (inconsistente com vizinhas),I
 Itajuípe,Itajuípe,2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
+Itajuípe,Itajuípe,2023-10-23,2025-01-31,2 - Média (inconsistente com vizinhas),"A,D,E,I"
 Itajuípe,Itajuípe,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
+Itajuípe,Itajuípe,2025-11-01,2026-03-31,2 - Média (inconsistente com vizinhas),"E,I"
 Itajuípe,Itajuípe,2026-08-01,2026-08-26,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2026-10-08,2026-10-27,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2026-11-01,2099-12-31,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-01-06,2011-01-20,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-04-01,2011-04-30,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-07-01,2011-07-20,3 - Baixa (mês com muitas falhas),A
+Itaquara G2-291670801A,Itaquara G2-291670801A,2026-01-01,2026-03-31,2 - Média (inconsistente com vizinhas),I
+Itaquara G2-291670801A,Itaquara G2-291670801A,2026-05-01,2026-09-29,2 - Média (inconsistente com vizinhas),I
+Jaguarari G2-291770602A,Jaguarari G2-291770602A,2026-08-24,2026-10-18,2 - Média (inconsistente com vizinhas),H
 Jequié,Jequié,1970-02-19,1970-02-28,3 - Baixa (mês com muitas falhas),A
 Jequié,Jequié,1979-11-11,1979-11-30,3 - Baixa (mês com muitas falhas),A
 Jequié,Jequié,1982-12-26,1982-12-31,3 - Baixa (mês com muitas falhas),A
@@ -2634,17 +2893,25 @@ LE-CL-01,Ilhéus (CPLAC) - LE-CL-01,2016-04-01,2016-04-30,2 - Média (inconsiste
 LE-CL-01,Ilhéus (CPLAC) - LE-CL-01,2016-07-01,2016-08-31,2 - Média (inconsistente com vizinhas),"D, E"
 LE-CL-01,Ilhéus (CPLAC) - LE-CL-01,2017-01-01,2017-01-31,2 - Média (inconsistente com vizinhas),E
 LE-CL-01,Ilhéus (CPLAC) - LE-CL-01,2024-08-01,2024-08-31,2 - Média (inconsistente com vizinhas),E
+LE-CL-02,Jussari (CPLAC) - LE-CL-02,2022-04-01,2022-08-03,2 - Média (inconsistente com vizinhas),"D,I"
 LE-CL-02,Jussari (CPLAC) - LE-CL-02,2026-10-01,2026-11-17,2 - Média (inconsistente com vizinhas),"A, D, E"
 LE-CL-03,Itororó (Itati) - LE-CL-03,2023-04-19,2023-04-19,3 - Baixa (mês com muitas falhas),A
 LE-CL-03,Itororó (Itati) - LE-CL-03,2023-05-17,2023-05-31,3 - Baixa (mês com muitas falhas),A
 LE-CL-03,Itororó (Itati) - LE-CL-03,2024-04-01,2024-04-30,2 - Média (inconsistente com vizinhas),E
+LE-CL-03,Itororó (Itati) - LE-CL-03,2024-06-01,2024-10-31,2 - Média (inconsistente com vizinhas),"D,I"
 LE-CL-03,Itororó (Itati) - LE-CL-03,2024-07-28,2024-08-21,2 - Média (inconsistente com vizinhas),D
+LE-CL-03,Itororó (Itati) - LE-CL-03,2025-08-20,2025-09-23,2 - Média (inconsistente com vizinhas),H
 LE-CL-03,Itororó (Itati) - LE-CL-03,2025-11-22,2025-11-23,3 - Baixa (mês com muitas falhas),A
+LE-CL-04,Coaraci - LE-CL-04,2020-04-10,2020-08-04,2 - Média (inconsistente com vizinhas),"D,E,I"
 LE-CL-04,Coaraci - LE-CL-04,2023-06-14,2023-06-14,3 - Baixa (mês com muitas falhas),A
 LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2024-01-04,2024-01-04,3 - Baixa (mês com muitas falhas),A
 LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2024-02-10,2024-02-10,3 - Baixa (mês com muitas falhas),A
 LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2024-09-17,2024-09-20,3 - Baixa (mês com muitas falhas),A
+LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2025-03-01,2025-04-30,2 - Média (inconsistente com vizinhas),"D,E"
+LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2025-06-01,2025-08-31,2 - Média (inconsistente com vizinhas),"D,E,I"
+LE-PR-03,Uruçuca (Serra do Conduru) - LE-PR-03,2025-10-01,2025-10-31,2 - Média (inconsistente com vizinhas),"D,E"
 LE-PR-04,Buerarema (Haras Aguiar) - LE-PR-04,2023-04-18,2023-04-20,3 - Baixa (mês com muitas falhas),A
+LE-PR-04,Buerarema (Haras Aguiar) - LE-PR-04,2023-10-01,2024-01-29,2 - Média (inconsistente com vizinhas),I
 LE-PR-05,Almadina (Fazenda Canada) - LE-PR-05,2023-03-01,2023-03-21,3 - Baixa (mês com muitas falhas),A
 LE-PR-05,Almadina (Fazenda Canada) - LE-PR-05,2023-04-16,2023-04-18,3 - Baixa (mês com muitas falhas),A
 LE-PR-05,Almadina (Fazenda Canada) - LE-PR-05,2024-09-19,2024-09-20,3 - Baixa (mês com muitas falhas),A
@@ -2653,6 +2920,7 @@ LE-PR-06,Firmino Alves (Fazenda Boa Esperança) - LE-PR-06,2023-01-14,2023-01-31
 LE-PR-06,Firmino Alves (Fazenda Boa Esperança) - LE-PR-06,2023-04-16,2023-04-26,3 - Baixa (mês com muitas falhas),A
 LE-PR-06,Firmino Alves (Fazenda Boa Esperança) - LE-PR-06,2023-11-01,2023-11-14,3 - Baixa (mês com muitas falhas),A
 LE-PR-06,Firmino Alves (Fazenda Boa Esperança) - LE-PR-06,2023-12-19,2023-12-31,3 - Baixa (mês com muitas falhas),A
+LE-PR-06,Firmino Alves (Fazenda Boa Esperança) - LE-PR-06,2024-10-18,2024-10-18,1 - Alta (valor errado),C
 Lajedinho-EMBASA,Lajedinho-EMBASA,1999-02-26,1999-03-31,3 - Baixa (mês com muitas falhas),A
 Lajedinho-EMBASA,Lajedinho-EMBASA,1999-06-01,1999-07-29,3 - Baixa (mês com muitas falhas),A
 Lajedinho-EMBASA,Lajedinho-EMBASA,1999-08-03,1999-10-28,3 - Baixa (mês com muitas falhas),A
@@ -2661,6 +2929,7 @@ Lajedinho-EMBASA,Lajedinho-EMBASA,2000-03-01,2000-03-31,3 - Baixa (mês com muit
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2022-02-07,2022-02-28,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2022-07-01,2022-07-06,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2022-08-26,2022-08-31,3 - Baixa (mês com muitas falhas),A
+MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2023-01-01,2023-04-19,2 - Média (inconsistente com vizinhas),"A,I"
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2023-04-01,2023-04-19,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2023-05-24,2023-05-31,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2023-11-01,2023-11-23,3 - Baixa (mês com muitas falhas),A
@@ -2696,6 +2965,7 @@ Morro do Chapéu,Morro do Chapéu,2021-05-02,2021-05-02,3 - Baixa (mês com muit
 Mucugê (Usina Mucugê),Mucugê (Usina Mucugê),2022-02-01,2022-02-05,3 - Baixa (mês com muitas falhas),A
 Mucugê (Usina Mucugê),Mucugê (Usina Mucugê),2022-11-01,2022-11-30,3 - Baixa (mês com muitas falhas),A
 Mucugê (Usina Mucugê),Mucugê (Usina Mucugê),2023-10-23,2023-10-31,3 - Baixa (mês com muitas falhas),A
+Mucugê (Usina Mucugê),Mucugê (Usina Mucugê),2024-03-01,2024-09-30,2 - Média (inconsistente com vizinhas),"D,E,I"
 Mucugê (Usina Mucugê),Mucugê (Usina Mucugê),2024-03-21,2024-08-11,2 - Média (inconsistente com vizinhas),D
 Mulungu do Morro,Mulungu do Morro,2001-03-14,2001-03-22,3 - Baixa (mês com muitas falhas),A
 Mulungu do Morro,Mulungu do Morro,2001-04-07,2001-05-20,3 - Baixa (mês com muitas falhas),A
@@ -2712,6 +2982,8 @@ Mulungu do Morro,Mulungu do Morro,2025-11-01,2025-11-30,2 - Média (inconsistent
 Muquém do São Francisco G2-292225001A,Muquém do São Francisco G2-292225001A,2026-01-01,2026-01-09,3 - Baixa (mês com muitas falhas),A
 Muquém do São Francisco G2-292225001A,Muquém do São Francisco G2-292225001A,2026-04-01,2026-04-16,3 - Baixa (mês com muitas falhas),A
 Muquém do São Francisco G2-292225001A,Muquém do São Francisco G2-292225001A,2026-05-20,2026-05-31,3 - Baixa (mês com muitas falhas),A
+Nova Canaã G2-292270602A,Nova Canaã G2-292270602A,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),"D,E"
+PA-CL-01,Vitória da Conquista - PA-CL-01,2020-02-01,2020-04-30,2 - Média (inconsistente com vizinhas),I
 PA-CL-01,Vitória da Conquista - PA-CL-01,2022-10-11,2022-10-31,3 - Baixa (mês com muitas falhas),A
 PA-CL-01,Vitória da Conquista - PA-CL-01,2023-02-01,2023-02-28,3 - Baixa (mês com muitas falhas),A
 PA-CL-01,Vitória da Conquista - PA-CL-01,2023-11-01,2023-11-08,3 - Baixa (mês com muitas falhas),A
@@ -2722,17 +2994,20 @@ PC - Jusante,São Félix - PC - Jusante,2018-09-01,2018-09-03,3 - Baixa (mês co
 PC - Jusante,São Félix - PC - Jusante,2018-12-01,2018-12-12,3 - Baixa (mês com muitas falhas),A
 PC - Jusante,São Félix - PC - Jusante,2019-03-01,2019-03-31,2 - Média (inconsistente com vizinhas),E
 PC - Jusante,São Félix - PC - Jusante,2019-06-03,2020-02-05,2 - Média (inconsistente com vizinhas),"D, E"
+PC - Jusante,São Félix - PC - Jusante,2023-04-28,2023-05-25,2 - Média (inconsistente com vizinhas),D
 PC Rio Branco,Feira de Santana - PC Rio Branco,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
+PC Rio Branco,Feira de Santana - PC Rio Branco,2020-05-06,2020-05-27,2 - Média (inconsistente com vizinhas),D
 PC Rio Branco,Feira de Santana - PC Rio Branco,2024-12-01,2024-12-13,3 - Baixa (mês com muitas falhas),A
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-01-22,2025-01-31,3 - Baixa (mês com muitas falhas),A
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
-PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+PC Rio Branco,Feira de Santana - PC Rio Branco,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),"E,I"
 PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2001-04-18,2001-12-31,2 - Média (inconsistente com vizinhas),"D, E"
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2008-06-01,2008-06-30,1 - Alta (valor errado),"C, E"
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2011-01-01,2011-01-31,2 - Média (inconsistente com vizinhas),E
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2011-03-01,2011-03-31,2 - Média (inconsistente com vizinhas),E
+PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2020-10-01,2020-12-31,2 - Média (inconsistente com vizinhas),"E,I"
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2020-11-01,2020-11-30,2 - Média (inconsistente com vizinhas),E
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2022-11-01,2022-11-12,3 - Baixa (mês com muitas falhas),A
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2022-12-09,2022-12-16,3 - Baixa (mês com muitas falhas),A
@@ -2744,9 +3019,13 @@ PG-CL-04,Souto Soares - PG-CL-04,2001-04-10,2001-12-31,2 - Média (inconsistente
 PG-CL-04,Souto Soares - PG-CL-04,2009-04-01,2009-04-30,2 - Média (inconsistente com vizinhas),E
 PG-CL-04,Souto Soares - PG-CL-04,2012-05-01,2012-05-06,3 - Baixa (mês com muitas falhas),A
 PG-CL-04,Souto Soares - PG-CL-04,2012-06-19,2012-06-20,3 - Baixa (mês com muitas falhas),A
+PG-CL-04,Souto Soares - PG-CL-04,2023-01-01,2023-03-31,2 - Média (inconsistente com vizinhas),I
 PG-CL-04,Souto Soares - PG-CL-04,2023-12-13,2023-12-20,3 - Baixa (mês com muitas falhas),A
 PG-CL-04,Souto Soares - PG-CL-04,2025-08-22,2025-08-28,3 - Baixa (mês com muitas falhas),A
+PG-CL-05,Iaçu - PG-CL-05,2022-09-01,2022-11-30,2 - Média (inconsistente com vizinhas),I
+PG-CL-05,Iaçu - PG-CL-05,2023-02-01,2023-04-30,2 - Média (inconsistente com vizinhas),I
 PG-CL-05,Iaçu - PG-CL-05,2024-06-30,2024-07-24,3 - Baixa (mês com muitas falhas),A
+PG-CL-05,Iaçu - PG-CL-05,2026-05-01,2026-08-31,2 - Média (inconsistente com vizinhas),I
 PG-CL-06,Maragogipe - PG-CL-06,2024-07-18,2024-07-18,3 - Baixa (mês com muitas falhas),A
 PG-CL-06,Maragogipe - PG-CL-06,2024-08-12,2024-08-31,3 - Baixa (mês com muitas falhas),A
 PG-CL-06,Maragogipe - PG-CL-06,2024-10-01,2024-11-16,3 - Baixa (mês com muitas falhas),A
@@ -2754,7 +3033,11 @@ PG-CL-06,Maragogipe - PG-CL-06,2025-08-16,2025-09-29,3 - Baixa (mês com muitas 
 PG-CL-07,Pé de Serra - PG-CL-07,2023-07-01,2023-07-03,3 - Baixa (mês com muitas falhas),A
 PG-CL-07,Pé de Serra - PG-CL-07,2023-08-11,2023-08-11,3 - Baixa (mês com muitas falhas),A
 PG-CL-07,Pé de Serra - PG-CL-07,2024-11-01,2024-11-02,3 - Baixa (mês com muitas falhas),A
+PG-CL-09,Seabra - PG-CL-09,2020-04-01,2020-07-31,2 - Média (inconsistente com vizinhas),I
+PG-CL-09,Seabra - PG-CL-09,2025-05-01,2025-07-31,2 - Média (inconsistente com vizinhas),I
+PG-CL-09,Seabra - PG-CL-09,2025-12-07,2026-03-31,2 - Média (inconsistente com vizinhas),"D,I"
 PG-CL-09,Seabra - PG-CL-09,2025-12-13,2026-02-23,2 - Média (inconsistente com vizinhas),D
+PG-CL-11,Itaetê (Baixão) - PG-CL-11,2026-08-01,2026-10-31,2 - Média (inconsistente com vizinhas),I
 PG-PR-01,Seabra - PG-PR-01,1997-01-09,1997-01-10,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2001-04-06,2001-04-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2001-05-03,2001-05-28,3 - Baixa (mês com muitas falhas),A
@@ -2773,6 +3056,11 @@ PG-PR-01,Seabra - PG-PR-01,2014-09-25,2014-09-29,3 - Baixa (mês com muitas falh
 PG-PR-01,Seabra - PG-PR-01,2014-12-17,2014-12-25,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2015-03-25,2015-03-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2016-03-11,2016-03-31,3 - Baixa (mês com muitas falhas),A
+PG-PR-01,Seabra - PG-PR-01,2020-04-01,2020-07-31,2 - Média (inconsistente com vizinhas),I
+PG-PR-01,Seabra - PG-PR-01,2020-12-14,2021-01-12,2 - Média (inconsistente com vizinhas),H
+PG-PR-01,Seabra - PG-PR-01,2021-08-01,2021-10-31,2 - Média (inconsistente com vizinhas),"E,I"
+PG-PR-01,Seabra - PG-PR-01,2022-03-09,2022-09-30,2 - Média (inconsistente com vizinhas),"H,I"
+PG-PR-01,Seabra - PG-PR-01,2023-11-10,2023-12-21,2 - Média (inconsistente com vizinhas),H
 PG-PR-01,Seabra - PG-PR-01,2024-03-01,2024-03-05,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2024-04-09,2024-04-15,3 - Baixa (mês com muitas falhas),A
 PG-PR-01,Seabra - PG-PR-01,2024-08-08,2024-08-31,3 - Baixa (mês com muitas falhas),A
@@ -2785,9 +3073,11 @@ PG-PR-02,Iraquara - PG-PR-02,2003-04-18,2003-04-30,3 - Baixa (mês com muitas fa
 PG-PR-02,Iraquara - PG-PR-02,2010-12-10,2010-12-10,3 - Baixa (mês com muitas falhas),A
 PG-PR-02,Iraquara - PG-PR-02,2013-06-21,2013-06-26,3 - Baixa (mês com muitas falhas),A
 PG-PR-02,Iraquara - PG-PR-02,2019-01-01,2019-01-08,3 - Baixa (mês com muitas falhas),A
+PG-PR-02,Iraquara - PG-PR-02,2022-02-01,2022-09-30,2 - Média (inconsistente com vizinhas),I
 PG-PR-02,Iraquara - PG-PR-02,2023-12-07,2023-12-07,3 - Baixa (mês com muitas falhas),A
 PG-PR-02,Iraquara - PG-PR-02,2024-10-13,2024-10-22,3 - Baixa (mês com muitas falhas),A
 PG-PR-02,Iraquara - PG-PR-02,2024-12-17,2024-12-31,3 - Baixa (mês com muitas falhas),A
+PG-PR-02,Iraquara - PG-PR-02,2025-12-01,2026-02-28,2 - Média (inconsistente com vizinhas),I
 PG-PR-02,Iraquara - PG-PR-02,2026-08-20,2026-08-23,3 - Baixa (mês com muitas falhas),A
 PG-PR-03,Planaltino - PG-PR-03,2001-03-24,2001-05-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-03,Planaltino - PG-PR-03,2003-02-01,2003-02-28,3 - Baixa (mês com muitas falhas),A
@@ -2833,6 +3123,8 @@ PG-PR-04,Valente - PG-PR-04,2024-07-10,2024-07-31,3 - Baixa (mês com muitas fal
 PG-PR-04,Valente - PG-PR-04,2024-09-01,2024-09-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-04,Valente - PG-PR-04,2024-11-01,2024-11-19,3 - Baixa (mês com muitas falhas),A
 PG-PR-04,Valente - PG-PR-04,2024-12-18,2024-12-18,3 - Baixa (mês com muitas falhas),A
+PG-PR-04,Valente - PG-PR-04,2025-03-01,2025-08-31,2 - Média (inconsistente com vizinhas),I
+PG-PR-04,Valente - PG-PR-04,2025-11-01,2026-04-12,2 - Média (inconsistente com vizinhas),"A,E,I"
 PG-PR-04,Valente - PG-PR-04,2026-02-01,2026-02-28,2 - Média (inconsistente com vizinhas),E
 PG-PR-04,Valente - PG-PR-04,2026-04-01,2026-04-12,3 - Baixa (mês com muitas falhas),A
 PG-PR-04,Valente - PG-PR-04,2026-05-30,2026-05-30,3 - Baixa (mês com muitas falhas),A
@@ -2884,6 +3176,7 @@ PG-PR-07,Piritiba - PG-PR-07,2003-12-01,2003-12-05,3 - Baixa (mês com muitas fa
 PG-PR-07,Piritiba - PG-PR-07,2004-01-16,2004-01-17,3 - Baixa (mês com muitas falhas),A
 PG-PR-07,Piritiba - PG-PR-07,2004-02-06,2004-02-22,3 - Baixa (mês com muitas falhas),A
 PG-PR-07,Piritiba - PG-PR-07,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
+PG-PR-07,Piritiba - PG-PR-07,2026-09-01,2099-12-31,2 - Média (inconsistente com vizinhas),I
 PG-PR-08,Baixa Grande - PG-PR-08,2001-03-10,2001-05-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-08,Baixa Grande - PG-PR-08,2007-02-04,2007-02-05,3 - Baixa (mês com muitas falhas),A
 PG-PR-08,Baixa Grande - PG-PR-08,2007-04-03,2007-04-10,3 - Baixa (mês com muitas falhas),A
@@ -2929,6 +3222,7 @@ PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2008-02-01,2008-02-18,3 - Baixa (
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2008-06-09,2008-07-25,2 - Média (inconsistente com vizinhas),D
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2011-10-01,2011-11-18,3 - Baixa (mês com muitas falhas),A
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2011-12-06,2011-12-12,3 - Baixa (mês com muitas falhas),A
+PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2020-02-01,2020-04-30,2 - Média (inconsistente com vizinhas),I
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2026-05-27,2026-05-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-11,Bonito - PG-PR-11,2001-03-11,2001-03-24,3 - Baixa (mês com muitas falhas),A
 PG-PR-11,Bonito - PG-PR-11,2001-04-02,2001-05-31,3 - Baixa (mês com muitas falhas),A
@@ -2943,6 +3237,7 @@ PG-PR-11,Bonito - PG-PR-11,2013-09-01,2013-09-09,3 - Baixa (mês com muitas falh
 PG-PR-11,Bonito - PG-PR-11,2014-05-01,2014-05-31,2 - Média (inconsistente com vizinhas),E
 PG-PR-11,Bonito - PG-PR-11,2015-05-01,2015-06-30,2 - Média (inconsistente com vizinhas),E
 PG-PR-11,Bonito - PG-PR-11,2018-07-01,2018-07-31,3 - Baixa (mês com muitas falhas),A
+PG-PR-11,Bonito - PG-PR-11,2020-02-20,2020-03-08,2 - Média (inconsistente com vizinhas),D
 PG-PR-11,Bonito - PG-PR-11,2024-03-15,2024-03-19,3 - Baixa (mês com muitas falhas),A
 PG-PR-11,Bonito - PG-PR-11,2025-05-01,2025-05-31,2 - Média (inconsistente com vizinhas),E
 PG-PR-12,Muritiba - PG-PR-12,2001-12-01,2001-12-19,3 - Baixa (mês com muitas falhas),A
@@ -2952,8 +3247,12 @@ PG-PR-12,Muritiba - PG-PR-12,2010-12-01,2010-12-14,3 - Baixa (mês com muitas fa
 PG-PR-12,Muritiba - PG-PR-12,2011-12-02,2011-12-10,3 - Baixa (mês com muitas falhas),A
 PG-PR-12,Muritiba - PG-PR-12,2013-10-14,2013-10-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-12,Muritiba - PG-PR-12,2019-05-01,2019-08-31,2 - Média (inconsistente com vizinhas),E
+PG-PR-12,Muritiba - PG-PR-12,2021-08-01,2021-10-31,2 - Média (inconsistente com vizinhas),I
+PG-PR-12,Muritiba - PG-PR-12,2022-02-01,2022-10-28,2 - Média (inconsistente com vizinhas),"D,E,I"
 PG-PR-12,Muritiba - PG-PR-12,2022-07-01,2022-10-28,2 - Média (inconsistente com vizinhas),"D, E"
+PG-PR-12,Muritiba - PG-PR-12,2023-03-22,2023-04-25,2 - Média (inconsistente com vizinhas),D
 PG-PR-12,Muritiba - PG-PR-12,2023-12-12,2023-12-30,3 - Baixa (mês com muitas falhas),A
+PG-PR-12,Muritiba - PG-PR-12,2023-12-12,2024-03-28,2 - Média (inconsistente com vizinhas),"A,D,I"
 PG-PR-12,Muritiba - PG-PR-12,2024-10-19,2024-10-22,3 - Baixa (mês com muitas falhas),A
 PG-PR-13,Feira de Santana - PG-PR-13,2001-03-09,2001-05-04,3 - Baixa (mês com muitas falhas),A
 PG-PR-13,Feira de Santana - PG-PR-13,2005-06-01,2005-07-07,2 - Média (inconsistente com vizinhas),"D, E"
@@ -2990,10 +3289,12 @@ PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2009-12-01,2009-12-31,2 - Média (incons
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2010-03-01,2010-03-31,2 - Média (inconsistente com vizinhas),E
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2011-06-01,2011-06-16,3 - Baixa (mês com muitas falhas),A
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2019-01-30,2019-01-30,3 - Baixa (mês com muitas falhas),A
+PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2020-12-01,2021-03-31,2 - Média (inconsistente com vizinhas),I
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2021-10-01,2021-10-31,2 - Média (inconsistente com vizinhas),E
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2026-04-01,2026-04-11,3 - Baixa (mês com muitas falhas),A
 PG-PR-16,Iaçu (João Amaro) - PG-PR-16,2026-05-15,2026-05-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-17,Boa Vista Tupim - PG-PR-17,2023-12-13,2023-12-14,3 - Baixa (mês com muitas falhas),A
+PG-PR-17,Boa Vista Tupim - PG-PR-17,2025-05-01,2025-09-30,2 - Média (inconsistente com vizinhas),"A,I"
 PG-PR-17,Boa Vista Tupim - PG-PR-17,2025-07-01,2025-09-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-18,Ruy Barbosa - PG-PR-18,2001-03-22,2001-05-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-18,Ruy Barbosa - PG-PR-18,2005-07-01,2005-07-31,3 - Baixa (mês com muitas falhas),A
@@ -3050,6 +3351,9 @@ PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2013-06-21,2013-06-26,3 - Baixa 
 PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2013-10-07,2013-10-15,3 - Baixa (mês com muitas falhas),A
 PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2014-12-13,2014-12-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2018-09-01,2018-09-10,3 - Baixa (mês com muitas falhas),A
+PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2023-11-01,2024-07-31,2 - Média (inconsistente com vizinhas),"E,I"
+PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2024-09-01,2025-04-30,2 - Média (inconsistente com vizinhas),I
+PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2025-09-01,2026-02-28,2 - Média (inconsistente com vizinhas),I
 PG-PR-21,Iraquara (Afrânio Peixoto) - PG-PR-21,2025-11-01,2025-11-30,2 - Média (inconsistente com vizinhas),E
 PG-PR-22,Wagner - PG-PR-22,2001-03-13,2001-05-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-22,Wagner - PG-PR-22,2002-03-01,2002-03-31,3 - Baixa (mês com muitas falhas),A
@@ -3062,6 +3366,7 @@ PG-PR-22,Wagner - PG-PR-22,2012-12-05,2012-12-08,3 - Baixa (mês com muitas falh
 PG-PR-22,Wagner - PG-PR-22,2013-04-10,2013-04-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-22,Wagner - PG-PR-22,2019-01-01,2019-01-08,3 - Baixa (mês com muitas falhas),A
 PG-PR-22,Wagner - PG-PR-22,2019-03-22,2019-03-23,3 - Baixa (mês com muitas falhas),A
+PG-PR-22,Wagner - PG-PR-22,2022-05-01,2022-09-30,2 - Média (inconsistente com vizinhas),I
 PG-PR-22,Wagner - PG-PR-22,2023-11-17,2023-11-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-22,Wagner - PG-PR-22,2024-01-04,2024-01-05,3 - Baixa (mês com muitas falhas),A
 PG-PR-22,Wagner - PG-PR-22,2024-03-15,2024-03-20,3 - Baixa (mês com muitas falhas),A
@@ -3090,9 +3395,11 @@ PG-PR-23,Utinga - PG-PR-23,2012-10-08,2012-10-08,3 - Baixa (mês com muitas falh
 PG-PR-23,Utinga - PG-PR-23,2015-08-01,2015-08-03,3 - Baixa (mês com muitas falhas),A
 PG-PR-23,Utinga - PG-PR-23,2015-09-29,2015-09-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-23,Utinga - PG-PR-23,2022-03-09,2022-03-21,3 - Baixa (mês com muitas falhas),A
+PG-PR-23,Utinga - PG-PR-23,2023-12-06,2024-02-29,2 - Média (inconsistente com vizinhas),"E,I"
 PG-PR-23,Utinga - PG-PR-23,2024-02-01,2024-02-29,2 - Média (inconsistente com vizinhas),E
 PG-PR-23,Utinga - PG-PR-23,2024-06-03,2024-08-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-23,Utinga - PG-PR-23,2024-10-16,2024-10-31,3 - Baixa (mês com muitas falhas),A
+PG-PR-23,Utinga - PG-PR-23,2024-10-16,2025-04-30,2 - Média (inconsistente com vizinhas),"A,D,I"
 PG-PR-23,Utinga - PG-PR-23,2025-01-13,2025-02-09,2 - Média (inconsistente com vizinhas),D
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2000-04-04,2000-04-04,3 - Baixa (mês com muitas falhas),A
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2009-04-01,2009-04-30,2 - Média (inconsistente com vizinhas),E
@@ -3100,7 +3407,9 @@ PG-PR-24,Mucugê (Guiné) - PG-PR-24,2016-08-01,2016-08-31,2 - Média (inconsist
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2018-10-01,2018-10-10,3 - Baixa (mês com muitas falhas),A
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2018-11-01,2018-11-10,3 - Baixa (mês com muitas falhas),A
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2018-12-01,2018-12-10,3 - Baixa (mês com muitas falhas),A
+PG-PR-24,Mucugê (Guiné) - PG-PR-24,2021-10-15,2021-10-15,1 - Alta (valor errado),C
 PG-PR-24,Mucugê (Guiné) - PG-PR-24,2022-11-08,2022-11-08,1 - Alta (valor errado),C
+PG-PR-24,Mucugê (Guiné) - PG-PR-24,2023-11-01,2023-11-30,2 - Média (inconsistente com vizinhas),E
 PG-PR-25,Iramaia - PG-PR-25,2001-03-24,2001-03-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-25,Iramaia - PG-PR-25,2001-04-06,2001-04-27,3 - Baixa (mês com muitas falhas),A
 PG-PR-25,Iramaia - PG-PR-25,2001-05-02,2001-05-31,3 - Baixa (mês com muitas falhas),A
@@ -3136,6 +3445,7 @@ PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2007-10-01,2007-10-09,3
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2007-11-20,2007-11-30,3 - Baixa (mês com muitas falhas),A
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2008-02-01,2008-02-18,3 - Baixa (mês com muitas falhas),A
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2011-09-17,2011-09-28,3 - Baixa (mês com muitas falhas),A
+PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2020-02-01,2020-02-29,2 - Média (inconsistente com vizinhas),E
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2026-02-01,2026-02-28,3 - Baixa (mês com muitas falhas),A
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2026-04-01,2026-04-09,3 - Baixa (mês com muitas falhas),A
 PG-PR-26,Marcionílio Souza (Machado Portela) - PG-PR-26,2026-05-15,2026-05-31,3 - Baixa (mês com muitas falhas),A
@@ -3165,6 +3475,8 @@ PM-PR-01,Macaúbas (Fazenda Tamboril) - PM-PR-01,2012-03-30,2012-03-31,3 - Baixa
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2001-09-01,2001-09-30,3 - Baixa (mês com muitas falhas),A
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2013-10-05,2013-10-17,3 - Baixa (mês com muitas falhas),A
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2019-04-03,2019-04-30,3 - Baixa (mês com muitas falhas),A
+PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2024-03-01,2024-06-30,2 - Média (inconsistente com vizinhas),I
+PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2025-09-01,2025-11-30,2 - Média (inconsistente com vizinhas),"E,I"
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2025-11-01,2025-11-30,2 - Média (inconsistente com vizinhas),E
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2026-06-12,2026-06-27,3 - Baixa (mês com muitas falhas),A
 PM-PR-02,Paramirim (Zabumbão) - PM-PR-02,2026-07-03,2026-07-31,3 - Baixa (mês com muitas falhas),A
@@ -3195,7 +3507,9 @@ PM-PR-08,Ibitiara (Fazenda Caraíbas) - PM-PR-08,2005-07-01,2005-07-18,3 - Baixa
 PM-PR-08,Ibitiara (Fazenda Caraíbas) - PM-PR-08,2005-12-01,2005-12-31,2 - Média (inconsistente com vizinhas),E
 PM-PR-08,Ibitiara (Fazenda Caraíbas) - PM-PR-08,2010-03-01,2010-03-31,3 - Baixa (mês com muitas falhas),A
 PM-PR-09,Oliveira dos Brejinhos - PM-PR-09,2023-12-08,2023-12-08,3 - Baixa (mês com muitas falhas),A
+PM-PR-09,Oliveira dos Brejinhos - PM-PR-09,2026-03-14,2026-05-12,2 - Média (inconsistente com vizinhas),H
 PM-PR-09,Oliveira dos Brejinhos - PM-PR-09,2026-08-15,2026-08-31,3 - Baixa (mês com muitas falhas),A
+PM-PR-09,Oliveira dos Brejinhos - PM-PR-09,2026-08-15,2099-12-31,2 - Média (inconsistente com vizinhas),"A,I"
 POÇÕES,POÇÕES,2026-03-02,2026-03-07,3 - Baixa (mês com muitas falhas),A
 POÇÕES,POÇÕES,2026-05-14,2026-05-25,3 - Baixa (mês com muitas falhas),A
 POÇÕES,POÇÕES,2026-07-21,2026-07-28,3 - Baixa (mês com muitas falhas),A
@@ -3237,6 +3551,7 @@ RIO DE PEDRAS,RIO DE PEDRAS,2024-01-01,2024-01-13,3 - Baixa (mês com muitas fal
 RIO DE PEDRAS,RIO DE PEDRAS,2026-04-24,2026-04-24,3 - Baixa (mês com muitas falhas),A
 RN-CL-02,Serrinha - RN-CL-02,2013-05-31,2013-05-31,1 - Alta (valor errado),C
 RN-CL-03,Amélia Rodrigues - RN-CL-03,2020-04-01,2020-04-30,2 - Média (inconsistente com vizinhas),E
+RN-CL-03,Amélia Rodrigues - RN-CL-03,2020-04-28,2020-05-23,2 - Média (inconsistente com vizinhas),D
 RN-CL-03,Amélia Rodrigues - RN-CL-03,2023-05-21,2023-05-24,3 - Baixa (mês com muitas falhas),A
 RN-CL-07,São Francisco do Conde - RN-CL-07,2023-05-01,2023-05-31,2 - Média (inconsistente com vizinhas),E
 RN-CL-07,São Francisco do Conde - RN-CL-07,2024-04-01,2024-04-04,3 - Baixa (mês com muitas falhas),A
@@ -3246,7 +3561,9 @@ RN-CL-09,Lauro de Freitas - RN-CL-09,2021-12-02,2021-12-31,2 - Média (inconsist
 RN-CL-10,Inhambupe - RN-CL-10,2026-11-10,2026-11-21,3 - Baixa (mês com muitas falhas),A
 RN-PL-01,Salvador (Abaeté) - RN-PL-01,2015-02-01,2015-02-26,3 - Baixa (mês com muitas falhas),A
 RN-PL-01,Salvador (Abaeté) - RN-PL-01,2015-04-01,2015-04-16,3 - Baixa (mês com muitas falhas),A
+RN-PL-01,Salvador (Abaeté) - RN-PL-01,2024-01-01,2024-03-31,2 - Média (inconsistente com vizinhas),"D,E,I"
 RN-PL-01,Salvador (Abaeté) - RN-PL-01,2024-03-01,2024-03-31,2 - Média (inconsistente com vizinhas),"D, E"
+RN-PL-01,Salvador (Abaeté) - RN-PL-01,2024-10-17,2024-11-23,2 - Média (inconsistente com vizinhas),D
 RS-CL-01,Jaguaquara - RS-CL-01,2022-01-31,2022-03-10,1 - Alta (valor errado),"C, D"
 RS-CL-01,Jaguaquara - RS-CL-01,2022-10-11,2022-10-31,3 - Baixa (mês com muitas falhas),A
 RS-CL-01,Jaguaquara - RS-CL-01,2023-02-01,2023-02-28,3 - Baixa (mês com muitas falhas),A
@@ -3254,7 +3571,9 @@ RS-CL-01,Jaguaquara - RS-CL-01,2023-11-01,2023-11-08,3 - Baixa (mês com muitas 
 RS-CL-01,Jaguaquara - RS-CL-01,2023-12-01,2023-12-31,3 - Baixa (mês com muitas falhas),A
 RS-CL-02,Milagres - RS-CL-02,2023-04-01,2023-04-11,3 - Baixa (mês com muitas falhas),A
 RS-CL-02,Milagres - RS-CL-02,2023-05-20,2023-05-31,3 - Baixa (mês com muitas falhas),A
+RS-CL-02,Milagres - RS-CL-02,2023-05-20,2023-06-09,2 - Média (inconsistente com vizinhas),"A,H"
 RS-CL-02,Milagres - RS-CL-02,2025-08-17,2025-08-28,3 - Baixa (mês com muitas falhas),A
+RS-CL-02,Milagres - RS-CL-02,2026-03-01,2026-09-30,2 - Média (inconsistente com vizinhas),I
 Rafael Jambeiro,Argoim - Rafael Jambeiro,2006-06-03,2006-06-06,2 - Média (inconsistente com vizinhas),F
 Rafael Jambeiro,Argoim - Rafael Jambeiro,2006-06-14,2006-06-17,2 - Média (inconsistente com vizinhas),F
 Rafael Jambeiro,Argoim - Rafael Jambeiro,2012-10-07,2012-10-10,2 - Média (inconsistente com vizinhas),F
@@ -3269,11 +3588,17 @@ Riachão do Jacuípe_EBDA,Riachão do Jacuípe_EBDA,2011-12-01,2011-12-12,3 - Ba
 Riachão do Jacuípe_EBDA,Riachão do Jacuípe_EBDA,2012-12-01,2012-12-16,3 - Baixa (mês com muitas falhas),A
 Ribeira do Pombal,Ribeira do Pombal,1999-02-09,1999-02-10,3 - Baixa (mês com muitas falhas),A
 Ribeira do Pombal,Ribeira do Pombal,2001-09-01,2001-09-17,3 - Baixa (mês com muitas falhas),A
-Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-10-09,2099-12-31,2 - Média (inconsistente com vizinhas),"D,E,H"
 Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,1999-07-01,1999-07-06,3 - Baixa (mês com muitas falhas),A
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,1999-10-01,1999-10-21,3 - Baixa (mês com muitas falhas),A
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,2001-02-01,2001-02-13,3 - Baixa (mês com muitas falhas),A
+SA-CL-02,Várzea Nova - SA-CL-02,2020-03-01,2020-09-30,2 - Média (inconsistente com vizinhas),I
+SA-CL-02,Várzea Nova - SA-CL-02,2021-04-01,2021-09-30,2 - Média (inconsistente com vizinhas),I
+SA-CL-02,Várzea Nova - SA-CL-02,2022-04-08,2022-11-30,2 - Média (inconsistente com vizinhas),I
+SA-CL-02,Várzea Nova - SA-CL-02,2024-04-01,2024-08-31,2 - Média (inconsistente com vizinhas),I
+SA-CL-02,Várzea Nova - SA-CL-02,2025-03-01,2025-07-21,2 - Média (inconsistente com vizinhas),I
+SA-CL-02,Várzea Nova - SA-CL-02,2026-06-01,2026-08-31,2 - Média (inconsistente com vizinhas),I
 SA-FR-01,Campo Formoso (Abreus) - SA-FR-01,2018-10-30,2018-10-30,3 - Baixa (mês com muitas falhas),A
 SA-FR-01,Campo Formoso (Abreus) - SA-FR-01,2018-11-06,2018-11-20,3 - Baixa (mês com muitas falhas),A
 SA-FR-01,Campo Formoso (Abreus) - SA-FR-01,2019-03-01,2019-03-19,3 - Baixa (mês com muitas falhas),A
@@ -3295,6 +3620,11 @@ SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2010-12-04,2010-12-10,3 - Baixa (mês
 SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2011-01-02,2011-01-15,3 - Baixa (mês com muitas falhas),A
 SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2019-05-01,2019-05-16,3 - Baixa (mês com muitas falhas),A
 SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2019-06-22,2019-06-24,3 - Baixa (mês com muitas falhas),A
+SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2020-06-01,2020-09-30,2 - Média (inconsistente com vizinhas),I
+SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2021-05-01,2021-12-20,2 - Média (inconsistente com vizinhas),I
+SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2023-03-01,2023-08-31,2 - Média (inconsistente com vizinhas),I
+SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2024-03-01,2024-09-30,2 - Média (inconsistente com vizinhas),I
+SA-PR-01,Mirangaba (Taquarendi) - SA-PR-01,2025-05-01,2025-10-31,2 - Média (inconsistente com vizinhas),I
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2001-03-22,2001-05-31,3 - Baixa (mês com muitas falhas),A
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2003-03-01,2003-03-21,3 - Baixa (mês com muitas falhas),A
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2003-04-18,2003-04-30,3 - Baixa (mês com muitas falhas),A
@@ -3305,6 +3635,7 @@ SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2009-12-03,2009-12-16,3 - Baixa (m�
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2010-06-17,2010-06-30,3 - Baixa (mês com muitas falhas),A
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
 SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2018-10-30,2019-04-01,2 - Média (inconsistente com vizinhas),"D, E"
+SA-PR-02,Mirangaba (Olho D'Água) - SA-PR-02,2021-05-01,2021-09-30,2 - Média (inconsistente com vizinhas),I
 SM-PR-01,Jaguarari (Santa Rosa) - SM-PR-01,2001-04-27,2001-05-31,3 - Baixa (mês com muitas falhas),A
 SM-PR-01,Jaguarari (Santa Rosa) - SM-PR-01,2005-08-01,2005-08-22,3 - Baixa (mês com muitas falhas),A
 SM-PR-01,Jaguarari (Santa Rosa) - SM-PR-01,2005-10-02,2005-10-02,3 - Baixa (mês com muitas falhas),A
@@ -3337,7 +3668,7 @@ Santa Rita C-Ibipetu-ANA_INEMA,Santa Rita C-Ibipetu-ANA_INEMA,2015-04-01,2015-04
 Santa Rita de Cássia (SEDE),Santa Rita de Cássia (SEDE),2013-12-01,2013-12-31,2 - Média (inconsistente com vizinhas),E
 Santo Antônio/ Porto,Santo Antônio/ Porto,2020-07-23,2020-07-25,3 - Baixa (mês com muitas falhas),A
 Santo Antônio/ Porto,Santo Antônio/ Porto,2022-12-30,2022-12-31,3 - Baixa (mês com muitas falhas),A
-São João,São João,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+São João,São João,2026-10-30,2099-12-31,2 - Média (inconsistente com vizinhas),"D,E"
 São João,São João,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 São Sebastião do Passé-EMBASA,São Sebastião do Passé-EMBASA,2018-04-01,2018-04-09,3 - Baixa (mês com muitas falhas),A
 Sítio do Quinto,Sítio do Quinto,1999-02-09,1999-02-10,3 - Baixa (mês com muitas falhas),A
@@ -3360,6 +3691,9 @@ VB-PR-01,Pedro Alexandre - VB-PR-01,2019-11-01,2020-03-31,3 - Baixa (mês com mu
 VB-PR-01,Pedro Alexandre - VB-PR-01,2024-03-07,2024-03-29,3 - Baixa (mês com muitas falhas),A
 VB-PR-01,Pedro Alexandre - VB-PR-01,2026-11-01,2026-11-17,3 - Baixa (mês com muitas falhas),A
 VJ-CL-01,Irecê - VJ-CL-01,2011-04-22,2011-04-25,2 - Média (inconsistente com vizinhas),F
+VJ-CL-02,Ibipeba - VJ-CL-02,2021-08-01,2021-10-31,2 - Média (inconsistente com vizinhas),I
+VJ-CL-02,Ibipeba - VJ-CL-02,2023-04-01,2023-06-30,2 - Média (inconsistente com vizinhas),I
+VJ-CL-02,Ibipeba - VJ-CL-02,2025-08-01,2025-12-28,2 - Média (inconsistente com vizinhas),"A,D,I"
 VJ-CL-02,Ibipeba - VJ-CL-02,2025-12-01,2025-12-28,3 - Baixa (mês com muitas falhas),A
 VJ-CL-03,Itaguaçu da Bahia - VJ-CL-03,2024-12-01,2024-12-14,3 - Baixa (mês com muitas falhas),A
 VJ-CL-03,Itaguaçu da Bahia - VJ-CL-03,2025-01-21,2025-01-29,3 - Baixa (mês com muitas falhas),A
@@ -3381,6 +3715,7 @@ VJ-PR-08,América Dourada (Ipanema) - VJ-PR-08,2001-05-19,2001-05-21,3 - Baixa (
 VJ-PR-08,América Dourada (Ipanema) - VJ-PR-08,2002-01-01,2002-01-31,3 - Baixa (mês com muitas falhas),A
 VJ-PR-08,América Dourada (Ipanema) - VJ-PR-08,2010-12-02,2010-12-10,3 - Baixa (mês com muitas falhas),A
 VJ-PR-08,América Dourada (Ipanema) - VJ-PR-08,2015-12-11,2015-12-31,3 - Baixa (mês com muitas falhas),A
+VJ-PR-08,América Dourada (Ipanema) - VJ-PR-08,2025-02-01,2025-04-30,2 - Média (inconsistente com vizinhas),I
 VJ-PR-09,Jussara (Arrecife) - VJ-PR-09,2001-03-15,2001-03-18,3 - Baixa (mês com muitas falhas),A
 VJ-PR-09,Jussara (Arrecife) - VJ-PR-09,2001-04-16,2001-04-17,3 - Baixa (mês com muitas falhas),A
 VJ-PR-09,Jussara (Arrecife) - VJ-PR-09,2001-05-19,2001-05-20,3 - Baixa (mês com muitas falhas),A
@@ -3399,6 +3734,7 @@ VJ-PR-10,Barro Alto - VJ-PR-10,2005-07-30,2005-07-30,3 - Baixa (mês com muitas 
 VJ-PR-10,Barro Alto - VJ-PR-10,2012-05-01,2012-05-18,3 - Baixa (mês com muitas falhas),A
 VJ-PR-10,Barro Alto - VJ-PR-10,2012-06-12,2012-06-30,3 - Baixa (mês com muitas falhas),A
 VJ-PR-10,Barro Alto - VJ-PR-10,2020-08-06,2021-02-24,2 - Média (inconsistente com vizinhas),"D, E"
+VJ-PR-10,Barro Alto - VJ-PR-10,2020-08-06,2021-03-31,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 VJ-PR-10,Barro Alto - VJ-PR-10,2023-05-01,2023-05-19,3 - Baixa (mês com muitas falhas),A
 VJ-PR-11,Canarana - VJ-PR-11,2001-03-18,2001-03-18,3 - Baixa (mês com muitas falhas),A
 VJ-PR-11,Canarana - VJ-PR-11,2001-04-06,2001-04-25,3 - Baixa (mês com muitas falhas),A
@@ -3418,6 +3754,7 @@ VJ-PR-14,Ibipeba - VJ-PR-14,2003-09-01,2003-09-30,3 - Baixa (mês com muitas fal
 VJ-PR-14,Ibipeba - VJ-PR-14,2004-01-15,2004-01-30,2 - Média (inconsistente com vizinhas),D
 VJ-PR-14,Ibipeba - VJ-PR-14,2005-07-01,2005-07-31,3 - Baixa (mês com muitas falhas),A
 VJ-PR-14,Ibipeba - VJ-PR-14,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
+VJ-PR-14,Ibipeba - VJ-PR-14,2020-05-04,2021-02-27,2 - Média (inconsistente com vizinhas),"D,E,H,I"
 VJ-PR-14,Ibipeba - VJ-PR-14,2020-11-01,2020-11-30,2 - Média (inconsistente com vizinhas),E
 VJ-PR-14,Ibipeba - VJ-PR-14,2021-02-01,2021-02-27,2 - Média (inconsistente com vizinhas),E
 VJ-PR-15,Barra dos Mendes - VJ-PR-15,2001-03-17,2001-03-18,3 - Baixa (mês com muitas falhas),A
@@ -3474,6 +3811,7 @@ VJ-PR-20,Uibai - VJ-PR-20,2010-12-09,2010-12-10,3 - Baixa (mês com muitas falha
 VJ-PR-20,Uibai - VJ-PR-20,2011-02-11,2011-02-12,3 - Baixa (mês com muitas falhas),A
 VJ-PR-20,Uibai - VJ-PR-20,2011-03-20,2011-03-31,3 - Baixa (mês com muitas falhas),A
 VJ-PR-20,Uibai - VJ-PR-20,2013-11-07,2014-08-06,2 - Média (inconsistente com vizinhas),"D, E"
+VJ-PR-20,Uibai - VJ-PR-20,2020-06-05,2020-06-06,1 - Alta (valor errado),C
 VJ-PR-21,América Dourada - VJ-PR-21,2001-03-14,2001-03-18,3 - Baixa (mês com muitas falhas),A
 VJ-PR-21,América Dourada - VJ-PR-21,2001-04-06,2001-04-28,3 - Baixa (mês com muitas falhas),A
 VJ-PR-21,América Dourada - VJ-PR-21,2001-05-19,2001-05-21,3 - Baixa (mês com muitas falhas),A
@@ -3481,6 +3819,8 @@ VJ-PR-21,América Dourada - VJ-PR-21,2003-01-14,2003-01-31,3 - Baixa (mês com m
 VJ-PR-21,América Dourada - VJ-PR-21,2009-11-01,2009-11-04,3 - Baixa (mês com muitas falhas),A
 VJ-PR-21,América Dourada - VJ-PR-21,2010-12-01,2010-12-10,3 - Baixa (mês com muitas falhas),A
 VJ-PR-21,América Dourada - VJ-PR-21,2014-12-17,2014-12-19,3 - Baixa (mês com muitas falhas),A
+VJ-PR-21,América Dourada - VJ-PR-21,2022-09-28,2022-11-01,2 - Média (inconsistente com vizinhas),H
+VJ-PR-21,América Dourada - VJ-PR-21,2026-01-01,2026-01-31,2 - Média (inconsistente com vizinhas),E
 VJ-PR-23,Lapão - VJ-PR-23,2018-11-13,2018-11-30,3 - Baixa (mês com muitas falhas),A
 VJ-PR-23,Lapão - VJ-PR-23,2019-03-01,2019-03-31,3 - Baixa (mês com muitas falhas),A
 VJ-PR-23,Lapão - VJ-PR-23,2019-05-01,2019-05-30,3 - Baixa (mês com muitas falhas),A
