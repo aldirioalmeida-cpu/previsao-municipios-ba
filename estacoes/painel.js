@@ -409,7 +409,7 @@
     var p = window.__iePer, es = window.__ieEsc; if (!p) return;
     VAL.forEach(function (r) { var pt = mapa.latLngToContainerPoint([r.e.la, r.e.lo]); r.x = pt.x; r.y = pt.y; });
     var vis = validos(), fora = VAL.filter(function (r) { return !r.ok || r.v == null; });
-    if (S.vis === "pontos" || S.vis === "valores") fora.forEach(function (r) { if (r.x < -10 || r.y < -10 || r.x > sz.x + 10 || r.y > sz.y + 10) return; ctx.beginPath(); ctx.arc(r.x, r.y, 3, 0, 7); ctx.strokeStyle = "rgba(91,103,115,.7)"; ctx.lineWidth = 1; ctx.stroke(); });
+    // estações abaixo do mínimo de dias com dado não aparecem no mapa (continuam na aba Dados, em laranja)
     if (S.vis === "valores") etiquetas(vis, es, sz);
     else {
       var raio = S.vis === "pontos" ? 5.5 : 2.5;
@@ -444,7 +444,7 @@
   }
   function maisPerto(pt) {
     var m = null, dm = 15 * 15;
-    VAL.forEach(function (r) { if (r.x == null) return; var d = (r.x - pt.x) * (r.x - pt.x) + (r.y - pt.y) * (r.y - pt.y); if (d < dm) { dm = d; m = r; } });
+    VAL.forEach(function (r) { if (r.x == null || !r.ok || r.v == null) return; var d =(r.x - pt.x) * (r.x - pt.x) + (r.y - pt.y) * (r.y - pt.y); if (d < dm) { dm = d; m = r; } });
     return m;
   }
   function passa(ev) {
