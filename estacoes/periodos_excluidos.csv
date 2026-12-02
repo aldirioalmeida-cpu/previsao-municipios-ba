@@ -997,8 +997,8 @@ codigo,estacao,data_inicial,data_final,prioridade,criterios
 53950000,Mascote - 53950000,2025-02-01,2025-02-01,1 - Alta (valor errado),C
 53950000,Mascote - 53950000,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 53950000,Mascote - 53950000,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
-53950000,Mascote - 53950000,2026-11-01,2026-11-27,2 - Média (inconsistente com vizinhas),E
-53950000,Mascote - 53950000,2026-11-01,2026-11-28,2 - Média (inconsistente com vizinhas),E
+53950000,Mascote - 53950000,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+53950000,Mascote - 53950000,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 54945000,Itapebi (Jusante) - 54945000,2015-09-01,2015-09-07,3 - Baixa (mês com muitas falhas),A
 54945000,Itapebi (Jusante) - 54945000,2020-04-01,2020-04-30,2 - Média (inconsistente com vizinhas),E
 55354000,Jucuruçu (PCH Cach. da Lixa M) - 55354000,2015-09-01,2015-09-30,3 - Baixa (mês com muitas falhas),A
@@ -1644,7 +1644,7 @@ CA-PR-02,Cocos (Ponte do Itaguari) - CA-PR-02,2010-10-01,2010-10-10,3 - Baixa (m
 CA-PR-02,Cocos (Ponte do Itaguari) - CA-PR-02,2010-11-02,2010-11-12,3 - Baixa (mês com muitas falhas),A
 CAB) - RN-PR-07,Salvador (INEMA - CAB) - RN-PR-07,2026-08-01,2026-08-31,3 - Baixa (mês com muitas falhas),A
 CAB) - RN-PR-07,Salvador (INEMA - CAB) - RN-PR-07,2026-10-01,2026-10-17,3 - Baixa (mês com muitas falhas),A
-CAB) - RN-PR-07,Salvador (INEMA - CAB) - RN-PR-07,2026-11-14,2026-11-27,3 - Baixa (mês com muitas falhas),A
+CAB) - RN-PR-07,Salvador (INEMA - CAB) - RN-PR-07,2026-11-14,2099-12-31,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2022-04-13,2022-04-14,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2022-07-26,2022-07-26,3 - Baixa (mês com muitas falhas),A
 CD-CL-02,Paratinga (Volta da Serra) - CD-CL-02,2022-12-08,2022-12-08,3 - Baixa (mês com muitas falhas),A
@@ -1890,9 +1890,9 @@ GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2025-02-18,2
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2025-12-01,2025-12-31,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2026-02-01,2026-02-19,3 - Baixa (mês com muitas falhas),A
 GR-FR-23,Luís Eduardo Magalhães (Fazenda Vale do Urso) - GR-FR-23,2026-09-19,2026-09-25,3 - Baixa (mês com muitas falhas),A
-GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2026-11-27,2 - Média (inconsistente com vizinhas),E
-GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2026-11-28,2 - Média (inconsistente com vizinhas),E
-GR-FR-44,São Desidério (Ponte Perdizes) - GR-FR-44,2026-11-01,2026-11-28,1 - Alta (valor errado),G
+GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+GR-FR-37,Luís Eduardo Magalhães (Indianápolis) - GR-FR-37,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+GR-FR-44,São Desidério (Ponte Perdizes) - GR-FR-44,2026-11-01,2099-12-31,1 - Alta (valor errado),G
 GR-PR-01,Formosa do Rio Preto (Fazenda Evandro) - GR-PR-01,2000-01-10,2000-01-15,3 - Baixa (mês com muitas falhas),A
 GR-PR-01,Formosa do Rio Preto (Fazenda Evandro) - GR-PR-01,2004-11-02,2004-11-24,3 - Baixa (mês com muitas falhas),A
 GR-PR-02,Formosa do Rio Preto (Barra do Tapuio) - GR-PR-02,2004-09-14,2004-09-20,3 - Baixa (mês com muitas falhas),A
@@ -2288,7 +2288,7 @@ IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2010-12-01,2010-12-05,3 - B
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2011-06-16,2011-06-21,3 - Baixa (mês com muitas falhas),A
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2015-11-01,2015-11-04,3 - Baixa (mês com muitas falhas),A
 IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2015-12-14,2015-12-31,3 - Baixa (mês com muitas falhas),A
-IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2026-11-01,2026-11-28,1 - Alta (valor errado),G
+IT-PR-16,Queimadas (Povoado Rio do Peixe) - IT-PR-16,2026-11-01,2099-12-31,1 - Alta (valor errado),G
 IT-PR-17,Santaluz - IT-PR-17,2001-04-04,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-17,Santaluz - IT-PR-17,2003-01-13,2003-01-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-17,Santaluz - IT-PR-17,2010-12-01,2010-12-15,3 - Baixa (mês com muitas falhas),A
@@ -2375,7 +2375,7 @@ IT-PR-22,Nordestina - IT-PR-22,2017-10-03,2017-10-05,3 - Baixa (mês com muitas 
 IT-PR-22,Nordestina - IT-PR-22,2021-09-15,2021-09-27,3 - Baixa (mês com muitas falhas),A
 IT-PR-22,Nordestina - IT-PR-22,2024-05-01,2024-05-07,3 - Baixa (mês com muitas falhas),A
 IT-PR-22,Nordestina - IT-PR-22,2026-03-26,2026-03-31,3 - Baixa (mês com muitas falhas),A
-IT-PR-22,Nordestina - IT-PR-22,2026-11-11,2026-11-27,3 - Baixa (mês com muitas falhas),A
+IT-PR-22,Nordestina - IT-PR-22,2026-11-11,2099-12-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-23,Cansanção (Açude Monteiro) - IT-PR-23,2001-04-04,2001-05-31,3 - Baixa (mês com muitas falhas),A
 IT-PR-23,Cansanção (Açude Monteiro) - IT-PR-23,2003-02-01,2003-02-28,3 - Baixa (mês com muitas falhas),A
 IT-PR-23,Cansanção (Açude Monteiro) - IT-PR-23,2003-04-01,2003-04-21,3 - Baixa (mês com muitas falhas),A
@@ -2599,7 +2599,7 @@ Itajuípe,Itajuípe,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2026-08-01,2026-08-26,3 - Baixa (mês com muitas falhas),A
 Itajuípe,Itajuípe,2026-10-08,2026-10-27,3 - Baixa (mês com muitas falhas),A
-Itajuípe,Itajuípe,2026-11-01,2026-11-27,3 - Baixa (mês com muitas falhas),A
+Itajuípe,Itajuípe,2026-11-01,2099-12-31,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-01-06,2011-01-20,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-04-01,2011-04-30,3 - Baixa (mês com muitas falhas),A
 Itapuã (PCD-PLU),Salvador - Itapuã (PCD-PLU),2011-07-01,2011-07-20,3 - Baixa (mês com muitas falhas),A
@@ -2676,7 +2676,7 @@ MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-02-15,2026-02-25,3 - Baixa 
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-03-07,2026-03-21,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-04-17,2026-04-30,3 - Baixa (mês com muitas falhas),A
 MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-08-01,2026-08-09,3 - Baixa (mês com muitas falhas),A
-MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-11-18,2026-11-27,3 - Baixa (mês com muitas falhas),A
+MC-CL-01,Juazeiro (CODEVASF Salitre) - MC-CL-01,2026-11-18,2099-12-31,3 - Baixa (mês com muitas falhas),A
 Macajuba-EMBASA,Macajuba-EMBASA,1999-02-26,1999-03-31,3 - Baixa (mês com muitas falhas),A
 Macajuba-EMBASA,Macajuba-EMBASA,1999-05-10,1999-05-10,1 - Alta (valor errado),B
 Macajuba-EMBASA,Macajuba-EMBASA,1999-06-01,1999-07-29,3 - Baixa (mês com muitas falhas),A
@@ -2727,8 +2727,8 @@ PC Rio Branco,Feira de Santana - PC Rio Branco,2024-12-01,2024-12-13,3 - Baixa (
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-01-22,2025-01-31,3 - Baixa (mês com muitas falhas),A
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-06-01,2025-06-15,3 - Baixa (mês com muitas falhas),A
 PC Rio Branco,Feira de Santana - PC Rio Branco,2025-07-15,2025-07-31,3 - Baixa (mês com muitas falhas),A
-PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2026-11-27,2 - Média (inconsistente com vizinhas),E
-PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2026-11-28,2 - Média (inconsistente com vizinhas),E
+PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+PC Rio Branco,Feira de Santana - PC Rio Branco,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2001-04-18,2001-12-31,2 - Média (inconsistente com vizinhas),"D, E"
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2008-06-01,2008-06-30,1 - Alta (valor errado),"C, E"
 PG-CL-01,Mundo Novo (Ibiaporã) - PG-CL-01,2011-01-01,2011-01-31,2 - Média (inconsistente com vizinhas),E
@@ -2920,7 +2920,7 @@ PG-PR-09,Tapiramutá - PG-PR-09,2022-03-14,2022-03-14,3 - Baixa (mês com muitas
 PG-PR-09,Tapiramutá - PG-PR-09,2022-05-03,2022-05-16,3 - Baixa (mês com muitas falhas),A
 PG-PR-09,Tapiramutá - PG-PR-09,2026-07-01,2026-07-08,3 - Baixa (mês com muitas falhas),A
 PG-PR-09,Tapiramutá - PG-PR-09,2026-08-29,2026-08-31,3 - Baixa (mês com muitas falhas),A
-PG-PR-09,Tapiramutá - PG-PR-09,2026-11-02,2026-11-27,3 - Baixa (mês com muitas falhas),A
+PG-PR-09,Tapiramutá - PG-PR-09,2026-11-02,2099-12-31,3 - Baixa (mês com muitas falhas),A
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2001-03-22,2001-03-22,3 - Baixa (mês com muitas falhas),A
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2001-04-05,2001-05-20,3 - Baixa (mês com muitas falhas),A
 PG-PR-10,Morro do Chapéu (Ventura) - PG-PR-10,2003-01-01,2003-02-28,3 - Baixa (mês com muitas falhas),A
@@ -3269,8 +3269,8 @@ Riachão do Jacuípe_EBDA,Riachão do Jacuípe_EBDA,2011-12-01,2011-12-12,3 - Ba
 Riachão do Jacuípe_EBDA,Riachão do Jacuípe_EBDA,2012-12-01,2012-12-16,3 - Baixa (mês com muitas falhas),A
 Ribeira do Pombal,Ribeira do Pombal,1999-02-09,1999-02-10,3 - Baixa (mês com muitas falhas),A
 Ribeira do Pombal,Ribeira do Pombal,2001-09-01,2001-09-17,3 - Baixa (mês com muitas falhas),A
-Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2026-11-27,2 - Média (inconsistente com vizinhas),E
-Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2026-11-28,2 - Média (inconsistente com vizinhas),E
+Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+Rio Borá) - GR-FR-10,Luís Eduardo Magalhães (Ponte BR-020 - Rio Borá) - GR-FR-10,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,1999-07-01,1999-07-06,3 - Baixa (mês com muitas falhas),A
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,1999-10-01,1999-10-21,3 - Baixa (mês com muitas falhas),A
 S. Francisco) - EBDA,Barreiras (UEP - S. Francisco) - EBDA,2001-02-01,2001-02-13,3 - Baixa (mês com muitas falhas),A
@@ -3337,8 +3337,8 @@ Santa Rita C-Ibipetu-ANA_INEMA,Santa Rita C-Ibipetu-ANA_INEMA,2015-04-01,2015-04
 Santa Rita de Cássia (SEDE),Santa Rita de Cássia (SEDE),2013-12-01,2013-12-31,2 - Média (inconsistente com vizinhas),E
 Santo Antônio/ Porto,Santo Antônio/ Porto,2020-07-23,2020-07-25,3 - Baixa (mês com muitas falhas),A
 Santo Antônio/ Porto,Santo Antônio/ Porto,2022-12-30,2022-12-31,3 - Baixa (mês com muitas falhas),A
-São João,São João,2026-11-01,2026-11-27,2 - Média (inconsistente com vizinhas),E
-São João,São João,2026-11-01,2026-11-28,2 - Média (inconsistente com vizinhas),E
+São João,São João,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
+São João,São João,2026-11-01,2099-12-31,2 - Média (inconsistente com vizinhas),E
 São Sebastião do Passé-EMBASA,São Sebastião do Passé-EMBASA,2018-04-01,2018-04-09,3 - Baixa (mês com muitas falhas),A
 Sítio do Quinto,Sítio do Quinto,1999-02-09,1999-02-10,3 - Baixa (mês com muitas falhas),A
 Sítio do Quinto,Sítio do Quinto,1999-05-02,1999-05-28,3 - Baixa (mês com muitas falhas),A
@@ -3496,4 +3496,4 @@ VJ-PR-23,Lapão - VJ-PR-23,2024-10-05,2024-10-05,3 - Baixa (mês com muitas falh
 VJ-PR-23,Lapão - VJ-PR-23,2025-03-01,2025-03-12,3 - Baixa (mês com muitas falhas),A
 VJ-PR-23,Lapão - VJ-PR-23,2026-05-02,2026-05-29,3 - Baixa (mês com muitas falhas),A
 VJ-PR-23,Lapão - VJ-PR-23,2026-08-25,2026-08-25,3 - Baixa (mês com muitas falhas),A
-VJ-PR-24,Lapão  - VJ-PR-24,2026-11-20,2026-11-27,3 - Baixa (mês com muitas falhas),A
+VJ-PR-24,Lapão  - VJ-PR-24,2026-11-20,2099-12-31,3 - Baixa (mês com muitas falhas),A
