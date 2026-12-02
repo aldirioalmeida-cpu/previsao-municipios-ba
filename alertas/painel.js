@@ -18,12 +18,13 @@
     chuva24: { nome: "Chuva volumosa (24 h)", curto: "Chuva 24 h", campo: "mm", un: "mm", casas: 1, sobe: true, lim: [40, 80, 150],
       oque: "maior chuva acumulada em 24 horas (dia das 00h às 24h) entre os pixels do município",
       ref: "Critério do INEMA para chuva acumulada em 24 horas, a partir da escala de chuva diária dos avisos do INMET." },
-    chuva1: { nome: "Chuva intensa (1 h)", curto: "Chuva 1 h", campo: "mm1", un: "mm/h", casas: 1, sobe: true, lim: [10, 20, 40],
-      oque: "maior chuva em 1 hora no dia",
-      ref: "Critério do INEMA para chuva em uma hora." },
     chuva6: { nome: "Chuva intensa (6 h)", curto: "Chuva 6 h", campo: "mm6", un: "mm/6h", casas: 1, sobe: true, lim: [30, 40, 60],
       oque: "maior chuva em 6 horas consecutivas no dia",
       ref: "Critério do INEMA para chuva em seis horas." },
+    trov: { nome: "Potencial de tempestade", curto: "Tempestade", campo: "cape", direto: "trov", un: "J/kg", casas: 0,
+      faixas: ["CAPE ≥ 1.000 J/kg e chuva convectiva ≥ 5 mm/6h", "CAPE ≥ 2.000 J/kg e chuva convectiva ≥ 15 mm/6h", "CAPE ≥ 3.000 J/kg e chuva convectiva ≥ 30 mm/6h, ou laranja com rajada > 90 km/h"],
+      oque: "combinação, no mesmo pixel e na mesma janela de 6 horas, da instabilidade (CAPE da parcela mais instável) com a chuva convectiva prevista; vale o maior nível do dia entre os pixels do município (o valor mostrado é o maior CAPE do dia)",
+      ref: "Critério do INEMA a partir da literatura de previsão de tempestades: CAPE acima de 1.000 J/kg indica instabilidade moderada, acima de 2.500 J/kg forte e acima de 3.500 J/kg extrema; a chuva convectiva confirma que o modelo dispara a convecção. Indica potencial de tempestade (trovoadas, chuva forte, rajadas e granizo), não a ocorrência de raios." },
     temp: { nome: "Temperatura elevada", curto: "Temp. máx.", campo: "max", un: "°C", casas: 0, sobe: true, lim: [36, 37, 41],
       oque: "maior temperatura máxima prevista entre os pixels do município",
       ref: "Critério do INEMA (limiares absolutos de temperatura máxima). O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município." },
@@ -34,10 +35,10 @@
       oque: "maior rajada de vento a 10 m prevista entre os pixels do município",
       ref: "Critério do INEMA para rajadas de vento." }
   };
-  var ORDEM = ["todos", "chuva24", "intensa", "temp", "umid", "vento"];
+  var ORDEM = ["todos", "chuva24", "chuva6", "trov", "temp", "umid", "vento"];
   // mapas que juntam variáveis: o município recebe o maior nível entre elas
-  var GRUPOS = { todos: null, intensa: ["chuva1", "chuva6"] };
-  var NOMEG = { todos: "Todos os alertas", intensa: "Chuva intensa (1 h ou 6 h)" };
+  var GRUPOS = { todos: null };
+  var NOMEG = { todos: "Todos os alertas" };
   function membros(v) { return v === "todos" ? Object.keys(VARS) : GRUPOS[v] || null; }
   var NIV = [
     { n: "Sem alerta", c: "#eef2f5", b: "#c9d2db", t: "#5b6773" },
@@ -48,8 +49,8 @@
   var DS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
   var S = { v: "todos", d: 0, mun: null, busca: "" };
-  var LIM = {}; Object.keys(VARS).forEach(function (k) { LIM[k] = VARS[k].lim; });
-  (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva1" || qv === "chuva3" || qv === "chuva6") qv = "intensa"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = +q.get("dia"); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
+  var LIM = {}; Object.keys(VARS).forEach(function (k) { LIM[k] = VARS[k].lim || null; });
+  (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva1" || qv === "chuva3" || qv === "intensa") qv = "chuva6"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = +q.get("dia"); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
 
   var D = null, MUN = null, LIMITE = null, mapa = null, CAMADA = {}, DATAS = [], IDX = [];
 
@@ -70,14 +71,19 @@
     if (VARS[k].sobe) return v > l[2] ? 3 : v > l[1] ? 2 : v >= l[0] ? 1 : 0;
     return v < l[2] ? 3 : v <= l[1] ? 2 : v <= l[0] ? 1 : 0;
   }
+  function nivelM(m, k, d) {
+    var dir = VARS[k].direto;
+    if (dir) { var a = m[dir], n = a ? a[IDX[d]] : null; return n == null ? null : Math.round(n); }
+    return nivel(k, valor(m, k, d));
+  }
   function valor(m, k, d) { var a = m[VARS[k].campo]; return a ? a[IDX[d]] : null; }
   /* nível de um município num dia para a variável escolhida (ou o maior entre todas) */
   function avalia(m, d, v) {
     var ks = membros(v);
-    if (!ks) { var x = valor(m, v, d); return { n: nivel(v, x), x: x, k: v }; }
+    if (!ks) { var x = valor(m, v, d); return { n: nivelM(m, v, d), x: x, k: v }; }
     var best = { n: 0, x: null, k: null, lista: [] }, algum = false;
     ks.forEach(function (k) {
-      var x = valor(m, k, d), n = nivel(k, x); if (n == null) return; algum = true;
+      var x = valor(m, k, d), n = nivelM(m, k, d); if (n == null) return; algum = true;
       if (n > 0) best.lista.push({ k: k, n: n, x: x });
       if (n > best.n) { best.n = n; best.x = x; best.k = k; }
     });
@@ -225,10 +231,10 @@
       p.setStyle({ fillColor: a.n == null ? "#ffffff" : NIV[a.n].c, fillOpacity: a.n == null ? .5 : (a.n ? .88 : .55) });
       f.a = a;
     });
-    var nome = S.v === "todos" ? "Todos os alertas (maior nível entre as variáveis)" : S.v === "intensa" ? "Chuva intensa (maior nível entre 1 h e 6 h)" : VARS[S.v].nome;
+    var nome = S.v === "todos" ? "Todos os alertas (maior nível entre as variáveis)" : VARS[S.v].nome;
     var semDia = contagem(S.d)[4] === MUN.f.length;
     $("ia-tit").innerHTML = "<b>" + esc(nome) + "</b><br>" + (S.d === 0 ? "Hoje, " : "") + dataTxt(DATAS[S.d], true) + " · ECMWF" +
-      (semDia ? "<br><span style='color:#8a1c12'>" + (S.v === "intensa" && DATAS.some(function (d, i) { return contagem(i)[4] < MUN.f.length; }) ? "Sem chuva em 1 h ou 6 h neste dia." : "Previsão desta variável ainda não disponível.") + "</span>" : "");
+      (semDia ? "<br><span style='color:#8a1c12'>" + "Previsão desta variável ainda não disponível." + "</span>" : "");
     $("ia-leg").innerHTML = [3, 2, 1, 0].map(function (n) { return "<div><i style='background:" + NIV[n].c + "'></i>" + NIV[n].n + (!membros(S.v) && n ? " (" + faixa(S.v, n) + ")" : "") + "</div>"; }).join("") +
       (contagem(S.d)[4] ? "<div><i style='background:#fff'></i>Sem dado do modelo</div>" : "");
     resumo(); lista(); limites();
@@ -236,6 +242,7 @@
     url();
   }
   function faixa(k, n) {
+    if (VARS[k].faixas) return VARS[k].faixas[n - 1];
     var l = LIM[k], v = VARS[k], u = " " + v.un;
     if (v.sobe) return n === 3 ? "> " + l[2] + u : n === 2 ? (l[1] + 1) + " a " + l[2] + u : l[0] + " a " + l[1] + u;
     return n === 3 ? "< " + l[2] + u : n === 2 ? l[2] + " a " + l[1] + u : (l[1] + 1) + " a " + l[0] + u;
@@ -267,7 +274,7 @@
         }).join("") + "</tr>";
       }).join("") + "</table>" +
       (S.v !== "todos" ? ks.map(function (k) { return "<p class='ia-nota'><b>" + VARS[k].curto + ":</b> " + VARS[k].oque + ". " + VARS[k].ref + "</p>"; }).join("") : "") +
-      (ks.indexOf("chuva1") >= 0 && semDado("chuva1") ? "<p class='ia-nota' style='color:#8a1c12'>A chuva em 1 hora ainda não está disponível: os dados abertos do ECMWF têm passos de 3 horas. Enquanto isso, o mapa de chuva intensa usa só a janela de 6 horas.</p>" : "");
+      "";
   }
 
   /* ---------------- ficha do município ---------------- */
@@ -289,7 +296,7 @@
     var lin = Object.keys(VARS).map(function (k) {
       var v = VARS[k];
       return "<tr><td style='white-space:nowrap'>" + v.curto + "<br><span style='color:#5b6773;font-size:.72rem'>" + v.un + "</span></td>" + DATAS.map(function (d, i) {
-        var x = valor(f.m, k, i), n = nivel(k, x);
+        var x = valor(f.m, k, i), n = nivelM(f.m, k, i);
         return "<td class='n" + (n || 0) + "' style='" + (n ? "background:" + NIV[n].c + ";color:" + NIV[n].t : "") + "' title='" + (n == null ? "sem dado" : NIV[n].n) + "'>" + num(x, v.casas) + "</td>";
       }).join("") + "</tr>";
     }).join("");
@@ -301,9 +308,9 @@
   /* ---------------- sobre ---------------- */
   function montaSobre() {
     $("ia-sobre").innerHTML = "<p>Para cada município, o robô de previsão do INEMA lê a grade de 0,25° (≈ 28 km) do modelo <b>ECMWF IFS</b> (dados abertos do Centro Europeu) e guarda, a cada dia (00h–24h, horário da Bahia), o <b>maior valor</b> previsto entre os pixels que tocam o município. Para a umidade relativa, guarda o <b>menor valor</b>. " +
-      "O valor é arredondado para o número inteiro e comparado com três faixas; o município recebe a cor da faixa atingida. Em \"Chuva intensa\", vale o maior nível entre as janelas de 1 h e de 6 h; em \"Todos os alertas\", o maior nível entre todas as variáveis. A previsão é atualizada duas vezes por dia, com as rodadas das 00 UTC e 12 UTC.</p>" +
+      "O valor é arredondado para o número inteiro e comparado com três faixas; o município recebe a cor da faixa atingida. O potencial de tempestade é classificado pelo robô, pixel a pixel, combinando CAPE e chuva convectiva na mesma janela de 6 h. Em \"Todos os alertas\", vale o maior nível entre todas as variáveis. A previsão é atualizada duas vezes por dia, com as rodadas das 00 UTC e 12 UTC.</p>" +
       "<table><tr><th>Alerta</th><th>Valor do modelo</th><th>Potencial perigo</th><th>Perigo</th><th>Grande perigo</th></tr>" + Object.keys(VARS).map(function (k) { var v = VARS[k]; return "<tr><td>" + v.nome + "</td><td>" + v.oque + "</td><td>" + faixa(k, 1) + "</td><td>" + faixa(k, 2) + "</td><td>" + faixa(k, 3) + "</td></tr>"; }).join("") + "</table>" +
-      "<p><b>Limitações.</b> Um modelo global com pixels de ~28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 6 h usa os passos do ECMWF; a chuva em 1 h depende de uma fonte com dados horários, que os dados abertos do ECMWF não têm. A confiabilidade diminui a cada dia de antecedência.</p>" +
+      "<p><b>Limitações.</b> Um modelo global com pixels de ~28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 6 h usa os passos do ECMWF. O potencial de tempestade indica condições favoráveis; tempestades isoladas podem ocorrer fora das áreas destacadas, e os dados abertos do ECMWF não incluem previsão de raios. A confiabilidade diminui a cada dia de antecedência.</p>" +
       "<p><b>Referências.</b> INMET: critérios dos avisos meteorológicos (alertas2.inmet.gov.br) para acumulado de chuva, baixa umidade e ventos. OMS: umidade relativa abaixo de 30 % é inadequada à saúde humana. Protocolo de cores amarelo, laranja e vermelho conforme o padrão CAP (Common Alerting Protocol) e o Meteoalarm, usados pelo INMET e pela Defesa Civil.</p>";
   }
 
@@ -313,7 +320,7 @@
     MUN.f.slice().sort(function (a, b) { return a.n.localeCompare(b.n, "pt-BR"); }).forEach(function (f) {
       DATAS.forEach(function (d, i) {
         if (!f.m) return;
-        linhas.push([f.n, d].concat(ks.map(function (k) { var x = valor(f.m, k, i); return x == null ? "" : String(x).replace(".", ","); }), ks.map(function (k) { var n = nivel(k, valor(f.m, k, i)); return n == null ? "" : NIV[n].n; })).join(";"));
+        linhas.push([f.n, d].concat(ks.map(function (k) { var x = valor(f.m, k, i); return x == null ? "" : String(x).replace(".", ","); }), ks.map(function (k) { var n = nivelM(f.m, k, i); return n == null ? "" : NIV[n].n; })).join(";"));
       });
     });
     var blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
