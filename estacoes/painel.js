@@ -46,7 +46,8 @@
     "#inema-est .ie-tit{position:absolute;left:54px;top:10px;z-index:500;background:rgba(255,255,255,.93);border:1px solid var(--ln);border-radius:10px;padding:.4rem .7rem;font-size:.85rem;max-width:calc(100% - 70px);box-shadow:0 1px 4px rgba(0,0,0,.08)}" +
     "#inema-est .ie-tit b{color:var(--az)}" +
     "#inema-est .ie-leg{position:absolute;left:10px;bottom:22px;z-index:500;background:rgba(255,255,255,.93);border:1px solid var(--ln);border-radius:10px;padding:.4rem .6rem;font-size:.72rem;color:var(--tx2);max-width:calc(100% - 20px)}" +
-    "#inema-est .ie-leg .es{display:flex;flex-wrap:wrap}#inema-est .ie-leg .es span{display:grid;justify-items:center;min-width:30px}#inema-est .ie-leg .es i{width:30px;height:10px;display:block}" +
+    "#inema-est .ie-leg .es{position:relative;display:flex;padding-bottom:14px}#inema-est .ie-leg .es i{width:28px;height:12px;display:block;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}" +
+    "#inema-est .ie-leg .es b{position:absolute;top:14px;transform:translateX(-50%);font-weight:400;white-space:nowrap;font-size:.68rem}" +
     "#inema-est .ie-dica{position:absolute;z-index:600;pointer-events:none;background:#1d2733;color:#fff;font-size:.8rem;padding:.35rem .55rem;border-radius:6px;max-width:260px;line-height:1.35}" +
     "#inema-est .ie-camp{position:absolute;right:10px;top:10px;z-index:650;background:rgba(255,255,255,.97);border:1px solid var(--ln);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:calc(100% - 70px)}" +
     "#inema-est .ie-camp-bt{font:inherit;font-size:.84rem;font-weight:600;border:0;background:none;color:var(--az);padding:.45rem .7rem;cursor:pointer;width:100%;text-align:left}" +
@@ -101,7 +102,7 @@
     "#inema-est .ie-vazio{padding:28px 16px;text-align:center;color:var(--tx2);background:#fff;border:1px dashed var(--ln);border-radius:10px}" +
     "@media (max-width:1100px){#inema-est .ie-ex-ctl{grid-template-columns:1fr 1fr}}@media (max-width:620px){#inema-est .ie-ex-ctl{grid-template-columns:1fr}#inema-est .ie-ex{padding:12px}}" +
     "@media (max-width:1250px){#inema-est .ie-app{grid-template-columns:250px minmax(0,1fr)}#inema-est .ie-info{grid-column:1/-1}}" +
-    "@media (max-width:760px){#inema-est .ie-app{grid-template-columns:minmax(0,1fr)}#inema-est .ie-side{position:static;max-height:none}#inema-est #ie-map{height:62vh;min-height:360px}#inema-est .ie-mapa{order:-1}#inema-est .ie-chips button{min-height:36px}#inema-est .ie-tit{left:50px;right:8px;top:8px;max-width:none;font-size:.76rem;padding:.3rem .5rem}#inema-est .ie-leg .es i{width:24px}#inema-est .ie-leg .es span{min-width:24px}}";
+    "@media (max-width:760px){#inema-est .ie-app{grid-template-columns:minmax(0,1fr)}#inema-est .ie-side{position:static;max-height:none}#inema-est #ie-map{height:62vh;min-height:360px}#inema-est .ie-mapa{order:-1}#inema-est .ie-chips button{min-height:36px}#inema-est .ie-tit{left:50px;right:8px;top:8px;max-width:none;font-size:.76rem;padding:.3rem .5rem}#inema-est .ie-leg .es i{width:21px}}";
 
   // ---------------- utilidades ----------------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -581,11 +582,12 @@
     var f = S.filtro ? " · " + (S.filtro.t === "semi" ? "Semiárido" : esc(S.filtro.v)) : "";
     document.getElementById("ie-tit").innerHTML = "<b>" + NOMEVAR[S.vr] + "</b> · " + esc(p.nome) + f + "<br><span class='ie-nota'>" + validos().length + " estações com dados suficientes · fonte: SEIA/INEMA</span>";
   }
+  function rotNiv(v) { return v < 0 ? "−" + Math.abs(v) : String(v); }
   function legenda(es) {
     var h = "<div style='margin-bottom:2px'>" + (S.vr === "anom" ? "% da normal INMET 1991–2020 (interpolada)" : NOMEVAR[S.vr] + " (" + es.u + ")") + "</div><div class='es'>";
-    var sn = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
-    es.cor.forEach(function (c, i) { var a = i ? es.niv[i - 1] : null, b = es.niv[i]; h += "<span><i style='background:" + c + ";border:1px solid #d7dee6'></i>" +
-      (es.div ? (a == null ? "<" + sn(b) : b == null ? "≥" + sn(a) : sn(a) + "…" + sn(b)) : (a == null ? "<" + b : b == null ? "≥" + a : a + "–" + b)) + "</span>"; });
+    var n = es.cor.length;
+    es.cor.forEach(function (c) { h += "<i style='background:" + c + "'></i>"; });
+    es.niv.forEach(function (v, i) { h += "<b style='left:" + (100 * (i + 1) / n).toFixed(2) + "%'>" + rotNiv(v) + "</b>"; });
     document.getElementById("ie-leg").innerHTML = h + "</div>";
   }
   function kpis(p) {
@@ -660,8 +662,10 @@
     var y = topo + H + 14, x = 12;
     g.fillStyle = "#1d2733"; g.font = "600 12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
     g.fillText(S.vr === "anom" ? "% da normal INMET 1991–2020 (interpolada)" : NOMEVAR[S.vr] + " (" + es.u + ")", x, y + 10);
-    var bw = Math.min(52, (W - 24) / es.cor.length); g.font = "11px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textAlign = "center";
-    es.cor.forEach(function (cc, i) { var a = i ? es.niv[i - 1] : null, bb = es.niv[i]; g.fillStyle = cc; g.fillRect(x + i * bw, y + 18, bw - 2, 12); g.strokeStyle = "#c9d2db"; g.strokeRect(x + i * bw + .5, y + 18.5, bw - 3, 11); g.fillStyle = "#5b6773"; g.fillText(a == null ? "<" + bb : bb == null ? "≥" + a : a + "–" + bb, x + i * bw + bw / 2, y + 44); });
+    var bw = Math.min(44, (W - 24) / es.cor.length); g.font = "11px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textAlign = "center";
+    es.cor.forEach(function (cc, i) { g.fillStyle = cc; g.fillRect(x + i * bw, y + 18, bw, 12); });
+    g.strokeStyle = "#c9d2db"; g.strokeRect(x + .5, y + 18.5, bw * es.cor.length - 1, 11); g.fillStyle = "#5b6773";
+    es.niv.forEach(function (v, i) { g.fillText(rotNiv(v), x + (i + 1) * bw, y + 44); });
     g.textAlign = "left"; g.fillStyle = "#5b6773";
     var at = INFO.atualizado_seia || INFO.gerado_em;
     g.fillText("Fonte: SEIA/INEMA (rede pluviométrica) · INEMA – Meteorologia · dados até " + dBR(INFO.fim) + (at ? " · atualizado em " + dBR(at.slice(0, 10)) + " " + at.slice(11, 16) : ""), x, y + 70);
