@@ -439,51 +439,169 @@
   function hoje() { return new Date().toLocaleDateString("pt-BR"); }
   function idx(t) { var o = {}; nomes(t).forEach(function (n, k) { o[n] = k; }); return o; }
 
-  // imagem do mapa desenhada a partir dos vetores (sem mapa de fundo), com título, legenda e fonte
+  // imagem no padrão dos mapas do INEMA: moldura com coordenadas, estados vizinhos e oceano,
+  // quadro de título, legenda e créditos fora da área da Bahia
+  var BASEMAPA = null;
+  function baseMapa() { if (!BASEMAPA) BASEMAPA = json(BASE + "secas/base_mapa.json").catch(function () { BASEMAPA = null; return { uf: [], logos: {} }; }); return BASEMAPA; }
+  function imagem(src) { return new Promise(function (ok) { if (!src) return ok(null); var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
   function fotoMapa() {
     var i = S.i, orig = S.modo === "orig";
     if (!orig && !tem(i)) throw new Error("sem dado por área em " + nomeMes(D.meses[i].m));
-    return Promise.all([geo(S.tipo), limite(), orig ? tracadoMes(i) : null]).then(function (r) {
-      var G = r[0], LIM = r[1], TR = r[2], W = 1500, H = 1640, topo = 150, base = 120, mg = 50;
-      var x0 = -46.75, x1 = -37.25, y0 = -18.45, y1 = -8.45, kx = Math.cos(13.5 * Math.PI / 180);
-      var esc_ = Math.min((W - 2 * mg) / ((x1 - x0) * kx), (H - topo - base) / (y1 - y0));
-      var ox = (W - (x1 - x0) * kx * esc_) / 2, oy = topo;
-      function P(p) { return [ox + (p[0] - x0) * kx * esc_, oy + (y1 - p[1]) * esc_]; }
-      var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
-      c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
-      function caminho(aneis) { c.beginPath(); aneis.forEach(function (a) { a.forEach(function (p, j) { var q = P(p); if (j) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); }); }
-      var ix = idx(S.tipo);
-      if (orig) {
-        LIM.f.forEach(function (f) { caminho(f.g); c.fillStyle = "#f3f3f3"; c.fill("evenodd"); });
-        TR.cat.slice().sort(function (a, b) { return a.k - b.k; }).forEach(function (ct) { ct.g.forEach(function (pol) { caminho(pol); c.fillStyle = cat(ct.k).c; c.fill("evenodd"); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = .6; c.stroke(); }); });
-        G.f.forEach(function (f) { caminho(f.g); c.strokeStyle = S.tipo === "mun" ? "rgba(60,70,80,.45)" : "rgba(40,50,60,.85)"; c.lineWidth = S.tipo === "mun" ? .6 : 1.2; c.stroke(); });
-      } else {
-        G.f.forEach(function (f) {
-          var k = ix[f.n]; if (k == null) return;
-          var v = valorMapa(k); caminho(f.g);
-          c.fillStyle = S.modo === "dsci" ? corDsci(v) : S.modo === "var" ? corVar(v) : cat(v).c; c.fill("evenodd");
-          c.strokeStyle = S.tipo === "mun" ? "#8a96a3" : "#55606b"; c.lineWidth = S.tipo === "mun" ? .6 : 1.2; c.stroke();
-        });
-      }
-      LIM.f.forEach(function (f) { caminho(f.g); c.strokeStyle = "#1d2733"; c.lineWidth = 1.6; c.stroke(); });
-      if (S.sel != null) G.f.forEach(function (f) { if (ix[f.n] === S.sel) { caminho(f.g); c.strokeStyle = "#0b4f8a"; c.lineWidth = 4; c.stroke(); } });
-      // textos
-      c.fillStyle = "#0b4f8a"; c.font = "bold 40px system-ui, Segoe UI, Arial, sans-serif"; c.fillText("Monitor de Secas — Bahia", mg, 62);
-      c.fillStyle = "#1d2733"; c.font = "600 27px system-ui, Segoe UI, Arial, sans-serif";
-      c.fillText(MODOS[S.modo] + (orig ? "" : " — " + (S.tipo === "rpga" ? "RPGA" : TIPOS[S.tipo].s.toLowerCase())), mg, 104);
-      c.fillStyle = "#5b6773"; c.font = "26px system-ui, Segoe UI, Arial, sans-serif"; c.fillText(nomeMes(D.meses[i].m) + (S.sel != null ? "   ·   destaque: " + nomes()[S.sel] : ""), mg, 138);
-      // legenda (canto inferior direito, no mar)
-      var l = itensLeg(), lh = 36, lx = W - mg - 330, ly = H - base - 30 - (l.it.length + (l.tit ? 1 : 0)) * lh - 20;
-      c.fillStyle = "rgba(255,255,255,.95)"; c.strokeStyle = "#d7dee6"; c.lineWidth = 1.5; c.beginPath(); c.rect(lx - 16, ly - 16, 346, (l.it.length + (l.tit ? 1 : 0)) * lh + 22); c.fill(); c.stroke();
-      c.font = "24px system-ui, Segoe UI, Arial, sans-serif"; var yy = ly;
-      if (l.tit) { c.fillStyle = "#1d2733"; c.font = "bold 24px system-ui, Segoe UI, Arial, sans-serif"; c.fillText(l.tit, lx, yy + 22); yy += lh; c.font = "24px system-ui, Segoe UI, Arial, sans-serif"; }
-      l.it.forEach(function (x) { c.fillStyle = x[0]; c.fillRect(lx, yy + 4, 34, 24); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.strokeRect(lx, yy + 4, 34, 24); c.fillStyle = "#1d2733"; c.fillText(x[1], lx + 48, yy + 25); yy += lh; });
-      // rodapé
-      c.fillStyle = "#5b6773"; c.font = "21px system-ui, Segoe UI, Arial, sans-serif";
-      c.fillText("Fonte: Monitor de Secas do Brasil (ANA e instituições parceiras, incluindo o INEMA)" + (orig ? "." : "; cálculo por área: INEMA/Meteorologia."), mg, H - 72);
-      c.fillText("INEMA – Instituto do Meio Ambiente e Recursos Hídricos · www.ba.gov.br/inema · gerado em " + hoje(), mg, H - 40);
-      return new Promise(function (ok) { cv.toBlob(function (b) { baixaBlob(b, "monitor_secas_" + sufixo() + ".png"); ok(); }, "image/png"); });
+    return Promise.all([geo(S.tipo), limite(), orig ? tracadoMes(i) : null, baseMapa()]).then(function (r) {
+      var BM = r[3] || { uf: [], logos: {} };
+      return Promise.all([imagem(BM.logos && BM.logos.ms), imagem(BM.logos && BM.logos.inema)]).then(function (lg) {
+        var cv = desenhaFoto(r[0], r[1], r[2], BM.uf || [], lg[0], lg[1]);
+        return new Promise(function (ok) { cv.toBlob(function (b) { baixaBlob(b, "monitor_secas_" + sufixo() + ".png"); ok(); }, "image/png"); });
+      });
     });
+  }
+  function desenhaFoto(G, LIM, TR, UF, logoMs, logoInema) {
+    var i = S.i, orig = S.modo === "orig", FT = "'Segoe UI', Verdana, Arial, sans-serif";
+    // coordenadas geográficas (SIRGAS 2000) desenhadas em grau, como no mapa do QGIS
+    var kx = 1, lo0 = -47.0, lo1 = -37.05, la0 = -18.8, la1 = -8.04, m = 46, W = 1800, fx = m, fy = m, fw = W - 2 * m;
+    var e = fw / ((lo1 - lo0) * kx), fh = Math.round((la1 - la0) * e), H = fh + 2 * m;
+    var ox = fx + (fw - (lo1 - lo0) * kx * e) / 2, oy = fy + (fh - (la1 - la0) * e) / 2;
+    function P(p) { return [ox + (p[0] - lo0) * kx * e, oy + (la1 - p[1]) * e]; }
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    function caminho(aneis) { c.beginPath(); aneis.forEach(function (a) { a.forEach(function (p, j) { var q = P(p); if (j) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); }); }
+    function fonte(px, peso) { c.font = (peso ? peso + " " : "") + px + "px " + FT; }
+    function texto(s, x, y, px, cor, peso, al, mx) { fonte(px, peso); while (mx && px > 12 && c.measureText(s).width > mx) fonte(--px, peso); c.fillStyle = cor || "#1d2733"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+    function quadro(x, y, w, h, borda, lw) { c.fillStyle = "#fff"; c.fillRect(x, y, w, h); c.strokeStyle = borda || "#1d2733"; c.lineWidth = lw || 2; c.strokeRect(x, y, w, h); }
+    function corCat(k) { return (k == null || k < 0) ? "#ffffff" : cat(k).c; }
+    function quebra(s, larg, px) { fonte(px); var out = [], lin = ""; s.split(" ").forEach(function (p) { var t = lin ? lin + " " + p : p; if (c.measureText(t).width > larg && lin) { out.push(lin); lin = p; } else lin = t; }); if (lin) out.push(lin); return out; }
+    var mes = D.meses[i].m, mesTit = MESES[+mes.slice(5) - 1].replace(/^./, function (x) { return x.toUpperCase(); }) + "/" + mes.slice(0, 4);
+    var porQue = S.tipo === "mun" ? "por município" : S.tipo === "ter" ? "por Território de Identidade" : "por RPGA";
+    var sub = orig ? "Traçado original" : S.modo === "pior" ? "Pior categoria " + porQue : S.modo === "dsci" ? "Índice DSCI " + porQue : "Mudança do DSCI " + porQue;
+    if (S.sel != null) sub += " · destaque: " + nomes()[S.sel];
+
+    // ---- quadros (calculados antes, para os rótulos não ficarem por baixo) ----
+    // título
+    var lh = logoMs ? 108 : 0, lw = logoMs ? Math.round(logoMs.width * lh / logoMs.height) : 0;
+    fonte(48, "bold"); var wt = c.measureText("MONITOR DE SECAS").width; fonte(38); wt = Math.max(wt, c.measureText("Bahia - " + mesTit).width); fonte(22); var wsub = c.measureText(sub).width;
+    var T = { x: fx + 10, y: fy + 10, h: 168 }; T.w = Math.max(28 + lw + 34 + wt + 34, 34 + wsub + 34);
+    // legenda
+    var l = itensLeg(), ehCat = !l.tit, itens = ehCat ? CAT.map(function (x, j) { return [corCat(x.k), j ? "S" + (j - 1) + " - " + NIVEL[j] : NIVEL[0]]; }) : l.it;
+    var rot1 = S.tipo === "mun" ? "Limites Municipais (BA)" : S.tipo === "ter" ? "Territórios de Identidade (BA)" : "RPGA (BA)";
+    var LH = 52, L = { w: 580 }; L.h = 20 + 74 + 16 + 20 + 50 + itens.length * LH + 16 + 20; L.x = fx + 10; L.y = fy + fh - 10 - L.h;
+    // créditos
+    var I = { w: 490, x: L.x + L.w + 22 };
+    var ih = logoInema ? Math.round(logoInema.height * 330 / logoInema.width) : 0;
+    var dir, coc, hu;
+    function mede() {
+      var cl = (I.w - 32) / 2 - 22;
+      dir = quebra("Diretoria de Recursos Hídricos e Monitoramento Ambiental", cl, 20); coc = quebra("Coordenação de Estudos de Clima e Projetos Especiais", cl, 20);
+      hu = 46 + Math.max(dir.length, coc.length) * 25 + 16;
+      I.h = 16 + (ih ? ih + 20 : 0) + hu + 16 + 30 + 30 + 30 + 74 + 50; I.y = fy + fh - 10 - I.h;
+    }
+    // o quadro de créditos não pode cobrir o sul da Bahia: estreita até ficar a oeste do estado
+    function encaixa() {
+      var oeste = Infinity; LIM.f.forEach(function (f) { f.g.forEach(function (a) { a.forEach(function (p) { var q = P(p); if (q[1] >= I.y - 30 && q[0] > I.x) oeste = Math.min(oeste, q[0]); }); }); });
+      if (oeste - 30 < I.x + I.w) I.w = Math.max(400, Math.floor(oeste - 30 - I.x));
+    }
+    mede(); encaixa(); mede(); encaixa(); mede();
+    var caixas = [T, L, I];
+    function livre(x, y, w, h) { return caixas.every(function (b) { return x + w < b.x || x > b.x + b.w || y + h < b.y || y > b.y + b.h; }); }
+
+    // ---- mapa ----
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    c.save(); c.beginPath(); c.rect(fx, fy, fw, fh); c.clip();
+    c.fillStyle = "#b9d6de"; c.fillRect(fx, fy, fw, fh);                       // oceano
+    UF.forEach(function (u) { caminho(u.g); c.fillStyle = "#fff"; c.fill("evenodd"); c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); });
+    UF.forEach(function (u) { caminho(u.g); c.strokeStyle = "#3c4650"; c.lineWidth = 1.4; c.stroke(); });
+    LIM.f.forEach(function (f) { caminho(f.g); c.fillStyle = "#fff"; c.fill("evenodd"); });
+    var ix = idx(S.tipo);
+    if (orig) {
+      TR.cat.slice().sort(function (a, b) { return a.k - b.k; }).forEach(function (ct) { ct.g.forEach(function (pol) { caminho(pol); c.fillStyle = corCat(ct.k); c.fill("evenodd"); }); });
+      G.f.forEach(function (f) { caminho(f.g); c.strokeStyle = S.tipo === "mun" ? "rgba(40,45,50,.55)" : "rgba(30,35,40,.9)"; c.lineWidth = S.tipo === "mun" ? .8 : 1.6; c.stroke(); });
+    } else {
+      G.f.forEach(function (f) {
+        var k = ix[f.n]; if (k == null) return;
+        var v = valorMapa(k); caminho(f.g);
+        c.fillStyle = S.modo === "dsci" ? corDsci(v) : S.modo === "var" ? corVar(v) : corCat(v); c.fill("evenodd");
+        c.strokeStyle = S.tipo === "mun" ? "rgba(40,45,50,.55)" : "rgba(30,35,40,.9)"; c.lineWidth = S.tipo === "mun" ? .8 : 1.6; c.stroke();
+      });
+    }
+    LIM.f.forEach(function (f) { caminho(f.g); c.strokeStyle = "#1d2733"; c.lineWidth = 2.2; c.stroke(); });
+    if (S.sel != null) G.f.forEach(function (f) { if (ix[f.n] === S.sel) { caminho(f.g); c.strokeStyle = "#0b4f8a"; c.lineWidth = 5; c.stroke(); } });
+    // rótulos dos estados vizinhos e do oceano
+    [["PI", -44.6, -9.3], ["PE", -38.1, -8.45], ["AL", -37.2, -9.5], ["SE", -37.35, -10.8], ["TO", -46.6, -10.4], ["GO", -46.6, -14.5], ["MG", -42.6, -16.7], ["ES", -40.3, -18.6]].forEach(function (s) {
+      var q = P([s[1], s[2]]); fonte(30); var w = c.measureText(s[0]).width;
+      if (livre(q[0] - w / 2 - 6, q[1] - 30, w + 12, 40)) texto(s[0], q[0], q[1], 30, "#1d2733", "", "center");
+    });
+    var qo = P([-37.6, -14.6]); c.save(); c.translate(qo[0], qo[1]); c.rotate(-72 * Math.PI / 180); fonte(38); c.fillStyle = "#6d8a96"; c.textAlign = "center";
+    if ("letterSpacing" in c) c.letterSpacing = "8px"; c.fillText("OCEANO ATLÂNTICO", 0, 0); c.restore();
+    c.restore();
+    // moldura e coordenadas
+    c.strokeStyle = "#555"; c.lineWidth = 2; c.strokeRect(fx, fy, fw, fh);
+    [-45, -40].forEach(function (lo) {
+      var x = P([lo, 0])[0], s = (-lo).toFixed(1) + "°W";
+      c.strokeStyle = "#555"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, fy - 8); c.lineTo(x, fy + 8); c.moveTo(x, fy + fh - 8); c.lineTo(x, fy + fh + 8); c.stroke();
+      texto(s, x, fy - 14, 22, "#333", "", "center"); texto(s, x, fy + fh + 32, 22, "#333", "", "center");
+    });
+    [-10, -15].forEach(function (la) {
+      var y = P([0, la])[1], s = (-la).toFixed(1) + "°S";
+      c.strokeStyle = "#555"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(fx - 8, y); c.lineTo(fx + 8, y); c.moveTo(fx + fw - 8, y); c.lineTo(fx + fw + 8, y); c.stroke();
+      c.save(); c.translate(fx - 14, y); c.rotate(-Math.PI / 2); texto(s, 0, 0, 22, "#333", "", "center"); c.restore();
+      c.save(); c.translate(fx + fw + 14, y); c.rotate(Math.PI / 2); texto(s, 0, 0, 22, "#333", "", "center"); c.restore();
+    });
+    // norte
+    var nx = fx + fw - 64, ny = fy + 92;
+    c.fillStyle = "#3a3f45"; c.beginPath(); c.moveTo(nx, ny - 44); c.lineTo(nx - 22, ny + 26); c.lineTo(nx, ny + 12); c.closePath(); c.fill();
+    c.fillStyle = "#9aa1a8"; c.beginPath(); c.moveTo(nx, ny - 44); c.lineTo(nx + 22, ny + 26); c.lineTo(nx, ny + 12); c.closePath(); c.fill();
+    c.strokeStyle = "#3a3f45"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(nx, ny - 44); c.lineTo(nx - 22, ny + 26); c.lineTo(nx, ny + 12); c.lineTo(nx + 22, ny + 26); c.closePath(); c.stroke();
+    texto("N", nx, ny - 52, 24, "#3a3f45", "bold", "center");
+
+    // ---- título ----
+    quadro(T.x, T.y, T.w, T.h, "#555", 1.5);
+    var tx = T.x + 28;
+    if (logoMs) { c.drawImage(logoMs, tx, T.y + 18, lw, lh); tx += lw + 34; }
+    var tcx = tx + wt / 2;
+    texto("MONITOR DE SECAS", tcx, T.y + 66, 48, "#111", "bold", "center");
+    texto("Bahia - " + mesTit, tcx, T.y + 114, 38, "#111", "", "center");
+    texto(sub, T.x + T.w / 2, T.y + 152, 22, "#4a5560", "", "center");
+
+    // ---- legenda ----
+    quadro(L.x, L.y, L.w, L.h, "#888", 1.5);
+    var bx = L.x + 18, bw = L.w - 36, y = L.y + 20;
+    quadro(bx, y, bw, 74, "#111", 3);
+    c.fillStyle = "#fff"; c.fillRect(bx + 22, y + 18, 82, 38); c.strokeStyle = "#555"; c.lineWidth = 2; c.strokeRect(bx + 22, y + 18, 82, 38);
+    fonte(30); texto(rot1, bx + 130, y + 48, c.measureText(rot1).width > bw - 145 ? 25 : 30, "#111");
+    y += 74 + 16;
+    var hb = 20 + 50 + itens.length * LH + 16;
+    quadro(bx, y, bw, hb, "#111", 3);
+    texto(ehCat ? "Intensidade:" : l.tit + ":", bx + 26, y + 50, 30, "#111");
+    var yy = y + 20 + 50;
+    itens.forEach(function (it) {
+      c.fillStyle = it[0]; c.fillRect(bx + 22, yy + 6, 82, 38); c.strokeStyle = "#555"; c.lineWidth = 2; c.strokeRect(bx + 22, yy + 6, 82, 38);
+      texto(it[1], bx + 130, yy + 36, 30, "#111"); yy += LH;
+    });
+
+    // ---- créditos ----
+    quadro(I.x, I.y, I.w, I.h, "#888", 1.5);
+    var cx0 = I.x + 16, cw = I.w - 32; y = I.y + 16;
+    if (logoInema) { quadro(cx0, y, cw, ih + 20, "#111", 3); c.drawImage(logoInema, I.x + (I.w - 330) / 2, y + 10, 330, ih); y += ih + 20; }
+    quadro(cx0, y, cw, hu, "#111", 3);
+    [["DIRAM", dir, "#2f7fc1"], ["COCEP", coc, "#d0342c"]].forEach(function (u, j) {
+      var mx = cx0 + cw / 4 + j * cw / 2;
+      c.fillStyle = u[2]; c.beginPath(); c.arc(mx - c.measureText(u[0]).width / 2 - 26, y + 26, 6, 0, 2 * Math.PI); c.fill();
+      texto(u[0], mx, y + 34, 26, "#111", "", "center");
+      c.strokeStyle = "#ccc"; c.lineWidth = 1; c.beginPath(); c.moveTo(mx - cw / 4 + 12, y + 44); c.lineTo(mx + cw / 4 - 12, y + 44); c.stroke();
+      u[1].forEach(function (s, k) { texto(s, mx, y + 68 + k * 25, 20, "#222", "", "center"); });
+    });
+    y += hu;
+    var hd = I.y + I.h - 16 - y;
+    quadro(cx0, y, cw, hd, "#111", 3);
+    texto("Datum horizontal: SIRGAS 2000", I.x + I.w / 2, y + 34, 21, "#222", "", "center", cw - 24);
+    texto("Base cartográfica: IBGE · Monitor de Secas (ANA)", I.x + I.w / 2, y + 62, 21, "#222", "", "center", cw - 24);
+    // escala
+    var pkm = e / (111.32 * Math.cos(13.5 * Math.PI / 180)), sx = I.x + (I.w - 200 * pkm - 44) / 2, sy = y + 128;
+    c.strokeStyle = "#111"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 200 * pkm, sy);
+    [0, 50, 100, 150, 200].forEach(function (k) { var x = sx + k * pkm; c.moveTo(x, sy); c.lineTo(x, sy - 14); texto(String(k), x, sy - 22, 20, "#111", "", "center"); });
+    texto("km", sx + 200 * pkm + 12, sy - 2, 20, "#111");
+    c.stroke();
+    texto("Fonte: Monitor de Secas do Brasil (ANA)" + (orig ? "" : "; cálculo por área: INEMA"), I.x + I.w / 2, sy + 40, 18, "#444", "", "center", cw - 24);
+    texto("Gerado em " + hoje() + " · www.ba.gov.br/inema", I.x + I.w / 2, sy + 64, 18, "#444", "", "center", cw - 24);
+    return cv;
   }
 
   // anéis em par-ímpar -> polígonos GeoJSON (cada anel externo com os buracos que contém)
