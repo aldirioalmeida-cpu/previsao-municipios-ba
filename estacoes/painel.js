@@ -140,9 +140,8 @@
     // anomalia em mm de um mês: mesmas faixas e cores do mapa "Anomalia de precipitação (mm)" do INEMA
     anomm: { niv: [-300, -200, -150, -100, -50, -25, 25, 50, 100, 150, 200, 300, 400],
              cor: ["#8b0000", "#d9601f", "#f2a13a", "#f9c287", "#fcd590", "#fdf2c0", "#ffffff", "#d8e3ee", "#adc8ec", "#87aef7", "#5a86e9", "#2c5cc3", "#0b17c6", "#000a7d"], u: "mm" },
-    diasc: { niv: [1, 3, 5, 8, 12, 16, 20, 25, 30], cor: ["#ffffff", "#e5f2fa", "#c4e1f2", "#93c6e6", "#5ea6d6", "#3584c2", "#1f62a6", "#154486", "#0d2b63", "#081a40"], u: "dias" },
-    // dias com chuva em períodos curtos (até 5 dias): amarelo → vermelho
-    diascCurto: { niv: [1, 2, 3, 4, 5], cor: ["#ffffff", "#fff3b0", "#fed976", "#fd8d3c", "#e31a1c", "#99000d"], u: "dias" },
+    // dias com chuva: poucos dias (até 5) do vermelho (mais seco) ao amarelo; daí em diante, azuis
+    diasc: { niv: [1, 3, 5, 8, 12, 16, 20, 25, 30], cor: ["#99000d", "#e31a1c", "#fd8d3c", "#fed976", "#c4e1f2", "#93c6e6", "#5ea6d6", "#3584c2", "#1f62a6", "#0d2b63"], u: "dias" },
     // maior chuva em um dia: verde → lilás
     max: { niv: [5, 10, 20, 30, 50, 75, 100, 150, 200], cor: ["#ffffff", "#d9f0d3", "#a6dba0", "#5aae61", "#1b7837", "#35978f", "#4575b4", "#6a51a3", "#9e6ac8", "#c9a0dc"], u: "mm/dia" }
   };
@@ -289,7 +288,7 @@
       var k = p.n <= 10 ? .25 : p.n <= 45 ? 1 : p.n <= 120 ? 2 : 4;
       return { niv: ESC.anomm.niv.map(function (x) { return Math.round(x * k); }), cor: ESC.anomm.cor, u: "mm", div: true };
     }
-    if (S.vr === "dias") return p.n <= 5 ? ESC.diascCurto : ESC.diasc; if (S.vr === "max") return ESC.max;
+    if (S.vr === "dias") return ESC.diasc; if (S.vr === "max") return ESC.max;
     return p.n <= 3 ? ESC.dia : p.n <= 20 ? ESC.sem : p.n <= 45 ? ESC.mes : p.n <= 120 ? ESC.tri : ESC.ano;
   }
   function controlesPeriodo() {
