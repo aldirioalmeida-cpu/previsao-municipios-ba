@@ -194,7 +194,7 @@
         "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' aria-label='Buscar estação ou município'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Período</span><div class='ie-chips' id='ie-per'></div><div id='ie-per-op'></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Informação</span><select id='ie-var'>" +
-          "<option value='total'>Chuva acumulada (mm)</option><option value='anom'>Anomalia (% da normal CHIRPS)</option><option value='anomm'>Anomalia (mm em relação à normal)</option><option value='dias'>Dias com chuva (≥ 1 mm)</option><option value='max'>Maior chuva em um dia (mm)</option></select></div>" +
+          "<option value='total'>Chuva acumulada (mm)</option><option value='anom'>Anomalia (% da normal INMET 1991–2020)</option><option value='anomm'>Anomalia (mm em relação à normal)</option><option value='dias'>Dias com chuva (≥ 1 mm)</option><option value='max'>Maior chuva em um dia (mm)</option></select></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Visualização</span><div class='ie-chips v' id='ie-vis'></div><div id='ie-vis-op'></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Recorte</span><div class='ie-dupla'><select id='ie-ft' aria-label='Tipo de recorte'><option value=''>Bahia inteira</option>" +
           Object.keys(UNID).map(function (k) { return "<option value='" + k + "'>" + UNID[k][1] + "</option>"; }).join("") + "<option value='semi'>Semiárido</option></select><select id='ie-fv' aria-label='Unidade do recorte' hidden></select></div></div>" +
@@ -209,7 +209,7 @@
         "<div id='ie-aba'></div></section>" +
       "</div>" +
       "<section class='ie-ex' id='ie-ex' aria-labelledby='ie-ex-tit'></section>" +
-      "<p class='ie-rodape'>Fonte: SEIA/INEMA (rede pluviométrica, dados sem consistência completa) · normal climatológica CHIRPS 1991–2020 · dados até " + dBR(INFO.fim) + ".</p>";
+      "<p class='ie-rodape'>Fonte: SEIA/INEMA (rede pluviométrica, dados sem consistência completa) · normal climatológica INMET 1991–2020 (interpolada) · dados até " + dBR(INFO.fim) + ".</p>";
     window.__ieAnos = anosOpt;
     montaControles();
     montaMapa();
@@ -596,7 +596,7 @@
     document.getElementById("ie-tit").innerHTML = "<b>" + NOMEVAR[S.vr] + "</b> · " + esc(p.nome) + f + "<br><span class='ie-nota'>" + validos().length + " estações com dados suficientes · fonte: SEIA/INEMA</span>";
   }
   function legenda(es) {
-    var h = "<div style='margin-bottom:2px'>" + (S.vr === "anom" ? "% da normal CHIRPS 1991–2020" : NOMEVAR[S.vr] + " (" + es.u + ")") + "</div><div class='es'>";
+    var h = "<div style='margin-bottom:2px'>" + (S.vr === "anom" ? "% da normal INMET 1991–2020 (interpolada)" : NOMEVAR[S.vr] + " (" + es.u + ")") + "</div><div class='es'>";
     var sn = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
     es.cor.forEach(function (c, i) { var a = i ? es.niv[i - 1] : null, b = es.niv[i]; h += "<span><i style='background:" + c + ";border:1px solid #d7dee6'></i>" +
       (es.div ? (a == null ? "<" + sn(b) : b == null ? "≥" + sn(a) : sn(a) + "…" + sn(b)) : (a == null ? "<" + b : b == null ? "≥" + a : a + "–" + b)) + "</span>"; });
@@ -673,7 +673,7 @@
     // legenda
     var y = topo + H + 14, x = 12;
     g.fillStyle = "#1d2733"; g.font = "600 12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    g.fillText(S.vr === "anom" ? "% da normal CHIRPS 1991–2020" : NOMEVAR[S.vr] + " (" + es.u + ")", x, y + 10);
+    g.fillText(S.vr === "anom" ? "% da normal INMET 1991–2020 (interpolada)" : NOMEVAR[S.vr] + " (" + es.u + ")", x, y + 10);
     var bw = Math.min(52, (W - 24) / es.cor.length); g.font = "11px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textAlign = "center";
     es.cor.forEach(function (cc, i) { var a = i ? es.niv[i - 1] : null, bb = es.niv[i]; g.fillStyle = cc; g.fillRect(x + i * bw, y + 18, bw - 2, 12); g.strokeStyle = "#c9d2db"; g.strokeRect(x + i * bw + .5, y + 18.5, bw - 3, 11); g.fillStyle = "#5b6773"; g.fillText(a == null ? "<" + bb : bb == null ? "≥" + a : a + "–" + bb, x + i * bw + bw / 2, y + 44); });
     g.textAlign = "left"; g.fillStyle = "#5b6773";
@@ -737,13 +737,13 @@
     return "<div style='display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='ie-bt' data-x='periodo'>Baixar tabela do período (CSV)</button></div>" +
       "<div class='ie-rolar'><table class='ie-ord'><thead><tr>" + th("n", "Estação") + th("tot", "mm", 1) + th("anomm", "anom. mm", 1) + th("anom", "% normal", 1) + th("cob", "dados", 1) + "</tr></thead><tbody>" +
       v.map(function (r) { return "<tr class='cl' data-c='" + esc(r.e.c) + "'><td>" + esc(r.e.n) + "</td><td class='n'>" + br(r.tot, 1) + "</td><td class='n' style='color:" + (r.anomm == null ? "inherit" : r.anomm < 0 ? "#9a4a00" : "#1b7a3a") + "'>" + am(r.anomm) + "</td><td class='n'>" + (r.anom != null ? r.anom + "%" : "–") + "</td><td class='n'" + (r.ok ? "" : " style='color:#9a5b00'") + ">" + r.cob + "%</td></tr>"; }).join("") + "</tbody></table></div>" +
-      "<p class='ie-nota'>Clique no título de uma coluna para ordenar. Anomalia em mm = chuva do período − normal CHIRPS 1991–2020 do mesmo período. Tabela de todas as estações com algum dado no período (inclusive as abaixo da qualidade mínima, em laranja). O CSV abre no Excel.</p>";
+      "<p class='ie-nota'>Clique no título de uma coluna para ordenar. Anomalia em mm = chuva do período − normal INMET 1991–2020 (interpolada) do mesmo período. Tabela de todas as estações com algum dado no período (inclusive as abaixo da qualidade mínima, em laranja). O CSV abre no Excel.</p>";
   }
   function abaSobre() {
     return "<div class='ie-grp' style='gap:8px;font-size:.88rem'>" +
       "<p><b>Dados.</b> Chuva diária das estações do monitoramento hidrometeorológico do SEIA/INEMA (PCDs do INEMA, CEMADEN, ANA e INMET), de " + dBR(INFO.inicio) + " a " + dBR(INFO.fim) + ": " + br(INFO.n_estacoes) + " estações e " + br(INFO.n_registros) + " registros diários. Os períodos que a COTIC pediu para excluir já foram retirados.</p>" +
       "<p><b>Qualidade.</b> Uma estação só entra no mapa se tiver pelo menos o percentual de dias com dado escolhido no período (80% por padrão). Os totais somam apenas os dias com dado.</p>" +
-      "<p><b>Anomalia.</b> Compara o total com a normal 1991–2020 do município da estação, estimada pelo satélite CHIRPS (proporcional aos dias do período). A rede tem poucas estações com 30 anos de dados, por isso a normal vem do satélite.</p>" +
+      "<p><b>Anomalia.</b> Compara o total com a normal climatológica 1991–2020 do INMET (proporcional aos dias do período). As normais são calculadas nas estações do INMET; o valor usado para cada estação do SEIA é resultado de interpolação dessas normais numa grade de cerca de 2,5 km, lido no ponto da estação. É, portanto, uma estimativa: onde há poucas estações do INMET por perto (ou relevo acidentado) a normal interpolada pode diferir da chuva típica do local.</p>" +
       "<p><b>Interpolado.</b> Krigagem ordinária com as estações válidas: o semivariograma experimental é ajustado automaticamente a um modelo exponencial (alcance, patamar e efeito pepita) a cada período escolhido" +
         (window.__ieKrig ? " — no período atual, alcance de " + window.__ieKrig.g.modelo.a + " km e pepita de " + Math.round(100 * window.__ieKrig.g.modelo.r) + "% do patamar" : "") +
         ". A superfície cobre todo o estado; nas áreas com poucas estações (parte do oeste e do norte) o valor interpolado tende à média da região e é menos confiável. Chuva convectiva varia muito em poucos quilômetros: use o mapa interpolado como visão geral.</p>" +
@@ -811,7 +811,7 @@
     return svgBarras(tot.map(function (v, i) { return dv[i] ? v : null; }), ult.map(function (x) { return MESES[+x.slice(5) - 1] + "/" + x.slice(0, 4); }),
       function (i) { var dm = diasNoMes(+ult[i].slice(0, 4), +ult[i].slice(5)); return dv[i] / dm >= .8 ? "#1c79c0" : "#9cc3e4"; },
       { linha: nm, marcas: mk, tip: function (i) { return " (" + dv[i] + " dias com dado)"; } }) +
-      "<span class='ie-nota'>" + (nm ? "Linha vermelha: normal CHIRPS 1991–2020 do município. " : "") + "Barras claras: mês com menos de 80% dos dias.</span>";
+      "<span class='ie-nota'>" + (nm ? "Linha vermelha: normal INMET 1991–2020, interpolada para o ponto da estação. " : "") + "Barras claras: mês com menos de 80% dos dias.</span>";
   }
   function grafAnual(e, m) {
     if (!m) return "";
@@ -840,7 +840,7 @@
       VAL.forEach(function (r) { l.push([r.e.c, r.e.n, r.e.mun, r.e.ter, r.e.rpga, r.e.reg, num(r.e.la, 5), num(r.e.lo, 5), p.de, p.ate, num(r.tot), num(r.norm), r.anom, num(r.anomm), r.dias, num(r.max), r.cob]); });
       baixa("chuva_estacoes_" + p.de + "_" + p.ate + ".csv", l);
     } else if (t === "mensal" && e) {
-      var m = MENS.est[e.c], ms = mesesDe(m), l2 = [["codigo", "estacao", "mes", "chuva_mm", "dias_com_dado", "normal_chirps_mm"]];
+      var m = MENS.est[e.c], ms = mesesDe(m), l2 = [["codigo", "estacao", "mes", "chuva_mm", "dias_com_dado", "normal_inmet_mm"]];
       ms.forEach(function (x, i) { l2.push([e.c, e.n, x, num(m[1][i]), m[2][i], e.nm ? num(e.nm[+x.slice(5) - 1]) : ""]); });
       baixa("chuva_mensal_" + e.c + ".csv", l2);
     } else if (t === "diaria" && e) {
@@ -976,7 +976,7 @@
 
   // ---------------- relatório pluviométrico (uma estação, modelo SEIA melhorado) ----------------
   // Uma aba por ano: cabeçalho da estação, tabela dia × mês (mm) e, por mês: total, máxima, dia da máxima,
-  // dias com chuva (≥ 1 mm), dias com dado, normal CHIRPS e % da normal; mais o resumo anual.
+  // dias com chuva (≥ 1 mm), dias com dado, normal INMET e % da normal; mais o resumo anual.
   // Aba "Resumo" com o total de cada ano. Gerado com ExcelJS (permite formatação), carregado só quando usado.
   var EXCELJS_P = null;
   function relatorio() {
@@ -1045,7 +1045,7 @@
       var linhas = [["Total (mm)", function (p) { return p.n ? Math.round(p.t * 10) / 10 : null; }, "0.0"], ["Máxima diária (mm)", function (p) { return p.mx; }, "0.0"],
         ["Dia da máxima", function (p) { return p.mx ? p.dmx : null; }, "0"], ["Dias com chuva (≥ 1 mm)", function (p) { return p.n ? p.ch : null; }, "0"],
         ["Dias com dado", function (p, m) { return p.n + " / " + diasNoMes(ano, m); }, "@"],
-        ["Normal CHIRPS 1991–2020 (mm)", function (p, m) { return e.nm ? e.nm[m - 1] : null; }, "0.0"],
+        ["Normal INMET 1991–2020 (mm)", function (p, m) { return e.nm ? e.nm[m - 1] : null; }, "0.0"],
         ["% da normal", function (p, m) { return p.n >= 0.8 * diasNoMes(ano, m) && e.nm && e.nm[m - 1] ? Math.round(100 * p.t / (e.nm[m - 1] * p.n / diasNoMes(ano, m))) : null; }, "0\"%\""]];
       linhas.forEach(function (l, i) {
         var r = ws.getRow(42 + i); r.getCell(1).value = l[0]; r.getCell(1).font = { bold: true }; r.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: AZUL2 } }; r.getCell(1).border = borda;
@@ -1058,7 +1058,7 @@
       var nDias = e.nm ? porMes.reduce(function (s, p, i) { return s + (e.nm[i] || 0) * p.n / diasNoMes(ano, i + 1); }, 0) : null, pAno = nd >= 0.8 * dAno && nDias ? Math.round(100 * tot / nDias) : null;
       ws.mergeCells("A50:M50"); var ra = ws.getCell("A50"); ra.value = "Resumo anual"; ra.font = { bold: true, size: 12, color: { argb: AZUL } };
       [["Total anual (mm)", nd ? Math.round(tot * 10) / 10 : "–"], ["Máxima diária (mm)", mx == null ? "–" : mx], ["Data da máxima", dmx || "–"], ["Dias com chuva (≥ 1 mm)", nd ? ch : "–"],
-       ["Dias com dado", nd + " de " + dAno + " (" + Math.round(100 * nd / dAno) + "%)"], ["Normal anual CHIRPS (mm)", nAno == null ? "–" : nAno], ["% da normal (dias com dado)", pAno == null ? "– (menos de 80% dos dias com dado)" : pAno + "%"]]
+       ["Dias com dado", nd + " de " + dAno + " (" + Math.round(100 * nd / dAno) + "%)"], ["Normal anual INMET 1991–2020 (mm)", nAno == null ? "–" : nAno], ["% da normal (dias com dado)", pAno == null ? "– (menos de 80% dos dias com dado)" : pAno + "%"]]
         .forEach(function (l, i) { var r = ws.getRow(51 + i); r.getCell(1).value = l[0]; r.getCell(1).font = { bold: true }; ws.mergeCells(51 + i, 2, 51 + i, 4); r.getCell(2).value = l[1]; r.getCell(2).alignment = { horizontal: "left" }; });
       ws.getCell("A59").value = "Escala de cores (mm): <1 · 1–5 · 5–10 · 10–20 · 20–30 · 30–50 · 50–75 · 75–100 · ≥100"; ws.getCell("A59").font = { italic: true, size: 9, color: { argb: "FF5B6773" } };
       resumo.push([ano, nd ? Math.round(tot * 10) / 10 : null, mx, dmx, nd ? ch : null, nd, Math.round(100 * nd / dAno), nAno, pAno]);
@@ -1075,7 +1075,7 @@
     var nr = 9 + resumo.length;
     rs.getCell("A" + nr).value = "Anos em laranja têm menos de 80% dos dias com dado: o total do ano fica subestimado e o % da normal não é calculado. O % da normal compara o total com a normal dos mesmos dias com dado (vale também para o ano corrente, ainda incompleto).";
     rs.getCell("A" + (nr + 1)).value = "Fonte: SEIA/INEMA (monitoramento hidrometeorológico). Períodos inconsistentes listados pela COTIC e valores fora do intervalo 0–400 mm/dia foram retirados.";
-    rs.getCell("A" + (nr + 2)).value = "Normal: CHIRPS 1991–2020 do município da estação (estimativa por satélite). Gerado em " + new Date().toLocaleString("pt-BR") + " no painel Chuva nas estações (INEMA – Meteorologia).";
+    rs.getCell("A" + (nr + 2)).value = "Normal: normal climatológica INMET 1991–2020, resultado de interpolação das normais das estações do INMET, lida no ponto da estação. Gerado em " + new Date().toLocaleString("pt-BR") + " no painel Chuva nas estações (INEMA – Meteorologia).";
     [nr, nr + 1, nr + 2].forEach(function (n) { rs.getCell("A" + n).font = { italic: true, size: 9, color: { argb: "FF5B6773" } }; });
     return wb.xlsx.writeBuffer();
   }
@@ -1174,7 +1174,7 @@
     }
     o += "</svg>";
     var leg = es.length > 1 ? "<div class='ie-sel' style='margin-top:4px'>" + es.map(function (e, k) { return "<span class='ie-nota' style='display:inline-flex;align-items:center;gap:4px;margin-right:10px'><i style='width:14px;height:3px;background:" + EX_CORES[k] + ";display:inline-block'></i>" + esc(e.n) + "</span>"; }).join("") + (iv.es.length > EX_CORES.length ? "<span class='ie-nota'>(gráfico mostra as " + EX_CORES.length + " primeiras; a tabela tem todas)</span>" : "") + "</div>"
-      : "<div class='ie-nota'>" + (EX.res === "mes" && es[0].nm ? "Linha tracejada: normal CHIRPS 1991–2020 do município. " : "") + (n > 400 && es.length === 1 ? "Série longa: mostrada como linha. " : "Laranja: sem dado.") + "</div>";
+      : "<div class='ie-nota'>" + (EX.res === "mes" && es[0].nm ? "Linha tracejada: normal INMET 1991–2020, interpolada para o ponto da estação. " : "") + (n > 400 && es.length === 1 ? "Série longa: mostrada como linha. " : "Laranja: sem dado.") + "</div>";
     return o + leg;
   }
   // linhas da tabela no formato escolhido (usadas também na exportação)
@@ -1185,7 +1185,7 @@
       cab = [rot].concat(es.map(function (e) { return e.n + " (mm)"; }));
       L.forEach(function (l) { rows.push([l.t].concat(es.map(function (e) { return l.v[e.c][0]; }))); });
     } else {
-      cab = ["codigo", "estacao", "municipio", rot, "chuva_mm"].concat(EX.res === "dia" ? [] : ["dias_com_dado", "dias_no_periodo", "pct_dias", "normal_chirps_mm", "pct_normal"]);
+      cab = ["codigo", "estacao", "municipio", rot, "chuva_mm"].concat(EX.res === "dia" ? [] : ["dias_com_dado", "dias_no_periodo", "pct_dias", "normal_inmet_mm", "pct_normal"]);
       es.forEach(function (e) { L.forEach(function (l) {
         var v = l.v[e.c], r = [e.c, e.n, e.mun, l.t, v[0]];
         if (EX.res !== "dia") r.push(v[1], v[2], v[2] ? Math.round(100 * v[1] / v[2]) : null, v[3], v[0] != null && v[3] ? Math.round(100 * v[0] / v[3]) : null);
@@ -1246,7 +1246,7 @@
         ["Células vazias: dia ou mês sem registro na estação."],
         ["Os períodos que a COTIC pediu para excluir e valores negativos ou acima de 400 mm/dia foram retirados."],
         ["Totais mensais e anuais somam apenas os dias com dado; confira as colunas de dias com dado (formato lista)."],
-        ["Normal: CHIRPS 1991–2020 do município da estação (estimativa por satélite)."],
+        ["Normal: normal climatológica INMET 1991–2020, resultado de interpolação das normais das estações do INMET, lida no ponto da estação."],
         ["Dados brutos, sem consistência completa: use com cautela."]];
       var wn = X.utils.aoa_to_sheet(notas); wn["!cols"] = [{ wch: 24 }, { wch: 80 }];
       X.utils.book_append_sheet(wb, wn, "Notas");
