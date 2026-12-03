@@ -108,7 +108,10 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function br(v, c) { return v == null || isNaN(v) ? "–" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
   // "no-cache": o navegador confere com o servidor se o arquivo mudou
-  function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " em " + u.split("/").pop()); return r.json(); }); }
+  // versão dos dados (gerado_em do info.json): vai em todos os pedidos de dados, para o cache de 5 min do GitHub não
+  // misturar um info.json novo com arquivos antigos
+  var VER = "";
+  function json(u) { if (VER && u.indexOf(BASE) === 0 && u.indexOf("?") < 0) u += VER; return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("falha ao carregar " + u)); }; document.head.appendChild(s); }); }
   function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -174,7 +177,8 @@
 
   RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-status'>Carregando o painel de chuva das estações…</p>";
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  var infoP = json(BASE + "info.json").catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_RESERVA; return json(BASE + "info.json"); });
+  var infoP = json(BASE + "info.json?t=" + Date.now()).catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_RESERVA; return json(BASE + "info.json?t=" + Date.now()); })
+    .then(function (j) { VER = "?v=" + encodeURIComponent(j.gerado_em || ""); return j; });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP,
                infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json"); })])
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
