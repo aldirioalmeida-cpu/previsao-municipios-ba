@@ -1,14 +1,16 @@
 /* INEMA · Meteorologia — Chuva nas estações (rede pluviométrica do SEIA/INEMA).
    Monta toda a página dentro de #inema-est (o editor do site apaga elementos vazios).
-   Dados no ramo "estacoes-dados" (gerados pelo robô estacoes/atualizar_seia.py), lidos direto do GitHub. */
+   Dados no ramo "estacoes-dados" (gerados pelo robô estacoes/atualizar_seia.py), servidos pelo jsDelivr. */
 (function () {
   "use strict";
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
-  // dados no ramo "estacoes-dados" (o robô recria esse ramo a cada busca, sem acumular histórico), lidos de
-  // raw.githubusercontent.com (atualiza em até 5 min). O jsDelivr guardava a versão antiga do ramo por horas,
-  // mesmo depois da limpeza de cache; fica só como reserva.
-  var BASE = (window.INEMA_EST_BASE || ("https://raw.githubusercontent.com/" + REPO + "/estacoes-dados/")) + "estacoes/";
-  var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://cdn.jsdelivr.net/gh/" + REPO + "@estacoes-dados/estacoes/";
+  // dados no ramo "estacoes-dados" (o robô recria esse ramo a cada busca, sem acumular histórico).
+  // O info.json é lido pelo ramo; os demais arquivos, pelo commit que o robô grava no info.json ("commit"):
+  // endereço que nunca muda no jsDelivr, então não há mistura de arquivos novos com cópias antigas do cache
+  // (o site da ba.gov.br só permite buscar dados no jsDelivr).
+  var BASE_INFO = (window.INEMA_EST_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@estacoes-dados/")) + "estacoes/";
+  var BASE = BASE_INFO;
+  var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://raw.githubusercontent.com/" + REPO + "/estacoes-dados/estacoes/";
   var RAIZ = document.getElementById("inema-est");
   if (!RAIZ) return;
 
@@ -139,7 +141,10 @@
     anomm: { niv: [-300, -200, -150, -100, -50, -25, 25, 50, 100, 150, 200, 300, 400],
              cor: ["#8b0000", "#d9601f", "#f2a13a", "#f9c287", "#fcd590", "#fdf2c0", "#ffffff", "#d8e3ee", "#adc8ec", "#87aef7", "#5a86e9", "#2c5cc3", "#0b17c6", "#000a7d"], u: "mm" },
     diasc: { niv: [1, 3, 5, 8, 12, 16, 20, 25, 30], cor: ["#ffffff", "#e5f2fa", "#c4e1f2", "#93c6e6", "#5ea6d6", "#3584c2", "#1f62a6", "#154486", "#0d2b63", "#081a40"], u: "dias" },
-    max: { niv: [5, 10, 20, 30, 50, 75, 100, 150, 200], cor: ["#ffffff", "#fff3c4", "#ffe08a", "#ffc24d", "#ff9a2e", "#f2661f", "#d63a1c", "#a71d31", "#6e1046", "#3d0a3a"], u: "mm/dia" }
+    // dias com chuva em períodos curtos (até 5 dias): amarelo → vermelho
+    diascCurto: { niv: [1, 2, 3, 4, 5], cor: ["#ffffff", "#fff3b0", "#fed976", "#fd8d3c", "#e31a1c", "#99000d"], u: "dias" },
+    // maior chuva em um dia: verde → lilás
+    max: { niv: [5, 10, 20, 30, 50, 75, 100, 150, 200], cor: ["#ffffff", "#d9f0d3", "#a6dba0", "#5aae61", "#1b7837", "#35978f", "#4575b4", "#6a51a3", "#9e6ac8", "#c9a0dc"], u: "mm/dia" }
   };
   function corDe(e, v) { for (var i = 0; i < e.niv.length; i++) if (v < e.niv[i]) return e.cor[i]; return e.cor[e.cor.length - 1]; }
   function lum(c) { var n = parseInt(c.slice(1), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); }
@@ -177,8 +182,13 @@
 
   RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-status'>Carregando o painel de chuva das estações…</p>";
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  var infoP = json(BASE + "info.json?t=" + Date.now()).catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_RESERVA; return json(BASE + "info.json?t=" + Date.now()); })
-    .then(function (j) { VER = "?v=" + encodeURIComponent(j.gerado_em || ""); return j; });
+  var infoP = json(BASE_INFO + "info.json?t=" + Date.now()).catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_INFO = BASE_RESERVA; return json(BASE_INFO + "info.json?t=" + Date.now()); })
+    .then(function (j) {
+      if (j.commit && /^[0-9a-f]{40}$/.test(j.commit)) BASE = BASE_INFO.indexOf("cdn.jsdelivr.net") >= 0
+        ? "https://cdn.jsdelivr.net/gh/" + REPO + "@" + j.commit + "/estacoes/" : BASE_INFO.replace("/estacoes-dados/", "/" + j.commit + "/");
+      else VER = "?v=" + encodeURIComponent(j.gerado_em || "");
+      return j;
+    });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP,
                infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json"); })])
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
@@ -279,7 +289,7 @@
       var k = p.n <= 10 ? .25 : p.n <= 45 ? 1 : p.n <= 120 ? 2 : 4;
       return { niv: ESC.anomm.niv.map(function (x) { return Math.round(x * k); }), cor: ESC.anomm.cor, u: "mm", div: true };
     }
-    if (S.vr === "dias") return ESC.diasc; if (S.vr === "max") return ESC.max;
+    if (S.vr === "dias") return p.n <= 5 ? ESC.diascCurto : ESC.diasc; if (S.vr === "max") return ESC.max;
     return p.n <= 3 ? ESC.dia : p.n <= 20 ? ESC.sem : p.n <= 45 ? ESC.mes : p.n <= 120 ? ESC.tri : ESC.ano;
   }
   function controlesPeriodo() {
@@ -620,7 +630,7 @@
     b.disabled = true; st.hidden = false;
     st.textContent = "Atualização pedida. A busca no SEIA leva de 5 a 15 minutos; o painel recarrega sozinho quando os dados chegarem.";
     var iv = setInterval(function () {
-      fetch(BASE + "info.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      fetch(BASE_INFO + "info.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
         if (j.gerado_em && j.gerado_em !== antes) { clearInterval(iv); st.textContent = "Dados atualizados (" + j.gerado_em.slice(11, 16) + "). Recarregando…"; setTimeout(function () { location.reload(); }, 1200); }
         else if (Date.now() - t0 > 25 * 60e3) { clearInterval(iv); b.disabled = false; st.textContent = "A atualização ainda não chegou. O SEIA pode estar fora do ar; tente de novo mais tarde."; }
       }).catch(function () { /* tenta no próximo minuto */ });
