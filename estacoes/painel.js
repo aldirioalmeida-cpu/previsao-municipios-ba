@@ -1,12 +1,14 @@
 /* INEMA · Meteorologia — Chuva nas estações (rede pluviométrica do SEIA/INEMA).
    Monta toda a página dentro de #inema-est (o editor do site apaga elementos vazios).
-   Dados em estacoes/ no repositório (gerados por estacoes/gerar_estacoes.py) e servidos pelo jsDelivr. */
+   Dados no ramo "estacoes-dados" (gerados pelo robô estacoes/atualizar_seia.py), lidos direto do GitHub. */
 (function () {
   "use strict";
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
-  // dados no ramo "estacoes-dados" (o robô recria esse ramo a cada busca, sem acumular histórico); reserva: ramo main
-  var BASE = (window.INEMA_EST_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@estacoes-dados/")) + "estacoes/";
-  var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://cdn.jsdelivr.net/gh/" + REPO + "@main/estacoes/";
+  // dados no ramo "estacoes-dados" (o robô recria esse ramo a cada busca, sem acumular histórico), lidos de
+  // raw.githubusercontent.com (atualiza em até 5 min). O jsDelivr guardava a versão antiga do ramo por horas,
+  // mesmo depois da limpeza de cache; fica só como reserva.
+  var BASE = (window.INEMA_EST_BASE || ("https://raw.githubusercontent.com/" + REPO + "/estacoes-dados/")) + "estacoes/";
+  var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://cdn.jsdelivr.net/gh/" + REPO + "@estacoes-dados/estacoes/";
   var RAIZ = document.getElementById("inema-est");
   if (!RAIZ) return;
 
@@ -104,7 +106,7 @@
   // ---------------- utilidades ----------------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function br(v, c) { return v == null || isNaN(v) ? "–" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
-  // "no-cache": o navegador confere com o jsDelivr se o arquivo mudou (o jsDelivr manda guardar por 7 dias)
+  // "no-cache": o navegador confere com o servidor se o arquivo mudou
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("falha ao carregar " + u)); }; document.head.appendChild(s); }); }
   function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
@@ -128,7 +130,10 @@
     mes: { niv: [5, 25, 50, 75, 100, 150, 200, 300, 400], cor: CORES_CHUVA, u: "mm" },
     tri: { niv: [25, 75, 150, 250, 400, 600, 800, 1000, 1300], cor: CORES_CHUVA, u: "mm" },
     ano: { niv: [200, 400, 600, 800, 1000, 1200, 1500, 1800, 2200], cor: CORES_CHUVA, u: "mm" },
-    anom: { niv: [25, 50, 75, 90, 110, 125, 150, 200], cor: ["#7f3b08", "#b35806", "#e08214", "#fdb863", "#f4f4f4", "#b8e186", "#4dac26", "#1b7a3a", "#0b4f8a"], u: "% da normal" },
+    anom: { niv: [25, 50, 75, 90, 110, 125, 150, 200], cor: ["#d9601f", "#f2a13a", "#f9c287", "#fdf2c0", "#ffffff", "#d8e3ee", "#87aef7", "#2c5cc3", "#0b17c6"], u: "% da normal" },
+    // anomalia em mm de um mês: mesmas faixas e cores do mapa "Anomalia de precipitação (mm)" do INEMA
+    anomm: { niv: [-300, -200, -150, -100, -50, -25, 25, 50, 100, 150, 200, 300, 400],
+             cor: ["#8b0000", "#d9601f", "#f2a13a", "#f9c287", "#fcd590", "#fdf2c0", "#ffffff", "#d8e3ee", "#adc8ec", "#87aef7", "#5a86e9", "#2c5cc3", "#0b17c6", "#000a7d"], u: "mm" },
     diasc: { niv: [1, 3, 5, 8, 12, 16, 20, 25, 30], cor: ["#ffffff", "#e5f2fa", "#c4e1f2", "#93c6e6", "#5ea6d6", "#3584c2", "#1f62a6", "#154486", "#0d2b63", "#081a40"], u: "dias" },
     max: { niv: [5, 10, 20, 30, 50, 75, 100, 150, 200], cor: ["#ffffff", "#fff3c4", "#ffe08a", "#ffc24d", "#ff9a2e", "#f2661f", "#d63a1c", "#a71d31", "#6e1046", "#3d0a3a"], u: "mm/dia" }
   };
@@ -265,9 +270,9 @@
   }
   function escala(p) {
     if (S.vr === "anom") return ESC.anom;
-    if (S.vr === "anomm") {   // faixas em mm proporcionais ao tamanho do período
-      var k = p.n <= 10 ? .4 : p.n <= 45 ? 1 : p.n <= 120 ? 2.5 : 6, b = [-100, -50, -25, -10, 10, 25, 50, 100];
-      return { niv: b.map(function (x) { return Math.round(x * k); }), cor: ESC.anom.cor, u: "mm", div: true };
+    if (S.vr === "anomm") {   // faixas do mapa mensal do INEMA, proporcionais ao tamanho do período
+      var k = p.n <= 10 ? .25 : p.n <= 45 ? 1 : p.n <= 120 ? 2 : 4;
+      return { niv: ESC.anomm.niv.map(function (x) { return Math.round(x * k); }), cor: ESC.anomm.cor, u: "mm", div: true };
     }
     if (S.vr === "dias") return ESC.diasc; if (S.vr === "max") return ESC.max;
     return p.n <= 3 ? ESC.dia : p.n <= 20 ? ESC.sem : p.n <= 45 ? ESC.mes : p.n <= 120 ? ESC.tri : ESC.ano;
@@ -461,31 +466,12 @@
   }
 
   // ---------------- krigagem ordinária ----------------
-  // Semivariograma experimental (classes de 15 km até 300 km) ajustado a um modelo exponencial com efeito pepita
-  // (busca do alcance e da proporção da pepita; patamar por mínimos quadrados ponderados pelo nº de pares).
+  // Mesmo padrão do Surfer usado nos mapas do INEMA (GridData com Algorithm 2 e opções padrão): krigagem ordinária
+  // pontual, variograma linear isotrópico sem efeito pepita, sem deriva, com todas as estações. É um interpolador
+  // exato (passa pelo valor de cada estação) e, com variograma linear, a inclinação não altera o resultado.
   // Resolve o sistema uma vez: w = K⁻¹·[z;0]; o valor em cada ponto da grade é Σ γ(dᵢ)·wᵢ + w_n.
   var KX = 111.32 * Math.cos(13 * Math.PI / 180), KY = 110.57;
-  function variograma(P) {
-    var passo = 15, nb = 20, sg = new Float64Array(nb), np = new Float64Array(nb), sh = new Float64Array(nb), n = P.length;
-    for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
-      var dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], h = Math.sqrt(dx * dx + dy * dy), b = Math.floor(h / passo);
-      if (b >= nb) continue; var dz = P[i][2] - P[j][2]; sg[b] += .5 * dz * dz; np[b]++; sh[b] += h;
-    }
-    var H = [], G = [], Wt = [];
-    for (var k = 0; k < nb; k++) if (np[k] >= 10) { H.push(sh[k] / np[k]); G.push(sg[k] / np[k]); Wt.push(np[k]); }
-    var media = P.reduce(function (s, p) { return s + p[2]; }, 0) / n, vari = P.reduce(function (s, p) { return s + (p[2] - media) * (p[2] - media); }, 0) / n;
-    var melhor = { a: 100, r: .1, S: vari || 1, sse: Infinity };
-    if (H.length >= 3) for (var a = 10; a <= 600; a += 10) for (var r = 0; r <= .6; r += .05) {
-      var sgg = 0, sgy = 0;
-      for (var q = 0; q < H.length; q++) { var gg = r + (1 - r) * (1 - Math.exp(-3 * H[q] / a)); sgg += Wt[q] * gg * gg; sgy += Wt[q] * gg * G[q]; }
-      var S2 = sgy / sgg, sse = 0;
-      for (q = 0; q < H.length; q++) { var e = S2 * (r + (1 - r) * (1 - Math.exp(-3 * H[q] / a))) - G[q]; sse += Wt[q] * e * e; }
-      if (sse < melhor.sse) melhor = { a: a, r: r, S: S2, sse: sse };
-    }
-    var c0 = melhor.r * melhor.S, c1 = (1 - melhor.r) * melhor.S, a3 = 3 / melhor.a;
-    var f = function (h) { return h <= 0 ? 0 : c0 + c1 * (1 - Math.exp(-a3 * h)); };
-    f.modelo = melhor; return f;
-  }
+  function variogramaLinear(h) { return h; }
   function resolve(K, y) {   // eliminação de Gauss com pivoteamento parcial (K é alterada)
     var n = y.length, i, j, k;
     for (k = 0; k < n; k++) {
@@ -508,7 +494,7 @@
       P.push([x, y, r.v, [r.v]]);
     });
     var n = P.length; if (n < 5) return null;
-    var g = variograma(P), K = [], y = new Float64Array(n + 1);
+    var g = variogramaLinear, K = [], y = new Float64Array(n + 1);
     for (var i = 0; i <= n; i++) {
       var lin = new Float64Array(n + 1);
       for (var j = 0; j <= n; j++) lin[j] = i === n || j === n ? (i === n && j === n ? 0 : 1) : i === j ? 0 : g(Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]));
@@ -526,7 +512,7 @@
     if (S.vis !== "idw") return;
     var pts = validos(); if (pts.length < 5) return;
     var kr = krigagem(pts); if (!kr) return; window.__ieKrig = kr;
-    var lo0 = -46.7, lo1 = -37.2, la0 = -18.5, la1 = -8.4, W = 320;
+    var lo0 = -46.7, lo1 = -37.2, la0 = -18.5, la1 = -8.4, W = 520;
     function my(la) { return Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)); }
     var y0 = my(la1), y1 = my(la0), H = Math.round(W * (y1 - y0) / ((lo1 - lo0) * Math.PI / 180) * -1);
     if (H < 0) H = -H;
@@ -744,9 +730,7 @@
       "<p><b>Dados.</b> Chuva diária das estações do monitoramento hidrometeorológico do SEIA/INEMA (PCDs do INEMA, CEMADEN, ANA e INMET), de " + dBR(INFO.inicio) + " a " + dBR(INFO.fim) + ": " + br(INFO.n_estacoes) + " estações e " + br(INFO.n_registros) + " registros diários. Os períodos que a COTIC pediu para excluir já foram retirados.</p>" +
       "<p><b>Qualidade.</b> Uma estação só entra no mapa se tiver pelo menos o percentual de dias com dado escolhido no período (80% por padrão). Os totais somam apenas os dias com dado.</p>" +
       "<p><b>Anomalia.</b> Compara o total com a normal climatológica 1991–2020 do INMET (proporcional aos dias do período). As normais são calculadas nas estações do INMET; o valor usado para cada estação do SEIA é resultado de interpolação dessas normais numa grade de cerca de 2,5 km, lido no ponto da estação. É, portanto, uma estimativa: onde há poucas estações do INMET por perto (ou relevo acidentado) a normal interpolada pode diferir da chuva típica do local.</p>" +
-      "<p><b>Interpolado.</b> Krigagem ordinária com as estações válidas: o semivariograma experimental é ajustado automaticamente a um modelo exponencial (alcance, patamar e efeito pepita) a cada período escolhido" +
-        (window.__ieKrig ? " — no período atual, alcance de " + window.__ieKrig.g.modelo.a + " km e pepita de " + Math.round(100 * window.__ieKrig.g.modelo.r) + "% do patamar" : "") +
-        ". A superfície cobre todo o estado; nas áreas com poucas estações (parte do oeste e do norte) o valor interpolado tende à média da região e é menos confiável. Chuva convectiva varia muito em poucos quilômetros: use o mapa interpolado como visão geral.</p>" +
+      "<p><b>Interpolado.</b> Krigagem ordinária com as estações válidas, no mesmo padrão do Surfer usado nos mapas do INEMA: variograma linear, sem efeito pepita, com todas as estações. A superfície passa pelo valor de cada estação e cobre todo o estado; nas áreas com poucas estações (parte do oeste e do norte) o valor é uma extrapolação e é menos confiável. Chuva convectiva varia muito em poucos quilômetros: use o mapa interpolado como visão geral.</p>" +
       "<p><b>Camadas.</b> Territórios de identidade, RPGA, regiões climáticas, unidades de conservação e barragens: as mesmas camadas dos outros painéis do INEMA. Municípios (SEI 2026), bacias hidrográficas (INEMA 2012), semiárido (INSA 2024) e biomas (IBGE), do GeoServer do INEMA. Cada estação foi associada às unidades pela sua coordenada.</p>" +
       "<div class='ie-aviso'>Dados brutos de estações automáticas e convencionais, sem consistência completa. Valores isolados muito altos podem ser leituras acumuladas de vários dias. Use com cautela e confira a série da estação.</div></div>";
   }
