@@ -314,7 +314,7 @@ def main():
         for e in EST:
             e["nm"] = nf(e["lo"], e["la"]) if e.get("lo") is not None and e.get("la") is not None else None
             sem += e["nm"] is None
-        INFO["normal"] = "INMET (interpolada no ponto da estação)"
+        INFO["normal"] = "INMET 1991–2020, interpolada e lida no ponto da estação"
         log(f"normal INMET aplicada; estações sem normal (fora da grade): {sem}")
     else:
         log("normal INMET incompleta (falta algum mês em estacoes/normal_inmet): mantém a normal anterior")
