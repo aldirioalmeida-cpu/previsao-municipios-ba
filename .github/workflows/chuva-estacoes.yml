@@ -1,19 +1,15 @@
 name: Chuva nas estações (SEIA)
 
 # Busca no SEIA a chuva diária de todas as estações (mês atual e anterior) e atualiza o painel
-# "Chuva nas estações". Horários da Bahia: 09h, 10h, 12h e 00h (12, 13, 15 e 03 UTC).
-# Também roda pelo botão "Atualizar agora" do painel (via disparador do Apps Script) ou à mão.
+# "Chuva nas estações". Horários da Bahia: 09h, 10h, 12h e 00h (12, 13, 15 e 03 UTC), disparados pelo
+# Apps Script "Disparador robôs INEMA" (o agendamento do próprio GitHub atrasava horas ou pulava execuções).
+# Também roda pelo botão "Atualizar agora" do painel (via o mesmo Apps Script) ou à mão.
 # Os dados ficam no ramo "estacoes-dados", recriado a cada execução com um único commit (sem acumular histórico).
 #
 # O SEIA só aceita conexões do Brasil: este robô roda num servidor próprio em São Paulo (executor
 # "self-hosted" com o rótulo "seia"), não nos servidores do GitHub (EUA).
 on:
-  schedule:              # servidor de São Paulo (Oracle, "sp-seia") registrado em 02/12/2026
-    - cron: "0 12 * * *"
-    - cron: "0 13 * * *"
-    - cron: "0 15 * * *"
-    - cron: "0 3 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch: {}  # sem "schedule": quem dispara nos horários é o Apps Script
 
 permissions:
   contents: write
