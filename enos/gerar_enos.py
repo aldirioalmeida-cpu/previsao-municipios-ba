@@ -128,8 +128,11 @@ def anterior():
 
 
 def main():
-    velho = (anterior().get("situacao") or {})
+    ant = anterior()
+    velho = (ant.get("situacao") or {})
     doc = {"gerado_em": datetime.now(FUSO).isoformat(timespec="minutes"), "erros": {}}
+    if ant.get("tsm"):
+        doc["tsm"] = ant["tsm"]    # mapas de TSM (enos/mapa_tsm.py roda depois e atualiza; se falhar, fica o anterior)
     for chave, f in (("semanal", semanal), ("oni", oni), ("situacao", situacao)):
         try:
             doc[chave] = f()
