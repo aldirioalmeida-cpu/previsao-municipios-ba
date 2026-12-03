@@ -66,6 +66,11 @@ jobs:
           git checkout -q -b estacoes-dados
           git add -A
           git commit -qm "Chuva nas estações: dados do SEIA em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
+          # o painel lê o info.json pelo ramo e todos os outros arquivos pelo commit gravado aqui (endereço que nunca
+          # muda no jsDelivr), para não misturar arquivos novos com cópias antigas guardadas no cache
+          SHA=$(git rev-parse HEAD)
+          python3 -c "import json,sys;p='estacoes/info.json';d=json.load(open(p,encoding='utf-8'));d['commit']=sys.argv[1];json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))" "$SHA"
+          git commit -qam "Chuva nas estações: info.json aponta para os dados ${SHA:0:7}"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" estacoes-dados
 
       - name: Limpar cache do jsDelivr
