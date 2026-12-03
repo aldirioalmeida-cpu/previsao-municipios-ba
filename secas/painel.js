@@ -485,18 +485,15 @@
     var LH = 52, L = { w: 580 }; L.h = 20 + 74 + 16 + 20 + 50 + itens.length * LH + 16 + 20; L.x = fx + 10; L.y = fy + fh - 10 - L.h;
     // créditos
     var I = { w: 490, x: L.x + L.w + 22 };
-    var ih = logoInema ? Math.round(logoInema.height * 330 / logoInema.width) : 0;
-    var dir, coc, hu;
+    var ih = 0, lwi = 0, hu = 56;
     function mede() {
-      var cl = (I.w - 32) / 2 - 22;
-      dir = quebra("Diretoria de Recursos Hídricos e Monitoramento Ambiental", cl, 20); coc = quebra("Coordenação de Estudos de Clima e Projetos Especiais", cl, 20);
-      hu = 46 + Math.max(dir.length, coc.length) * 25 + 16;
+      lwi = Math.min(300, I.w - 72); ih = logoInema ? Math.round(logoInema.height * lwi / logoInema.width) : 0;
       I.h = 16 + (ih ? ih + 20 : 0) + hu + 16 + 30 + 30 + 30 + 74 + 50; I.y = fy + fh - 10 - I.h;
     }
     // o quadro de créditos não pode cobrir o sul da Bahia: estreita até ficar a oeste do estado
     function encaixa() {
       var oeste = Infinity; LIM.f.forEach(function (f) { f.g.forEach(function (a) { a.forEach(function (p) { var q = P(p); if (q[1] >= I.y - 30 && q[0] > I.x) oeste = Math.min(oeste, q[0]); }); }); });
-      if (oeste - 30 < I.x + I.w) I.w = Math.max(400, Math.floor(oeste - 30 - I.x));
+      if (oeste - 30 < I.x + I.w) I.w = Math.max(340, Math.floor(oeste - 30 - I.x));
     }
     mede(); encaixa(); mede(); encaixa(); mede();
     var caixas = [T, L, I];
@@ -579,14 +576,12 @@
     // ---- créditos ----
     quadro(I.x, I.y, I.w, I.h, "#888", 1.5);
     var cx0 = I.x + 16, cw = I.w - 32; y = I.y + 16;
-    if (logoInema) { quadro(cx0, y, cw, ih + 20, "#111", 3); c.drawImage(logoInema, I.x + (I.w - 330) / 2, y + 10, 330, ih); y += ih + 20; }
+    if (logoInema) { quadro(cx0, y, cw, ih + 20, "#111", 3); c.drawImage(logoInema, I.x + (I.w - lwi) / 2, y + 10, lwi, ih); y += ih + 20; }
     quadro(cx0, y, cw, hu, "#111", 3);
-    [["DIRAM", dir, "#2f7fc1"], ["COCEP", coc, "#d0342c"]].forEach(function (u, j) {
-      var mx = cx0 + cw / 4 + j * cw / 2;
-      c.fillStyle = u[2]; c.beginPath(); c.arc(mx - c.measureText(u[0]).width / 2 - 26, y + 26, 6, 0, 2 * Math.PI); c.fill();
-      texto(u[0], mx, y + 34, 26, "#111", "", "center");
-      c.strokeStyle = "#ccc"; c.lineWidth = 1; c.beginPath(); c.moveTo(mx - cw / 4 + 12, y + 44); c.lineTo(mx + cw / 4 - 12, y + 44); c.stroke();
-      u[1].forEach(function (s, k) { texto(s, mx, y + 68 + k * 25, 20, "#222", "", "center"); });
+    [["DIRAM", "#2f7fc1"], ["COCEP", "#d0342c"]].forEach(function (u, j) {
+      var mx = cx0 + cw / 4 + j * cw / 2; fonte(26);
+      c.fillStyle = u[1]; c.beginPath(); c.arc(mx - c.measureText(u[0]).width / 2 - 16, y + 28, 6, 0, 2 * Math.PI); c.fill();
+      texto(u[0], mx + 6, y + 37, 26, "#111", "", "center");
     });
     y += hu;
     var hd = I.y + I.h - 16 - y;
@@ -594,10 +589,10 @@
     texto("Datum horizontal: SIRGAS 2000", I.x + I.w / 2, y + 34, 21, "#222", "", "center", cw - 24);
     texto("Base cartográfica: IBGE · Monitor de Secas (ANA)", I.x + I.w / 2, y + 62, 21, "#222", "", "center", cw - 24);
     // escala
-    var pkm = e / (111.32 * Math.cos(13.5 * Math.PI / 180)), sx = I.x + (I.w - 200 * pkm - 44) / 2, sy = y + 128;
-    c.strokeStyle = "#111"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 200 * pkm, sy);
-    [0, 50, 100, 150, 200].forEach(function (k) { var x = sx + k * pkm; c.moveTo(x, sy); c.lineTo(x, sy - 14); texto(String(k), x, sy - 22, 20, "#111", "", "center"); });
-    texto("km", sx + 200 * pkm + 12, sy - 2, 20, "#111");
+    var pkm = e / (111.32 * Math.cos(13.5 * Math.PI / 180)), km = 200 * pkm + 90 <= cw ? 200 : 100, sx = I.x + (I.w - km * pkm - 44) / 2, sy = y + 128;
+    c.strokeStyle = "#111"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + km * pkm, sy);
+    [0, .25, .5, .75, 1].forEach(function (f) { var k = f * km, x = sx + k * pkm; c.moveTo(x, sy); c.lineTo(x, sy - 14); texto(String(k), x, sy - 22, 20, "#111", "", "center"); });
+    texto("km", sx + km * pkm + 12, sy - 2, 20, "#111");
     c.stroke();
     texto("Fonte: Monitor de Secas do Brasil (ANA)" + (orig ? "" : "; cálculo por área: INEMA"), I.x + I.w / 2, sy + 40, 18, "#444", "", "center", cw - 24);
     texto("Gerado em " + hoje() + " · www.ba.gov.br/inema", I.x + I.w / 2, sy + 64, 18, "#444", "", "center", cw - 24);
