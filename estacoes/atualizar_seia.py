@@ -8,7 +8,8 @@ Uso: python estacoes/atualizar_seia.py --dados <pasta com estacoes/> --chuva chu
 - Remove os períodos da lista de exclusão da COTIC e valores negativos ou acima de 400 mm/dia.
 - Atualiza diario/AAAA.json, mensal.json, estacoes.json (inclui estações novas, associadas às camadas pela
   coordenada) e info.json (com o horário da busca no SEIA).
-Requer: requests, openpyxl, shapely.
+- Normal climatológica de cada estação: grades mensais do INMET interpoladas (estacoes/normal_inmet), no ponto da estação.
+Requer: requests, openpyxl, shapely (numpy vem com o shapely).
 """
 import argparse, calendar, csv, datetime as dt, io, json, os, re, sys, time, unicodedata
 import requests, openpyxl
@@ -304,6 +305,19 @@ def main():
         e["fim"] = data_mes(i1, False)
         total = (dt.date.fromisoformat(e["fim"]) - dt.date.fromisoformat(e["ini"])).days + 1
         e["cob"] = round(100 * e["nd"] / total) if total > 0 else 0
+    # normal climatológica: INMET interpolada, lida no ponto de cada estação (substitui a CHIRPS média do município)
+    aqui = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, aqui)
+    from normal_inmet import normais
+    nf = normais(os.path.join(aqui, "normal_inmet"))
+    if nf:
+        sem = 0
+        for e in EST:
+            e["nm"] = nf(e["lo"], e["la"]) if e.get("lo") is not None and e.get("la") is not None else None
+            sem += e["nm"] is None
+        INFO["normal"] = "INMET (interpolada no ponto da estação)"
+        log(f"normal INMET aplicada; estações sem normal (fora da grade): {sem}")
+    else:
+        log("normal INMET incompleta (falta algum mês em estacoes/normal_inmet): mantém a normal anterior")
     EST.sort(key=lambda e: e["n"])
 
     for a in sorted({a for a, m in planilhas}):   # só os anos que mudaram
