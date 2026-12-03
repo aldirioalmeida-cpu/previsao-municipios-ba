@@ -1,6 +1,7 @@
 name: ENOS e oceanos
 
-# Índices de El Niño / La Niña (NOAA/CPC) e do Atlântico Tropical (NOAA/PSL) para o painel do INEMA.
+# Índices de El Niño / La Niña (NOAA/CPC) e do Atlântico Tropical (NOAA/PSL) para o painel do INEMA,
+# e mapas de anomalia da TSM (OISST, média de 7 dias, base 1991–2020): global e Atlântico próximo à Bahia.
 # Os dados da NOAA mudam no máximo uma vez por semana (segunda/terça) e uma vez por mês;
 # o robô roda todo dia às 10:41 UTC e só publica se algo mudou.
 on:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   enos:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,12 +27,17 @@ jobs:
           python-version: "3.12"
       - name: Gerar enos.json
         run: python enos/gerar_enos.py
+      - name: Mapas de anomalia da TSM
+        continue-on-error: true      # se a NOAA falhar, o painel mantém os mapas anteriores
+        run: |
+          pip install --quiet numpy matplotlib netCDF4
+          python enos/mapa_tsm.py
       - name: Publicar no repositório
         id: commit
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add enos.json
+          git add enos.json enos/tsm_global.png enos/tsm_bahia.png 2>/dev/null || git add enos.json
           if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "ENOS atualizado em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
           git pull --rebase -q || true
