@@ -7,6 +7,8 @@
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
   var CPC = "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_update/";
+  // figuras geradas pelo robô: lidas direto do GitHub (atualizam em minutos; o jsDelivr segura versões antigas)
+  var RAW = "https://raw.githubusercontent.com/aldirioalmeida-cpu/previsao-municipios-ba/main/";
   var TEND = RAIZ.getAttribute("data-tendencia") || "";
 
   var CSS = [
@@ -63,6 +65,11 @@
     "#inema-enos .ie-gal figure{margin:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:#fff}",
     "#inema-enos .ie-gal img{width:100%;height:auto;display:block;background:#f0f2f5;min-height:120px}",
     "#inema-enos .ie-gal figcaption{font-size:.84em;padding:6px 10px;color:var(--tx2)}",
+    "#inema-enos .ie-tsm{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px;align-items:start}",
+    "#inema-enos .ie-tsm figure{margin:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:#fff}",
+    "#inema-enos .ie-tsm img{width:100%;height:auto;display:block;background:#f0f2f5;min-height:160px}",
+    "#inema-enos .ie-tsm figcaption{font-size:.84em;padding:6px 10px;color:var(--tx2)}",
+    "@media (max-width:900px){#inema-enos .ie-tsm{grid-template-columns:1fr}}",
     "#inema-enos details.ie-ajuda{background:var(--cz);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;font-size:.92em;margin:0 0 14px}",
     "#inema-enos details.ie-ajuda summary{cursor:pointer;font-weight:600;color:var(--az)}",
     "#inema-enos .ie-fonte{font-size:.8em;color:var(--tx2)}",
@@ -177,6 +184,16 @@
       "<li>Temperaturas mais amenas que em anos de El Niño.</li>" +
       "<li>Os impactos dependem da intensidade do evento e da época do ano; nenhum dos dois determina sozinho a chuva de uma estação.</li></ul></div></div>" +
       "<p class='ie-nota'>Relações climatológicas gerais, não previsão. Para o prognóstico dos próximos meses, consulte a " + (TEND ? "<a href='" + esc(TEND) + "'>Tendência Climática</a> do INEMA" : "Tendência Climática do INEMA") + ".</p></div>";
+
+    // anomalia da TSM: mapas do INEMA (OISST, média de 7 dias, base 1991–2020) — Atlântico próximo à Bahia e global
+    if (j.tsm && j.tsm.bahia) {
+      var tv = "?v=" + encodeURIComponent(j.tsm.fim || j.gerado_em || "");
+      h += "<div class='ie-cx'><h3 style='margin-bottom:4px'>Anomalia da temperatura da superfície do mar</h3>" +
+        "<p class='ie-nota' style='margin:0 0 8px'>Média de " + dBR(j.tsm.ini) + " a " + dBR(j.tsm.fim) + (j.tsm.preliminar ? " (dados preliminares)" : "") +
+        " · anomalia em relação a " + esc(j.tsm.climatologia || "1991–2020") + ". Vermelho: oceano mais quente que o normal; azul: mais frio. Clique na figura para ampliar.</p>" +
+        "<div class='ie-tsm'>" + fig(RAW + j.tsm.bahia + tv, "Atlântico próximo à costa da Bahia") + fig(RAW + j.tsm.global + tv, "Mapa global") + "</div>" +
+        "<p class='ie-nota'>Fonte: NOAA OISST v2.1 (0,25°, diário), anomalia calculada pelo INEMA com a normal diária 1991–2020 do NOAA/PSL. Atualizado todos os dias.</p></div>";
+    }
 
     // figuras
     h += "<div class='ie-cx'><h3 style='margin-bottom:8px'>Mapas do NOAA/CPC (atualização semanal)</h3><div class='ie-gal'>" +
