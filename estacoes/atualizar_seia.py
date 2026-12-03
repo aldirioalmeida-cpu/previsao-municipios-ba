@@ -1,10 +1,10 @@
 """
 Robô do painel "Chuva nas estações": busca no SEIA (monitoramento hidrometeorológico, acesso público) a chuva diária
-de todas as estações do mês atual e do anterior e atualiza os arquivos lidos pela página.
+de todas as estações dos últimos 7 dias (até hoje, se já passou das 9h, quando o dia pluviométrico fecha) e atualiza os arquivos lidos pela página.
 
 Uso: python estacoes/atualizar_seia.py --dados <pasta com estacoes/> --chuva chuva/mensal.json --exclusoes estacoes/periodos_excluidos.csv
 
-- Dias de hoje em diante são ignorados (o total do dia ainda está incompleto).
+- O total do dia fecha às 9h: antes disso o dia de hoje é ignorado (ainda incompleto).
 - Remove os períodos da lista de exclusão da COTIC e valores negativos ou acima de 400 mm/dia.
 - Atualiza diario/AAAA.json, mensal.json, estacoes.json (inclui estações novas, associadas às camadas pela
   coordenada) e info.json (com o horário da busca no SEIA).
@@ -25,6 +25,8 @@ CHARTS = ["strChartDiario", "strChartMensalAnual", "strChartMaximaMensal", "strC
 FUSO = dt.timezone(dt.timedelta(hours=-3))
 LIMITE = 400.0
 PRAZO_S = 32 * 60          # tempo máximo tentando baixar do SEIA
+DIAS = 7                   # dias buscados a cada execução; dados mais antigos não mudam
+HORA_FECHA = 9             # hora (Bahia) em que fecha o total do dia no SEIA
 
 
 def log(*a):
@@ -65,18 +67,17 @@ class Sessao:
         if "<error>" in r.text:
             raise IOError("erro no ajax " + src)
 
-    def form(self, ano, m):
-        ult = calendar.monthrange(ano, m)[1]
+    def form(self, d0, d1):
         d = {"formExporter": "formExporter", "javax.faces.ViewState": self.vs,
              "formExporter:comboPesquisa_input": "Todos", "formExporter:j_idt130_input": "",
-             "formExporter:resolucao": "1", "formExporter:dataInicial_input": f"01/{m:02d}/{ano}",
-             "formExporter:dataFinal_input": f"{ult:02d}/{m:02d}/{ano}"}
+             "formExporter:resolucao": "1", "formExporter:dataInicial_input": d0.strftime("%d/%m/%Y"),
+             "formExporter:dataFinal_input": d1.strftime("%d/%m/%Y")}
         for k in CHARTS:
             d["formExporter:" + k] = ""
         return d
 
-    def mes(self, ano, m):
-        d = self.form(ano, m)
+    def periodo(self, d0, d1):
+        d = self.form(d0, d1)
         d.update({"javax.faces.partial.ajax": "true", "javax.faces.source": "formExporter:btVisualizar",
                   "javax.faces.partial.execute": "@all", "javax.faces.partial.render": "formExporter:grigRelatorio",
                   "formExporter:btVisualizar": "formExporter:btVisualizar"})
@@ -84,30 +85,29 @@ class Sessao:
         first = next(r.iter_content(4096), b""); r.close()
         if b"<error>" in first or (b"dtModelCab" not in first and b"grigRelatorio" not in first):
             raise IOError("erro do servidor no Visualizar")
-        x = self.form(ano, m); x["formExporter:j_idt172"] = ""
+        x = self.form(d0, d1); x["formExporter:j_idt172"] = ""
         r = self.s.post(EXPORT, data=x, timeout=900)
         if not r.content.startswith(b"PK"):
             raise IOError("o XLS não veio")
         return r.content
 
 
-def baixa_meses(meses):
-    """Baixa cada mês; repete até o prazo (o servidor do SEIA falha com frequência)."""
-    out, sess, t0 = {}, None, time.time()
-    for a, m in meses:
-        tent = 0
-        while (a, m) not in out and time.time() - t0 < PRAZO_S:
-            tent += 1
-            try:
-                if sess is None:
-                    sess = Sessao()
-                out[(a, m)] = sess.mes(a, m)
-                log(f"{a}-{m:02d}: OK ({len(out[(a, m)]) // 1024} KB, tentativa {tent})")
-            except Exception as e:  # noqa
-                log(f"{a}-{m:02d}: tentativa {tent} falhou ({type(e).__name__}: {str(e)[:100]})")
-                sess = None
-                time.sleep(min(20 * tent, 120))
-    return out
+def baixa_periodo(d0, d1):
+    """Baixa a planilha diária do período; repete até o prazo (o servidor do SEIA falha com frequência)."""
+    sess, t0, tent = None, time.time(), 0
+    while time.time() - t0 < PRAZO_S:
+        tent += 1
+        try:
+            if sess is None:
+                sess = Sessao()
+            c = sess.periodo(d0, d1)
+            log(f"{d0} a {d1}: OK ({len(c) // 1024} KB, tentativa {tent})")
+            return c
+        except Exception as e:  # noqa
+            log(f"{d0} a {d1}: tentativa {tent} falhou ({type(e).__name__}: {str(e)[:100]})")
+            sess = None
+            time.sleep(min(20 * tent, 120))
+    return None
 
 
 def le_planilha(conteudo):
@@ -163,14 +163,17 @@ def main():
     A = ap.parse_args()
     PASTA = os.path.join(A.dados, "estacoes")
     agora = dt.datetime.now(FUSO); hoje = agora.date()
-    ontem = hoje - dt.timedelta(days=1)
-    meses = [(ontem.year, ontem.month)]
-    p = ontem.replace(day=1) - dt.timedelta(days=1); meses.insert(0, (p.year, p.month))
-    log("meses:", meses)
+    # o dia pluviométrico do SEIA fecha às 9h: depois das 9h o total de hoje já está completo; antes, vai até ontem
+    ultimo = hoje if agora.hour >= HORA_FECHA else hoje - dt.timedelta(days=1)
+    ini = ultimo - dt.timedelta(days=DIAS - 1)
+    log(f"período: {ini} a {ultimo} ({DIAS} dias)")
 
-    planilhas = baixa_meses(meses)
-    if not planilhas:
+    conteudo = baixa_periodo(ini, ultimo)
+    if conteudo is None:
         sys.exit("O SEIA não respondeu dentro do prazo; nada foi alterado.")
+    dados = le_planilha(conteudo)
+    dias = [ini + dt.timedelta(days=k) for k in range((ultimo - ini).days + 1)]
+    planilhas = sorted({(d.year, d.month) for d in dias})     # meses tocados pelo período
 
     # exclusões da COTIC
     excl = {}
@@ -198,32 +201,29 @@ def main():
             ANOS[a] = carrega(f"diario/{a}.json") or {"ano": a, "dias": 0, "est": {}}
         return ANOS[a]
 
-    # aplica cada mês baixado
+    # aplica os dias baixados (só os dias do período; o resto do histórico fica como está)
     novos, n_val, n_excl = {}, 0, 0
-    for (a, m), conteudo in sorted(planilhas.items()):
-        dados = le_planilha(conteudo)
-        Y = ano(a); ini = dt.date(a, 1, 1)
-        fim_ano = min(dt.date(a, 12, 31), ontem)
-        Y["dias"] = max(Y["dias"], (fim_ano - ini).days + 1)
+    for a in sorted({d.year for d in dias}):
+        Y = ano(a); ini_ano = dt.date(a, 1, 1)
+        fim_ano = min(dt.date(a, 12, 31), ultimo)
+        Y["dias"] = max(Y["dias"], (fim_ano - ini_ano).days + 1)
         for arr in Y["est"].values():
             arr.extend([None] * (Y["dias"] - len(arr)))
-        ndm = calendar.monthrange(a, m)[1]
         for c, reg in dados.items():
             if c not in Y["est"]:
                 Y["est"][c] = [None] * Y["dias"]
             arr = Y["est"][c]
-            for dia in range(1, ndm + 1):
-                d = dt.date(a, m, dia)
-                if d > ontem: break
-                v = reg["v"].get(d.isoformat())
+            for d in dias:
+                if d.year != a or d.isoformat() not in reg["v"]: continue
+                v = reg["v"][d.isoformat()]
                 if v is not None and (v < 0 or v > LIMITE or excluido(c, d.isoformat())):
                     v = None; n_excl += 1
-                arr[(d - ini).days] = None if v is None else round(v, 1)
+                arr[(d - ini_ano).days] = None if v is None else round(v, 1)
                 if v is not None: n_val += 1
             if c not in POR and c not in novos:
                 novos[c] = reg["meta"]
-        log(f"{a}-{m:02d}: {len(dados)} estações na planilha")
-    log(f"valores válidos nos meses baixados: {n_val} | removidos (exclusão COTIC ou fora do limite): {n_excl}")
+    log(f"{len(dados)} estações na planilha")
+    log(f"valores válidos nos dias baixados: {n_val} | removidos (exclusão COTIC ou fora do limite): {n_excl}")
 
     # totais mensais dos meses baixados
     def idx_mes(s): return int(s[:4]) * 12 + int(s[5:7]) - 1
@@ -242,7 +242,7 @@ def main():
             while len(reg[1]) <= i: reg[1].append(None); reg[2].append(0)
             reg[1][i] = round(sum(vals), 1) if vals else None
             reg[2][i] = len(vals)
-    MENS["fim"] = ontem.isoformat()[:7]
+    MENS["fim"] = ultimo.isoformat()[:7]
 
     # estações novas: associa às camadas pela coordenada
     if novos:
@@ -331,8 +331,7 @@ def main():
                  "n_estacoes": len(EST), "n_registros": sum(e["nd"] for e in EST)})
     INFO.setdefault("inicio", min(e["ini"] for e in EST if e.get("ini")))
     salva("info.json", INFO)
-    faltou = [f"{a}-{m:02d}" for a, m in meses if (a, m) not in planilhas]
-    log(f"OK: dados até {fim}; {len(EST)} estações" + (f"; não baixado: {faltou}" if faltou else ""))
+    log(f"OK: dados até {fim}; {len(EST)} estações")
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as f:
         f.write("anos=" + " ".join(str(a) for a in sorted({a for a, m in planilhas})) + "\n")
 
