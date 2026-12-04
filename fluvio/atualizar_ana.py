@@ -79,7 +79,7 @@ def junta(serie, regs, agora):
             j = k + desl
             if 0 <= j < n:
                 cota[j] = velho["cota"][k]; vaz[j] = velho["vazao"][k]; chu[j] = velho["chuva"][k]
-    soma, ult = {}, {}
+    soma, ult, lidos = {}, {}, []
     for r in regs:
         try:
             t = hora(r["Data_Hora_Medicao"])
@@ -89,18 +89,45 @@ def junta(serie, regs, agora):
         if not (0 <= j < n) or t > agora + dt.timedelta(hours=1):
             continue
         c, v, p = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada")), num(r.get("Chuva_Adotada"))
-        if c is not None and (j not in ult or t >= ult[j][0]):
-            ult[j] = (t, c, v)
-        if p is not None and 0 <= p < 300:
+        if c is not None and -500 < c < 5000:          # descarta códigos de erro (9999 etc.)
+            lidos.append((t, j, c, v))
+        if p is not None and 0 <= p <= LIM_CHUVA_15:    # acima disso é fisicamente implausível em 15 min
             soma.setdefault(j, {})[t] = p
+    for t, j, c, v in sem_picos(lidos):
+        if j not in ult or t >= ult[j][0]:
+            ult[j] = (t, c, v)
     for j, (t, c, v) in ult.items():
         cota[j] = round(c, 1); vaz[j] = round(v, 2) if v is not None else vaz[j]
     for j, d in soma.items():
         chu[j] = round(sum(d.values()), 1)
     out = {"t0": ini.strftime("%Y-%m-%dT%H:%M"), "passo_h": 1, "cota": cota, "vazao": vaz, "chuva": chu}
+    # instante real da última leitura de cota (a série é horária; a tabela do boletim mostra a hora exata)
+    tu = max((t for t, _c, _v in ult.values()), default=None)
+    if tu is not None and (not velho.get("tu") or tu.strftime("%Y-%m-%dT%H:%M") > velho["tu"]):
+        out["tu"] = tu.strftime("%Y-%m-%dT%H:%M")
+    elif velho.get("tu"):
+        out["tu"] = velho["tu"]
     if velho.get("ate"):
         out["ate"] = velho["ate"]   # até que data a série já foi completada para trás
     return out
+
+
+LIM_CHUVA_15 = 60      # mm em 15 min
+LIM_PICO = 50          # cm entre leituras vizinhas (até 1 h) para considerar pico isolado
+
+
+def sem_picos(lidos):
+    """remove picos isolados de cota: leitura que se afasta mais de LIM_PICO das duas vizinhas,
+    enquanto as vizinhas concordam entre si (o nível vai e volta). Subidas reais não voltam e são mantidas."""
+    lidos = sorted(lidos, key=lambda x: x[0])
+    fora = set()
+    for i in range(1, len(lidos) - 1):
+        (ta, _, ca, _), (tb, _, cb, _), (tc, _, cc, _) = lidos[i - 1], lidos[i], lidos[i + 1]
+        if (tc - ta) > dt.timedelta(hours=1):
+            continue
+        if abs(cb - ca) > LIM_PICO and abs(cb - cc) > LIM_PICO and abs(cc - ca) < LIM_PICO / 2:
+            fora.add(i)
+    return [x for i, x in enumerate(lidos) if i not in fora]
 
 
 def resumo(serie):
@@ -121,9 +148,14 @@ def resumo(serie):
     if d6 is not None:
         tend = "sobe" if d6 >= 5 else "desce" if d6 <= -5 else "estavel"
     vz = serie["vazao"][u]
-    ch24 = sum(v for v in serie["chuva"][max(0, u - 23):u + 1] if v)
-    return {"t": (t0 + dt.timedelta(hours=u)).strftime("%Y-%m-%dT%H:%M"), "cota": cota[u], "vazao": vz,
-            "d6": d6, "d24": d24, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": round(ch24, 1)}
+    jan = [v for v in serie["chuva"][max(0, u - 23):u + 1] if v is not None]
+    ch24 = round(sum(jan), 1) if jan else None          # sem nenhum dado de chuva: nulo, não zero
+    th = (t0 + dt.timedelta(hours=u)).strftime("%Y-%m-%dT%H:%M")
+    tu = serie.get("tu")
+    t = tu if tu and tu[:13] == th[:13] else th        # hora exata da última leitura, quando disponível
+    return {"t": t, "cota": cota[u], "vazao": vz,
+            "d6": d6, "d24": d24, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": ch24,
+            "nchuva24": len(jan)}
 
 
 # ---------------------------------------------------------------- histórico (estações convencionais)
