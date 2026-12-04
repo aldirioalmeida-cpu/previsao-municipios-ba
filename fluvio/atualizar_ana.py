@@ -1,0 +1,277 @@
+"""
+Robô do painel "Rios da Bahia": níveis (cota) e vazões das estações fluviométricas telemétricas da ANA na Bahia.
+
+Uso: python fluvio/atualizar_ana.py --dados <pasta com o conteúdo anterior do ramo fluvio-dados>
+Credenciais: ANA_IDENTIFICADOR e ANA_SENHA (segredos do GitHub).
+
+Gera em <dados>/fluvio/:
+  info.json         data da atualização, última medição, contagens
+  estacoes.json     uma linha por estação: cadastro + situação atual (cota, vazão, variação em 6 e 24 h, tendência,
+                    extremos de 30 dias e, quando já houver histórico, o percentil da cota no mês)
+  serie/<cod>.json  série horária dos últimos 30 dias (cota em cm, vazão em m³/s, chuva em mm)
+  hist/<cod>.json   histórico diário de cotas das estações convencionais (montado aos poucos) e percentis mensais
+  inventario.json   cadastro das estações (renovado uma vez por semana)
+
+Horários: os da ANA (hora de Brasília). Dados telemétricos brutos, sem consistência.
+Só biblioteca padrão.
+"""
+import argparse, datetime as dt, json, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ana import ANA, log
+
+FUSO = dt.timezone(dt.timedelta(hours=-3))
+DIAS = 30                    # dias guardados na série horária
+LOTE = 10                    # estações por consulta (limite da ANA)
+ORC_HIST = 40                # consultas de histórico por execução (o histórico completa aos poucos)
+ANOS_HIST = 15               # anos de histórico buscados por estação
+PRAZO_S = 22 * 60            # tempo máximo de consultas por execução
+
+
+def num(x):
+    try:
+        v = float(str(x).replace(",", "."))
+        return v if v == v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def carrega(p, padrao):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:  # noqa
+        return padrao
+
+
+def salva(p, obj):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(p + ".tmp", p)
+
+
+def hora(s):
+    """'2026-12-04 06:45:00.0' -> datetime (hora de Brasília, sem fuso)"""
+    return dt.datetime.strptime(s[:16], "%Y-%m-%d %H:%M")
+
+
+def cadastro(x):
+    return {"c": str(x["codigoestacao"]), "n": (x.get("Estacao_Nome") or "").strip().title(),
+            "rio": (x.get("Rio_Nome") or "").strip().title() or None, "mun": (x.get("Municipio_Nome") or "").strip().title() or None,
+            "sub": (x.get("Sub_Bacia_Nome") or "").strip().title() or None, "bac": (x.get("Bacia_Nome") or "").strip().title() or None,
+            "la": num(x.get("Latitude")), "lo": num(x.get("Longitude")), "area": num(x.get("Area_Drenagem")),
+            "op": x.get("Operadora_Sigla"), "resp": x.get("Responsavel_Sigla"), "alt": num(x.get("Altitude")),
+            "conv": str(x.get("Tipo_Estacao_Escala")) == "1" or bool(x.get("Data_Periodo_Escala_Inicio"))}
+
+
+# ---------------------------------------------------------------- série horária
+def junta(serie, regs, agora):
+    """acrescenta registros de 15 min à série horária (cota e vazão: última leitura da hora; chuva: soma)"""
+    ini = (agora - dt.timedelta(days=DIAS)).replace(minute=0, second=0, microsecond=0)
+    n = DIAS * 24 + 1
+    velho = serie or {}
+    cota, vaz, chu = [None] * n, [None] * n, [None] * n
+    if velho.get("t0"):
+        t0 = dt.datetime.strptime(velho["t0"], "%Y-%m-%dT%H:%M")
+        desl = int((t0 - ini).total_seconds() // 3600)
+        for k in range(len(velho.get("cota", []))):
+            j = k + desl
+            if 0 <= j < n:
+                cota[j] = velho["cota"][k]; vaz[j] = velho["vazao"][k]; chu[j] = velho["chuva"][k]
+    soma, ult = {}, {}
+    for r in regs:
+        try:
+            t = hora(r["Data_Hora_Medicao"])
+        except Exception:  # noqa
+            continue
+        j = int((t.replace(minute=0) - ini).total_seconds() // 3600)
+        if not (0 <= j < n) or t > agora + dt.timedelta(hours=1):
+            continue
+        c, v, p = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada")), num(r.get("Chuva_Adotada"))
+        if c is not None and (j not in ult or t >= ult[j][0]):
+            ult[j] = (t, c, v)
+        if p is not None and 0 <= p < 300:
+            soma.setdefault(j, {})[t] = p
+    for j, (t, c, v) in ult.items():
+        cota[j] = round(c, 1); vaz[j] = round(v, 2) if v is not None else vaz[j]
+    for j, d in soma.items():
+        chu[j] = round(sum(d.values()), 1)
+    return {"t0": ini.strftime("%Y-%m-%dT%H:%M"), "passo_h": 1, "cota": cota, "vazao": vaz, "chuva": chu}
+
+
+def resumo(serie):
+    cota = serie["cota"]; t0 = dt.datetime.strptime(serie["t0"], "%Y-%m-%dT%H:%M")
+    idx = [k for k, v in enumerate(cota) if v is not None]
+    if not idx:
+        return {}
+    u = idx[-1]
+    def antes(h):
+        alvo = u - h
+        cand = [k for k in idx if alvo - 2 <= k <= alvo + 2]
+        return min(cand, key=lambda k: abs(k - alvo)) if cand else None
+    k6, k24 = antes(6), antes(24)
+    d6 = round(cota[u] - cota[k6], 1) if k6 is not None else None
+    d24 = round(cota[u] - cota[k24], 1) if k24 is not None else None
+    vals = [cota[k] for k in idx]
+    tend = None
+    if d6 is not None:
+        tend = "sobe" if d6 >= 5 else "desce" if d6 <= -5 else "estavel"
+    vz = serie["vazao"][u]
+    ch24 = sum(v for v in serie["chuva"][max(0, u - 23):u + 1] if v)
+    return {"t": (t0 + dt.timedelta(hours=u)).strftime("%Y-%m-%dT%H:%M"), "cota": cota[u], "vazao": vz,
+            "d6": d6, "d24": d24, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": round(ch24, 1)}
+
+
+# ---------------------------------------------------------------- histórico (estações convencionais)
+def le_hist(itens):
+    """registros da rota HidroSerieCotas -> {AAAA-MM-DD: cota}. Aceita linha mensal (Cota_01..Cota_31) ou diária."""
+    out = {}
+    for x in itens:
+        data = x.get("Data_Hora_Dado") or x.get("Data_Hora_Medicao") or x.get("Data") or ""
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(data))
+        if not m:
+            continue
+        a, mm = int(m.group(1)), int(m.group(2))
+        dias = {int(k.split("_")[1]): num(v) for k, v in x.items() if re.fullmatch(r"Cota_\d\d", k)}
+        if dias:
+            for d, v in dias.items():
+                if v is not None:
+                    try:
+                        out[dt.date(a, mm, d).isoformat()] = v
+                    except ValueError:
+                        pass
+        else:
+            v = num(x.get("Cota") or x.get("Cota_Adotada"))
+            if v is not None:
+                out[m.group(0)] = v
+    return out
+
+
+def percentis(diario):
+    """percentis 10/25/50/75/90 da cota por mês, com pelo menos 5 anos de dado no mês"""
+    por = {}
+    for d, v in diario.items():
+        por.setdefault(int(d[5:7]), {}).setdefault(d[:4], []).append(v)
+    out = {}
+    for m, anos in por.items():
+        if len(anos) < 5:
+            continue
+        vals = sorted(v for vs in anos.values() for v in vs)
+        def q(p):
+            k = (len(vals) - 1) * p; i = int(k); f = k - i
+            return round(vals[i] + (vals[min(i + 1, len(vals) - 1)] - vals[i]) * f, 1)
+        out[str(m)] = [q(.1), q(.25), q(.5), q(.75), q(.9), len(anos)]
+    return out
+
+
+def percentil_de(v, p):
+    """posição aproximada do valor v entre os percentis [p10, p25, p50, p75, p90]"""
+    pts = [(10, p[0]), (25, p[1]), (50, p[2]), (75, p[3]), (90, p[4])]
+    if v <= pts[0][1]:
+        return 5 if v < pts[0][1] else 10
+    if v >= pts[-1][1]:
+        return 95 if v > pts[-1][1] else 90
+    for (a, va), (b, vb) in zip(pts, pts[1:]):
+        if va <= v <= vb:
+            return round(a + (b - a) * ((v - va) / (vb - va) if vb > va else .5))
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--dados", required=True)
+    A = ap.parse_args()
+    P = os.path.join(A.dados, "fluvio")
+    t_ini = time.time()
+    agora = dt.datetime.now(FUSO).replace(tzinfo=None)
+    api = ANA()
+    INFO = carrega(os.path.join(P, "info.json"), {})
+
+    # cadastro (uma vez por semana)
+    inv = carrega(os.path.join(P, "inventario.json"), None)
+    if not inv or inv.get("em", "") < (agora - dt.timedelta(days=7)).isoformat():
+        bruto = api.get("HidroInventarioEstacoes/v1", {"Unidade Federativa": "BA"})
+        sel = [x for x in bruto if x.get("Tipo_Estacao") == "Fluviometrica" and str(x.get("Tipo_Estacao_Telemetrica")) == "1"
+               and str(x.get("Operando")) == "1" and num(x.get("Latitude")) is not None]
+        inv = {"em": agora.isoformat(timespec="minutes"), "est": [cadastro(x) for x in sel]}
+        salva(os.path.join(P, "inventario.json"), inv)
+        log(f"cadastro renovado: {len(inv['est'])} estações fluviométricas telemétricas em operação")
+    EST = inv["est"]
+
+    # telemetria
+    series = {e["c"]: carrega(os.path.join(P, "serie", e["c"] + ".json"), None) for e in EST}
+    hoje = agora.date().isoformat()
+    novos = vazias = 0
+    for i in range(0, len(EST), LOTE):
+        if time.time() - t_ini > PRAZO_S:
+            log("prazo esgotado na telemetria; o restante fica para a próxima execução"); break
+        lote = [e["c"] for e in EST[i:i + LOTE]]
+        faltam = any(not (series[c] and any(v is not None for v in series[c]["cota"][:24 * 7])) for c in lote)
+        rng = "DIAS_14" if faltam else "HORA_24"   # primeira vez (ou série curta): 14 dias; depois, só as últimas 24 h
+        try:
+            regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
+                           "Data de Busca (yyyy-MM-dd)": hoje, "Range Intervalo de busca": rng})
+        except Exception as e:  # noqa
+            log(f"lote {i // LOTE + 1}: falhou ({e}); mantém os dados anteriores"); continue
+        por = {}
+        for r in regs:
+            por.setdefault(str(r.get("codigoestacao")), []).append(r)
+        for c in lote:
+            series[c] = junta(series[c], por.get(c, []), agora)
+            salva(os.path.join(P, "serie", c + ".json"), series[c])
+        novos += len(regs)
+    log(f"telemetria: {novos} registros novos")
+
+    # histórico das estações convencionais (aos poucos)
+    gastos = 0
+    for e in EST:
+        if gastos >= ORC_HIST or time.time() - t_ini > PRAZO_S:
+            break
+        hp = os.path.join(P, "hist", e["c"] + ".json")
+        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        falta = [a for a in range(agora.year - ANOS_HIST, agora.year) if a not in h["anos"] and a not in h["sem"]]
+        if not falta or len(h["sem"]) >= 4 and not h["anos"]:   # estação sem histórico convencional: desiste
+            continue
+        for a in falta[-3:]:
+            if gastos >= ORC_HIST:
+                break
+            gastos += 1
+            try:
+                itens = api.get("HidroSerieCotas/v1", {"Código da Estação": e["c"], "Tipo Filtro Data": "DATA_LEITURA",
+                                "Data Inicial (yyyy-MM-dd)": f"{a}-01-01", "Data Final (yyyy-MM-dd)": f"{a}-12-31"})
+            except Exception as ex:  # noqa
+                log(f"histórico {e['c']} {a}: {ex}"); continue
+            d = le_hist(itens)
+            if itens and not d:
+                log(f"histórico {e['c']} {a}: formato não reconhecido; campos: {', '.join(sorted(itens[0].keys()))[:300]}")
+            (h["anos"] if d else h["sem"]).append(a)
+            h["diario"].update(d)
+        h["pct"] = percentis(h["diario"])
+        salva(hp, h)
+    log(f"histórico: {gastos} consultas nesta execução")
+
+    # resumo
+    linhas, ultimo = [], None
+    for e in EST:
+        r = dict(e)
+        s = series.get(e["c"])
+        if s:
+            r.update(resumo(s))
+        h = carrega(os.path.join(P, "hist", e["c"] + ".json"), {})
+        pm = (h.get("pct") or {}).get(str(agora.month))
+        if pm and r.get("cota") is not None:
+            r["ref"] = pm[:5]; r["anos_ref"] = pm[5]; r["pct"] = percentil_de(r["cota"], pm)
+        if r.get("t") and (ultimo is None or r["t"] > ultimo):
+            ultimo = r["t"]
+        linhas.append(r)
+    linhas.sort(key=lambda r: (r.get("rio") or "~", r["n"]))
+    salva(os.path.join(P, "estacoes.json"), linhas)
+    rec = [r for r in linhas if r.get("t") and r["t"] >= (agora - dt.timedelta(hours=6)).strftime("%Y-%m-%dT%H:%M")]
+    INFO.update({"gerado_em": dt.datetime.now(FUSO).isoformat(timespec="minutes"), "ultima_medicao": ultimo,
+                 "n_estacoes": len(linhas), "n_recentes": len(rec), "n_com_historico": sum(1 for r in linhas if r.get("ref")),
+                 "fonte": "ANA — Hidro Webservice (estações telemétricas; dados brutos, sem consistência)"})
+    salva(os.path.join(P, "info.json"), INFO)
+    log(f"OK: {len(linhas)} estações, {len(rec)} com medição nas últimas 6 h, última medição {ultimo}")
+
+
+if __name__ == "__main__":
+    main()
