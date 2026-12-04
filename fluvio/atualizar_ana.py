@@ -191,12 +191,23 @@ def main():
     INFO = carrega(os.path.join(P, "info.json"), {})
 
     # cadastro (uma vez por semana)
+    # estações com cotas de referência (boletim da Sala de Situação) entram sempre, mesmo fora do filtro
+    REF = sorted(carrega(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cotas_referencia.json"), {}).get("estacoes", {}))
     inv = carrega(os.path.join(P, "inventario.json"), None)
-    if not inv or inv.get("em", "") < (agora - dt.timedelta(days=7)).isoformat():
+    if not inv or inv.get("em", "") < (agora - dt.timedelta(days=7)).isoformat() or inv.get("ref") != REF:
         bruto = api.get("HidroInventarioEstacoes/v1", {"Unidade Federativa": "BA"})
-        sel = [x for x in bruto if x.get("Tipo_Estacao") == "Fluviometrica" and str(x.get("Tipo_Estacao_Telemetrica")) == "1"
-               and str(x.get("Operando")) == "1" and num(x.get("Latitude")) is not None]
-        inv = {"em": agora.isoformat(timespec="minutes"), "est": [cadastro(x) for x in sel]}
+        sel = [x for x in bruto if num(x.get("Latitude")) is not None and (
+               str(x.get("codigoestacao")) in REF or (x.get("Tipo_Estacao") == "Fluviometrica" and str(x.get("Tipo_Estacao_Telemetrica")) == "1"
+               and str(x.get("Operando")) == "1"))]
+        vistos, unicos = set(), []
+        for x in sel:
+            if str(x["codigoestacao"]) not in vistos:
+                vistos.add(str(x["codigoestacao"])); unicos.append(x)
+        sel = unicos
+        faltam = [c for c in REF if c not in vistos]
+        if faltam:
+            log("estações com cota de referência que não estão no inventário da ANA na Bahia:", ", ".join(faltam))
+        inv = {"em": agora.isoformat(timespec="minutes"), "ref": REF, "est": [cadastro(x) for x in sel]}
         salva(os.path.join(P, "inventario.json"), inv)
         log(f"cadastro renovado: {len(inv['est'])} estações fluviométricas telemétricas em operação")
     EST = inv["est"]
