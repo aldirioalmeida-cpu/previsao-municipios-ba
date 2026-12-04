@@ -40,9 +40,11 @@ def disponivel(modelo, c):
         return existe(f"https://data.ecmwf.int/forecasts/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.index")
     if modelo == "gfs":
         return existe(f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{p:03d}.idx")
-    base = f"https://opendata.dwd.de/weather/nwp/icon/grib/{h}"
-    return (existe(f"{base}/t_2m/icon_global_icosahedral_single-level_{dh}_{p:03d}_T_2M.grib2.bz2") and
-            existe(f"{base}/clat/icon_global_icosahedral_time-invariant_{dh}_CLAT.grib2.bz2"))
+    # estrutura do open data do DWD desde dez/2026 (a antiga .../icon/grib/HH/... foi desativada)
+    base = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p"
+    r = c.strftime("%Y-%m-%dT%H") + "%3A00"
+    return (existe(f"{base}/T_2M/r/{r}/s/PT{p:03d}H00M.grib2") and
+            existe(f"{base}/CLAT/r/{r}/s/PT000H00M.grib2"))
 
 
 def publicada():
