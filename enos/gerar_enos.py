@@ -4,6 +4,7 @@ Painel ENOS (El Niño / La Niña) e oceanos — gera enos.json.
 Fontes (NOAA, dados abertos):
   CPC  wksst9120.for   índices semanais Niño 1+2, 3, 3.4 e 4 (TSM e anomalia, base 1991-2020)
   CPC  oni.ascii.txt   ONI (média móvel de 3 meses da anomalia do Niño 3.4, ERSST) desde 1950
+  CPC  RONI.ascii.txt  RONI (ONI relativo: descontado o aquecimento médio dos trópicos), índice que o CPC usa hoje
   PSL  tna.data / tsa.data   Atlântico Tropical Norte e Sul (anomalia mensal, HadISST, base 1991-2020)
   CPC  ensodisc.shtml  situação oficial (ENSO Alert System Status) e resumo (em inglês, com tradução automática para o português)
 Só biblioteca padrão do Python.
@@ -48,6 +49,15 @@ def oni():
         p = l.split()
         if len(p) == 4 and p[1].isdigit():
             out.append([p[0], int(p[1]), float(p[3])])   # trimestre, ano, anomalia
+    return out
+
+
+def roni():
+    out = []
+    for l in baixa("https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt").splitlines():
+        p = l.split()
+        if len(p) == 3 and p[1].isdigit():
+            out.append([p[0], int(p[1]), float(p[2])])   # trimestre, ano, anomalia relativa
     return out
 
 
@@ -133,7 +143,7 @@ def main():
     doc = {"gerado_em": datetime.now(FUSO).isoformat(timespec="minutes"), "erros": {}}
     if ant.get("tsm"):
         doc["tsm"] = ant["tsm"]    # mapas de TSM (enos/mapa_tsm.py roda depois e atualiza; se falhar, fica o anterior)
-    for chave, f in (("semanal", semanal), ("oni", oni), ("situacao", situacao)):
+    for chave, f in (("semanal", semanal), ("oni", oni), ("roni", roni), ("situacao", situacao)):
         try:
             doc[chave] = f()
         except Exception as e:  # noqa
