@@ -221,13 +221,23 @@
     }
 
     /* ---------- Alertas automáticos (limites ajustáveis) ---------- */
+    /* Mesmos critérios da página de Alertas automáticos (www.ba.gov.br/inema/meteorologia/alertas):
+       amarelo / laranja / vermelho. O valor é arredondado para o inteiro, como lá. */
     var ALERTAS = [
-      { cls: "calor", txt: "Calor intenso", teste: function (m, i) { return m.max[i] != null && m.max[i] >= 35; }, dica: "máxima de 35 °C ou mais" },
-      { cls: "seco", txt: "Ar seco", teste: function (m, i) { return m.urmin && m.urmin[i] != null && m.urmin[i] < 30; }, dica: "umidade mínima abaixo de 30%" },
-      { cls: "chuva", txt: "Chuva forte", teste: function (m, i) { return m.mm[i] != null && m.mm[i] >= 30; }, dica: "30 mm ou mais no dia" },
-      { cls: "vento", txt: "Rajadas fortes", teste: function (m, i) { return m.raj && m.raj[i] != null && m.raj[i] >= 50; }, dica: "rajadas de 50 km/h ou mais" }
+      { cls: "calor", txt: "Temperatura elevada", campo: "max", sobe: true, lim: [36, 37, 41], un: "°C", dica: "máxima de 36 °C ou mais" },
+      { cls: "seco", txt: "Umidade reduzida", campo: "urmin", sobe: false, lim: [30, 20, 12], un: "%", dica: "umidade mínima de 30% ou menos" },
+      { cls: "chuva", txt: "Chuva volumosa", campo: "mm", sobe: true, lim: [40, 80, 150], un: "mm", dica: "40 mm ou mais no dia" },
+      { cls: "vento", txt: "Vento intenso", campo: "raj", sobe: true, lim: [60, 80, 120], un: "km/h", dica: "rajadas de 60 km/h ou mais" }
     ];
-    function alertasDia(m, i) { return ALERTAS.filter(function (a) { return a.teste(m, i); }); }
+    var NIVEIS = ["amarelo", "laranja", "vermelho"];
+    function nivelAlerta(a, v) {
+      if (v == null) return -1; v = Math.round(v);
+      if (a.sobe) return v > a.lim[2] ? 2 : v > a.lim[1] ? 1 : v >= a.lim[0] ? 0 : -1;
+      return v < a.lim[2] ? 2 : v <= a.lim[1] ? 1 : v <= a.lim[0] ? 0 : -1;
+    }
+    function alertasDia(m, i) {
+      return ALERTAS.map(function (a) { var s = m[a.campo], n = s ? nivelAlerta(a, s[i]) : -1; return n < 0 ? null : { cls: a.cls, txt: a.txt + " (" + NIVEIS[n] + ")", dica: a.dica + "; " + NIVEIS[n] + ": " + (a.sobe ? (n === 0 ? a.lim[0] + "–" + a.lim[1] : n === 1 ? (a.lim[1] + 1) + "–" + a.lim[2] : "acima de " + a.lim[2]) : (n === 0 ? (a.lim[1] + 1) + "–" + a.lim[0] : n === 1 ? a.lim[2] + "–" + a.lim[1] : "abaixo de " + a.lim[2])) + " " + a.un }; }).filter(Boolean);
+    }
 
     /* ---------- Previsão por período (protótipo: dados horários do Open-Meteo, ECMWF, na sede) ---------- */
     var PERIODOS = [["Madrugada", 0, "min", "de madrugada"], ["Manhã", 6, "med", "pela manhã"], ["Tarde", 12, "max", "à tarde"], ["Noite", 18, "med", "à noite"]];
@@ -351,7 +361,7 @@
         '<li><b>De onde vem:</b> previsão numérica do modelo europeu ECMWF (resolução de cerca de 25 km), calculada para o ponto da sede do município. É gerada automaticamente, sem revisão de meteorologista.</li>' +
         '<li><b>Por período:</b> madrugada (0h–6h), manhã (6h–12h), tarde (12h–18h) e noite (18h–24h), no horário da Bahia. A temperatura é a menor da madrugada, a maior da tarde e a média da manhã e da noite; a chuva é o total do período. Os valores por período são aproximados.</li>' +
         '<li><b>Chuva:</b> as cores indicam a intensidade — <span style="color:#5aa0e0">fraca (até 5 mm)</span>, <span style="color:#2b7bd6">moderada (5 a 20 mm)</span>, <span style="color:#1a4f9c;font-weight:700">forte (20 a 50 mm)</span> e <span style="color:#5b2a9e;font-weight:700">muito forte (50 mm ou mais)</span>.</li>' +
-        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. São indicações do modelo, não substituem os avisos oficiais.</li>' +
+        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. Mesmos critérios da página de Alertas automáticos (amarelo, laranja e vermelho). São indicações do modelo, não substituem os avisos oficiais.</li>' +
         '<li><b>Vento:</b> velocidade média a 10 m de altura; a seta indica para onde o vento sopra. Rajadas são os picos de curta duração.</li>' +
         '<li><b>Quanto mais distante o dia,</b> maior a incerteza da previsão.</li></ul></details>';
     }

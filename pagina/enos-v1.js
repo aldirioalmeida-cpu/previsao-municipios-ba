@@ -3,6 +3,30 @@
 (function () {
   "use strict";
   var RAIZ = document.getElementById("inema-enos");
+  // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
+  // a rolagem da página no celular (deslizar na vertical rola a página; horizontal ou dois dedos movem o mapa) e
+  // gráficos SVG com largura mínima em telas estreitas, para os rótulos não ficarem menores que ~9 px (rolam de lado).
+  (function (id, graf) {
+    var r = document.getElementById(id); if (!r) return;
+    var st = document.createElement("style");
+    st.textContent = "#" + id + " :focus-visible{outline:3px solid #0b4f8a!important;outline-offset:2px!important}" +
+      "@media (pointer:coarse){#" + id + " .leaflet-container.leaflet-touch-drag,#" + id + " .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{touch-action:pan-y!important}}";
+    document.head.appendChild(st);
+    if (!graf) return;
+    var tm, leg = function () {
+      Array.prototype.forEach.call(r.querySelectorAll("svg[viewBox]"), function (s) {
+        if (s.closest(".leaflet-container")) return;
+        var vb = s.viewBox && s.viewBox.baseVal; if (!vb || !vb.width) return;
+        var fs = 99; Array.prototype.forEach.call(s.querySelectorAll("text"), function (t) { var v = parseFloat(t.getAttribute("font-size") || getComputedStyle(t).fontSize); if (v && v < fs) fs = v; });
+        if (fs === 99) return;
+        var alvo = Math.min(1100, vb.width * 9 / fs), p = s.parentElement;
+        if (p && p.clientWidth && p.clientWidth < alvo - 2) { s.style.minWidth = Math.round(alvo) + "px"; p.style.overflowX = "auto"; }
+        else if (s.style.minWidth) s.style.minWidth = "";
+      });
+    };
+    new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(leg, 80); }).observe(r, { childList: true, subtree: true });
+    window.addEventListener("resize", function () { clearTimeout(tm); tm = setTimeout(leg, 150); });
+  })("inema-enos", true);
   if (!RAIZ || RAIZ.getAttribute("data-ok")) return;
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
@@ -118,13 +142,15 @@
   fetch(BASE + "enos.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(monta).catch(function (e) { RAIZ.innerHTML = "<div class='ie-aviso'>Não foi possível carregar os dados agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>"; });
 
-  var J, W, ONI, REG = 3, PER = 104, ONIP = "30";
+  // ONI aqui é a série usada para classificar: o RONI (índice que o CPC/NOAA usa hoje) quando disponível; ONIB = ONI tradicional
+  var J, W, ONI, ONIB, IND = "ONI", REG = 3, PER = 104, ONIP = "30";
   var NOMES = ["", "Niño 1+2", "Niño 3", "Niño 3.4", "Niño 4"];
   var AREAS = ["", "costa do Peru e Equador", "Pacífico leste", "Pacífico centro-leste (índice principal)", "Pacífico central"];
 
   function monta(j) {
-    J = j; W = j.semanal || []; ONI = j.oni || [];
-    var u = W[W.length - 1], n34 = u[3], oni = ONI.length ? ONI[ONI.length - 1] : null;
+    J = j; W = j.semanal || []; ONIB = j.oni || [];
+    if (j.roni && j.roni.length) { ONI = j.roni; IND = "RONI"; } else { ONI = ONIB; IND = "ONI"; }
+    var u = W[W.length - 1], n34 = u[3], oni = ONI.length ? ONI[ONI.length - 1] : null, onib = IND === "RONI" && ONIB.length ? ONIB[ONIB.length - 1] : null;
     var cl = classe(oni ? oni[2] : n34), sit = j.situacao || {}, stt = status(sit.status);
     var quente = (oni ? oni[2] : n34) >= 0.5, frio = (oni ? oni[2] : n34) <= -0.5;
     var hc = quente ? "#c0392b" : frio ? "#1f4e9c" : "#4b5763", hf = quente ? "#fff1ea" : frio ? "#eaf2fb" : "#f3f5f7";
@@ -142,10 +168,11 @@
     // destaque: medidor + situação
     var w4 = W[W.length - 5], dif = w4 ? n34 - w4[3] : null;
     h += "<div class='ie-hero' style='--hc:" + hc + ";--hf:" + hf + "'><div class='ie-gauge'>" + gauge(n34) + "</div><div class='ie-est'>" +
-      "<small>Situação atual do ENOS</small><h3>" + esc(cl.txt) + "</h3>" +
+      "<small>Situação atual do ENOS · intensidade pelo " + IND + " (faixas usuais, não oficiais)</small><h3>" + esc(cl.txt) + "</h3>" +
       "<div class='ie-chips'><span class='ie-chip'>Niño 3.4 na semana: <b>" + f1(n34) + " °C</b></span>" +
       (dif != null ? "<span class='ie-chip'>Em 4 semanas: <b>" + (dif >= 0.05 ? "▲ " : dif <= -0.05 ? "▼ " : "■ ") + f1(dif) + " °C</b></span>" : "") +
-      (oni ? "<span class='ie-chip'>ONI (" + tri(oni[0], oni[1]) + "): <b>" + f2(oni[2]) + " °C</b></span>" : "") +
+      (oni ? "<span class='ie-chip'>" + IND + " (" + tri(oni[0], oni[1]) + "): <b>" + f2(oni[2]) + " °C</b></span>" : "") +
+      (onib ? "<span class='ie-chip' title='ONI tradicional, sem descontar o aquecimento médio dos trópicos'>ONI (" + tri(onib[0], onib[1]) + "): <b>" + f2(onib[2]) + " °C</b></span>" : "") +
       (stt ? stt.map(function (s) { return "<span class='ie-chip' title='" + esc(s[1]) + "'>NOAA: <b>" + esc(s[0]) + "</b></span>"; }).join("") : "") + "</div>" +
       "<p style='margin:6px 0 0'>" + frase(cl, oni, n34, dif) + "</p>" +
       (sit.resumo_pt ? "<div class='ie-noaa'><small>Resumo oficial da NOAA/CPC" + (sit.data_pt || sit.data ? ", " + esc(sit.data_pt || sit.data) : "") + " (tradução automática)</small><q lang='pt-BR'>" + esc(sit.resumo_pt) + "</q> <a href='" + esc(sit.url) + "' target='_blank' rel='noopener'>discussão completa (em inglês)</a></div>" :
@@ -165,22 +192,24 @@
       "</div></div><div class='ie-graf' id='ie-gsem'></div><p class='ie-nota'>Anomalia semanal da temperatura da superfície do mar (OISST, base 1991–2020). Limiares de ±0,5 °C (El Niño / La Niña) e ±1,5 °C (evento forte). Clique nos cartões acima para trocar a região.</p></div>";
 
     // ONI + episódios
-    h += "<div class='ie-2'><div class='ie-cx'><div class='ie-cxt'><h3>Índice Oceânico Niño (ONI)</h3><div class='ie-grp' id='ie-onip'><button class='ie-b' data-o='30'>30 anos</button><button class='ie-b' data-o='tudo'>desde 1950</button></div></div>" +
-      "<div class='ie-graf' id='ie-goni'></div><p class='ie-nota'>Média móvel de 3 meses da anomalia no Niño 3.4 (ERSST). É o índice usado pela NOAA para classificar os episódios: 5 trimestres seguidos acima de +0,5 °C (El Niño) ou abaixo de −0,5 °C (La Niña).</p></div>" +
-      "<div class='ie-cx'><h3 style='margin-bottom:8px'>Episódios mais intensos desde 1950</h3>" + episodios() + "</div></div>";
+    h += "<div class='ie-2'><div class='ie-cx'><div class='ie-cxt'><h3>" + (IND === "RONI" ? "Índice Oceânico Niño Relativo (RONI)" : "Índice Oceânico Niño (ONI)") + "</h3><div class='ie-grp' id='ie-onip'><button class='ie-b' data-o='30'>30 anos</button><button class='ie-b' data-o='tudo'>desde 1950</button></div></div>" +
+      "<div class='ie-graf' id='ie-goni'></div><p class='ie-nota'>" + (IND === "RONI" ? "Média móvel de 3 meses da anomalia no Niño 3.4 (ERSST), descontado o aquecimento médio de todos os trópicos — é o índice que o CPC/NOAA passou a usar no monitoramento e na previsão do ENOS, porque o ONI tradicional é inflado pelo aquecimento global. " : "Média móvel de 3 meses da anomalia no Niño 3.4 (ERSST). ") +
+      "Um episódio exige 5 trimestres seguidos acima de +0,5 °C (El Niño) ou abaixo de −0,5 °C (La Niña). As faixas fraco, moderado, forte e muito forte são uma convenção usual, não uma classificação oficial da NOAA.</p></div>" +
+      "<div class='ie-cx'><h3 style='margin-bottom:8px'>Episódios mais intensos desde 1950 (" + IND + ")</h3>" + episodios() + "</div></div>";
 
     // Atlântico
     h += "<div class='ie-cx'><div class='ie-cxt'><h3>Atlântico Tropical: TNA, TSA e gradiente</h3></div><div class='ie-graf' id='ie-gatl'></div>" +
-      "<p class='ie-nota'>Para a Bahia o Atlântico importa tanto quanto o Pacífico. <b>Gradiente positivo</b> (Atlântico Norte mais quente que o Sul) tende a manter a Zona de Convergência Intertropical mais ao norte e <b>reduzir</b> as chuvas do semiárido no outono; <b>gradiente negativo</b> favorece chuvas. Anomalias mensais (NOAA/PSL, HadISST).</p></div>";
+      "<p class='ie-nota'>TNA e TSA são as anomalias médias do Atlântico Tropical Norte e do Atlântico Tropical Sul (este no setor oriental, perto da África — não junto à costa baiana; para a costa da Bahia, veja os mapas de anomalia da TSM abaixo). <b>Gradiente positivo</b> (Norte mais quente que o Sul) mantém a Zona de Convergência Intertropical mais ao norte e tende a <b>reduzir</b> as chuvas do <b>extremo norte da Bahia</b> no fim da estação chuvosa (março a maio); <b>gradiente negativo</b> favorece chuvas ali. No restante do estado essa influência é pequena. Anomalias mensais (NOAA/PSL, HadISST, base 1991–2020).</p></div>";
 
     // impactos
     h += "<div class='ie-cx'><h3 style='margin-bottom:8px'>O que costuma acontecer na Bahia</h3><div class='ie-imp'>" +
       "<div style='background:#fff1ea;border:1px solid #f4c7b2'><h4 style='color:#b2182b'>Em anos de El Niño</h4><ul>" +
-      "<li>Tendência de <b>chuvas abaixo da média no norte e nordeste do estado</b> (semiárido, Vale do São Francisco), sobretudo no período chuvoso de fevereiro a maio.</li>" +
+      "<li>Tendência de <b>chuvas abaixo da média no centro-norte e nordeste do estado</b> (semiárido e Vale do São Francisco) durante a estação chuvosa, que na maior parte da Bahia vai de <b>novembro a março</b>; no extremo norte, perto de Pernambuco e do Piauí, as chuvas se estendem até abril e maio.</li>" +
       "<li>Temperaturas <b>acima da média</b> e maior risco de ondas de calor, estiagem prolongada e focos de calor.</li>" +
-      "<li>No sul, extremo sul e oeste o sinal é mais fraco e variável; o Atlântico e eventos locais podem predominar.</li></ul></div>" +
+      "<li>No litoral leste (estação chuvosa de abril a julho), no sul, no extremo sul e no oeste o sinal é mais fraco e variável; o Atlântico e os sistemas locais podem predominar.</li></ul></div>" +
       "<div style='background:#eaf2fb;border:1px solid #b9d0ea'><h4 style='color:#1f4e9c'>Em anos de La Niña</h4><ul>" +
-      "<li>Tendência de <b>chuvas normais a acima da média no semiárido</b>, especialmente quando o gradiente do Atlântico é negativo.</li>" +
+      "<li>Tendência de <b>chuvas normais a acima da média no semiárido</b>, mas sem garantia: houve anos de La Niña com seca forte no estado (por exemplo, 2012).</li>" +
+      "<li>No extremo norte, o efeito é maior quando o gradiente do Atlântico também é negativo (março a maio).</li>" +
       "<li>Temperaturas mais amenas que em anos de El Niño.</li>" +
       "<li>Os impactos dependem da intensidade do evento e da época do ano; nenhum dos dois determina sozinho a chuva de uma estação.</li></ul></div></div>" +
       "<p class='ie-nota'>Relações climatológicas gerais, não previsão. Para o prognóstico dos próximos meses, consulte a " + (TEND ? "<a href='" + esc(TEND) + "'>Tendência Climática</a> do INEMA" : "Tendência Climática do INEMA") + ".</p></div>";
@@ -204,10 +233,10 @@
 
     h += "<details class='ie-ajuda'><summary>Como ler este painel</summary><ul>" +
       "<li><b>El Niño</b> é o aquecimento anormal das águas do Pacífico equatorial central e leste; <b>La Niña</b>, o resfriamento. Juntos com a oscilação da pressão atmosférica (Oscilação Sul) formam o <b>ENOS</b>.</li>" +
-      "<li>O <b>índice semanal</b> mostra a evolução mais recente; o <b>ONI</b>, por ser média de 3 meses, é o que define oficialmente os episódios e sua intensidade: fraco (0,5–0,9), moderado (1,0–1,4), forte (1,5–1,9) e muito forte (≥ 2,0).</li>" +
-      "<li>O medidor usa a anomalia semanal do Niño 3.4. A classificação no título usa o ONI mais recente.</li>" +
+      "<li>O <b>índice semanal</b> mostra a evolução mais recente; o <b>" + IND + "</b>, média de 3 meses, é o usado pelo CPC/NOAA para monitorar os episódios. As faixas fraco (0,5–0,9), moderado (1,0–1,4), forte (1,5–1,9) e muito forte (≥ 2,0) são uma convenção usual, não oficial.</li>" +
+      "<li>O medidor usa a anomalia semanal do Niño 3.4. A intensidade no título usa o " + IND + " mais recente; a situação oficial é a do sistema de alerta da NOAA.</li>" +
       "<li>A situação do NOAA segue o sistema de alerta americano (Watch = vigilância; Advisory = evento em curso).</li></ul></details>";
-    h += "<p class='ie-fonte'>Fontes: NOAA Climate Prediction Center (índices semanais OISST v2.1, ONI/ERSST v5, discussão diagnóstica mensal) e NOAA Physical Sciences Laboratory (TNA e TSA). Dados atualizados automaticamente todos os dias." +
+    h += "<p class='ie-fonte'>Fontes: NOAA Climate Prediction Center (índices semanais OISST v2.1, RONI e ONI/ERSST v5, discussão diagnóstica mensal) e NOAA Physical Sciences Laboratory (TNA e TSA). Dados atualizados automaticamente todos os dias." +
       (j.erros && Object.keys(j.erros).length ? " Itens indisponíveis nesta atualização: " + esc(Object.keys(j.erros).join(", ")) + "." : "") + "</p>";
     RAIZ.innerHTML = h;
     if (bol) escondeTrechoBoletim(bol.a);
@@ -222,7 +251,7 @@
     var tend = dif == null ? "" : dif >= 0.2 ? " e segue aquecendo" : dif <= -0.2 ? " e vem esfriando" : " e está estável nas últimas semanas";
     if (cl.fase === "Neutro") return "O Pacífico equatorial está em <b>neutralidade</b>: a anomalia do Niño 3.4 está entre −0,5 e +0,5 °C" + tend + ".";
     return "O Pacífico equatorial está sob <b>" + cl.txt + "</b>: a anomalia da temperatura no Niño 3.4 é de " + f1(n34) + " °C na semana" + tend + "." +
-      (oni ? " O ONI do trimestre " + tri(oni[0], oni[1]) + " foi de " + f2(oni[2]) + " °C." : "");
+      (oni ? " O " + IND + " do trimestre " + tri(oni[0], oni[1]) + " foi de " + f2(oni[2]) + " °C." : "");
   }
 
   function acharBoletim() {
@@ -311,7 +340,7 @@
     var vals = s.map(function (o) { return o[2]; }), mn = Math.min(-2, Math.floor(Math.min.apply(null, vals))), mx = Math.max(2, Math.ceil(Math.max.apply(null, vals)));
     var bw = (Wd - pe - pd) / n;
     function y(v) { return pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn)); }
-    var o = "<svg viewBox='0 0 " + Wd + " " + H + "' role='img' aria-label='Série do ONI'>";
+    var o = "<svg viewBox='0 0 " + Wd + " " + H + "' role='img' aria-label='Série do índice oceânico Niño'>";
     for (var g = mn; g <= mx; g++) o += "<line x1='" + pe + "' x2='" + (Wd - pd) + "' y1='" + y(g) + "' y2='" + y(g) + "' stroke='" + (g === 0 ? "#8a96a3" : "#eef1f4") + "'/><text x='" + (pe - 5) + "' y='" + (y(g) + 4) + "' font-size='10.5' text-anchor='end' fill='#5b6773'>" + (g > 0 ? "+" : "") + g + "</text>";
     s.forEach(function (q, i) {
       var v = q[2], x0 = pe + i * bw;
@@ -329,7 +358,8 @@
       else { if (cur && cur.sg) eps.push(cur); cur = { sg: sg, n: 1, pico: q[2], qp: q, ini: q, fim: q, ult: i }; }
     });
     if (cur && cur.sg) eps.push(cur);
-    eps = eps.filter(function (e) { return e.n >= 5 || e.ult === ONI.length - 1; });
+    var emCurso = cur && cur.sg && cur.ult === ONI.length - 1 ? cur : null;
+    eps = eps.filter(function (e) { return e.n >= 5; });   // só episódios completos (5 trimestres seguidos) entram no ranking
     function lin(e) {
       var atual = e.ult === ONI.length - 1;
       return "<tr" + (atual ? " class='atual'" : "") + "><td>" + e.ini[1] + (e.fim[1] !== e.ini[1] ? "–" + String(e.fim[1]).slice(2) : "") + (atual ? " (em curso)" : "") + "</td><td>" + tri(e.qp[0], e.qp[1]) + "</td><td class='n' style='color:" + corV(e.pico) + "'>" + f1(e.pico) + "</td></tr>";
@@ -338,10 +368,11 @@
     var atual = eps.length && eps[eps.length - 1].ult === ONI.length - 1 ? eps[eps.length - 1] : null;
     var top = function (l) { var t = l.slice(0, 6); if (atual && l.indexOf(atual) >= 6) t.push(atual); return t; };
     var pos = atual ? (atual.sg > 0 ? en : la).indexOf(atual) + 1 : 0;
-    var h = atual ? "<p style='margin:0 0 8px;font-size:.9em'>O episódio atual de <b>" + (atual.sg > 0 ? "El Niño" : "La Niña") + "</b> já alcançou ONI de <b>" + f2(atual.pico) + " °C</b> — " +
-      (pos === 1 ? "<b>o mais intenso</b>" : "o " + pos + "º mais intenso") + " desde 1950 até agora.</p>" : "";
-    h += "<table class='ie-tab'><thead><tr><th>El Niño</th><th>Pico</th><th style='text-align:right'>ONI</th></tr></thead><tbody>" + top(en).map(lin).join("") + "</tbody></table>";
-    h += "<table class='ie-tab' style='margin-top:10px'><thead><tr><th>La Niña</th><th>Pico</th><th style='text-align:right'>ONI</th></tr></thead><tbody>" + top(la).map(lin).join("") + "</tbody></table>";
+    var h = atual ? "<p style='margin:0 0 8px;font-size:.9em'>O episódio de <b>" + (atual.sg > 0 ? "El Niño" : "La Niña") + "</b> em curso já alcançou " + IND + " de <b>" + f2(atual.pico) + " °C</b>, " +
+      (pos === 1 ? "o maior pico" : "o " + pos + "º maior pico") + " desde 1950 até agora. O pico final só se conhece quando o episódio terminar.</p>" :
+      emCurso ? "<p style='margin:0 0 8px;font-size:.9em'>Há " + emCurso.n + " trimestre" + (emCurso.n > 1 ? "s" : "") + " seguido" + (emCurso.n > 1 ? "s" : "") + " com " + IND + " de " + (emCurso.sg > 0 ? "El Niño" : "La Niña") + "; o episódio entra na tabela quando completar 5.</p>" : "";
+    h += "<table class='ie-tab'><thead><tr><th>El Niño</th><th>Pico</th><th style='text-align:right'>" + IND + "</th></tr></thead><tbody>" + top(en).map(lin).join("") + "</tbody></table>";
+    h += "<table class='ie-tab' style='margin-top:10px'><thead><tr><th>La Niña</th><th>Pico</th><th style='text-align:right'>" + IND + "</th></tr></thead><tbody>" + top(la).map(lin).join("") + "</tbody></table>";
     return h;
   }
 
