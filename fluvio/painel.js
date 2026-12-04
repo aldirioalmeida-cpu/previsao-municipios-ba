@@ -40,11 +40,12 @@
     "#inema-rios td.n{text-align:right;font-variant-numeric:tabular-nums}#inema-rios tbody tr{cursor:pointer}#inema-rios tbody tr:hover,#inema-rios tbody tr.sel{background:#eef5fc}" +
     "#inema-rios .ir-tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.82em;font-weight:600;color:#fff}" +
     "#inema-rios .ir-ficha .ir-k{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0;font-size:.9em}#inema-rios .ir-ficha .ir-k b{font-variant-numeric:tabular-nums}" +
-    "#inema-rios .ir-graf{overflow-x:auto}#inema-rios .ir-graf svg{display:block;width:100%;height:auto;min-width:520px}#inema-rios .ir-graf text{font-size:12px;fill:#4f5b67}" +
+    "#inema-rios .ir-graf{overflow-x:auto}#inema-rios .ir-graf svg{display:block;width:100%;height:auto;}#inema-rios .ir-graf text{font-size:12px;fill:#4f5b67}" +
     "#inema-rios .ir-nota{font-size:.82em;color:var(--tx2);margin:6px 0 0}" +
     "#inema-rios details.ir-sobre{background:var(--cz);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;margin:12px 0}#inema-rios details.ir-sobre summary{cursor:pointer;font-weight:700;color:var(--az)}" +
     "#inema-rios .ir-erro{background:#fff4e0;border:1px solid #f0c27a;border-radius:10px;padding:10px 14px}" +
-    "@media (max-width:900px){#inema-rios .ir-app{grid-template-columns:1fr}#inema-rios .ir-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios #ir-map{height:58vh;min-height:340px}}";
+    "#inema-rios .ir-app>div{min-width:0}" +
+    "@media (max-width:900px){#inema-rios .ir-app{grid-template-columns:minmax(0,1fr)}#inema-rios .ir-ctl input{flex:1 1 100%}#inema-rios .ir-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios #ir-map{height:58vh;min-height:340px}}";
 
   var COR = { sobe: "#c0392b", desce: "#1f6fb2", estavel: "#5e8c4a", velho: "#a7b0ba" };
   var ROT = { sobe: "subindo", desce: "descendo", estavel: "estável", velho: "sem dado recente" };
@@ -55,6 +56,12 @@
   var INFO, EST = [], L, mapa, marc = {}, SER = {};
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tc(s) {   // "Rio Do Peixe" -> "Rio do Peixe"; siglas de usinas em maiúsculas
+    if (!s) return s;
+    return String(s).toLowerCase().replace(/(^|[\s\-\/(])([a-zà-ú])/g, function (m, a, b) { return a + b.toUpperCase(); })
+      .replace(/ (D[aeo]s?|E|Ou|Em|No|Na|Nos|Nas) /g, function (m) { return m.toLowerCase(); })
+      .replace(/\b(Uhe|Pch|Cgh|Ute)\b/g, function (m) { return m.toUpperCase(); });
+  }
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, er) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { er(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
   function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
@@ -74,7 +81,11 @@
     return j;
   });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP, infoP.then(function () { return json(BASE + "estacoes.json"); }), json(LIMITE).catch(function () { return null; })])
-    .then(function (r) { L = window.L; INFO = r[1]; EST = r[2]; monta(r[3]); })
+    .then(function (r) {
+      L = window.L; INFO = r[1]; EST = r[2];
+      EST.forEach(function (e) { e.n = tc(e.n) || e.c; e.rio = tc(e.rio); e.mun = tc(e.mun); });
+      monta(r[3]);
+    })
     .catch(function (e) { RAIZ.innerHTML = "<div class='ir-erro' role='alert'>Não foi possível carregar os dados dos rios agora (" + esc(e.message) + "). Tente de novo em alguns minutos. <button type='button' onclick='location.reload()'>Tentar de novo</button></div>"; });
 
   function monta(lim) {
@@ -90,7 +101,7 @@
       "<div class='ir-tabw'><table><thead id='ir-th'></thead><tbody id='ir-tb'></tbody></table></div></div></div>" +
       "<details class='ir-sobre'><summary>Sobre os dados</summary>" +
       "<p><b>Fonte:</b> Agência Nacional de Águas e Saneamento Básico (ANA), Hidro Webservice — estações fluviométricas telemétricas em operação na Bahia, operadas pelo INEMA, pelo Serviço Geológico do Brasil e por outras entidades. São dados brutos, transmitidos automaticamente e <b>sem consistência</b>: podem conter erros de sensor. Horários de Brasília.</p>" +
-      "<p><b>Cota</b> é a altura da água na régua da estação (não é a profundidade do rio). Valores de estações diferentes não se comparam entre si; compare cada estação com ela mesma. <b>Vazão</b> é estimada pela curva-chave da estação e só existe onde a ANA a calcula.</p>" +
+      "<p><b>Cota</b> é a altura da água na régua da estação (não é a profundidade do rio). Valores de estações diferentes não se comparam entre si; compare cada estação com ela mesma. Estações de usinas (UHE, PCH) medem o reservatório ou um trecho de rio controlado pela operação da barragem. <b>Vazão</b> é estimada pela curva-chave da estação e só existe onde a ANA a calcula.</p>" +
       "<p><b>Tendência</b>: variação da cota nas últimas 6 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos). Estações sem medição há mais de 6 horas aparecem em cinza.</p>" +
       "<p><b>Situação no mês</b>: posição da cota atual entre as cotas diárias registradas no mesmo mês em anos anteriores (estações convencionais com pelo menos 5 anos de dados; o histórico é montado aos poucos). As cotas oficiais de alerta e inundação ainda não estão incluídas: para avisos oficiais, consulte a Defesa Civil e o Serviço Geológico do Brasil.</p>" +
       "<p>O robô consulta a ANA de hora em hora; as estações transmitem a cada 15 minutos a algumas horas.</p></details>";
@@ -181,7 +192,7 @@
     var m = marc[c]; if (m) { mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 8)); m.openTooltip(); }
     try { var u = new URL(location.href); u.searchParams.set("estacao", c); history.replaceState(null, "", u); } catch (er) { /* ignora */ }
     var f = RAIZ.querySelector("#ir-ficha");
-    f.innerHTML = "<h3>" + esc(e.n) + "</h3><div class='ir-nota'>" + esc([e.rio, e.mun, e.sub].filter(Boolean).join(" · ")) + " · código ANA " + esc(e.c) + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + "</div>" +
+    f.innerHTML = "<h3>" + esc(e.n) + "</h3><div class='ir-nota'>" + esc([e.rio, e.mun].filter(Boolean).join(" · ")) + " · código ANA " + esc(e.c) + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + "</div>" +
       "<div class='ir-k'><span>Cota: <b>" + m2(e.cota) + "</b></span><span>6 h: <b>" + sinal(e.d6) + "</b></span><span>24 h: <b>" + sinal(e.d24) + "</b></span>" +
       (e.vazao != null ? "<span>Vazão: <b>" + nb(e.vazao, e.vazao < 10 ? 2 : 0) + " m³/s</b></span>" : "") +
       (e.chuva24 ? "<span>Chuva 24 h na estação: <b>" + nb(e.chuva24, 1) + " mm</b></span>" : "") +
@@ -194,9 +205,13 @@
   }
 
   function grafico(s, e) {
-    var n = s.cota.length, W = 640, H = 230, pe = 52, pd = 10, pt = 10, pb = 28, t0 = new Date(s.t0 + ":00-03:00").getTime();
+    var gw = RAIZ.querySelector("#ir-g"), W = Math.max(300, Math.min(900, Math.round((gw && gw.clientWidth) || 640))), H = 220, pe = 46, pd = 8, pt = 10, pb = 28;
+    var i0 = -1; s.cota.some(function (v, i) { if (v != null) { i0 = i; return true; } return false; });
+    if (i0 < 0) return "<p class='ir-nota'>Sem medições de cota nos últimos 30 dias.</p>";
+    var ini = Math.max(0, Math.min(i0, s.cota.length - 73));      // recorta ao período com dados (no mínimo 3 dias)
+    s = { t0: s.t0, cota: s.cota.slice(ini), vazao: s.vazao.slice(ini) };
+    var n = s.cota.length, t0 = new Date(s.t0 + ":00-03:00").getTime() + ini * 36e5;
     var vals = s.cota.filter(function (v) { return v != null; });
-    if (!vals.length) return "<p class='ir-nota'>Sem medições de cota nos últimos 30 dias.</p>";
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (e.ref) { lo = Math.min(lo, e.ref[0]); hi = Math.max(hi, e.ref[4]); }
     var pad = Math.max(5, (hi - lo) * .08); lo -= pad; hi += pad;
@@ -204,14 +219,19 @@
     var o = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Cota da estação nos últimos 30 dias'>";
     if (e.ref) o += "<rect x='" + pe + "' y='" + y(e.ref[4]) + "' width='" + (W - pe - pd) + "' height='" + Math.max(0, y(e.ref[0]) - y(e.ref[4])) + "' fill='#dbe9f6'/><line x1='" + pe + "' x2='" + (W - pd) + "' y1='" + y(e.ref[2]) + "' y2='" + y(e.ref[2]) + "' stroke='#6c8fb3' stroke-dasharray='4 3'/>";
     for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4; o += "<line x1='" + pe + "' x2='" + (W - pd) + "' y1='" + y(v) + "' y2='" + y(v) + "' stroke='#e8edf2'/><text x='" + (pe - 6) + "' y='" + (y(v) + 4) + "' text-anchor='end'>" + nb(v / 100, 2) + "</text>"; }
-    for (var d = 0; d <= 30; d += 5) { var i = Math.min(n - 1, d * 24), dd = new Date(t0 + i * 36e5); o += "<text x='" + x(i) + "' y='" + (H - 8) + "' text-anchor='middle'>" + ("0" + dd.getDate()).slice(-2) + "/" + ("0" + (dd.getMonth() + 1)).slice(-2) + "</text>"; }
+    var dias = n / 24, passo = dias <= 5 ? 1 : dias <= 12 ? 2 : 5, h0 = new Date(t0).getHours(), cont = 0;
+    for (var i = (24 - h0) % 24; i < n; i += 24) {           // marcas à meia-noite (hora de Brasília)
+      if (cont++ % passo) continue;
+      var dd = new Date(t0 + i * 36e5);
+      o += "<line x1='" + x(i) + "' x2='" + x(i) + "' y1='" + pt + "' y2='" + (H - pb) + "' stroke='#eef2f6'/><text x='" + x(i) + "' y='" + (H - 8) + "' text-anchor='middle'>" + ("0" + dd.getDate()).slice(-2) + "/" + ("0" + (dd.getMonth() + 1)).slice(-2) + "</text>";
+    }
     var seg = [], pts = [];
     s.cota.forEach(function (v, i) { if (v == null) { if (pts.length) seg.push(pts); pts = []; } else pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); });
     if (pts.length) seg.push(pts);
     seg.forEach(function (p) { o += p.length === 1 ? "<circle cx='" + p[0].split(",")[0] + "' cy='" + p[0].split(",")[1] + "' r='2' fill='#0b4f8a'/>" : "<polyline fill='none' stroke='#0b4f8a' stroke-width='2' points='" + p.join(" ") + "'/>"; });
     o += "<text x='" + pe + "' y='" + (pt + 2) + "' dy='8' style='font-weight:600'>cota (m)</text></svg>";
     var temV = s.vazao.some(function (v) { return v != null; });
-    var nota = "<p class='ir-nota'>Cota horária (última leitura de cada hora), em metros na régua da estação." + (e.ref ? " Faixa azul: entre os percentis 10 e 90 das cotas diárias de " + MES[new Date().getMonth()] + " em anos anteriores; tracejado: mediana." : "") + (temV ? " Vazão da última medição: " + (e.vazao == null ? "–" : nb(e.vazao, e.vazao < 10 ? 2 : 0) + " m³/s") + "." : "") + "</p>";
+    var nota = "<p class='ir-nota'>Cota horária (última leitura de cada hora), em metros na régua da estação." + (i0 > 24 ? " Os dias anteriores ainda estão sendo baixados da ANA e aparecem aos poucos." : "") + (e.ref ? " Faixa azul: entre os percentis 10 e 90 das cotas diárias de " + MES[new Date().getMonth()] + " em anos anteriores; tracejado: mediana." : "") + (temV ? " Vazão da última medição: " + (e.vazao == null ? "–" : nb(e.vazao, e.vazao < 10 ? 2 : 0) + " m³/s") + "." : "") + "</p>";
     return o + nota;
   }
 })();
