@@ -77,6 +77,9 @@
     "#inema-rios .ir-mc button+button{border-top:1px solid #ccd;border-radius:0 0 8px 8px}#inema-rios .ir-mc button:hover{background:#f2f4f7}" +
     "#inema-rios .leaflet-control.ir-leg{background:rgba(255,255,255,.93);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;box-shadow:0 1px 5px rgba(0,0,0,.25);max-width:240px}" +
     "#inema-rios .ir-leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.35)}" +
+    "#inema-rios .ir-lay-tg{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;padding:0 0 6px;margin:0 0 6px;border-bottom:1px solid #dde3e9;font:inherit;font-weight:700;color:#17212b;cursor:pointer}#inema-rios .ir-lay-tg em{margin-left:auto;font-style:normal;color:#52606d}" +
+    "#inema-rios .leaflet-control-layers.ir-lay-min{padding:0}#inema-rios .ir-lay-min .ir-lay-tg{width:40px;height:40px;justify-content:center;padding:0;margin:0;border:0}#inema-rios .ir-lay-min .ir-lay-tg span,#inema-rios .ir-lay-min .ir-lay-tg em,#inema-rios .ir-lay-min .leaflet-control-layers-list{display:none}" +
+    "#inema-rios .ir-sit[data-s=semdado]{border-left-color:#aeb8c2}" +
     "#inema-rios .leaflet-control-layers{border-radius:10px}#inema-rios .leaflet-control-layers-expanded{font-size:13px;padding:8px 12px}" +
     "@media (max-width:1100px){#inema-rios .ir-sits{grid-template-columns:repeat(4,minmax(0,1fr))}}" +
     "@media (max-width:900px){#inema-rios .ir-app{grid-template-columns:minmax(0,1fr)}#inema-rios #ir-map{height:62vh;min-height:360px}#inema-rios .ir-ficha{height:auto;max-height:none}" +
@@ -93,7 +96,7 @@
     normal: { c: "#5aa832", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
     seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
     semref: { c: "#90a4ae", f: "FFFFFF", r: "Sem cota de referência", k: "Sem referência", b: "Sem dado de referência" },
-    semdado: { c: "#dfe5ea", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
+    semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
   };
   var ORD = ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"];
   // linhas das cotas nos gráficos, nas cores do boletim
@@ -282,17 +285,26 @@
     var claro = L.layerGroup([esri("Canvas/World_Light_Gray_Base", { maxZoom: 16, attribution: "Mapa base © Esri · dados: ANA, INEMA" }), esri("Canvas/World_Light_Gray_Reference", { maxZoom: 16, opacity: .85 })]);
     var sat = L.layerGroup([esri("World_Imagery", { maxZoom: 18, attribution: "Imagem © Esri, Maxar, Earthstar Geographics · dados: ANA, INEMA" }), esri("Reference/World_Boundaries_and_Places", { maxZoom: 18 })]);
     var topo = esri("World_Topo_Map", { maxZoom: 18, attribution: "Mapa © Esri · dados: ANA, INEMA" });
-    claro.addTo(mapa);
+    topo.addTo(mapa);
     var sob = {
       limite: camada("limite", { color: "#17212b", weight: 1.8 }, false),
       rpga: camada("rpga", { color: "#1565c0", weight: 1.6, dashArray: "6 4", fillColor: "#1565c0", fillOpacity: .03 }, true),
       bacias: camada("bacias", { color: "#00838f", weight: 1.3, fillColor: "#00838f", fillOpacity: .03 }, true),
       municipios: camada("municipios", { color: "#6b7785", weight: .6, fillOpacity: 0 }, true)
     };
-    sob.limite.addTo(mapa);
-    L.control.layers({ "Mapa claro": claro, "Satélite": sat, "Topográfico": topo },
+    sob.limite.addTo(mapa); sob.rpga.addTo(mapa);
+    var lc = L.control.layers({ "Mapa claro": claro, "Satélite": sat, "Topográfico": topo },
       { "Limite da Bahia": sob.limite, "RPGA": sob.rpga, "Bacias hidrográficas": sob.bacias, "Municípios": sob.municipios },
-      { collapsed: window.innerWidth < 1200, position: "topright" }).addTo(mapa);
+      { collapsed: false, position: "topright" }).addTo(mapa);
+    // botão com ícone de camadas: um clique recolhe o painel só no ícone, outro clique abre de novo
+    var lct = lc.getContainer(), ltg = L.DomUtil.create("button", "ir-lay-tg");
+    ltg.type = "button";
+    ltg.innerHTML = "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path d='M12 3 2 8l10 5 10-5-10-5Z' fill='#1565c0'/><path d='m2 12 10 5 10-5M2 16l10 5 10-5' fill='none' stroke='#1565c0' stroke-width='1.8' stroke-linejoin='round'/></svg><span>Camadas</span><em>▴</em>";
+    lct.insertBefore(ltg, lct.firstChild);
+    var lmin = function (v) { lct.classList.toggle("ir-lay-min", v); ltg.setAttribute("aria-expanded", String(!v)); ltg.title = v ? "Mostrar camadas do mapa" : "Recolher camadas do mapa"; ltg.setAttribute("aria-label", ltg.title); };
+    ltg.onclick = function () { lmin(!lct.classList.contains("ir-lay-min")); };
+    L.DomEvent.disableClickPropagation(lct);
+    lmin(window.innerWidth < 760);
     var Bt = L.Control.extend({
       options: { position: "topleft" },
       onAdd: function () {
@@ -315,7 +327,7 @@
       var m = L.circleMarker([e.la, e.lo], estilo(e)).addTo(mapa);
       m.bindTooltip(function () {
         return "<b>" + esc(e.n) + "</b> <span style='color:#52606d'>(" + e.c + ")</span><br>" + esc(e.rio || "") + (e.mun ? " · " + esc(e.mun) : "") +
-          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm<br><span style='color:" + SIT[e.sit].c + "'>●</span> " + SIT[e.sit].r + "<br>" + quando(e.t);
+          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + "<br>" + quando(e.t);
       });
       m.on("click", function () { abre(e.c); });
       marc[e.c] = m;
@@ -339,7 +351,8 @@
   }
   function estilo(e) {
     var m = !!S.marc[e.c], r = !!REF[e.c];
-    return { radius: r ? 8 : 6.5, weight: m ? 3.2 : r ? 1.6 : 1.1, color: m ? "#0b4f8a" : "#17212b", fillColor: cor(e), fillOpacity: e.sit === "semdado" && S.cor === "sit" ? .7 : .95 };
+    if (e.sit === "semdado" && S.cor === "sit") return { radius: 4.5, weight: m ? 3 : 1.4, color: m ? "#0b4f8a" : "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 };
+    return { radius: r ? 8 : 6.5, weight: m ? 3.2 : r ? 1.6 : 1.1, color: m ? "#0b4f8a" : "#17212b", fillColor: cor(e), fillOpacity: .95 };
   }
   function pinta() { EST.forEach(function (e) { var m = marc[e.c]; if (m) m.setStyle(estilo(e)); }); }
   function filtraMapa(zoom) {
@@ -353,7 +366,7 @@
       : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", "sem histórico"]]
         : ORD.map(function (k) { return [SIT[k].c, SIT[k].r]; });
     legCtl.getContainer().innerHTML = "<b>" + (S.cor === "tend" ? "Tendência (6 h)" : S.cor === "hist" ? "Cota no mês × histórico" : "Situação do nível") + "</b><br>" +
-      it.map(function (x) { return "<i style='background:" + x[0] + "'></i>" + x[1]; }).join("<br>") +
+      it.map(function (x) { return "<i style='background:" + x[0] + (x[0] === "#ffffff" ? ";width:8px;height:8px;margin:0 7px 0 2px;border-color:#3e4a56" : "") + "'></i>" + x[1]; }).join("<br>") +
       "<br><span style='color:#52606d'>borda azul: marcada para exportar<br>ponto maior: tem cotas de referência</span>";
   }
 
@@ -416,7 +429,7 @@
     RAIZ.querySelector("#ir-ficha").innerHTML =
       "<h3>" + esc(e.n) + "</h3><div class='ir-meta'>" + esc([e.rio, e.mun].filter(Boolean).join(" · ")) + " · código " + e.c +
       (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + "</div>" +
-      "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b" : "") + "'>" + s.r + "</span>" +
+      "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : "") + "'>" + s.r + "</span>" +
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
       "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4'>96 h</button><button type='button' data-c='7'>7 dias</button><button type='button' data-c='15'>15 dias</button><button type='button' data-c='30'>30 dias</button></span>" +
@@ -816,7 +829,7 @@
     // estações (pontos com contorno) e rótulos nas posições já escolhidas
     sel.forEach(function (e) {
       if (e.la == null) return;
-      ctx.beginPath(); ctx.arc(px(e.lo), py(e.la), 8, 0, 2 * Math.PI); ctx.fillStyle = SIT[e.sit].c; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = "#1f2933"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px(e.lo), py(e.la), e.sit === "semdado" ? 5.5 : 8, 0, 2 * Math.PI); ctx.fillStyle = SIT[e.sit].c; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = "#1f2933"; ctx.stroke();
     });
     rot.forEach(function (q) {
       ctx.font = "16px " + F; ctx.textAlign = q[1][2]; ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.strokeText(q[0], q[1][0], q[1][1]); ctx.fillStyle = TX; ctx.fillText(q[0], q[1][0], q[1][1]);
@@ -850,7 +863,7 @@
     var cont = {}; sel.forEach(function (e) { cont[e.sit] = (cont[e.sit] || 0) + 1; });
     ORD.forEach(function (k2, i) {
       var yy = y + 66 + i * 29;
-      ctx.beginPath(); ctx.arc(PX + 27, yy - 6, 8.5, 0, 2 * Math.PI); ctx.fillStyle = SIT[k2].c; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = "#1f2933"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(PX + 27, yy - 6, k2 === "semdado" ? 6 : 8.5, 0, 2 * Math.PI); ctx.fillStyle = SIT[k2].c; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = "#1f2933"; ctx.stroke();
       ctx.fillStyle = TX; ctx.font = "17px " + F; ctx.fillText(SIT[k2].k === "Estiagem" ? "Crítica para estiagem" : SIT[k2].r.replace("Acima da cota de ", "").replace(/^./, function (c) { return c.toUpperCase(); }).replace(/^(Emergência|Alerta|Atenção)$/, "$1 para inundação"), PX + 46, yy);
       ctx.textAlign = "right"; ctx.font = "bold 17px " + F; ctx.fillText(String(cont[k2] || 0), PX + PW - 16, yy); ctx.textAlign = "left";
     });
