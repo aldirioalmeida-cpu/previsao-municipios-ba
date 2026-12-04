@@ -310,17 +310,23 @@ def gfs_longo(ciclo, ini, F):
 
 
 # ---------------------------------------------------------------- ICON (DWD)
+ICON_BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p"
+
+
 def icon_url(ciclo, var, passo, nivel=None, invariante=False):
-    h = ciclo.strftime("%H"); dh = ciclo.strftime("%Y%m%d%H")
-    if invariante:
-        return f"https://opendata.dwd.de/weather/nwp/icon/grib/{h}/{var.lower()}/icon_global_icosahedral_time-invariant_{dh}_{var.upper()}.grib2.bz2"
-    if nivel:
-        return f"https://opendata.dwd.de/weather/nwp/icon/grib/{h}/{var.lower()}/icon_global_icosahedral_pressure-level_{dh}_{passo:03d}_{nivel}_{var.upper()}.grib2.bz2"
-    return f"https://opendata.dwd.de/weather/nwp/icon/grib/{h}/{var.lower()}/icon_global_icosahedral_single-level_{dh}_{passo:03d}_{var.upper()}.grib2.bz2"
+    """Estrutura do open data do DWD desde dez/2026 (a antiga .../icon/grib/HH/var/*.grib2.bz2 foi desativada):
+    .../v1/m/icon/p/VAR/r/AAAA-MM-DDTHH:00/s/PTHHHH00M.grib2 (níveis de pressão: .../VAR/lvt1/100/lv1/<Pa>/r/...)."""
+    rodada = ciclo.strftime("%Y-%m-%dT%H") + "%3A00"
+    v = var.upper()
+    passo = 0 if invariante else passo
+    nivel_dir = f"/lvt1/100/lv1/{int(nivel) * 100}" if nivel else ""
+    return f"{ICON_BASE}/{v}{nivel_dir}/r/{rodada}/s/PT{passo:03d}H00M.grib2"
 
 
 def icon_valores(url):
-    raw = bz2.decompress(http_get(url))
+    raw = http_get(url)
+    if raw[:3] == b"BZh":          # arquivos antigos vinham comprimidos
+        raw = bz2.decompress(raw)
     for k, vals, la, lo in mensagens(raw):
         return vals
     raise RuntimeError("GRIB vazio: " + url)
