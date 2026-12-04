@@ -24,7 +24,8 @@ DIAS = 30                    # dias guardados na série horária
 LOTE = 10                    # estações por consulta (limite da ANA)
 ORC_HIST = 40                # consultas de histórico por execução (o histórico completa aos poucos)
 ANOS_HIST = 15               # anos de histórico buscados por estação
-PRAZO_S = 22 * 60            # tempo máximo de consultas por execução
+PRAZO_TEL = 10 * 60          # até aqui (s) a telemetria pode completar a série de 30 dias
+PRAZO_S = 18 * 60            # tempo máximo de consultas por execução (o histórico usa o que sobrar)
 
 
 def num(x):
@@ -96,7 +97,10 @@ def junta(serie, regs, agora):
         cota[j] = round(c, 1); vaz[j] = round(v, 2) if v is not None else vaz[j]
     for j, d in soma.items():
         chu[j] = round(sum(d.values()), 1)
-    return {"t0": ini.strftime("%Y-%m-%dT%H:%M"), "passo_h": 1, "cota": cota, "vazao": vaz, "chuva": chu}
+    out = {"t0": ini.strftime("%Y-%m-%dT%H:%M"), "passo_h": 1, "cota": cota, "vazao": vaz, "chuva": chu}
+    if velho.get("ate"):
+        out["ate"] = velho["ate"]   # até que data a série já foi completada para trás
+    return out
 
 
 def resumo(serie):
@@ -200,26 +204,68 @@ def main():
     # telemetria
     series = {e["c"]: carrega(os.path.join(P, "serie", e["c"] + ".json"), None) for e in EST}
     hoje = agora.date().isoformat()
-    novos = vazias = 0
-    for i in range(0, len(EST), LOTE):
-        if time.time() - t_ini > PRAZO_S:
-            log("prazo esgotado na telemetria; o restante fica para a próxima execução"); break
-        lote = [e["c"] for e in EST[i:i + LOTE]]
-        faltam = any(not (series[c] and any(v is not None for v in series[c]["cota"][:24 * 7])) for c in lote)
-        rng = "DIAS_14" if faltam else "HORA_24"   # primeira vez (ou série curta): 14 dias; depois, só as últimas 24 h
-        try:
-            regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
-                           "Data de Busca (yyyy-MM-dd)": hoje, "Range Intervalo de busca": rng})
-        except Exception as e:  # noqa
-            log(f"lote {i // LOTE + 1}: falhou ({e}); mantém os dados anteriores"); continue
+    novos = 0
+
+    def busca(lote, data, rng, tent, to):
+        regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
+                       "Data de Busca (yyyy-MM-dd)": data, "Range Intervalo de busca": rng}, tentativas=tent, timeout=to)
         por = {}
         for r in regs:
             por.setdefault(str(r.get("codigoestacao")), []).append(r)
         for c in lote:
-            series[c] = junta(series[c], por.get(c, []), agora)
-            salva(os.path.join(P, "serie", c + ".json"), series[c])
-        novos += len(regs)
-    log(f"telemetria: {novos} registros novos")
+            if por.get(c) or not series[c]:
+                series[c] = junta(series[c], por.get(c, []), agora)
+                salva(os.path.join(P, "serie", c + ".json"), series[c])
+        return len(regs)
+
+    # 1) últimas 24 h de todas as estações (consulta leve; a ANA costuma responder em segundos)
+    falhos = []
+    for i in range(0, len(EST), LOTE):
+        lote = [e["c"] for e in EST[i:i + LOTE]]
+        if time.time() - t_ini > PRAZO_S:
+            log("prazo esgotado: o restante fica para a próxima execução"); break
+        try:
+            novos += busca(lote, hoje, "HORA_24", 2, 90)
+        except Exception as e:  # noqa
+            log(f"lote {i // LOTE + 1}: falhou ({e}); mantém os dados anteriores"); falhos.append(lote)
+    for lote in falhos:   # segunda chance, metade do lote por vez
+        for sub in (lote[:5], lote[5:]):
+            if sub and time.time() - t_ini < PRAZO_TEL:
+                try:
+                    novos += busca(sub, hoje, "HORA_24", 1, 90)
+                except Exception as e:  # noqa
+                    log(f"  repetição falhou ({e})")
+    log(f"telemetria (24 h): {novos} registros")
+
+    # 2) completa os 30 dias aos poucos, em janelas de 2 dias, das estações com a série incompleta
+    lim = (agora - dt.timedelta(days=DIAS - 1)).date()
+    pend = []
+    for e in EST:
+        s = series.get(e["c"])
+        if not s or not any(v is not None for v in s["cota"]):
+            continue                                       # sem nenhum dado recente: não insiste
+        ate = dt.date.fromisoformat(s.get("ate") or hoje)
+        if ate > lim:
+            pend.append((ate, e["c"]))
+    pend.sort(reverse=True)                                 # as mais recentes primeiro (preenche os últimos dias de todas)
+    feitas = 0
+    while pend and time.time() - t_ini < PRAZO_TEL:
+        ate = pend[0][0]
+        lote = [c for a, c in pend if a == ate][:5]
+        data = (ate - dt.timedelta(days=1)).isoformat()
+        try:
+            n = busca(lote, data, "DIAS_2", 1, 75)
+            novos += n; feitas += 1
+            for c in lote:
+                series[c]["ate"] = (ate - dt.timedelta(days=2)).isoformat()
+                salva(os.path.join(P, "serie", c + ".json"), series[c])
+        except Exception as e:  # noqa
+            log(f"  janela {data} ({len(lote)} estações) falhou: {e}")
+            for c in lote:   # pula a janela para não travar nela
+                series[c]["ate"] = (ate - dt.timedelta(days=2)).isoformat()
+        pend = sorted([(dt.date.fromisoformat(series[c].get("ate") or hoje), c) for a, c in pend], reverse=True)
+        pend = [(a, c) for a, c in pend if a > lim]
+    log(f"telemetria (complemento): {feitas} janelas; {len(set(c for a, c in pend))} estações ainda com série incompleta")
 
     # histórico das estações convencionais (aos poucos)
     gastos = 0
@@ -232,12 +278,12 @@ def main():
         if not falta or len(h["sem"]) >= 4 and not h["anos"]:   # estação sem histórico convencional: desiste
             continue
         for a in falta[-3:]:
-            if gastos >= ORC_HIST:
+            if gastos >= ORC_HIST or time.time() - t_ini > PRAZO_S:
                 break
             gastos += 1
             try:
                 itens = api.get("HidroSerieCotas/v1", {"Código da Estação": e["c"], "Tipo Filtro Data": "DATA_LEITURA",
-                                "Data Inicial (yyyy-MM-dd)": f"{a}-01-01", "Data Final (yyyy-MM-dd)": f"{a}-12-31"})
+                                "Data Inicial (yyyy-MM-dd)": f"{a}-01-01", "Data Final (yyyy-MM-dd)": f"{a}-12-31"}, tentativas=2, timeout=90)
             except Exception as ex:  # noqa
                 log(f"histórico {e['c']} {a}: {ex}"); continue
             d = le_hist(itens)

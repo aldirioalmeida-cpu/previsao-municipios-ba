@@ -40,7 +40,7 @@ class ANA:
         self.token = None
         self.t_token = 0
 
-    def _req(self, rota, params=None, headers=None, tentativas=4):
+    def _req(self, rota, params=None, headers=None, tentativas=4, timeout=120):
         url = f"{BASE}/{rota}"
         if params:
             url += "?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
@@ -48,7 +48,7 @@ class ANA:
         h.update(headers or {})
         for i in range(tentativas):
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=120) as r:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
                     return json.loads(r.read().decode("utf-8", "replace"))
             except urllib.error.HTTPError as e:
                 corpo = e.read()[:300].decode("utf-8", "replace")
@@ -61,7 +61,8 @@ class ANA:
                 log(f"  {rota}: HTTP {e.code} (tentativa {i + 1})")
             except Exception as e:  # noqa
                 log(f"  {rota}: {type(e).__name__} {str(e)[:120]} (tentativa {i + 1})")
-            time.sleep(10 * (i + 1))
+            if i + 1 < tentativas:
+                time.sleep(10 * (i + 1))
         raise RuntimeError("falhou: " + rota)
 
     def autentica(self, forcar=False):
@@ -74,9 +75,9 @@ class ANA:
         self.token = tok; self.t_token = time.time()
         log("autenticado na ANA")
 
-    def get(self, rota, params):
+    def get(self, rota, params, tentativas=4, timeout=120):
         self.autentica()
-        j = self._req(rota, params, headers={"Authorization": "Bearer " + self.token})
+        j = self._req(rota, params, headers={"Authorization": "Bearer " + self.token}, tentativas=tentativas, timeout=timeout)
         itens = j.get("items") if isinstance(j, dict) else None
         if itens is None:
             itens = _acha(j, "items") or []
