@@ -1,0 +1,10 @@
+{
+  "usuarios": [
+    {
+      "usuario": "sala.situacao",
+      "sal": "0e86d9f16bde271022601ed417088c57",
+      "iteracoes": 200000,
+      "hash": "edb5ccf33f954248c9da81e28974b7566e7d8b6a0d46fadab2efa5572a1fcb68"
+    }
+  ]
+}
