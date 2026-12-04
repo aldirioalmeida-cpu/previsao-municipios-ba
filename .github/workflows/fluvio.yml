@@ -1,0 +1,28 @@
+name: Rios (ANA)
+
+# Painel de rios da Bahia com dados da ANA (Hidro Webservice). Credenciais nos segredos do repositório:
+#   ANA_IDENTIFICADOR e ANA_SENHA (Settings > Secrets and variables > Actions).
+# Etapa atual: descoberta do formato dos dados (só imprime no registro; não publica nada).
+on:
+  workflow_dispatch:
+    inputs:
+      onde:
+        description: "Onde rodar (github ou sp)"
+        type: choice
+        options: [github, sp]
+        default: github
+
+permissions:
+  contents: read
+
+jobs:
+  descobrir:
+    runs-on: ${{ inputs.onde == 'sp' && fromJSON('["self-hosted","linux","seia"]') || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descobrir o formato dos dados da ANA
+        env:
+          ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
+          ANA_SENHA: ${{ secrets.ANA_SENHA }}
+        run: python3 fluvio/descobrir_ana.py
