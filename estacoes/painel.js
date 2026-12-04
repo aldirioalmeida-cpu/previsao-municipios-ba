@@ -12,6 +12,30 @@
   var BASE = BASE_INFO;
   var BASE_RESERVA = window.INEMA_EST_BASE ? null : "https://raw.githubusercontent.com/" + REPO + "/estacoes-dados/estacoes/";
   var RAIZ = document.getElementById("inema-est");
+  // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
+  // a rolagem da página no celular (deslizar na vertical rola a página; horizontal ou dois dedos movem o mapa) e
+  // gráficos SVG com largura mínima em telas estreitas, para os rótulos não ficarem menores que ~9 px (rolam de lado).
+  (function (id, graf) {
+    var r = document.getElementById(id); if (!r) return;
+    var st = document.createElement("style");
+    st.textContent = "#" + id + " :focus-visible{outline:3px solid #0b4f8a!important;outline-offset:2px!important}" +
+      "@media (pointer:coarse){#" + id + " .leaflet-container.leaflet-touch-drag,#" + id + " .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{touch-action:pan-y!important}}";
+    document.head.appendChild(st);
+    if (!graf) return;
+    var tm, leg = function () {
+      Array.prototype.forEach.call(r.querySelectorAll("svg[viewBox]"), function (s) {
+        if (s.closest(".leaflet-container")) return;
+        var vb = s.viewBox && s.viewBox.baseVal; if (!vb || !vb.width) return;
+        var fs = 99; Array.prototype.forEach.call(s.querySelectorAll("text"), function (t) { var v = parseFloat(t.getAttribute("font-size") || getComputedStyle(t).fontSize); if (v && v < fs) fs = v; });
+        if (fs === 99) return;
+        var alvo = Math.min(1100, vb.width * 9 / fs), p = s.parentElement;
+        if (p && p.clientWidth && p.clientWidth < alvo - 2) { s.style.minWidth = Math.round(alvo) + "px"; p.style.overflowX = "auto"; }
+        else if (s.style.minWidth) s.style.minWidth = "";
+      });
+    };
+    new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(leg, 80); }).observe(r, { childList: true, subtree: true });
+    window.addEventListener("resize", function () { clearTimeout(tm); tm = setTimeout(leg, 150); });
+  })("inema-est", true);
   if (!RAIZ) return;
 
   // ---------------- estilo ----------------
@@ -329,10 +353,12 @@
     }
     return out;
   }
-  function normalPeriodo(e, p) {
+  // normal do período proporcional aos dias. Com a série s (mesmos dias do período), soma só os dias com dado:
+  // o total observado também soma só esses dias, então os dois ficam comparáveis (sem viés seco por falha).
+  function normalPeriodo(e, p, s) {
     if (!e.nm) return null;
     var t = 0, d = p.de;
-    for (var i = 0; i < p.n; i++) { var a = +d.slice(0, 4), m = +d.slice(5, 7), nm = e.nm[m - 1]; if (nm == null) return null; t += nm / diasNoMes(a, m); d = soma(d, 1); }
+    for (var i = 0; i < p.n; i++) { var a = +d.slice(0, 4), m = +d.slice(5, 7), nm = e.nm[m - 1]; if (nm == null) return null; if (!s || s[i] != null) t += nm / diasNoMes(a, m); d = soma(d, 1); }
     return t;
   }
   function calcula(p) {
@@ -344,7 +370,7 @@
       s.forEach(function (v) { if (v != null) { n++; t += v; if (v >= 1) dc++; if (mx == null || v > mx) mx = v; } });
       if (!n) return;
       var cob = Math.round(100 * n / p.n), r = { e: e, tot: Math.round(t * 10) / 10, n: n, cob: cob, dias: dc, max: mx };
-      var nm = normalPeriodo(e, p); r.norm = nm; r.anom = nm && nm > 0.5 ? Math.round(100 * t / nm) : null;
+      var nm = normalPeriodo(e, p, s); r.norm = nm; r.anom = nm && nm > 0.5 ? Math.round(100 * t / nm) : null;
       r.anomm = nm != null ? Math.round((t - nm) * 10) / 10 : null;   // anomalia em mm (total − normal do período)
       r.ok = cob >= S.cob;
       r.v = S.vr === "total" ? r.tot : S.vr === "anom" ? r.anom : S.vr === "anomm" ? r.anomm : S.vr === "dias" ? r.dias : r.max;
@@ -818,12 +844,14 @@
     if (!m) return "";
     var ms = mesesDe(m), por = {};
     ms.forEach(function (x, i) { var a = x.slice(0, 4); por[a] = por[a] || { t: 0, d: 0, n: 0 }; if (m[1][i] != null) por[a].t += m[1][i]; por[a].d += m[2][i]; por[a].n += diasNoMes(+a, +x.slice(5)); });
+    // normal de cada ano só com os dias que têm dado (anos incompletos não aparecem como "secos")
+    ms.forEach(function (x, i) { var a = x.slice(0, 4), mm = +x.slice(5); if (e.nm && e.nm[mm - 1] != null) por[a].nn = (por[a].nn || 0) + e.nm[mm - 1] * m[2][i] / diasNoMes(+a, mm); });
     var anos = Object.keys(por).sort(), norm = e.nm ? e.nm.reduce(function (a, b) { return a + (b || 0); }, 0) : null, mk = [];
     anos.forEach(function (a, i) { if (i === 0 || i === anos.length - 1 || +a % 10 === 0) mk.push([i, a]); });
     return svgBarras(anos.map(function (a) { return por[a].d ? Math.round(por[a].t) : null; }), anos,
       function (i) { var a = por[anos[i]]; return a.d / a.n >= .9 ? "#2e6b4f" : "#a9cbb9"; },
-      { linha: norm ? anos.map(function () { return norm; }) : null, marcas: mk, h: 110, tip: function (i) { var a = por[anos[i]]; return " (" + Math.round(100 * a.d / a.n) + "% dos dias dos meses com registro)"; } }) +
-      "<span class='ie-nota'>Verde escuro: ano com 90% ou mais dos dias com dado." + (norm ? " Linha: normal anual (" + br(norm) + " mm)." : "") + "</span>";
+      { linha: norm ? anos.map(function (a) { return por[a].d ? Math.round(por[a].nn || 0) : null; }) : null, marcas: mk, h: 110, tip: function (i) { var a = por[anos[i]]; return " (" + Math.round(100 * a.d / a.n) + "% dos dias dos meses com registro)"; } }) +
+      "<span class='ie-nota'>Verde escuro: ano com 90% ou mais dos dias com dado." + (norm ? " Linha: normal dos dias com dado de cada ano (normal anual completa: " + br(norm) + " mm)." : "") + "</span>";
   }
 
   // ---------------- exportação ----------------
@@ -1114,16 +1142,18 @@
       if (EX.res === "mes") {
         for (var t = m0; t <= m1; t++) {
           var a = Math.floor(t / 12), mm = t % 12 + 1, dm = diasNoMes(a, mm), vv = {};
-          iv.es.forEach(function (e) { var r = porMes[e.c] ? porMes[e.c](t) : [null, 0]; vv[e.c] = [r[1] ? r[0] : null, r[1], dm, e.nm ? e.nm[mm - 1] : null]; });
+          // normal só dos dias com dado (o total do mês também soma só esses dias)
+          iv.es.forEach(function (e) { var r = porMes[e.c] ? porMes[e.c](t) : [null, 0]; vv[e.c] = [r[1] ? r[0] : null, r[1], dm, e.nm && e.nm[mm - 1] != null && r[1] ? Math.round(e.nm[mm - 1] * r[1] / dm * 10) / 10 : null]; });
           L.push({ t: a + "-" + ("0" + mm).slice(-2), v: vv });
         }
       } else {
         for (var y = Math.floor(m0 / 12); y <= Math.floor(m1 / 12); y++) {
           var va = {};
           iv.es.forEach(function (e) {
-            var s = 0, d = 0, nd = 0, tem = false;
-            for (var mm2 = 0; mm2 < 12; mm2++) { var tt = y * 12 + mm2; if (tt < m0 || tt > m1) continue; nd += diasNoMes(y, mm2 + 1); var r = porMes[e.c] ? porMes[e.c](tt) : [null, 0]; if (r[1]) { s += r[0] || 0; d += r[1]; tem = true; } }
-            va[e.c] = [tem ? Math.round(s * 10) / 10 : null, d, nd, e.nm ? Math.round(e.nm.reduce(function (p, q) { return p + (q || 0); }, 0)) : null];
+            // normal proporcional aos dias com dado de cada mês do intervalo (ano corrente ou "últimos 12 meses" incompletos)
+            var s = 0, d = 0, nd = 0, tem = false, nn = 0, semN = !e.nm;
+            for (var mm2 = 0; mm2 < 12; mm2++) { var tt = y * 12 + mm2; if (tt < m0 || tt > m1) continue; var dmes = diasNoMes(y, mm2 + 1); nd += dmes; var r = porMes[e.c] ? porMes[e.c](tt) : [null, 0]; if (r[1]) { s += r[0] || 0; d += r[1]; tem = true; if (e.nm && e.nm[mm2] != null) nn += e.nm[mm2] * r[1] / dmes; else semN = true; } }
+            va[e.c] = [tem ? Math.round(s * 10) / 10 : null, d, nd, !semN && tem ? Math.round(nn) : null];
           });
           L.push({ t: String(y), v: va });
         }
@@ -1186,7 +1216,7 @@
       cab = [rot].concat(es.map(function (e) { return e.n + " (mm)"; }));
       L.forEach(function (l) { rows.push([l.t].concat(es.map(function (e) { return l.v[e.c][0]; }))); });
     } else {
-      cab = ["codigo", "estacao", "municipio", rot, "chuva_mm"].concat(EX.res === "dia" ? [] : ["dias_com_dado", "dias_no_periodo", "pct_dias", "normal_inmet_mm", "pct_normal"]);
+      cab = ["codigo", "estacao", "municipio", rot, "chuva_mm"].concat(EX.res === "dia" ? [] : ["dias_com_dado", "dias_no_periodo", "pct_dias", "normal_inmet_dias_com_dado_mm", "pct_normal"]);
       es.forEach(function (e) { L.forEach(function (l) {
         var v = l.v[e.c], r = [e.c, e.n, e.mun, l.t, v[0]];
         if (EX.res !== "dia") r.push(v[1], v[2], v[2] ? Math.round(100 * v[1] / v[2]) : null, v[3], v[0] != null && v[3] ? Math.round(100 * v[0] / v[3]) : null);
