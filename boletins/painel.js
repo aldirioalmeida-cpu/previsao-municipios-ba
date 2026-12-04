@@ -8,6 +8,30 @@
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
   var BASE = window.INEMA_BOL_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/");
   var RAIZ = document.getElementById("inema-boletins");
+  // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
+  // a rolagem da página no celular (deslizar na vertical rola a página; horizontal ou dois dedos movem o mapa) e
+  // gráficos SVG com largura mínima em telas estreitas, para os rótulos não ficarem menores que ~9 px (rolam de lado).
+  (function (id, graf) {
+    var r = document.getElementById(id); if (!r) return;
+    var st = document.createElement("style");
+    st.textContent = "#" + id + " :focus-visible{outline:3px solid #0b4f8a!important;outline-offset:2px!important}" +
+      "@media (pointer:coarse){#" + id + " .leaflet-container.leaflet-touch-drag,#" + id + " .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{touch-action:pan-y!important}}";
+    document.head.appendChild(st);
+    if (!graf) return;
+    var tm, leg = function () {
+      Array.prototype.forEach.call(r.querySelectorAll("svg[viewBox]"), function (s) {
+        if (s.closest(".leaflet-container")) return;
+        var vb = s.viewBox && s.viewBox.baseVal; if (!vb || !vb.width) return;
+        var fs = 99; Array.prototype.forEach.call(s.querySelectorAll("text"), function (t) { var v = parseFloat(t.getAttribute("font-size") || getComputedStyle(t).fontSize); if (v && v < fs) fs = v; });
+        if (fs === 99) return;
+        var alvo = Math.min(1100, vb.width * 9 / fs), p = s.parentElement;
+        if (p && p.clientWidth && p.clientWidth < alvo - 2) { s.style.minWidth = Math.round(alvo) + "px"; p.style.overflowX = "auto"; }
+        else if (s.style.minWidth) s.style.minWidth = "";
+      });
+    };
+    new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(leg, 80); }).observe(r, { childList: true, subtree: true });
+    window.addEventListener("resize", function () { clearTimeout(tm); tm = setTimeout(leg, 150); });
+  })("inema-boletins", false);
   if (!RAIZ) return;
   var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   var MSA = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -71,12 +95,23 @@
 
   RAIZ.innerHTML = "<p class='bo-int'>Carregando os boletins…</p>";
   fetch(BASE + "boletins/boletins.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .catch(function () { return { base: "/inema/sites/site-inema/files/", boletins: [] }; })
-    .then(monta);
+    .catch(function () { return { base: "/inema/sites/site-inema/files/", boletins: [], falhou: true }; })
+    .then(function (j) {
+      try { monta(j); }
+      catch (e) { erro(j && j.falhou); }
+    });
+  // sem índice e sem PDFs na página (ou erro ao montar): avisa em vez de ficar em "Carregando…"
+  function erro(falhou) {
+    RAIZ.innerHTML = "<h2>Boletins de chuva — Bahia</h2><div class='bo-box' role='alert'><p class='bo-int'>" +
+      (falhou ? "Não foi possível carregar a lista de boletins agora." : "Nenhum boletim encontrado.") +
+      " Tente de novo em alguns minutos.</p><p><button type='button' id='bo-de-novo'>Tentar de novo</button></p></div>";
+    $("bo-de-novo").onclick = function () { location.reload(); };
+  }
 
   var B = [], S = { tipo: "todos", ano: null, aberto: null };
   function monta(j) {
     var por = {};
+    if (!(j.boletins || []).length && !locais.length) { erro(j.falhou); return; }
     (j.boletins || []).forEach(function (r) { por[r[0] + r[1]] = { t: r[0], d: r[1], u: j.base + r[2].split("/").map(encodeURIComponent).join("/") }; });
     locais.forEach(function (c) { por[c.t + c.d] = c; });   // o link da página vale mais que o do histórico
     B = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
