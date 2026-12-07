@@ -407,12 +407,13 @@
       it.map(function (x) { return "<i style='background:" + x[0] + (x[0] === "#ffffff" ? ";width:8px;height:8px;margin:0 7px 0 2px;border-color:#3e4a56" : "") + "'></i>" + x[1]; }).join("<br>") +
       "<br><span style='color:#52606d'>borda azul: marcada para exportar<br>ponto maior: tem cotas de referência</span></div>";
   }
-  // imagem da vista atual do mapa: mapa base, camadas, estações, título, legenda, escala e créditos
-  function exportaMapa() {
-    var box = RAIZ.querySelector("#ir-map"), cr = box.getBoundingClientRect(), W = Math.round(cr.width), H = Math.round(cr.height), k = 2, TOP = 64, BOT = 34;
+  // imagem do mapa: mapa base, camadas, estações, rótulos, título, legenda, escala e créditos (painel e boletim mensal)
+  // op: titulo, sub, rodape, itens [[cor, texto]], legT, mapa + rotulos [{la, lo, t}], z (escala do texto), k (resolução), logo
+  function rasterMapa(box, op) {
+    var z = op.z || 1, k = op.k || 2, cr = box.getBoundingClientRect(), W = Math.round(cr.width), H = Math.round(cr.height), TOP = 64 * z, BOT = 34 * z;
     var cv = document.createElement("canvas"); cv.width = W * k; cv.height = (H + TOP + BOT) * k;
     var ctx = cv.getContext("2d"); ctx.scale(k, k); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H + TOP + BOT);
-    var F = "Calibri, 'Segoe UI', Arial, sans-serif", TX = "#1f2933";
+    var F = "Calibri, Carlito, 'Segoe UI', Arial, sans-serif", TX = "#1f2933", fo = function (px, b) { return (b ? "bold " : "") + px * z + "px " + F; };
     var rel = function (el) { var r = el.getBoundingClientRect(); return [r.left - cr.left, r.top - cr.top, r.width, r.height]; };
     ctx.save(); ctx.translate(0, TOP); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     Array.prototype.forEach.call(box.querySelectorAll(".leaflet-tile-pane .leaflet-layer"), function (ly) {
@@ -430,29 +431,60 @@
         return new Promise(function (ok) { var im = new Image(); im.onload = function () { ctx.drawImage(im, q[0], q[1], q[2], q[3]); URL.revokeObjectURL(u); ok(); }; im.onerror = function () { URL.revokeObjectURL(u); ok(); }; im.src = u; });
       });
     }, Promise.resolve()).then(function () {
+      var it = op.itens, lt = op.legT;
+      ctx.font = fo(13); var lw = Math.max.apply(null, it.map(function (x) { return ctx.measureText(x[1]).width; }).concat([ctx.measureText(lt).width + 4 * z])) + 40 * z, lh = (24 + it.length * 18) * z;
+      var lx = 10 * z, ly = H - lh - 10 * z;
+      // nomes das estações, desviando dos pontos, da legenda e uns dos outros
+      if (op.rotulos && op.mapa) {
+        ctx.font = fo(13);
+        var a = 13 * z, d = 11 * z, R = 9 * z, ocup = [[lx, ly, lw, lh], [W - 46 * z, 0, 46 * z, 60 * z]];
+        var pts = op.rotulos.map(function (r) { var p = op.mapa.latLngToContainerPoint([r.la, r.lo]); return { x: p.x, y: p.y, t: r.t }; });
+        pts.forEach(function (p) { ocup.push([p.x - R, p.y - R, 2 * R, 2 * R]); });
+        var livre = function (b) { return b[0] > 2 && b[0] + b[2] < W - 2 && b[1] > 2 && b[1] + b[3] < H - 2 && !ocup.some(function (o2) { return b[0] < o2[0] + o2[2] && b[0] + b[2] > o2[0] && b[1] < o2[1] + o2[3] && b[1] + b[3] > o2[1]; }); };
+        pts.forEach(function (p) {
+          var tw = ctx.measureText(p.t).width;
+          var ops = [[p.x + d, p.y + a * .35, "left"], [p.x - d, p.y + a * .35, "right"], [p.x, p.y - d - 2 * z, "center"], [p.x, p.y + d + a, "center"],
+            [p.x + d, p.y - a * .5, "left"], [p.x - d, p.y - a * .5, "right"], [p.x + d, p.y + a * 1.2, "left"], [p.x - d, p.y + a * 1.2, "right"]];
+          var bb = function (o2) { var x = o2[2] === "left" ? o2[0] : o2[2] === "right" ? o2[0] - tw : o2[0] - tw / 2; return [x - 2 * z, o2[1] - a, tw + 4 * z, a * 1.3]; };
+          var es = ops.filter(function (o2) { return livre(bb(o2)); })[0] || ops[0];
+          ocup.push(bb(es));
+          ctx.textAlign = es[2]; ctx.lineJoin = "round"; ctx.lineWidth = 3.5 * z; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.strokeText(p.t, es[0], es[1]); ctx.fillStyle = TX; ctx.fillText(p.t, es[0], es[1]);
+        });
+      }
       // legenda da cor dos pontos
-      var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (x) { return TEND[x]; })
-        : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", "sem histórico"]]
-          : ORD.map(function (x) { return [SIT[x].c, SIT[x].r]; });
-      var lt = S.cor === "tend" ? "Tendência (6 h)" : S.cor === "hist" ? "Cota no mês × histórico" : "Situação do nível";
-      ctx.font = "13px " + F; var lw = Math.max.apply(null, it.map(function (x) { return ctx.measureText(x[1]).width; })) + 40, lh = 24 + it.length * 18;
-      ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fillRect(10, H - lh - 10, lw, lh); ctx.strokeStyle = "#9aa7b4"; ctx.lineWidth = 1; ctx.strokeRect(10.5, H - lh - 9.5, lw - 1, lh - 1);
-      ctx.fillStyle = TX; ctx.font = "bold 13px " + F; ctx.textAlign = "left"; ctx.fillText(lt, 18, H - lh + 8);
-      it.forEach(function (x, i) { var yy = H - lh + 26 + i * 18; ctx.beginPath(); ctx.arc(24, yy - 4, 5.5, 0, 2 * Math.PI); ctx.fillStyle = x[0]; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke(); ctx.fillStyle = TX; ctx.font = "13px " + F; ctx.fillText(x[1], 36, yy); });
+      ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fillRect(lx, ly, lw, lh); ctx.strokeStyle = "#9aa7b4"; ctx.lineWidth = z; ctx.strokeRect(lx + .5, ly + .5, lw - 1, lh - 1);
+      ctx.fillStyle = TX; ctx.font = fo(13, true); ctx.textAlign = "left"; ctx.fillText(lt, lx + 8 * z, ly + 18 * z);
+      it.forEach(function (x, i) { var yy = ly + (36 + i * 18) * z; ctx.beginPath(); ctx.arc(lx + 14 * z, yy - 4 * z, 5.5 * z, 0, 2 * Math.PI); ctx.fillStyle = x[0]; ctx.fill(); ctx.lineWidth = z; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke(); ctx.fillStyle = TX; ctx.font = fo(13); ctx.fillText(x[1], lx + 26 * z, yy); });
       // norte e escala
-      var nx = W - 26, ny = 14;
-      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - 9, ny + 26); ctx.lineTo(nx, ny + 20); ctx.closePath(); ctx.fillStyle = TX; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + 9, ny + 26); ctx.lineTo(nx, ny + 20); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = TX; ctx.stroke();
-      ctx.font = "bold 13px " + F; ctx.fillStyle = TX; ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 40);
-      var esc = box.querySelector(".leaflet-control-scale-line");
-      if (esc) { var q = rel(esc); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(q[0], q[1], q[2], q[3]); ctx.strokeStyle = TX; ctx.beginPath(); ctx.moveTo(q[0], q[1] + 2); ctx.lineTo(q[0], q[1] + q[3]); ctx.lineTo(q[0] + q[2], q[1] + q[3]); ctx.lineTo(q[0] + q[2], q[1] + 2); ctx.stroke(); ctx.font = "12px " + F; ctx.textAlign = "left"; ctx.fillStyle = TX; ctx.fillText(esc.textContent, q[0] + 4, q[1] + q[3] - 4); }
+      var nx = W - 26 * z, ny = 14 * z;
+      ctx.lineWidth = z;
+      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - 9 * z, ny + 26 * z); ctx.lineTo(nx, ny + 20 * z); ctx.closePath(); ctx.fillStyle = TX; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + 9 * z, ny + 26 * z); ctx.lineTo(nx, ny + 20 * z); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = TX; ctx.stroke();
+      ctx.font = fo(13, true); ctx.fillStyle = TX; ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 40 * z);
+      var el = box.querySelector(".leaflet-control-scale-line");
+      if (el) { var q = rel(el); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(q[0], q[1], q[2], q[3]); ctx.strokeStyle = TX; ctx.lineWidth = z; ctx.beginPath(); ctx.moveTo(q[0], q[1] + 2 * z); ctx.lineTo(q[0], q[1] + q[3]); ctx.lineTo(q[0] + q[2], q[1] + q[3]); ctx.lineTo(q[0] + q[2], q[1] + 2 * z); ctx.stroke(); ctx.font = fo(12); ctx.textAlign = "left"; ctx.fillStyle = TX; ctx.fillText(el.textContent, q[0] + 4 * z, q[1] + q[3] - 4 * z); }
       ctx.restore();
-      ctx.strokeStyle = "#9aa7b4"; ctx.strokeRect(.5, TOP + .5, W - 1, H - 1);
-      // título e créditos
-      var area = !S.rpga ? "Bahia" : S.rpga.slice(0, 3) === "sb:" ? S.rpga.slice(3) : S.rpga;
-      ctx.fillStyle = TX; ctx.textAlign = "left"; ctx.font = "bold 20px " + F; ctx.fillText("Rios da Bahia — " + area, 4, 26);
-      ctx.font = "14px " + F; ctx.fillStyle = "#52606d"; ctx.fillText("Nível dos rios nas estações telemétricas · última medição " + quandoAno(INFO.ultima_medicao) + (S.rio ? " · " + S.rio : ""), 4, 48);
-      ctx.font = "12px " + F; ctx.fillText("INEMA – Sala de Situação · dados: ANA (telemetria, sem consistência) · mapa base © Esri", 4, TOP + H + 22);
+      ctx.lineWidth = z; ctx.strokeStyle = "#9aa7b4"; ctx.strokeRect(.5, TOP + .5, W - 1, H - 1);
+      // título, subtítulo e créditos (o título diminui até caber)
+      var ts = 20; ctx.font = fo(ts, true); while (ts > 12 && ctx.measureText(op.titulo).width > W - 8 * z) { ts--; ctx.font = fo(ts, true); }
+      ctx.fillStyle = TX; ctx.textAlign = "left"; ctx.fillText(op.titulo, 4 * z, 26 * z);
+      ctx.font = fo(14); ctx.fillStyle = "#52606d"; ctx.fillText(op.sub || "", 4 * z, 48 * z);
+      ctx.font = fo(12); ctx.fillText(op.rodape || "", 4 * z, TOP + H + 22 * z);
+      if (op.logo) { var gh = 24 * z, gw = gh * op.logo.width / op.logo.height; ctx.drawImage(op.logo, W - gw - 4 * z, TOP + H + 5 * z, gw, gh); }
+      return cv;
+    });
+  }
+  function exportaMapa() {
+    var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (x) { return TEND[x]; })
+      : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", "sem histórico"]]
+        : ORD.map(function (x) { return [SIT[x].c, SIT[x].r]; });
+    var area = !S.rpga ? "Bahia" : S.rpga.slice(0, 3) === "sb:" ? S.rpga.slice(3) : S.rpga;
+    return rasterMapa(RAIZ.querySelector("#ir-map"), {
+      itens: it, legT: S.cor === "tend" ? "Tendência (6 h)" : S.cor === "hist" ? "Cota no mês × histórico" : "Situação do nível",
+      titulo: "Rios da Bahia — " + area,
+      sub: "Nível dos rios nas estações telemétricas · última medição " + quandoAno(INFO.ultima_medicao) + (S.rio ? " · " + S.rio : ""),
+      rodape: "INEMA – Sala de Situação · dados: ANA (telemetria, sem consistência) · mapa base © Esri"
+    }).then(function (cv) {
       var nome = "mapa_rios_" + semAc(area).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + hojeArq() + ".png";
       return blobDe(cv).then(function (b) { baixa(b, nome); });
     });
@@ -1395,97 +1427,58 @@
     return "a maioria das estações registrou cotas " + nome + "s mensais classificadas como " + CLM[ks[0]] + ", exceto " +
       ks.slice(1).map(function (k) { return junta(grupos[k]) + " (" + CLM[k] + ")"; }).join("; ");
   }
-  // mapa de uma RPGA com a situação da cota mínima ou máxima do mês
-  function mapaRpga(f, lst, campo, rios, logo) {
-    var W = 1000, H = 820, k = 1.6, cv = document.createElement("canvas"); cv.width = W * k; cv.height = H * k;
-    var ctx = cv.getContext("2d"); ctx.scale(k, k);
-    var F = "Calibri, Carlito, 'Segoe UI', Arial, sans-serif", TX = "#1f2933";
-    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    f.g.forEach(function (a) { a.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); });
-    var cx = Math.cos((y0 + y1) / 2 * Math.PI / 180);
-    // título (quebra em até 2 linhas)
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    ctx.font = "bold 34px " + F; ctx.textAlign = "center"; ctx.fillStyle = TX;
-    var pal = f.n.split(" "), lin = [""], ty = 44;
-    pal.forEach(function (p) { var t = (lin[lin.length - 1] + " " + p).trim(); if (ctx.measureText(t).width > W - 60 && lin[lin.length - 1]) lin.push(p); else lin[lin.length - 1] = t; });
-    lin.slice(0, 2).forEach(function (t) { ctx.fillText(t, W / 2, ty); ty += 38; });
-    ctx.font = "26px " + F; ctx.fillText(campo === "sMin" ? "Nível Mínimo Mensal" : "Nível Máximo Mensal", W / 2, ty); ty += 18;
-    var MT = ty, MB = 40, ML = 24, MR = 24, mw = W - ML - MR, mh = H - MT - MB;
-    var sc = Math.min(mw / ((x1 - x0) * cx), mh / (y1 - y0)) * .96;
-    var ox = ML + (mw - (x1 - x0) * cx * sc) / 2, oy = MT + (mh - (y1 - y0) * sc) / 2;
-    var px = function (lo) { return ox + (lo - x0) * cx * sc; }, py = function (la) { return oy + (y1 - la) * sc; };
-    var caminho = function (a) { a.forEach(function (q, i) { if (i) ctx.lineTo(px(q[0]), py(q[1])); else ctx.moveTo(px(q[0]), py(q[1])); }); ctx.closePath(); };
-    ctx.save(); ctx.beginPath(); ctx.rect(0, MT - 8, W, H - MT + 8); ctx.clip();
-    // vizinhança: outras RPGA em cinza claro
-    if (CAMS.rpga) CAMS.rpga.f.forEach(function (g) { if (g === f) return; g.g.forEach(function (a) { ctx.beginPath(); caminho(a); ctx.fillStyle = "#f1f3f5"; ctx.fill(); ctx.strokeStyle = "#c3cad2"; ctx.lineWidth = .8; ctx.stroke(); }); });
-    // RPGA escolhida: branca, com os rios recortados nela
-    ctx.save(); ctx.beginPath(); f.g.forEach(caminho); ctx.fillStyle = "#fff"; ctx.fill(); ctx.clip();
-    if (rios) rios.f.forEach(function (r) {
-      var inter = /Intermitente/.test(r.t || ""), agua = /Barragem|Lagoa/.test(r.t || "");
-      r.g.forEach(function (a) {
-        var dentroBb = a.some(function (q) { return q[0] >= x0 - .05 && q[0] <= x1 + .05 && q[1] >= y0 - .05 && q[1] <= y1 + .05; });
-        if (!dentroBb) return;
-        ctx.beginPath(); a.forEach(function (q, i) { if (i) ctx.lineTo(px(q[0]), py(q[1])); else ctx.moveTo(px(q[0]), py(q[1])); });
-        ctx.strokeStyle = agua ? "#5aa9e6" : inter ? "#a9d6f2" : "#6fbbe8"; ctx.lineWidth = inter ? 1.2 : 2.2; ctx.setLineDash([]); ctx.stroke();
+  // mapas do boletim mensal no mesmo layout do painel: um mapa Leaflet fora da tela (mapa topográfico, RPGA, limite,
+  // rios principais, máscara e pontos no estilo do painel), exportado pela mesma rotina do botão ⤓, em escala dobrada (z = 2)
+  function camJ(n) { return CAMS[n] ? Promise.resolve(CAMS[n]) : json(CAM + n + ".json").then(function (j) { CAMS[n] = j; return j; }).catch(function () { return null; }); }
+  function mapaOff(W, H, rios) {
+    var z = 2, d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:-30000px;top:0;width:" + W + "px;height:" + H + "px;background:#fff";
+    document.body.appendChild(d);
+    var m = L.map(d, { zoomControl: false, attributionControl: false, zoomSnap: .1, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, inertia: false });
+    var base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { crossOrigin: true, maxZoom: 18 }).addTo(m);
+    L.control.scale({ imperial: false, position: "bottomright", maxWidth: 100 * z }).addTo(m);
+    var anel = function (f) { return f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }); };
+    if (CAMS.rpga) CAMS.rpga.f.forEach(function (f) { L.polygon(anel(f), { interactive: false, color: "#1565c0", weight: 1.6 * z, dashArray: 6 * z + " " + 4 * z, fillColor: "#1565c0", fillOpacity: .03 }).addTo(m); });
+    if (CAMS.limite) CAMS.limite.f.forEach(function (f) { L.polygon(anel(f), { interactive: false, color: "#17212b", weight: 1.8 * z, fill: false }).addTo(m); });
+    if (rios) {
+      var r = L.canvas({ padding: .05 });
+      rios.f.forEach(function (f) {
+        var t = f.t || "", agua = /Barragem|Lagoa/.test(t), inter = /Intermitente/.test(t);
+        L.polyline(anel(f), { renderer: r, interactive: false, color: agua ? "#1e88e5" : "#1565c0", weight: (inter ? 1 : 1.7) * z, opacity: inter ? .7 : .9, dashArray: inter ? 4 * z + " " + 3 * z : null }).addTo(m);
       });
-    });
-    ctx.restore();
-    ctx.beginPath(); f.g.forEach(caminho); ctx.setLineDash([7, 4]); ctx.strokeStyle = "#2b333b"; ctx.lineWidth = 2.2; ctx.stroke(); ctx.setLineDash([]);
-    if (CAMS.limite) CAMS.limite.f.forEach(function (g) { g.g.forEach(function (a) { ctx.beginPath(); caminho(a); ctx.strokeStyle = "#5b6670"; ctx.lineWidth = 1.2; ctx.stroke(); }); });
-    // estações e nomes (desviando uns dos outros)
-    var ocup = [];
-    lst.forEach(function (x) { if (x.e.la != null) ocup.push([px(x.e.lo) - 12, py(x.e.la) - 12, 24, 24]); });
-    var livre = function (bx, by, bw, bh) { return bx > 4 && bx + bw < W - 4 && by > MT && by + bh < H - 4 && !ocup.some(function (b) { return bx < b[0] + b[2] && bx + bw > b[0] && by < b[1] + b[3] && by + bh > b[1]; }); };
-    lst.forEach(function (x) {
-      if (x.e.la == null) return;
-      var X = px(x.e.lo), Y = py(x.e.la);
-      ctx.beginPath(); ctx.arc(X, Y, 11, 0, 2 * Math.PI); ctx.fillStyle = x.st[campo] === "semdado" ? "#ffffff" : x.st[campo] === "semref" ? "#6b6b6b" : SIT[x.st[campo]].c; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = TX; ctx.stroke();
-    });
-    ctx.font = "22px " + F;
-    lst.forEach(function (x) {
-      if (x.e.la == null) return;
-      var X = px(x.e.lo), Y = py(x.e.la), nm = x.e.n, tw = ctx.measureText(nm).width;
-      var ops = [[X + 15, Y + 7, "left"], [X - 15, Y + 7, "right"], [X, Y - 17, "center"], [X, Y + 32, "center"], [X + 15, Y - 12, "left"], [X - 15, Y - 12, "right"], [X + 15, Y + 26, "left"], [X - 15, Y + 26, "right"]];
-      var bx = function (o2) { return o2[2] === "left" ? o2[0] : o2[2] === "right" ? o2[0] - tw : o2[0] - tw / 2; };
-      var es = ops.filter(function (o2) { return livre(bx(o2) - 2, o2[1] - 18, tw + 4, 23); })[0] || ops[0];
-      ocup.push([bx(es) - 2, es[1] - 18, tw + 4, 23]);
-      ctx.textAlign = es[2]; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.strokeText(nm, es[0], es[1]); ctx.fillStyle = TX; ctx.fillText(nm, es[0], es[1]);
-    });
-    ctx.restore();
-    // legenda (canto superior esquerdo da área do mapa)
-    var lx = 18, ly = MT + 4, cls = ["emergencia", "alerta", "atencao", "normal", "seca", "semref"];
-    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillRect(lx, ly, 290, 34 + cls.length * 27);
-    ctx.textAlign = "left"; ctx.fillStyle = TX; ctx.font = "bold 19px " + F; ctx.fillText("SITUAÇÃO DAS ESTAÇÕES", lx + 10, ly + 24);
-    cls.forEach(function (k2, i) {
-      var yy = ly + 52 + i * 27;
-      ctx.beginPath(); ctx.arc(lx + 20, yy - 6, 8.5, 0, 2 * Math.PI); ctx.fillStyle = k2 === "semref" ? "#6b6b6b" : SIT[k2].c; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = TX; ctx.stroke();
-      ctx.fillStyle = TX; ctx.font = "17px " + F; ctx.fillText(CLM[k2], lx + 36, yy);
-    });
-    // mapa de localização (canto inferior direito) e norte
-    if (CAMS.limite) {
-      var IW = 190, IH = 170, ix = W - IW - 14, iy = H - IH - 12, bx0 = -46.7, bx1 = -37.2, by0 = -18.4, by1 = -8.5, icx = Math.cos(13.4 * Math.PI / 180);
-      var isc = Math.min((IW - 10) / ((bx1 - bx0) * icx), (IH - 10) / (by1 - by0));
-      var ipx = function (lo) { return ix + 5 + (lo - bx0) * icx * isc; }, ipy = function (la) { return iy + 5 + (by1 - la) * isc; };
-      ctx.fillStyle = "#fff"; ctx.fillRect(ix, iy, IW, IH); ctx.strokeStyle = "#7f8b97"; ctx.lineWidth = 1; ctx.strokeRect(ix + .5, iy + .5, IW - 1, IH - 1);
-      var ic = function (a) { a.forEach(function (q, i) { if (i) ctx.lineTo(ipx(q[0]), ipy(q[1])); else ctx.moveTo(ipx(q[0]), ipy(q[1])); }); ctx.closePath(); };
-      CAMS.limite.f.forEach(function (g) { g.g.forEach(function (a) { ctx.beginPath(); ic(a); ctx.fillStyle = "#f4f6f8"; ctx.fill(); ctx.strokeStyle = "#39434d"; ctx.lineWidth = 1; ctx.stroke(); }); });
-      ctx.beginPath(); f.g.forEach(ic); ctx.fillStyle = "rgba(21,101,192,.55)"; ctx.fill(); ctx.strokeStyle = "#0b4f8a"; ctx.lineWidth = 1; ctx.stroke();
     }
-    var nx = W - 40, ny = MT + 10;
-    ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - 12, ny + 34); ctx.lineTo(nx, ny + 26); ctx.closePath(); ctx.fillStyle = TX; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + 12, ny + 34); ctx.lineTo(nx, ny + 26); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = TX; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.font = "bold 17px " + F; ctx.fillStyle = TX; ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 52);
-    // escala gráfica
-    var kmpx = sc / 111.2, alvo = 150 / kmpx, pas = [5, 10, 20, 25, 50, 100, 200].filter(function (v) { return v >= alvo / 2; })[0] || 200;
-    var sx0 = 24, sy0 = H - 26;
-    ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(sx0 - 8, sy0 - 24, pas * 2 * kmpx + 66, 38);
-    [0, 1].forEach(function (i) { ctx.fillStyle = i ? "#fff" : TX; ctx.fillRect(sx0 + i * pas * kmpx, sy0, pas * kmpx, 6); });
-    ctx.strokeStyle = TX; ctx.lineWidth = 1; ctx.strokeRect(sx0 + .5, sy0 + .5, pas * 2 * kmpx, 6);
-    ctx.font = "14px " + F; ctx.fillStyle = TX; ctx.textAlign = "center"; [0, 1, 2].forEach(function (i) { ctx.fillText(String(pas * i), sx0 + i * pas * kmpx, sy0 - 6); });
-    ctx.textAlign = "left"; ctx.fillText("km", sx0 + pas * 2 * kmpx + 8, sy0 + 7);
-    if (logo) { var lw2 = 120, lh2 = lw2 * logo.height / logo.width; ctx.drawImage(logo, sx0 + pas * 2 * kmpx + 60, H - lh2 - 12, lw2, lh2); }
-    return cv;
+    var o2 = { d: d, m: m, base: base, z: z, anel: anel, fim: function () { m.remove(); d.remove(); } };
+    return o2;
   }
+  // op: f (polígono da RPGA, ou nada para a Bahia inteira), lst [{e, st}], campo (sMin/sMax), titulo, sub, rot (nomes), logo
+  function figuraOff(o2, op) {
+    var m = o2.m, z = o2.z;
+    if (o2.tmp) m.removeLayer(o2.tmp);
+    var g = o2.tmp = L.featureGroup().addTo(m), aneis = op.f ? o2.anel(op.f) : null;
+    if (aneis) {
+      L.polygon([[[-89, -179], [-89, 179], [89, 179], [89, -179]]].concat(aneis), { interactive: false, stroke: false, fillColor: "#ffffff", fillOpacity: .62 }).addTo(g);
+      L.polygon(aneis, { interactive: false, color: "#0b4f8a", weight: 2.4 * z, fill: false }).addTo(g);
+    }
+    var tem = {};
+    op.lst.forEach(function (x) {
+      if (x.e.la == null || x.e.lo == null) return;
+      var k2 = x.st[op.campo]; tem[k2] = 1;
+      L.circleMarker([x.e.la, x.e.lo], k2 === "semdado" ? { interactive: false, radius: 5 * z, weight: 1.4 * z, color: "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 }
+        : { interactive: false, radius: 8 * z, weight: 1.6 * z, color: "#17212b", fillColor: SIT[k2].c, fillOpacity: .95 }).addTo(g);
+    });
+    var bb = aneis ? L.latLngBounds([].concat.apply([], aneis)) : L.latLngBounds([[-18.4, -46.7], [-8.5, -37.3]]);
+    if (!o2.bb || !o2.bb.equals(bb)) { m.fitBounds(bb, { padding: [22 * z, 22 * z] }); o2.bb = bb; }
+    var itens = ["emergencia", "alerta", "atencao", "normal", "seca", "semref"].concat(tem.semdado ? ["semdado"] : []).map(function (k2) { return [SIT[k2].c, CLM[k2]]; });
+    return new Promise(function (ok) {
+      var t = setTimeout(ok, 15000), fim = function () { clearTimeout(t); setTimeout(ok, 200); };
+      if (!o2.base.isLoading()) fim(); else o2.base.once("load", fim);
+    }).then(function () {
+      return rasterMapa(o2.d, { z: z, k: 1, mapa: m, itens: itens, legT: "Situação das estações", titulo: op.titulo, sub: op.sub, logo: op.logo,
+        rotulos: op.rot ? op.lst.filter(function (x) { return x.e.la != null && x.e.lo != null; }).map(function (x) { return { la: x.e.la, lo: x.e.lo, t: x.e.n }; }) : null,
+        rodape: "INEMA – Sala de Situação · dados: ANA (telemetria, sem consistência) · mapa base © Esri" });
+    });
+  }
+  function pngR(cv) { return new Promise(function (ok, er) { cv.toBlob(function (b) { if (b) ok(b); else er(new Error("imagem")); }, "image/jpeg", .86); }).then(function (b) { return b.arrayBuffer(); }).then(function (a) { return { p: new Uint8Array(a), r: cv.height / cv.width }; }); }
   function pngDe(cv) { return blobDe(cv).then(function (b) { return b.arrayBuffer(); }).then(function (a) { return new Uint8Array(a); }); }
 
   function geraMensal(o, aviso) {
@@ -1494,7 +1487,7 @@
     if (!sel.length) return Promise.reject(new Error(o.est === "marc" ? "nenhuma estação marcada" : "nenhuma estação com cotas de referência"));
     var logoP = fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && window.createImageBitmap ? createImageBitmap(b) : null; }).catch(function () { return null; });
     aviso("Carregando as séries de " + mesN + " de " + ano + " (" + sel.length + " estações)…");
-    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, o.mapas ? riosP() : null])
+    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, riosP(), camJ("rpga"), camJ("limite")])
       .then(function (r) {
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
         var ss = r[1], logo = r[2], rios = r[3];
@@ -1511,15 +1504,19 @@
           x.svg = new TextEncoder().encode(pv.fim("Nível e chuva da estação " + x.e.n + " em " + mesN + " de " + ano));
           return pngDe(canvasGrafico(x.s, x.e, og)).then(function (p) { x.png = p; });
         })).then(function () {
-          if (!o.mapas) return null;
-          aviso("Desenhando os mapas das RPGA…");
-          return Promise.all(grupos.map(function (g) {
-            var f = CAMS.rpga && CAMS.rpga.f.filter(function (z) { return z.n === g.n; })[0];
-            if (!f) return null;
-            return Promise.all([pngDe(mapaRpga(f, g.it, "sMin", rios, logo)), pngDe(mapaRpga(f, g.it, "sMax", rios, logo))]).then(function (p) { g.mapas = p; });
-          }));
-        }).then(function () {
-          return pngDe(mapaCanvas(it.map(function (x) { return L.extend({}, x.e, { sit: x.st.sMax }); }), logo));
+          // mapas no layout do painel, um de cada vez no mesmo mapa fora da tela
+          var off = mapaOff(1120, 1000, rios), cad = Promise.resolve(), nG = grupos.length;
+          if (o.mapas) grupos.forEach(function (g, gi) {
+            var f = CAMS.rpga && CAMS.rpga.f.filter(function (z2) { return z2.n === g.n; })[0];
+            if (!f) return;
+            var fig = function (campo) { return figuraOff(off, { f: f, lst: g.it, campo: campo, rot: true, logo: logo, titulo: g.n, sub: (campo === "sMin" ? "Nível mínimo mensal" : "Nível máximo mensal") + " · " + mesN + " de " + ano }).then(pngR); };
+            cad = cad.then(function () { aviso("Desenhando os mapas das RPGA (" + (gi + 1) + " de " + nG + ")…"); return fig("sMin"); })
+              .then(function (a) { g.mapas = [a]; return fig("sMax"); }).then(function (b) { g.mapas.push(b); });
+          });
+          return cad.then(function () {
+            aviso("Desenhando o mapa da rede de monitoramento…");
+            return figuraOff(off, { lst: it, campo: "sMax", logo: logo, titulo: "Rede de monitoramento dos rios da Bahia", sub: "Situação da cota máxima · " + mesN + " de " + ano }).then(pngR);
+          }).then(function (mg) { off.fim(); return mg; }, function (er) { off.fim(); throw er; });
         }).then(function (mapaGeral) { aviso("Montando o documento…"); return docMensal(D, grupos, it, mapaGeral); });
       });
 
@@ -1545,7 +1542,7 @@
         return new D.TableCell(cc);
       };
       var tabela = function (rows, cw) { return new D.Table({ rows: rows, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: cw, layout: D.TableLayoutType.FIXED }); };
-      var img = function (dados, w, hh, svg) { return new P({ alignment: A.CENTER, children: [svg ? new D.ImageRun({ type: "svg", data: svg, fallback: { type: "png", data: dados }, transformation: { width: w, height: hh } }) : new D.ImageRun({ type: "png", data: dados, transformation: { width: w, height: hh } })] }); };
+      var img = function (dados, w, hh, svg) { return new P({ alignment: A.CENTER, children: [svg ? new D.ImageRun({ type: "svg", data: svg, fallback: { type: "png", data: dados }, transformation: { width: w, height: hh } }) : new D.ImageRun({ type: dados[0] === 0xFF ? "jpg" : "png", data: dados, transformation: { width: w, height: hh } })] }); };
       var vago = function (s, hh) { return cel(new P({ alignment: A.CENTER, spacing: { before: hh || 600, after: hh || 600 }, children: [txt(s, { italics: true, size: 18, color: "7F7F7F", highlight: "yellow" })] }), { bordas: todas(linha("BFBFBF", 4)) }); };
       var mesSeg = function (k) { var i = (mesI + k) % 12; return { n: MESN[i], a: ano + Math.floor((mesI + k) / 12) }; };
       var m1 = mesSeg(1), m2 = mesSeg(2), m3 = mesSeg(3), mAnt = MESN[(mesI + 11) % 12];
@@ -1597,7 +1594,7 @@
       f.push(h(2, "4.1 REDE DE MONITORAMENTO DOS RIOS"));
       nfig++;
       f.push(par("A rede de monitoramento de alerta adotada pela Sala de Situação é composta por estações equipadas com Plataformas de Coleta de Dados (PCD`s) que transmitem os dados de chuva e nível (cotas), via satélite a cada hora. Estas estações são operadas pela ANA/SGB (RHN), Setor Elétrico (RES. ANA/ANEEL N. 03/2010), e Inema (RHN e açudes do semiárido). Os dados estão disponibilizados nos seguintes Sistemas: HIDRO – Telemetria (https://www.snirh.gov.br/hidrotelemetria), operado pela Agência Nacional das Águas e Saneamento Básico – ANA e SEIA Monitoramento (http://monitoramento.seia.ba.gov.br/login.xhtml) operado pelo Inema. A Figura " + nfig + " apresenta as estações que compõem a rede de monitoramento dos rios no estado da Bahia, com a situação da cota máxima registrada em " + mesN + "."));
-      f.push(img(mapaGeral, 600, 471));
+      f.push(img(mapaGeral.p, 430, Math.round(430 * mapaGeral.r)));
       f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano));
       f.push(h(2, "4.2 COTAS DE REFERÊNCIA"));
       ntab++;
@@ -1640,7 +1637,7 @@
         f.push(tabela(rows, CW));
         f.push(new P({ spacing: { before: 40, after: 160 }, children: [txt(nota, { size: 14, bold: true })] }));
         if (g.mapas) {
-          f.push(tabela([new D.TableRow({ cantSplit: true, children: [cel(img(g.mapas[0], 318, 261), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } }), cel(img(g.mapas[1], 318, 261), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } })] })], [LARG / 2, LARG / 2]));
+          f.push(tabela([new D.TableRow({ cantSplit: true, children: [cel(img(g.mapas[0].p, 318, Math.round(318 * g.mapas[0].r)), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } }), cel(img(g.mapas[1].p, 318, Math.round(318 * g.mapas[1].r)), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } })] })], [LARG / 2, LARG / 2]));
         } else f.push(tabela([new D.TableRow({ children: [vago("Inserir mapa – Nível Mínimo Mensal"), vago("Inserir mapa – Nível Máximo Mensal")] })], [LARG / 2, LARG / 2]));
         f.push(leg("Figura " + fA + " – Situação do nível dos rios na " + g.n + " ao longo do mês de " + mesN + " de " + ano + "."));
         // gráficos dois a dois
