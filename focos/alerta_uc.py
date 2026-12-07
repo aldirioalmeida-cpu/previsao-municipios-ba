@@ -28,7 +28,7 @@ UTC = dt.timezone.utc
 BAHIA = dt.timezone(dt.timedelta(hours=-3))
 JANELA_H = 72          # focos considerados (últimas horas)
 GUARDA_H = 96          # por quanto tempo um foco fica na lista de já avisados
-PAINEL = "https://www.ba.gov.br/inema/iniciativas/focos-de-calor"
+PAINEL = "https://www.ba.gov.br/inema/tempo-e-clima/focos-de-calor"
 CLASSES = [(10, "baixa"), (50, "moderada"), (150, "alta"), (float("inf"), "muito alta")]
 
 
