@@ -15,7 +15,7 @@ Gera em <dados>/fluvio/:
 Horários: os da ANA (hora de Brasília). Dados telemétricos brutos, sem consistência.
 Só biblioteca padrão.
 """
-import argparse, datetime as dt, json, os, re, sys, time
+import argparse, datetime as dt, gzip, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ana import ANA, log
 
@@ -24,6 +24,7 @@ DIAS = 30                    # dias guardados na série horária
 LOTE = 10                    # estações por consulta (limite da ANA)
 ORC_HIST = 40                # consultas de histórico por execução (o histórico completa aos poucos)
 ANOS_HIST = 15               # anos de histórico buscados por estação
+ANOS_PCT = 30                # percentis mensais calculados com os últimos 30 anos (evita réguas antigas)
 PRAZO_TEL = 10 * 60          # até aqui (s) a telemetria pode completar a série de 30 dias
 PRAZO_S = 18 * 60            # tempo máximo de consultas por execução (o histórico usa o que sobrar)
 
@@ -183,10 +184,12 @@ def le_hist(itens):
     return out
 
 
-def percentis(diario):
-    """percentis 10/25/50/75/90 da cota por mês, com pelo menos 5 anos de dado no mês"""
+def percentis(diario, ano_min=0):
+    """percentis 10/25/50/75/90 da cota por mês, com pelo menos 5 anos de dado no mês (só a partir de ano_min)"""
     por = {}
     for d, v in diario.items():
+        if int(d[:4]) < ano_min:
+            continue
         por.setdefault(int(d[5:7]), {}).setdefault(d[:4], []).append(v)
     out = {}
     for m, anos in por.items():
@@ -310,6 +313,33 @@ def main():
         pend = [(a, c) for a, c in pend if a > lim]
     log(f"telemetria (complemento): {feitas} janelas; {len(set(c for a, c in pend))} estações ainda com série incompleta")
 
+    # histórico vindo do banco Hidro da ANA (fluvio/hist_ana.json.gz, no ramo principal): incorpora uma vez por versão
+    ano_min = agora.year - ANOS_PCT
+    try:
+        with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hist_ana.json.gz"), "rt", encoding="utf-8") as g:
+            BASE = json.load(g)
+    except FileNotFoundError:
+        BASE = {"est": {}}
+    nb = 0
+    for e in EST:
+        b = BASE["est"].get(e["c"])
+        if not b:
+            continue
+        hp = os.path.join(P, "hist", e["c"] + ".json")
+        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        if h.get("base") == BASE.get("versao"):
+            continue
+        h["diario"].update(b.get("cota") or {})            # consistido do banco prevalece sobre o que veio da API
+        h["vazao"] = dict(sorted({**h.get("vazao", {}), **(b.get("vazao") or {})}.items()))
+        h["diario"] = dict(sorted(h["diario"].items()))
+        anos_b = {int(d[:4]) for d in (b.get("cota") or {})}
+        h["anos"] = sorted(set(h["anos"]) | anos_b); h["sem"] = [a for a in h["sem"] if a not in anos_b]
+        h["base"] = BASE.get("versao"); h["fonte_base"] = BASE.get("fonte")
+        h["pct"] = percentis(h["diario"], ano_min)
+        salva(hp, h); nb += 1
+    if nb:
+        log(f"histórico do banco Hidro incorporado em {nb} estações")
+
     # histórico das estações convencionais (aos poucos)
     gastos = 0
     for e in EST:
@@ -334,7 +364,7 @@ def main():
                 log(f"histórico {e['c']} {a}: formato não reconhecido; campos: {', '.join(sorted(itens[0].keys()))[:300]}")
             (h["anos"] if d else h["sem"]).append(a)
             h["diario"].update(d)
-        h["pct"] = percentis(h["diario"])
+        h["pct"] = percentis(h["diario"], ano_min)
         salva(hp, h)
     log(f"histórico: {gastos} consultas nesta execução")
 
