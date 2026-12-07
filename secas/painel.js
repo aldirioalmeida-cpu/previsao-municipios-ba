@@ -100,7 +100,6 @@
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
 
   RAIZ.innerHTML = "<h2>Monitor de Secas — Bahia</h2>" +
-    "<p class='ms-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a><a href='/inema/iniciativas/indice-de-precipitacao'>Boletins de chuva</a><a href='/inema/iniciativas/tendencia-climatica'>Tendência climática</a></p>" +
     "<p class='ms-atual' id='ms-atual'>Carregando…</p>" +
     "<div class='ms-aviso' role='note'><b>Fonte: Monitor de Secas do Brasil</b> (ANA, com instituições estaduais e federais, incluindo o INEMA). O mapa mensal é feito por consenso entre os especialistas e retrata a seca no último dia de cada mês, com base em indicadores de chuva, umidade do solo, vegetação e reservatórios. Os valores por município, território de identidade e RPGA são calculados pelo INEMA cruzando o mapa oficial com cada área.</div>" +
     "<div class='ms-barra' id='ms-barra'><div class='ms-mes'><span class='ms-rot'>Mês</span><button type='button' class='ms-bt' id='ms-ant' aria-label='Mês anterior'>‹</button><select id='ms-sel' aria-label='Mês do mapa'></select><button type='button' class='ms-bt' id='ms-prox' aria-label='Próximo mês'>›</button><button type='button' class='ms-bt' id='ms-play' title='Animar a sequência de mapas'>▶ Animar</button></div>" +
@@ -781,7 +780,7 @@
         "DSCI (índice de severidade e cobertura da seca, adaptado do U.S. Drought Monitor): 1×%S0 + 2×%S1 + 3×%S2 + 4×%S3 + 5×%S4; vai de 0 (sem seca) a 500 (toda a área em seca excepcional).",
         "Mudança DSCI: diferença em relação ao mês anterior. Meses seguidos com seca: meses consecutivos com DSCI acima de zero até o mês da planilha.",
         "O mapa é elaborado mensalmente por consenso (ANA, instituições estaduais e federais, incluindo o INEMA) e retrata a seca no último dia do mês.",
-        FONTE, "Painel: www.ba.gov.br/inema/meteorologia/monitor-de-secas"].forEach(function (t, n) { var c = ws.addRow([t]).getCell(1); c.alignment = { wrapText: true, vertical: "top" }; if (!n) c.font = { bold: true, size: 14, color: { argb: "FF0B4F8A" } }; });
+        FONTE, "Painel: www.ba.gov.br/inema/tempo-e-clima/monitor-de-secas"].forEach(function (t, n) { var c = ws.addRow([t]).getCell(1); c.alignment = { wrapText: true, vertical: "top" }; if (!n) c.font = { bold: true, size: 14, color: { argb: "FF0B4F8A" } }; });
 
       return wb.xlsx.writeBuffer().then(function (buf) { baixaBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Classificacao_Municipios_Seca_" + D.meses[i].m + ".xlsx"); });
     });
