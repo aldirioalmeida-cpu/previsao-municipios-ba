@@ -168,7 +168,7 @@
         "<div class='fc-card c6'><h3 id='fc-t-acum'>Acumulado no ano</h3><p class='sub' id='fc-s-acum'></p><div class='fc-graf'><canvas id='g-acum'></canvas></div><div class='fc-anos' id='fc-acum-anos'></div></div>" +
         "<div class='fc-card c6'><h3 id='fc-t-mes'>Focos por mês</h3><p class='sub' id='fc-s-mes'></p><div class='fc-graf'><canvas id='g-mes'></canvas></div></div>" +
         "<div class='fc-card c7'><div class='fc-mapa-topo'><div><h3>Mapa dos focos</h3><p class='sub' id='fc-s-mapa' style='margin:0'></p></div>" +
-          "<div class='fc-linha'><div class='fc-seg' id='fc-modo-mapa'></div><div class='fc-seg' id='fc-mapa-uc'></div><div class='fc-seg' id='fc-cor-mapa'></div></div></div><div id='fc-aviso-mapa'></div><div id='fc-mapa'></div></div>" +
+          "<div class='fc-linha'><div class='fc-seg' id='fc-modo-mapa'></div><div class='fc-seg' id='fc-mapa-uc'></div><div class='fc-seg' id='fc-cor-mapa'></div><button type='button' class='fc-bt' id='fc-png' title='Baixar a imagem do mapa como está na tela, com título e legenda'>Baixar mapa (PNG)</button></div></div><div id='fc-aviso-mapa'></div><div id='fc-mapa'></div></div>" +
         "<div class='fc-card c5'><h3 id='fc-t-rank'>Municípios com o maior número de registros</h3><p class='sub'>Ranking do período — clique para filtrar</p><div class='fc-abas fc-seg' id='fc-abas'></div><div class='fc-rank' id='fc-rank'></div></div>" +
         "<div class='fc-card c12' id='fc-card-uc'><div class='fc-mapa-topo'><div><h3>Focos em unidades de conservação</h3><p class='sub' id='fc-s-uc' style='margin:0'>Carregando…</p></div>" +
           "<div class='fc-seg' id='fc-uc-grupo'></div></div><div id='fc-aviso-uc'></div><div class='fc-uc'><div><div class='fc-uc-kpis' id='fc-uc-kpis'></div>" +
@@ -503,11 +503,11 @@
     mapa = L.map("fc-mapa", { preferCanvas: true, zoomSnap: .25, attributionControl: true }).setView([-12.6, -41.7], 6);
     // mapas de fundo: claro (padrão) ou imagem de satélite (Esri World Imagery), escolhidos no botão de camadas
     var fundoClaro = L.layerGroup([
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri" }),
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9 })]).addTo(mapa);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri", crossOrigin: true }),
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "overlayPane", opacity: .9, crossOrigin: true })]).addTo(mapa);
     var fundoSat = L.layerGroup([
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, attribution: "Imagens de satélite © Esri" }),
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, pane: "overlayPane", opacity: .85 })]);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, attribution: "Imagens de satélite © Esri", crossOrigin: true }),
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, pane: "overlayPane", opacity: .85, crossOrigin: true })]);
     var fundos = { "Mapa claro": fundoClaro, "Satélite": fundoSat };
     Promise.all([json("regioes_ba.geojson"), json("ti_ba.geojson"), json("uc_ba_mapa.geojson").catch(function () { return null; })]).then(function (g) {
       camadasRef.reg = L.geoJSON(g[0], { style: { color: "#0b4f8a", weight: 1.4, fill: false }, interactive: false }).addTo(mapa);
@@ -606,6 +606,90 @@
     }).catch(function (e) { $("fc-s-mapa").textContent = "Não foi possível carregar o mapa (" + e.message + ")."; });
   }
 
+  // ---------- imagem do mapa (PNG): fundo, camadas e focos como estão na tela, com título, legenda (fora do mapa),
+  // norte, escala e créditos. Imagens SVG entram por data: (a CSP do site bloqueia blob:).
+  function baixaMapaPng() {
+    if (!mapa) return;
+    var bt = $("fc-png"), box = $("fc-mapa"), cr = box.getBoundingClientRect(), W = Math.round(cr.width), H = Math.round(cr.height), k = 2, M = 16, TOP = 78;
+    var F = "'Segoe UI', Roboto, Arial, sans-serif", TX = "#1d2733";
+    bt.disabled = true; bt.textContent = "Preparando…";
+    var fim = function () { bt.disabled = false; bt.textContent = "Baixar mapa (PNG)"; };
+    var dens = sel.modoMapa === "densidade";
+    var itens = dens ? null : sel.corMapa === "frp" ? CLASSES_FRP.map(function (c) { return [c.cor, c.nome + " (" + c.faixa + ")"]; }).concat([[classeFrp(null).cor, "Sem FRP"]])
+      : META.biomas.map(function (b) { return [CORES_BIOMA[b] || "#999", b]; });
+    // camadas na ordem de desenho do Leaflet (z-index do painel, depois a ordem no documento)
+    var zDe = function (el) { var z = 0, p = el.parentElement; while (p && p !== box) { if (p.classList.contains("leaflet-pane")) { var v = parseInt(getComputedStyle(p).zIndex, 10); if (!isNaN(v)) z = v; } p = p.parentElement; } return z; };
+    var els = Array.prototype.slice.call(box.querySelectorAll(".leaflet-map-pane img.leaflet-tile-loaded, .leaflet-map-pane canvas, .leaflet-map-pane svg"))
+      .map(function (el, i) { return { el: el, z: zDe(el), i: i }; }).sort(function (a, b) { return a.z - b.z || a.i - b.i; });
+    var cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+    ctx.font = "13px " + F;
+    var linhas = [], cur = [], lw = 0;
+    if (itens) itens.forEach(function (x) { var w = 22 + ctx.measureText(x[1]).width + 18; if (cur.length && lw + w > W - 2 * M) { linhas.push([cur, lw]); cur = []; lw = 0; } cur.push(x); lw += w; });
+    if (cur.length) linhas.push([cur, lw]);
+    var LEG = (dens ? 1 : linhas.length) * 22 + 30, HT = TOP + H + LEG + 30;
+    cv.width = W * k; cv.height = HT * k; ctx = cv.getContext("2d"); ctx.scale(k, k);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, HT);
+    var rel = function (el) { var r = el.getBoundingClientRect(); return [r.left - cr.left, r.top - cr.top, r.width, r.height]; };
+    ctx.save(); ctx.translate(0, TOP); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.fillStyle = getComputedStyle(box).backgroundColor || "#e9eef3"; ctx.fillRect(0, 0, W, H);
+    var op = function (el) { var o = 1, p = el; while (p && p !== box) { var v = parseFloat(getComputedStyle(p).opacity); if (!isNaN(v)) o *= v; p = p.parentElement; } return o; };
+    els.reduce(function (pr, x) {
+      return pr.then(function () {
+        var el = x.el, q = rel(el), t = el.tagName.toLowerCase();
+        ctx.globalAlpha = op(el);
+        if (t !== "svg") { ctx.drawImage(el, q[0], q[1], q[2], q[3]); return; }
+        var c2 = el.cloneNode(true); c2.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c2.setAttribute("width", q[2]); c2.setAttribute("height", q[3]); c2.removeAttribute("style");
+        return new Promise(function (ok) { var im = new Image(); im.onload = function () { ctx.drawImage(im, q[0], q[1], q[2], q[3]); ok(); }; im.onerror = function () { ok(); };
+          im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c2)); });
+      });
+    }, Promise.resolve()).then(function () {
+      ctx.globalAlpha = 1;
+      // norte
+      var nx = W - 28, ny = 14;
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - 9, ny + 26); ctx.lineTo(nx, ny + 20); ctx.closePath(); ctx.fillStyle = TX; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + 9, ny + 26); ctx.lineTo(nx, ny + 20); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = TX; ctx.stroke();
+      ctx.font = "bold 13px " + F; ctx.fillStyle = TX; ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 40);
+      // escala (no centro do mapa)
+      var c0 = mapa.getCenter(), mpp = 40075016.686 * Math.cos(c0.lat * Math.PI / 180) / Math.pow(2, mapa.getZoom() + 8), alvo = 120 * mpp / 1000;
+      var km = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].filter(function (v) { return v <= alvo; }).pop() || 1, px = km * 1000 / mpp, sx = W - px - 16, sy = H - 14;
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(sx - 6, sy - 18, px + 12, 24);
+      ctx.strokeStyle = TX; ctx.beginPath(); ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy); ctx.lineTo(sx + px, sy); ctx.lineTo(sx + px, sy - 6); ctx.stroke();
+      ctx.font = "12px " + F; ctx.fillStyle = TX; ctx.textAlign = "center"; ctx.fillText(km + " km", sx + px / 2, sy - 5);
+      ctx.restore();
+      ctx.strokeStyle = "#c9d1da"; ctx.lineWidth = 1; ctx.strokeRect(.5, TOP + .5, W - 1, H - 1);
+      // título e subtítulo
+      var iv = intervalo(), per = iv[0] === iv[1] ? br(n2d(iv[0])) : br(n2d(iv[0])) + " a " + br(n2d(iv[1]));
+      var tit = "Focos de calor na Bahia — " + per, ts = 22;
+      ctx.textAlign = "left"; ctx.fillStyle = TX;
+      do { ctx.font = "bold " + ts + "px " + F; ts--; } while (ctx.measureText(tit).width > W - 2 * M && ts > 13);
+      ctx.fillText(tit, M, 32);
+      var cont = ($("fc-s-mapa").textContent.split(" · ")[0] || "").trim();
+      ctx.font = "14px " + F; ctx.fillStyle = "#5b6773";
+      ctx.fillText(cont + " · " + (sel.serie === "ref" ? "satélite de referência (" + META.sat_ref + ")" : "todos os satélites") + " · " + (dens ? "densidade de focos" : sel.corMapa === "frp" ? "cor pela intensidade do fogo (FRP)" : "cor pelo bioma") + (sel.mapaUC === "uc" ? " · só em unidades de conservação" : ""), M, 58);
+      // legenda fora do mapa
+      var y = TOP + H + 26;
+      ctx.font = "13px " + F;
+      if (dens) {
+        var gw = 180, gx = M + ctx.measureText("Densidade de focos:  baixa ").width, gr = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+        ["#ffe066", "#ffb000", "#ff6a00", "#d00000", "#4a0040"].forEach(function (c, i) { gr.addColorStop(i / 4, c); });
+        ctx.fillStyle = TX; ctx.fillText("Densidade de focos:  baixa", M, y); ctx.fillStyle = gr; ctx.fillRect(gx + 4, y - 11, gw, 12);
+        ctx.fillStyle = TX; ctx.fillText("alta  (quanto mais escuro, mais focos próximos)", gx + gw + 12, y);
+      } else linhas.forEach(function (ln) {
+        var x = M;
+        ln[0].forEach(function (it) { ctx.beginPath(); ctx.arc(x + 7, y - 5, 6, 0, 2 * Math.PI); ctx.fillStyle = it[0]; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = TX; ctx.fillText(it[1], x + 20, y); x += 22 + ctx.measureText(it[1]).width + 18; });
+        y += 22;
+      });
+      ctx.font = "12px " + F; ctx.fillStyle = "#5b6773";
+      ctx.fillText("INEMA · Focos: INPE (Programa Queimadas), horários em UTC · Mapa base © Esri", M, HT - 12);
+      cv.toBlob(function (b) {
+        fim(); if (!b) { alert("Não foi possível gerar a imagem do mapa."); return; }
+        var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "mapa-focos-bahia-" + n2d(iv[0]) + "-a-" + n2d(iv[1]) + ".png";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, "image/png");
+    }).catch(function () { fim(); alert("Não foi possível gerar a imagem do mapa (recarregue a página e tente de novo)."); });
+  }
+
   // ---------- planilhas
   function xls(nomeArq, abas) {
     var carregar = window.XLSX ? Promise.resolve() : carregaScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
@@ -649,6 +733,7 @@
     $("fc-valor").onchange = function () { sel.valor = this.value; atualiza(); };
     $("fc-busca").onchange = function () { var v = this.value.trim().toLowerCase(), i = MUN.findIndex(function (m) { return m[0].toLowerCase() === v; }); if (i >= 0) { sel.valor = i; atualiza(); } };
     $("fc-rank").onclick = function (e) { var n = e.target.closest(".nome"); if (!n) return; sel.tipo = sel.rank; sel.valor = n.getAttribute("data-k"); atualiza(); window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - 10, behavior: "smooth" }); };
+    $("fc-png").onclick = baixaMapaPng;
     $("fc-xls").onclick = baixaFocos; $("fc-xls-mun").onclick = baixaMunicipios; $("fc-xls-uc").onclick = baixaUC;
     $("fc-uc-rank").onclick = function (e) { var r = e.target.closest("tr[data-u]"); if (r) mostraUCnoMapa(+r.getAttribute("data-u")); };
     $("fc-lista-mun").innerHTML = MUN.map(function (m) { return "<option value='" + esc(m[0]) + "'>"; }).join("");
