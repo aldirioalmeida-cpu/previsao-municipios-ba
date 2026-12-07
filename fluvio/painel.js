@@ -338,7 +338,7 @@
     var lmin = function (v) { lct.classList.toggle("ir-lay-min", v); ltg.setAttribute("aria-expanded", String(!v)); ltg.title = v ? "Mostrar camadas do mapa" : "Recolher camadas do mapa"; ltg.setAttribute("aria-label", ltg.title); };
     ltg.onclick = function () { lmin(!lct.classList.contains("ir-lay-min")); };
     L.DomEvent.disableClickPropagation(lct);
-    lmin(window.innerWidth < 760); lminF = lmin;
+    lmin(true); lminF = lmin;     // começa recolhido; um clique no botão "Camadas" abre
     var Bt = L.Control.extend({
       options: { position: "topleft" },
       onAdd: function () {
