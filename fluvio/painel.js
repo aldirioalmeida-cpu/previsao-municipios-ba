@@ -171,9 +171,10 @@
     return j;
   });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP, infoP.then(function () { return json(BASE + "estacoes.json"); }),
-    json(REFURL).catch(function () { return {}; }), json(CAM + "limite.json").catch(function () { return null; }), json(CAM + "rpga.json").catch(function () { return null; })])
+    json(REFURL).catch(function () { return {}; }), json(CAM + "limite.json").catch(function () { return null; }), json(CAM + "rpga.json").catch(function () { return null; }),
+    json(window.INEMA_RIOS_SUBBACIAS || (CAM + "subbacias.json")).catch(function () { return null; })])
     .then(function (r) {
-      L = window.L; INFO = r[1]; EST = r[2]; REFINFO = r[3] || {}; REF = REFINFO.estacoes || {}; CAMS.limite = r[4]; CAMS.rpga = r[5];
+      L = window.L; INFO = r[1]; EST = r[2]; REFINFO = r[3] || {}; REF = REFINFO.estacoes || {}; CAMS.limite = r[4]; CAMS.rpga = r[5]; CAMS.subbacias = r[6];
       EST.forEach(function (e) {
         e.n = tc(e.n) || e.c; e.rio = tc(e.rio); e.mun = tc(e.mun); e.sit = situacao(e); e.dest = dEst(e);
         e.estiagem = REF[e.c] && REF[e.c].estiagem != null ? REF[e.c].estiagem : null;
@@ -185,6 +186,7 @@
             if (best > .01) e.rpga = null;
           }
         }
+        e.sbs = CAMS.subbacias && e.la != null ? CAMS.subbacias.f.filter(function (f) { return f.g.some(function (a) { return dentro(e.lo, e.la, a); }); }).map(function (f) { return f.n; }) : [];
       });
       monta();
     })
@@ -202,7 +204,9 @@
       "<div class='ir-sits' id='ir-sits' role='group' aria-label='Situação dos rios (clique para filtrar)'></div>" +
       "<div class='ir-kpis' id='ir-kpis'></div>" +
       "<div class='ir-ctl'><input type='search' id='ir-q' placeholder='Buscar estação, rio, município ou código' aria-label='Buscar estação, rio, município ou código'>" +
-      "<select id='ir-rpga' aria-label='Filtrar por RPGA'><option value=''>Todas as RPGA</option>" + ops(rpgas) + "</select><label class='ir-ck' id='ir-mascl' hidden title='Esmaecer o mapa fora da RPGA escolhida'><input type='checkbox' id='ir-masc' checked>Destacar RPGA</label>" +
+      "<select id='ir-rpga' aria-label='Filtrar por RPGA ou sub-bacia'><option value=''>Todas as RPGA e sub-bacias</option><optgroup label='RPGA'>" + ops(rpgas) + "</optgroup>" +
+      (CAMS.subbacias && CAMS.subbacias.f.length ? "<optgroup label='Sub-bacias'>" + CAMS.subbacias.f.map(function (f) { return "<option value='sb:" + esc(f.n) + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>" : "") +
+      "</select><label class='ir-ck' id='ir-mascl' hidden title='Esmaecer o mapa fora da área escolhida'><input type='checkbox' id='ir-masc' checked>Destacar a área</label>" +
       "<select id='ir-rio' aria-label='Filtrar por rio'><option value=''>Todos os rios</option>" + ops(rios) + "</select>" +
       "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='hist'>Histórico do mês</button></span></div>" +
       "<div class='ir-app'><div class='ir-card'><div id='ir-map' role='region' aria-label='Mapa das estações fluviométricas'></div></div>" +
@@ -255,7 +259,7 @@
         return "<tr><td><i style='background:" + SIT[x[0]].c + "'></i>" + x[1] + "</td><td>" + x[2] + "</td></tr>";
       }).join("") + "</tbody></table>" +
       "<p><b>Tendência</b>: variação da cota nas últimas 6 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos). <b>Histórico do mês</b>: posição da cota atual entre as cotas diárias do mesmo mês em anos anteriores (em preparação).</p>" +
-      "<p><b>Mapa</b>: no botão de camadas (canto superior direito) escolha o mapa de fundo (claro, satélite ou topográfico) e ligue RPGA, bacias, municípios e rios principais. Ao filtrar uma RPGA, o mapa enquadra a região inteira e, com <b>Destacar RPGA</b> marcado, esmaece o restante do estado. Os botões à esquerda centralizam o mapa na Bahia, na estação escolhida ou nas estações da lista.</p>" +
+      "<p><b>Mapa</b>: no botão de camadas (canto superior direito) escolha o mapa de fundo (claro, satélite ou topográfico) e ligue RPGA, bacias, municípios e rios principais. Ao filtrar uma RPGA ou uma sub-bacia (no mesmo seletor), o mapa enquadra a área inteira e, com <b>Destacar a área</b> marcado, esmaece o restante do estado; no boletim, a sub-bacia filtrada aparece contornada no mapa. Os botões à esquerda centralizam o mapa na Bahia, na estação escolhida ou nas estações da lista.</p>" +
       "<p><b>Exportar</b>: marque as estações na tabela (ou na ficha) e gere o boletim em Word, com mapa, tabela por RPGA e gráficos de nível e chuva, ou baixe os dados em CSV (abre no Excel). As marcações ficam guardadas neste navegador.</p></details>";
   }
 
@@ -284,10 +288,10 @@
     return EST.filter(function (e) {
       if (S.soMarc && !S.marc[e.c]) return false;
       if (S.rio && e.rio !== S.rio) return false;
-      if (S.rpga && e.rpga !== S.rpga) return false;
+      if (S.rpga && (S.rpga.slice(0, 3) === "sb:" ? (e.sbs || []).indexOf(S.rpga.slice(3)) < 0 : e.rpga !== S.rpga)) return false;
       if (S.sit && e.sit !== S.sit) return false;
       if (!q) return true;
-      return q.split(/\s+/).every(function (p) { return [e.n, e.rio, e.mun, e.c, e.rpga, e.sub, e.op].some(function (x) { return x && semAc(String(x)).indexOf(p) >= 0; }); });
+      return q.split(/\s+/).every(function (p) { return [e.n, e.rio, e.mun, e.c, e.rpga, e.sub, e.op].concat(e.sbs || []).some(function (x) { return x && semAc(String(x)).indexOf(p) >= 0; }); });
     });
   }
   function semAc(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
@@ -318,11 +322,12 @@
       rpga: camada("rpga", { color: "#1565c0", weight: 1.6, dashArray: "6 4", fillColor: "#1565c0", fillOpacity: .03 }, true),
       bacias: camada("bacias", { color: "#00838f", weight: 1.3, fillColor: "#00838f", fillOpacity: .03 }, true),
       municipios: camada("municipios", { color: "#6b7785", weight: .6, fillOpacity: 0 }, true),
-      rios: camadaRios()
+      rios: camadaRios(),
+      subbacias: camada("subbacias", { color: "#6a1b9a", weight: 1.8, fillColor: "#6a1b9a", fillOpacity: .04 }, true)
     };
     sob.limite.addTo(mapa); sob.rpga.addTo(mapa);
     var lc = L.control.layers({ "Mapa claro": claro, "Satélite": sat, "Topográfico": topo },
-      { "Limite da Bahia": sob.limite, "RPGA": sob.rpga, "Bacias hidrográficas": sob.bacias, "Municípios": sob.municipios, "Rios principais": sob.rios },
+      { "Limite da Bahia": sob.limite, "RPGA": sob.rpga, "Bacias hidrográficas": sob.bacias, "Municípios": sob.municipios, "Rios principais": sob.rios, "Sub-bacias": sob.subbacias },
       { collapsed: false, position: "topright" }).addTo(mapa);
     // botão com ícone de camadas: um clique recolhe o painel só no ícone, outro clique abre de novo
     var lct = lc.getContainer(), ltg = L.DomUtil.create("button", "ir-lay-tg");
@@ -406,7 +411,8 @@
     var lab = RAIZ.querySelector("#ir-mascl"); if (lab) lab.hidden = !S.rpga;
     if (mascLy) { mapa.removeLayer(mascLy); mascLy = null; }
     if (!S.rpga) { if (zoom && legMin) legRecolhe(false); return; }
-    var f = CAMS.rpga && CAMS.rpga.f.filter(function (x) { return x.n === S.rpga; })[0];
+    var sb = S.rpga.slice(0, 3) === "sb:", cam = sb ? CAMS.subbacias : CAMS.rpga, nm = sb ? S.rpga.slice(3) : S.rpga;
+    var f = cam && cam.f.filter(function (x) { return x.n === nm; })[0];
     if (!f) return;
     var aneis = f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); });
     if (S.masc) {
@@ -500,7 +506,7 @@
     var refs = REFC.filter(function (x) { return r[x[0]] != null; });
     RAIZ.querySelector("#ir-ficha").innerHTML =
       "<h3>" + esc(e.n) + "</h3><div class='ir-meta'>" + esc([e.rio, e.mun].filter(Boolean).join(" · ")) + " · código " + e.c +
-      (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + "</div>" +
+      (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : "") + "'>" + s.r + "</span>" +
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
@@ -964,6 +970,10 @@
       if (maior && n) cents.push([n, maior[0], maior[1], maior[2]]);
     });
     if (CAMS.limite) CAMS.limite.f.forEach(function (f) { f.g.forEach(function (a) { anel(a); ctx.strokeStyle = "#39434d"; ctx.lineWidth = 1.8; ctx.stroke(); }); });
+    if (S.rpga.slice(0, 3) === "sb:" && CAMS.subbacias) CAMS.subbacias.f.forEach(function (f) {
+      if (f.n !== S.rpga.slice(3)) return;
+      f.g.forEach(function (a) { anel(a); ctx.fillStyle = "rgba(106,27,154,.12)"; ctx.fill(); ctx.strokeStyle = "#6a1b9a"; ctx.lineWidth = 2.4; ctx.stroke(); });
+    });
     // grade de coordenadas
     ctx.setLineDash([4, 5]); ctx.strokeStyle = "rgba(90,105,120,.45)"; ctx.lineWidth = .8;
     [-46, -44, -42, -40, -38].forEach(function (lo) { ctx.beginPath(); ctx.moveTo(px(lo), MY); ctx.lineTo(px(lo), MY + MH); ctx.stroke(); });
