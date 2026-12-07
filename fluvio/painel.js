@@ -545,8 +545,9 @@
         var q = rel(el);
         if (el.tagName.toLowerCase() === "canvas") { ctx.drawImage(el, q[0], q[1], q[2], q[3]); return; }
         var cl = el.cloneNode(true); cl.setAttribute("xmlns", "http://www.w3.org/2000/svg"); cl.setAttribute("width", q[2]); cl.setAttribute("height", q[3]); cl.removeAttribute("style");
-        var u = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: "image/svg+xml" }));
-        return new Promise(function (ok) { var im = new Image(); im.onload = function () { ctx.drawImage(im, q[0], q[1], q[2], q[3]); URL.revokeObjectURL(u); ok(); }; im.onerror = function () { URL.revokeObjectURL(u); ok(); }; im.src = u; });
+        // data: e não blob: — a CSP do ba.gov.br (img-src 'self' data: https:) bloqueia imagens blob:
+        var u = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+        return new Promise(function (ok) { var im = new Image(); im.onload = function () { ctx.drawImage(im, q[0], q[1], q[2], q[3]); ok(); }; im.onerror = function () { ok(); }; im.src = u; });
       });
     }, Promise.resolve()).then(function () {
       var it = op.itens, lt = op.legT;
@@ -1508,7 +1509,9 @@
   function serieMes(c, ym) {
     var a = +ym.slice(0, 4), m = +ym.slice(5, 7), ult = new Date(Date.UTC(a, m, 0)).getUTCDate();
     var de = ym + "-01", ate = ym + "-" + ("0" + ult).slice(-2);
-    return Promise.all([json(BASE + "mensal/" + ym + "/" + c + ".json").catch(function () { return null; }), serie(c).catch(function () { return null; }), hist(c)]).then(function (r) {
+    // pelo commit do info.json; se o jsDelivr ainda servir um info.json antigo (sem o arquivo), tenta pelo nome do ramo
+    var mp = "mensal/" + ym + "/" + c + ".json";
+    return Promise.all([json(BASE + mp).catch(function () { return BASE !== BASE_INFO ? json(BASE_INFO + mp) : null; }).catch(function () { return null; }), serie(c).catch(function () { return null; }), hist(c)]).then(function (r) {
       var s = montaPeriodo(r[1], r[2], de, ate), mm = r[0], n = s.cota.length, hor = 0;
       s.hora = s.cota.map(function () { return false; });
       if (r[1]) { var o1 = Math.round((ms(r[1].t0) - ms(s.t0)) / 36e5); r[1].cota.forEach(function (v, j) { var i = j + o1; if (i >= 0 && i < n && v != null) s.hora[i] = true; }); }
