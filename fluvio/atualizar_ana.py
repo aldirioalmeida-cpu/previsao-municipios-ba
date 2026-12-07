@@ -368,6 +368,27 @@ def main():
         salva(hp, h)
     log(f"histórico: {gastos} consultas nesta execução")
 
+    # médias diárias da telemetria entram no histórico (sem sobrescrever dado convencional/consistido),
+    # para que o período livre do painel não tenha lacuna entre o fim do histórico e os últimos 30 dias
+    ntele = 0
+    for e in EST:
+        s = series.get(e["c"])
+        if not s or not s.get("cota") or not s.get("t0"):
+            continue
+        t0 = dt.datetime.strptime(s["t0"], "%Y-%m-%dT%H:%M")
+        dias = {}
+        for k, v in enumerate(s["cota"]):
+            if v is not None:
+                dias.setdefault((t0 + dt.timedelta(hours=k)).date().isoformat(), []).append(v)
+        hp = os.path.join(P, "hist", e["c"] + ".json")
+        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        add = {d: round(sum(v) / len(v), 1) for d, v in dias.items() if d < hoje and len(v) >= 12 and d not in h["diario"]}
+        if add:
+            h["diario"].update(add); h["diario"] = dict(sorted(h["diario"].items()))
+            salva(hp, h); ntele += 1
+    if ntele:
+        log(f"médias diárias da telemetria acrescentadas ao histórico de {ntele} estações")
+
     # resumo
     linhas, ultimo = [], None
     for e in EST:
