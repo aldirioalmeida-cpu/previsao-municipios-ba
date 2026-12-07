@@ -25,7 +25,9 @@ LOTE = 10                    # estações por consulta (limite da ANA)
 ORC_HIST = 40                # consultas de histórico por execução (o histórico completa aos poucos)
 ANOS_HIST = 15               # anos de histórico buscados por estação
 ANOS_PCT = 30                # percentis mensais calculados com os últimos 30 anos (evita réguas antigas)
-ORC_LAC = 12                 # janelas de 30 dias de telemetria antiga por execução (preenche a lacuna do histórico)
+MESES_ARQ = 3                # meses guardados em fluvio/mensal (o corrente e os 2 anteriores são completados)
+ORC_MES = 10                 # janelas de telemetria antiga por execução para completar os meses anteriores
+ORC_LAC = 12                # janelas de 30 dias de telemetria antiga por execução (preenche a lacuna do histórico)
 ANOS_TELE = 4                # até quantos anos para trás a lacuna é preenchida com telemetria
 PRAZO_TEL = 10 * 60         # até aqui (s) a telemetria pode completar a série de 30 dias
 PRAZO_S = 18 * 60            # tempo máximo de consultas por execução (o histórico usa o que sobrar)
@@ -131,6 +133,108 @@ def sem_picos(lidos):
         if abs(cb - ca) > LIM_PICO and abs(cb - cc) > LIM_PICO and abs(cc - ca) < LIM_PICO / 2:
             fora.add(i)
     return [x for i, x in enumerate(lidos) if i not in fora]
+
+
+def meses_atras(agora, n):
+    a, m = agora.year, agora.month - n
+    while m < 1:
+        a, m = a - 1, m + 12
+    return a, m
+
+
+def mes_vazio(a, m):
+    ini = dt.datetime(a, m, 1)
+    fim = dt.datetime(a + (m == 12), m % 12 + 1, 1)
+    nh = int((fim - ini).total_seconds() // 3600)
+    return {"t0": ini.strftime("%Y-%m-%dT%H:%M"), "passo_h": 1, "cota": [None] * nh, "vazao": [None] * nh, "chuva": [None] * nh, "janelas": []}
+
+
+def mensal(P, EST, series, api, agora, t_ini):
+    """Guarda a série horária de cada mês (os 30 dias da série cobrem só parte do mês) e completa os meses
+    anteriores pela telemetria da ANA, em janelas de 21 dias, para o boletim mensal."""
+    meses = [meses_atras(agora, k) for k in range(MESES_ARQ)]
+    arq = lambda a, m, c: os.path.join(P, "mensal", f"{a:04d}-{m:02d}", c + ".json")
+    # a) copia a série dos últimos 30 dias para os meses que ela cobre
+    for e in EST:
+        s = series.get(e["c"])
+        if not s or not s.get("t0"):
+            continue
+        t0 = dt.datetime.strptime(s["t0"], "%Y-%m-%dT%H:%M")
+        for a, m in meses[:2]:
+            mm = carrega(arq(a, m, e["c"]), None) or mes_vazio(a, m)
+            m0 = dt.datetime.strptime(mm["t0"], "%Y-%m-%dT%H:%M"); n = len(mm["cota"]); mud = False
+            for k in range(len(s["cota"])):
+                j = int(((t0 + dt.timedelta(hours=k)) - m0).total_seconds() // 3600)
+                if 0 <= j < n:
+                    for campo in ("cota", "vazao", "chuva"):
+                        v = (s.get(campo) or [None] * len(s["cota"]))[k]
+                        if v is not None and mm[campo][j] != v:
+                            mm[campo][j] = v; mud = True
+            if mud:
+                salva(arq(a, m, e["c"]), mm)
+    # b) meses anteriores: busca a telemetria antiga das estações com o mês incompleto
+    hoje = agora.date()
+    pend = []
+    for a, m in meses[1:]:
+        ini = dt.date(a, m, 1)
+        fim = dt.date(a + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)
+        for jan in (min(ini + dt.timedelta(days=20), fim), fim):     # duas janelas de 21 dias cobrem o mês
+            if jan >= hoje:
+                continue
+            for e in EST:
+                s = series.get(e["c"])
+                if not s or not any(v is not None for v in s["cota"]):
+                    continue
+                mm = carrega(arq(a, m, e["c"]), None)
+                if mm and jan.isoformat() in mm.get("janelas", []):
+                    continue
+                pend.append((a, m, jan.isoformat(), e["c"]))
+    feitas = 0
+    while pend and feitas < ORC_MES and time.time() - t_ini < PRAZO_S:
+        a, m, jan = pend[0][:3]
+        lote = [x[3] for x in pend if x[:3] == (a, m, jan)][:5]
+        feitas += 1
+        try:
+            regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
+                           "Data de Busca (yyyy-MM-dd)": jan, "Range Intervalo de busca": "DIAS_21"}, tentativas=1, timeout=150)
+        except Exception as ex:  # noqa
+            log(f"mensal {a}-{m:02d}: janela até {jan} falhou: {ex}"); break
+        por = {}
+        for r in regs:
+            por.setdefault(str(r.get("codigoestacao")), []).append(r)
+        for c in lote:
+            mm = carrega(arq(a, m, c), None) or mes_vazio(a, m)
+            m0 = dt.datetime.strptime(mm["t0"], "%Y-%m-%dT%H:%M"); n = len(mm["cota"])
+            lidos, soma = [], {}
+            for r in por.get(c, []):
+                try:
+                    t = hora(r["Data_Hora_Medicao"])
+                except Exception:  # noqa
+                    continue
+                j = int((t.replace(minute=0) - m0).total_seconds() // 3600)
+                if not 0 <= j < n:
+                    continue
+                cv, vv, pv = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada")), num(r.get("Chuva_Adotada"))
+                if cv is not None and -500 < cv < 5000:
+                    lidos.append((t, j, cv, vv))
+                if pv is not None and 0 <= pv <= LIM_CHUVA_15:
+                    soma.setdefault(j, {})[t] = pv
+            ult = {}
+            for t, j, cv, vv in sem_picos(lidos):
+                if j not in ult or t >= ult[j][0]:
+                    ult[j] = (t, cv, vv)
+            for j, (t, cv, vv) in ult.items():
+                if mm["cota"][j] is None:
+                    mm["cota"][j] = round(cv, 1)
+                if vv is not None and mm["vazao"][j] is None:
+                    mm["vazao"][j] = round(vv, 2)
+            for j, d in soma.items():
+                if mm["chuva"][j] is None:
+                    mm["chuva"][j] = round(sum(d.values()), 1)
+            mm["janelas"] = sorted(set(mm.get("janelas", [])) | {jan})
+            salva(arq(a, m, c), mm)
+        pend = [x for x in pend if not (x[:3] == (a, m, jan) and x[3] in lote)]
+    log(f"mensal: {feitas} janelas da telemetria antiga; {len(pend)} pendentes")
 
 
 def resumo(serie):
@@ -314,6 +418,9 @@ def main():
         pend = sorted([(dt.date.fromisoformat(series[c].get("ate") or hoje), c) for a, c in pend], reverse=True)
         pend = [(a, c) for a, c in pend if a > lim]
     log(f"telemetria (complemento): {feitas} janelas; {len(set(c for a, c in pend))} estações ainda com série incompleta")
+
+    # 3) arquivo mensal horário (boletim mensal): fluvio/mensal/AAAA-MM/<cod>.json, com o mês corrente e os anteriores
+    mensal(P, EST, series, api, agora, t_ini)
 
     # histórico vindo do banco Hidro da ANA (fluvio/hist_ana.json.gz, no ramo principal): incorpora uma vez por versão
     ano_min = agora.year - ANOS_PCT
