@@ -305,7 +305,7 @@
       "<div class='ir-grp' role='group' aria-label='Agrupar'><span>Agrupar</span><button class='ir-b' data-g='m' aria-pressed='false'>Município</button><button class='ir-b' data-g='t' aria-pressed='false'>Território</button><button class='ir-b' data-g='r' aria-pressed='false'>Região</button></div>" +
       "<div class='ir-grp' style='margin-left:auto'><label class='sr' for='ir-busca'>Buscar município, território ou região</label><input class='ir-busca' id='ir-busca' list='ir-dl' placeholder='Buscar município, território…'><datalist id='ir-dl'>" +
       MUNS.concat(TERR, REGS).map(function (e) { return "<option value='" + esc(e.nome) + "'>" + (e.tipo === "t" ? "Território" : e.tipo === "r" ? "Região" : "") + "</option>"; }).join("") + "</datalist></div></div>";
-    h += "<div class='ir-corpo'><div class='ir-cx'><div class='ir-cxh'><h3 id='ir-tmapa'></h3><button class='ir-lnk' id='ir-csv' type='button'>Baixar tabela (CSV)</button></div>" +
+    h += "<div class='ir-corpo'><div class='ir-cx'><div class='ir-cxh'><h3 id='ir-tmapa'></h3><span style='display:flex;gap:14px'><button class='ir-lnk' id='ir-png' type='button'>Baixar mapa (PNG)</button><button class='ir-lnk' id='ir-csv' type='button'>Baixar tabela (CSV)</button></span></div>" +
       "<div class='ir-mapa' id='ir-mapa'>" + svgMapa() + "<div class='ir-tip' id='ir-tip' aria-hidden='true'></div></div><div class='ir-leg' id='ir-leg'></div></div>" +
       "<div class='ir-lado'><div class='ir-cx'><h3>Semana por região</h3><div id='ir-semana'></div></div>" +
       "<div class='ir-cx'><h3 id='ir-trank'>Maior risco</h3><ol class='ir-rank' id='ir-rank'></ol></div></div></div>";
@@ -385,6 +385,7 @@
       if (td) render();
     });
     RAIZ.querySelector("#ir-csv").addEventListener("click", baixaCsv);
+    RAIZ.querySelector("#ir-png").addEventListener("click", baixaPng);
     RAIZ.querySelector("#ir-det").addEventListener("click", function (e) { if (e.target.closest("#ir-volta")) seleciona("e", false); var b = e.target.closest("[data-d]"); if (b) { S.d = +b.getAttribute("data-d"); render(); } });
     RAIZ.querySelector("#ir-tabela").addEventListener("toggle", function () { if (this.open) tabela(); });
     RAIZ.querySelector("#ir-tab").addEventListener("click", function (e) {
@@ -564,6 +565,57 @@
     var blob = new Blob(["﻿" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "risco_incendio_bahia_" + R.datas[d] + ".csv";
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // imagem do mapa (PNG) com título, legenda e créditos. O SVG vira imagem por data: (a CSP do site bloqueia imagens blob:)
+  function baixaPng() {
+    var sv = RAIZ.querySelector("#ir-mapa svg"); if (!sv) return;
+    var bt = RAIZ.querySelector("#ir-png"); bt.disabled = true; bt.textContent = "Preparando…";
+    var vb = sv.viewBox.baseVal, W = 1400, M = 40, mw = W - 2 * M, mh = Math.round(mw * vb.height / vb.width), TOP = 118, F = "'Segoe UI', Roboto, Arial, sans-serif";
+    var leg = Array.prototype.map.call(RAIZ.querySelectorAll("#ir-leg span"), function (s) { var i = s.querySelector("i"); return [i ? getComputedStyle(i).backgroundColor : "#d9dde2", s.textContent.trim()]; });
+    var cl = sv.cloneNode(true); cl.setAttribute("xmlns", "http://www.w3.org/2000/svg"); cl.setAttribute("width", mw); cl.setAttribute("height", mh); cl.removeAttribute("style");
+    Array.prototype.forEach.call(cl.querySelectorAll("path.m"), function (p) {
+      var s1 = p.classList.contains("sel"), g1 = p.classList.contains("grp");
+      p.setAttribute("stroke", s1 || g1 ? "#000" : "#fff"); p.setAttribute("stroke-width", s1 ? 1.7 : g1 ? .9 : .35); p.setAttribute("stroke-linejoin", "round");
+    });
+    var im = new Image(), fim = function () { bt.disabled = false; bt.textContent = "Baixar mapa (PNG)"; };
+    im.onerror = function () { fim(); alert("Não foi possível gerar a imagem do mapa."); };
+    im.onload = function () {
+      var cv = document.createElement("canvas"), g = cv.getContext("2d");
+      g.font = "22px " + F;
+      var linhas = [], cur = [], lw = 0;
+      leg.forEach(function (x) { var w = 34 + g.measureText(x[1]).width + 28; if (cur.length && lw + w > mw) { linhas.push([cur, lw]); cur = []; lw = 0; } cur.push(x); lw += w; });
+      if (cur.length) linhas.push([cur, lw]);
+      g.font = "17px " + F;
+      var rod = [], pal = ("INEMA · Fonte: " + R.fonte + ". Focos: INPE (Programa Queimadas).").split(" "), ln0 = "";
+      pal.forEach(function (w) { var t = ln0 ? ln0 + " " + w : w; if (ln0 && g.measureText(t).width > mw) { rod.push(ln0); ln0 = w; } else ln0 = t; });
+      if (ln0) rod.push(ln0);
+      var H = TOP + mh + 24 + linhas.length * 36 + 20 + rod.length * 24 + 16;
+      cv.width = W; cv.height = H; g = cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+      var tit = RAIZ.querySelector("#ir-tmapa").textContent, ts = 34;
+      g.fillStyle = "#1d2733"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+      do { g.font = "bold " + ts + "px " + F; ts -= 1; } while (g.measureText(tit).width > W - 2 * M && ts > 18);
+      g.fillText(tit, M, 52);
+      g.font = "22px " + F; g.fillStyle = "#5b6773"; g.fillText(RAIZ.querySelector("#ir-sub").textContent, M, 90);
+      g.drawImage(im, M, TOP, mw, mh);
+      var y = TOP + mh + 40;
+      linhas.forEach(function (ln) {
+        var x = M + (mw - ln[1]) / 2;
+        ln[0].forEach(function (it) { g.fillStyle = it[0]; g.fillRect(x, y - 18, 26, 20); g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 1; g.strokeRect(x + .5, y - 17.5, 25, 19);
+          g.fillStyle = "#1d2733"; g.font = "22px " + F; g.fillText(it[1], x + 34, y); x += 34 + g.measureText(it[1]).width + 28; });
+        y += 36;
+      });
+      g.font = "17px " + F; g.fillStyle = "#5b6773";
+      rod.forEach(function (t, i) { g.fillText(t, M, H - 16 - (rod.length - 1 - i) * 24); });
+      cv.toBlob(function (b) {
+        fim(); if (!b) return;
+        var a = document.createElement("a"); a.href = URL.createObjectURL(b);
+        a.download = "mapa_" + S.v + "_bahia_" + R.datas[S.d] + ".png";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, "image/png");
+    };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(cl));
   }
 
   function svgMapa() {
