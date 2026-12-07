@@ -118,7 +118,6 @@
     var anos = {}; B.forEach(function (b) { anos[b.d.slice(0, 4)] = 1; });
     S.anos = Object.keys(anos).sort().reverse(); S.ano = S.anos[0];
     RAIZ.innerHTML = "<h2>Boletins de chuva — Bahia</h2>" +
-      "<p class='bo-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a><a href='/inema/meteorologia/monitor-de-secas'>Monitor de Secas</a><a href='http://monitoramento.seia.ba.gov.br/login.xhtml' target='_blank' rel='noopener'>SEIA Monitoramento</a></p>" +
       "<p class='bo-int'>Boletins elaborados pelo INEMA com a chuva registrada na rede de estações do estado (INEMA, INMET, CEMADEN, ANA e Defesa Civil), armazenada no SEIA Monitoramento. Os mais recentes estão em destaque; abaixo, todo o histórico publicado.</p>" +
       "<div class='bo-cards'>" + ["d", "x", "m"].map(card).join("") + "</div>" +
       "<div class='bo-box'><h3>Histórico</h3><div class='bo-fil'><div><span class='bo-rot'>Ano</span><span class='bo-chips' id='bo-anos'></span></div>" +
