@@ -109,7 +109,7 @@
   var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
-  var S = { cor: "sit", q: "", rio: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true };
+  var S = { cor: "sit", q: "", rio: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
   try { (JSON.parse(localStorage.getItem("inema-rios-marcadas") || "[]") || []).forEach(function (c) { S.marc[c] = 1; }); } catch (e) { /* ignora */ }
   var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = false, mascLy = null, lminF = null;
@@ -505,7 +505,7 @@
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
       "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4'>96 h</button><button type='button' data-c='7'>7 dias</button><button type='button' data-c='15'>15 dias</button><button type='button' data-c='30'>30 dias</button><button type='button' data-c='0'>Período…</button></span>" +
-      "<label><input type='checkbox' id='ir-gch'" + (S.chuva ? " checked" : "") + ">Chuva em barras</label><label><input type='checkbox' id='ir-grf'" + (S.refs ? " checked" : "") + ">Cotas de referência</label></div>" +
+      "<label><input type='checkbox' id='ir-gch'" + (S.chuva ? " checked" : "") + ">Chuva em barras</label><label><input type='checkbox' id='ir-grf'" + (S.refs ? " checked" : "") + ">Cotas de referência</label><label><input type='checkbox' id='ir-gvz'" + (S.vaz ? " checked" : "") + ">Vazão</label></div>" +
       "<div class='ir-per' id='ir-per' hidden><label>De <input type='date' id='ir-de'></label><label>Até <input type='date' id='ir-ate'></label>" +
       "<button type='button' class='ir-btn pri' id='ir-pver'>Ver período</button><span class='ir-nota' id='ir-pinfo'></span></div>" +
       "<div class='ir-graf' id='ir-g'><p class='ir-nota'>Carregando a série…</p></div><p class='ir-nota' id='ir-gn'></p>" +
@@ -531,6 +531,7 @@
     seg("#ir-dias", "dias", desenhaFicha);
     RAIZ.querySelector("#ir-gch").onchange = function () { S.chuva = this.checked; desenhaFicha(); };
     RAIZ.querySelector("#ir-grf").onchange = function () { S.refs = this.checked; desenhaFicha(); };
+    RAIZ.querySelector("#ir-gvz").onchange = function () { S.vaz = this.checked; desenhaFicha(); };
     desenhaFicha();
     function dados() {
       if (S.dias) return serie(c).then(function (sr) { return { s: sr, o: { dias: S.dias } }; });
@@ -544,8 +545,8 @@
       dados().then(function (d) {
         if (S.sel !== c) return;
         var g = RAIZ.querySelector("#ir-g"), W = Math.max(300, Math.min(900, Math.round(g.clientWidth || 600)));
-        var p = penSVG(W, 330), info = grafico(p, d.s, e, L.extend({ W: W, H: 330, chuva: S.chuva, refs: S.refs, fs: 12 }, d.o));
-        g.innerHTML = p.fim("Nível" + (S.chuva ? " e chuva" : "") + " da estação " + e.n);
+        var p = penSVG(W, 330), info = grafico(p, d.s, e, L.extend({ W: W, H: 330, chuva: S.chuva, refs: S.refs, vazao: S.vaz, fs: 12 }, d.o));
+        g.innerHTML = p.fim("Nível" + (S.chuva ? ", chuva" : "") + (S.vaz ? ", vazão" : "") + " da estação " + e.n);
         var diario = d.s.ph === 24;
         if (d.h) {
           var ks = Object.keys(d.h.diario || {}).sort(), inf = RAIZ.querySelector("#ir-pinfo");
@@ -554,7 +555,9 @@
         }
         RAIZ.querySelector("#ir-gn").textContent = (diario ? "Nível diário em cm (média do dia; antes dos últimos 30 dias, cota diária do histórico da ANA)" : "Nível horário (última leitura de cada hora) em cm" +
           (d.o.periodo ? "; antes dos últimos 30 dias aparecem as cotas diárias do histórico da ANA" : "")) +
-          (S.chuva && !info.semChuva ? "; chuva horária em barras, de cima para baixo (escala à direita)" : "") + "." +
+          (S.chuva && !info.semChuva ? "; chuva horária em barras, de cima para baixo (escala à direita)" : "") +
+          (S.vaz && info.comVaz ? "; vazão em linha verde, em m³/s (escala à direita)" : "") + "." +
+          (S.vaz && !info.comVaz ? " Não há vazão calculada pela ANA para esta estação no período." : "") +
           (info.parcial ? " Os dias anteriores ainda estão sendo baixados da ANA e aparecem aos poucos." : "") + (info.semChuva && S.chuva && !diario ? " Esta estação não transmitiu chuva no período." : "") +
           (diario && S.chuva ? " A chuva só aparece em períodos de até 62 dias dentro dos últimos 30 dias." : "");
       }).catch(function () { var g = RAIZ.querySelector("#ir-g"); if (g) g.innerHTML = "<p class='ir-nota'>Série indisponível.</p>"; });
@@ -615,6 +618,12 @@
     var r = REF[e.c] || {}, refs = o.refs ? REFC.filter(function (x) { return r[x[0]] != null; }) : [];
     var vals = cot.filter(function (v) { return v != null; });
     var semChuva = !chu.some(function (v) { return v != null; }), comChuva = o.chuva && !semChuva;
+    var vz = (s.vazao || []).slice(ini), vzv = vz.filter(function (v) { return v != null; }), comVaz = !!o.vazao && vzv.length > 1;
+    // cotas fora da escala (definidas já aqui: vão numa faixa própria acima do gráfico, longe das barras de chuva)
+    var dmin0 = vals.length ? Math.min.apply(null, vals) : 0, dmax0 = vals.length ? Math.max.apply(null, vals) : 0, ext0 = Math.max(dmax0 - dmin0, 40) * 2.5;
+    var acima = refs.filter(function (x) { return r[x[0]] >= dmax0; }).sort(function (a, b) { return r[a[0]] - r[b[0]]; })[0],
+      abaixo = refs.filter(function (x) { return r[x[0]] <= dmin0; }).sort(function (a, b) { return r[b[0]] - r[a[0]]; })[0];
+    var fora = vals.length ? refs.filter(function (x) { return x !== acima && x !== abaixo && (r[x[0]] > dmax0 + ext0 || r[x[0]] < dmin0 - ext0); }) : [];
     if (bol) P.box(0, 0, W, H, "#f2f2f2", "#a6a6a6");
     // títulos (duas linhas centralizadas no boletim)
     var tit = o.titulo ? [].concat(o.titulo) : [], tt = tit.length ? fs * .6 + tit.length * fs * 1.35 : 0;
@@ -625,6 +634,7 @@
       it.push(["a", "", "Nível adotado"]);
       var s96 = 0; (o.periodo ? chu : chu.slice(-96)).forEach(function (v) { if (v) s96 += v; });
       if (comChuva) it.push(["b", "#5b9bd5", "Chuva horária – total " + (o.periodo ? "no período" : "96 h") + ": " + nb(s96, 1) + " mm"]);
+      if (comVaz) it.push(["v", "#2e7d32", "Vazão (m³/s)"]);
       refs.slice().reverse().forEach(function (x) { it.push(["l", x[2], bol ? rotRef(x, r) : "Cota de " + (x[0] === "estiagem" ? "estiagem" : x[1].toLowerCase())]); });
     }
     var lfs = fs * (bol ? .78 : .9), lcol = bol ? 2 : 0, lrow = lfs * 1.55, lin = [];
@@ -633,17 +643,15 @@
       if (lcol) { for (var a = 0; a < it.length; a += lcol) lin.push(it.slice(a, a + lcol)); }
       else { var cur = [], lw = 0; it.forEach(function (q) { var w = q[2].length * lfs * .55 + lfs * 3; if (cur.length && lw + w > W - fs * 2) { lin.push(cur); cur = []; lw = 0; } cur.push(q); lw += w; }); lin.push(cur); }
     }
-    var pt = tt + fs * (bol ? .9 : 1.4), pb = fs * 1.9 + (lin.length ? fs * .5 + lin.length * lrow : 0);
-    var pe = fs * 4.6, pd = comChuva ? fs * 4.2 : fs * 1.5;
+    var pt0 = tt + fs * (bol ? .9 : 1.4), fl = fs * .8 * 1.3, pt = pt0 + (fora.length ? fora.length * fl + fs * .2 : 0), pb = fs * 1.9 + (lin.length ? fs * .5 + lin.length * lrow : 0);
+    var pdC = comChuva ? fs * 4.2 : 0, pdV = comVaz ? fs * 4.8 : 0;
+    var pe = fs * 4.6, pd = pdC + pdV || fs * 1.5;
     var x = function (i) { return pe + (W - pe - pd) * i / Math.max(1, n - 1); };
     var yB = H - pb;
     P.box(pe, pt, W - pe - pd, yB - pt, "#fff");
     if (!vals.length) { P.text((pe + W - pd) / 2, (pt + yB) / 2, "Sem medições de nível no período", "middle", fs, "#52606d"); return { parcial: parcial, semChuva: semChuva }; }
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), dmin = lo, dmax = hi;
-    // cotas na escala: as próximas acima e abaixo do nível e as que estão perto dele; as distantes ficam indicadas na borda
-    var ext = Math.max(dmax - dmin, 40) * 2.5, acima = refs.filter(function (x) { return r[x[0]] >= dmax; }).sort(function (a, b) { return r[a[0]] - r[b[0]]; })[0],
-      abaixo = refs.filter(function (x) { return r[x[0]] <= dmin; }).sort(function (a, b) { return r[b[0]] - r[a[0]]; })[0];
-    var fora = refs.filter(function (x) { return x !== acima && x !== abaixo && (r[x[0]] > dmax + ext || r[x[0]] < dmin - ext); });
+    var lo = dmin0, hi = dmax0, dmin = dmin0, dmax = dmax0;
+    // cotas na escala: as próximas acima e abaixo do nível e as que estão perto dele; as distantes ficam na faixa acima do gráfico
     var naEsc = refs.filter(function (x) { return fora.indexOf(x) < 0; });
     naEsc.forEach(function (x) { lo = Math.min(lo, r[x[0]]); hi = Math.max(hi, r[x[0]]); });
     if (hi - lo < 20) { var mm = (hi + lo) / 2; lo = mm - 10; hi = mm + 10; }
@@ -691,10 +699,25 @@
       chu.forEach(function (c, i) { if (c) P.rect(x(i) - bw / 2, pt, bw, yc(c) - pt, "#5b9bd5", .85); });
       for (var c = 0; c <= top + 1e-6; c += pc) { P.line(W - pd, yc(c), W - pd + 4, yc(c), "#7f8b97", 1); P.text(W - pd + 7, yc(c) + fs * .35, nb(c, c % 1 ? 1 : 0), "start", fs * .9, "#17212b"); }
       P.line(W - pd, pt, W - pd, yB, "#7f8b97", 1);
-      P.vtext(W - fs * .7, (pt + yB) / 2, "Chuva (mm)", fs * .92);
+      P.vtext(W - pd + fs * 3.5, (pt + yB) / 2, "Chuva (mm)", fs * .92);
     }
     // contorno do nível por cima das barras
     sg.forEach(function (p) { if (p.length === 1) P.rect(p[0][0] - 2, p[0][1] - 2, 4, 4, "#000"); else P.poly(p, "#000", Math.max(1.6, fs * .13)); });
+    // vazão: linha verde com escala própria à direita (depois da escala da chuva, se houver)
+    if (comVaz) {
+      var qa = Math.min.apply(null, vzv), qb = Math.max.apply(null, vzv);
+      if (qb - qa < 1e-6) { qa = Math.max(0, qa - 1); qb += 1; }
+      var qs = passo(qb - qa, 4); qa = Math.floor((qa - (qb - qa) * .03) / qs) * qs; qb = Math.ceil((qb + (qb - qa) * .05) / qs) * qs;
+      if (qa < 0 || qa <= (qb - qa) * .6) qa = 0;
+      var yq = function (q) { return pt + (yB - pt) * (1 - (q - qa) / (qb - qa)); }, xv = W - pd + pdC;
+      var qd = qs < 1 ? (qs < .1 ? 2 : 1) : 0, sq = [], pq = [], uq = -1;
+      vz.forEach(function (q, i) { if (q == null) return; if (uq >= 0 && i - uq > gmax) { sq.push(pq); pq = []; } pq.push([x(i), yq(q)]); uq = i; });
+      if (pq.length) sq.push(pq);
+      sq.forEach(function (p) { if (p.length === 1) P.rect(p[0][0] - 2, p[0][1] - 2, 4, 4, "#2e7d32"); else P.poly(p, "#2e7d32", Math.max(1.4, fs * .11)); });
+      for (var q = qa; q <= qb + 1e-6; q += qs) { P.line(xv, yq(q), xv + 4, yq(q), "#2e7d32", 1); P.text(xv + 7, yq(q) + fs * .35, nb(q, qd), "start", fs * .9, "#2e7d32"); }
+      P.line(xv, pt, xv, yB, "#2e7d32", 1);
+      P.vtext(xv + fs * 4.1, (pt + yB) / 2, "Vazão (m³/s)", fs * .92, "#2e7d32");
+    }
     // eixos
     P.line(pe, pt, pe, yB, "#7f8b97", 1); P.line(pe, yB, W - pd, yB, "#7f8b97", 1);
     // rótulos das cotas sobre as linhas (só no painel; no boletim vão na legenda)
@@ -703,15 +726,15 @@
       naEsc.slice().sort(function (a, b) { return r[b[0]] - r[a[0]]; }).forEach(function (x) {
         var yy = y(r[x[0]]), ty = yy - 4;
         if (ty - ultY < fs * 1.05) ty = yy + fs * .95;
-        P.text(pe + 6, ty, x[1] + " " + nb(r[x[0]], 0) + " cm", "start", fs * .85, x[2], true, true); ultY = ty;
+        var tx = x[1] + " " + nb(r[x[0]], 0) + " cm";
+        P.rect(pe + 3, ty - fs * .85 * .95, tx.length * fs * .85 * .58 + 6, fs * .85 * 1.3, "#fff", .92);
+        P.text(pe + 6, ty, tx, "start", fs * .85, x[2], true); ultY = ty;
       });
     }
-    // cotas fora da escala: indicadas na borda de cima (ou de baixo) do gráfico
-    var fy = { s: pt + fs * 1.05, i: yB - fs * .5 };
-    fora.sort(function (a, b) { return r[a[0]] - r[b[0]]; }).forEach(function (x) {
-      var em = r[x[0]] > dmax, tx = x[1] + " " + nb(r[x[0]], 0) + " cm " + (em ? "↑" : "↓") + " fora da escala";
-      P.text(W - pd - 6, em ? fy.s : fy.i, tx, "end", fs * .8, x[2], true, true);
-      if (em) fy.s += fs * 1.05; else fy.i -= fs * 1.05;
+    // cotas fora da escala: na faixa reservada acima da área do gráfico (fora do alcance das barras de chuva)
+    fora.sort(function (a, b) { return r[b[0]] - r[a[0]]; }).forEach(function (x, k) {
+      var em = r[x[0]] > dmax, tx = x[1] + " " + nb(r[x[0]], 0) + " cm " + (em ? "↑ acima" : "↓ abaixo") + " da escala";
+      P.text(W - pd, pt0 + (k + 1) * fl - fs * .3, tx, "end", fs * .8, x[2], true);
     });
     // legenda
     var ly = yB + fs * 2.2 + lfs * .9;
@@ -721,13 +744,14 @@
         var sw = lfs * 2.6;
         if (q[0] === "a") { P.box(lx, ly - lfs * .8, sw, lfs * .75, "#d6dce5"); P.line(lx, ly - lfs * .8, lx + sw, ly - lfs * .8, "#000", 1.6); P.line(lx, ly - lfs * .05, lx + sw, ly - lfs * .05, "#000", 1.2); P.line(lx, ly - lfs * .8, lx, ly - lfs * .05, "#000", 1.2); P.line(lx + sw, ly - lfs * .8, lx + sw, ly - lfs * .05, "#000", 1.2); }
         else if (q[0] === "b") P.rect(lx, ly - lfs * .8, sw, lfs * .75, q[1], .85);
+        else if (q[0] === "v") P.line(lx, ly - lfs * .4, lx + sw, ly - lfs * .4, q[1], 2);
         else P.line(lx, ly - lfs * .4, lx + sw, ly - lfs * .4, q[1], 1.6, bol ? null : [6, 3]);
         P.text(lx + sw + lfs * .5, ly, q[2], "start", lfs, "#17212b");
         if (!lcol) row.lx = lx + q[2].length * lfs * .55 + lfs * 3;
       });
       ly += lrow;
     });
-    return { parcial: parcial, semChuva: semChuva };
+    return { parcial: parcial, semChuva: semChuva, comVaz: comVaz };
   }
   function canvasGrafico(s, e, o) {
     var k = 2, cv = document.createElement("canvas"); cv.width = o.W * k; cv.height = o.H * k;
@@ -736,7 +760,7 @@
   }
   function blobDe(cv) { return new Promise(function (ok, er) { cv.toBlob(function (b) { if (b) ok(b); else er(new Error("imagem")); }, "image/png"); }); }
   function pngGrafico(s, e, ox) {
-    var o = L.extend({ W: 1100, H: 480, dias: S.dias, chuva: S.chuva, refs: S.refs, fs: 17, titulo: e.c + " – " + e.n.toUpperCase() + " · " + (e.rio || "").toUpperCase() + (e.mun ? " / " + e.mun.toUpperCase() : "") }, ox || {});
+    var o = L.extend({ W: 1100, H: 480, dias: S.dias, chuva: S.chuva, refs: S.refs, vazao: S.vaz, fs: 17, titulo: e.c + " – " + e.n.toUpperCase() + " · " + (e.rio || "").toUpperCase() + (e.mun ? " / " + e.mun.toUpperCase() : "") }, ox || {});
     blobDe(canvasGrafico(s, e, o)).then(function (b) { baixa(b, "nivel_" + e.c + "_" + hojeArq() + ".png"); });
   }
 
@@ -853,6 +877,7 @@
       "<label>Período dos gráficos<select id='ir-x-dias'><option value='4'>últimas 96 horas</option><option value='7'>7 dias</option><option value='15'>15 dias</option><option value='30'>30 dias</option></select></label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-chuva' checked>Chuva horária em barras nos gráficos</label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-refs' checked>Cotas de referência nos gráficos</label>" +
+      "<label class='ck'><input type='checkbox' id='ir-x-vaz'>Vazão nos gráficos (onde houver)</label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-rpga' checked>Agrupar por RPGA</label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-mapa' checked>Mapa de localização das estações</label>" +
       "<div class='ir-mbt'><button type='button' class='ir-btn' data-fecha>Cancelar</button><button type='button' class='ir-btn pri' id='ir-x-ok'>Gerar Word</button></div>" +
@@ -895,7 +920,7 @@
       if (!LIBERADO) { mostraPasso(); return; }
       var b = this, st = RAIZ.querySelector("#ir-x-st"), v = function (id) { return RAIZ.querySelector(id).value.trim(); };
       var o = { num: v("#ir-x-num"), data: v("#ir-x-data"), resp: v("#ir-x-resp"), obs: v("#ir-x-obs"),
-        dias: +v("#ir-x-dias"), chuva: RAIZ.querySelector("#ir-x-chuva").checked, refs: RAIZ.querySelector("#ir-x-refs").checked,
+        dias: +v("#ir-x-dias"), chuva: RAIZ.querySelector("#ir-x-chuva").checked, refs: RAIZ.querySelector("#ir-x-refs").checked, vazao: RAIZ.querySelector("#ir-x-vaz").checked,
         rpga: RAIZ.querySelector("#ir-x-rpga").checked, mapa: RAIZ.querySelector("#ir-x-mapa").checked };
       b.disabled = true; st.textContent = "Preparando o boletim…";
       geraWord(o, function (m) { st.textContent = m; }).then(function () { st.textContent = "Boletim baixado."; setTimeout(fechaModal, 900); })
@@ -1060,7 +1085,7 @@
         return Promise.all(sel.map(function (e, k) {
           if (!ss[k]) return null;
           var tit = [e.c + " - " + e.n.toUpperCase(), ((e.rio || "").toUpperCase() + (e.mun ? "/" + e.mun.toUpperCase() : ""))];
-          var og = { W: 640, H: 520, dias: o.dias, chuva: o.chuva, refs: o.refs, fs: 15, titulo: tit, boletim: true };
+          var og = { W: 640, H: 520, dias: o.dias, chuva: o.chuva, refs: o.refs, vazao: o.vazao, fs: 15, titulo: tit, boletim: true };
           var pv = penSVG(640, 520, "Calibri, Carlito, Arial, sans-serif", true); grafico(pv, ss[k], e, og);
           var svg = new TextEncoder().encode(pv.fim("Nível e chuva da estação " + e.n));
           return blobDe(canvasGrafico(ss[k], e, og)).then(function (b) { return b.arrayBuffer(); }).then(function (a) { imgs[k] = { png: new Uint8Array(a), svg: svg }; });
