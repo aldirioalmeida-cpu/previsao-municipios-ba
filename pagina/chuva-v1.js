@@ -194,8 +194,8 @@
   }
 
   // ---------- classes e escalas ----------
-  var SPI_C = { thr: [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2], c: ["#7a2e05", "#c44e0c", "#f39c34", "#fdd99b", "#eeeeee", "#c4e6bd", "#6dbf73", "#3a8fc4", "#174f8f"],
-    n: ["Extremamente seco", "Severamente seco", "Moderadamente seco", "Levemente seco", "Normal", "Levemente úmido", "Moderadamente úmido", "Muito úmido", "Extremamente úmido"] };
+  var SPI_C = { thr: [-2, -1.5, -1, 1, 1.5, 2], c: ["#7a2e05", "#c44e0c", "#f39c34", "#eeeeee", "#6dbf73", "#3a8fc4", "#174f8f"],   // classes da OMM
+    n: ["Extremamente seco", "Severamente seco", "Moderadamente seco", "Normal", "Moderadamente úmido", "Muito úmido", "Extremamente úmido"] };
   var PCT_C = { thr: [25, 50, 75, 90, 110, 125, 150, 200], c: ["#7a2e05", "#c44e0c", "#f39c34", "#fdd99b", "#eeeeee", "#c4e6bd", "#6dbf73", "#3a8fc4", "#174f8f"] };
   var PCTL_C = { thr: [5, 10, 20, 33, 67, 80, 90, 95], c: ["#7a2e05", "#c44e0c", "#f39c34", "#fdd99b", "#eeeeee", "#c4e6bd", "#6dbf73", "#3a8fc4", "#174f8f"] };
   var SEQ_C = ["#f7f4ec", "#d9eecf", "#a5dbb6", "#6cc2bd", "#3e9fc3", "#2475b3", "#1d4e9a", "#20307a", "#2a1a5e"];
@@ -385,14 +385,15 @@
     var key = "r" + rj; if (e.c[key]) return e.c[key];
     var r = { total: NaN, normal: NaN, pct: NaN, seco: NaN, max: NaN, prelim: false, falta: 0 };
     if (!e.d || L < 0) return (e.c[key] = r);
-    var t = 0, nor = 0, mx = -1, falta = 0;
+    var t = 0, nor = 0, norOk = 0, mx = -1, falta = 0;
     for (var j = Math.max(0, L - rj + 1); j <= L; j++) {
-      var v = e.d[j]; if (ok(v)) { t += v; if (v > mx) mx = v; } else falta++;
+      var v = e.d[j], dd = DIAS[j], m = dd.getUTCMonth(), nd = normalMes(e, m) / diasMes(dd.getUTCFullYear(), m);
+      if (ok(v)) { t += v; if (v > mx) mx = v; norOk += nd; } else falta++;   // a normal só conta os dias com dado
       if (D.tipo[j] === "p") r.prelim = true;
-      var dd = DIAS[j], m = dd.getUTCMonth(); nor += normalMes(e, m) / diasMes(dd.getUTCFullYear(), m);
+      nor += nd;
     }
     var sec = 0; for (var q = L; q >= 0; q--) { var x = e.d[q]; if (ok(x) && x < 1) sec++; else break; }
-    r.total = falta > rj / 3 ? NaN : t; r.normal = nor; r.pct = nor > 0.5 && ok(r.total) ? 100 * r.total / nor : NaN; r.seco = sec; r.seco_todo = sec > L; r.max = mx >= 0 ? mx : NaN; r.falta = falta;
+    r.total = falta > rj / 3 ? NaN : t; r.normal = nor; r.pct = norOk >= 10 && ok(r.total) ? 100 * r.total / norOk : NaN;   // normal < 10 mm: % sem sentido (estação seca) r.seco = sec; r.seco_todo = sec > L; r.max = mx >= 0 ? mx : NaN; r.falta = falta;
     e.c[key] = r; return r;
   }
   function valor(e) {
@@ -610,7 +611,7 @@
     var est = document.createElementNS("http://www.w3.org/2000/svg", "style");
     est.textContent = "path.m{stroke:#fff;stroke-width:.35}path.m.sel{stroke:#000;stroke-width:1.6}path.m.grp{stroke:#000;stroke-width:.9}";
     svg.insertBefore(est, svg.firstChild);
-    var url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" }));
+    var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));   // data: (a CSP do portal bloqueia blob: em imagens)
     var img = new Image();
     img.onload = function () {
       var leg = itensLegenda(), LX = MW + 50, topo = 96, Wc = LX + 300, Hc = Math.max(MH, leg.length * 30 + 40) + topo + 56, esc = 2;

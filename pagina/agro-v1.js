@@ -387,7 +387,7 @@
       "<li>Clique em um município no mapa, na lista ou use a busca para ver os 7 dias. Clique em uma região para destacá-la.</li></ul></details>";
     h += "<div class='ia-links'>" +
       (PREV_MUN ? "<a href='" + esc(PREV_MUN) + "'><b>Previsão por município</b><span>Temperatura, chuva e vento por período do dia</span></a>" : "") +
-      "<a href='/inema/meteorologia/satelite'><b>Satélite e radar</b><span>Nuvens e chuva em tempo quase real</span></a>" +
+      "<a href='/inema/tempo-e-clima/satelite-e-radar'><b>Satélite e radar</b><span>Nuvens e chuva em tempo quase real</span></a>" +
       "<a href='https://monitordesecas.ana.gov.br/' target='_blank' rel='noopener'><b>Monitor de Secas</b><span>Severidade da seca no Nordeste (ANA)</span></a>" +
       "<a href='https://www.agritempo.gov.br/' target='_blank' rel='noopener'><b>Agritempo</b><span>Sistema de monitoramento agrometeorológico (Embrapa)</span></a></div>";
     h += "<p class='ia-fonte'>Fontes: " + esc(A.fonte) + "; ECMWF, NOAA/GFS e DWD/ICON (chuva por modelo); malha municipal IBGE. Previsões numéricas sem ajuste local — use como apoio à decisão, junto do boletim semanal.</p>";
