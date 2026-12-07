@@ -228,7 +228,7 @@
     var anosOpt = INFO.anos.slice().reverse().map(function (a) { return "<option>" + a + "</option>"; }).join("");
     RAIZ.innerHTML = "<style>" + CSS + "</style>" +
       "<div class='ie-top'><div><h2>Chuva nas estações — Bahia</h2>" +
-      "<div class='ie-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/alertas'>Alertas automáticos e extremos</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/mar-e-mares'>Ondas e marés</a></div></div>" +
+      "</div>" +
       "<div class='ie-dir'><div class='ie-kpis' id='ie-kpis'></div>" +
       "<div class='ie-acoes'><span id='ie-atu-hora'></span><button type='button' class='ie-bt' id='ie-atu' title='Pede ao robô uma busca agora no SEIA'>⟳ Atualizar agora</button>" +
       "<button type='button' class='ie-bt' id='ie-png' title='Baixa o mapa atual com título, legenda e fonte (sem o mapa de fundo)'>⤓ Salvar imagem</button></div><div class='ie-nota' id='ie-atu-st' hidden></div></div></div>" +
