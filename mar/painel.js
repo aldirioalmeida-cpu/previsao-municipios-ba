@@ -121,7 +121,6 @@
 
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   RAIZ.innerHTML = "<h2>Mar, ondas e marés — litoral da Bahia</h2>" +
-    "<p class='im2-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a><a href='/inema/meteorologia/alertas'>Alertas automáticos</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a></p>" +
     "<p class='im2-atual' id='im2-atual'>Carregando a previsão…</p>" +
     "<div class='im2-aviso' role='note'><span aria-hidden='true' style='font-size:1.3rem'>⚓</span><div><b>Previsão automática por modelos numéricos.</b> As marés são estimadas por um modelo oceânico e podem diferir da tábua oficial em cerca de 30 a 60 minutos e alguns decímetros. " +
     "<b>Não use para navegação:</b> consulte as <a href='https://www.marinha.mil.br/chm/tabuas-de-mare' target='_blank' rel='noopener'>Tábuas de Marés</a> e os <a href='https://www.marinha.mil.br/chm/dados-do-smm-avisos-de-mau-tempo' target='_blank' rel='noopener'>avisos de mau tempo</a> da Marinha do Brasil.</div></div>" +
@@ -132,7 +131,7 @@
     "<div class='im2-lado'><div class='im2-box' id='im2-ficha'></div><div class='im2-box' id='im2-mare'></div></div></div>" +
     "<div class='im2-sec'><div class='im2-box'><div class='im2-acoes'><h3 style='margin:0' id='im2-g-tit'>Próximos 7 dias</h3><button class='im2-bt' id='im2-csv1'>⤓ CSV desta praia (7 dias, de hora em hora)</button></div><div id='im2-graf'></div></div></div>" +
     "<div class='im2-sec'><div class='im2-box'><h3 id='im2-h-tit'>Hora a hora</h3><div id='im2-horas'></div></div></div>" +
-    "<div class='im2-sec'><div class='im2-box'><div class='im2-acoes'><h3 style='margin:0' id='im2-t-tit'>Tábua de marés — municípios litorâneos</h3><button class='im2-bt' id='im2-csv2'>⤓ Tábua de marés de todas as praias (7 dias, CSV)</button></div><div id='im2-tabua'></div></div></div>" +
+    "<div class='im2-sec'><div class='im2-box'><div class='im2-acoes'><h3 style='margin:0' id='im2-t-tit'>Previsão de maré (modelo) — municípios litorâneos</h3><button class='im2-bt' id='im2-csv2'>⤓ Previsão de maré de todas as praias (7 dias, CSV)</button></div><div id='im2-tabua'></div></div></div>" +
     "<details class='im2-sec'><summary style='cursor:pointer;font-weight:600;color:var(--az)'>Como esta previsão é feita</summary><div id='im2-sobre' style='font-size:.9rem'></div></details>" +
     "<p class='im2-rodape' id='im2-rodape'></p>" +
     "<div class='im2-flut' id='im2-flut' role='group' aria-label='Trocar o dia'></div>";
@@ -301,7 +300,7 @@
     ev.forEach(function (e) { svg += "<circle cx='" + X(e[0]) + "' cy='" + Y(e[1]) + "' r='3.5' fill='" + (e[2] === "P" ? "#0b4f8a" : "#c27c0e") + "'/><text x='" + X(e[0]) + "' y='" + (Y(e[1]) + (e[2] === "P" ? -7 : 13)) + "' font-size='9.5' text-anchor='middle' fill='#1d2733'>" + hm(e[0]) + "</text>"; });
     var ag = agoraH(); if (ag >= i0 && ag < i0 + 24) svg += "<line x1='" + X(ag) + "' x2='" + X(ag) + "' y1='" + mt + "' y2='" + (H - mb) + "' stroke='#d7191c' stroke-dasharray='3 3'/><text x='" + (X(ag) + 3) + "' y='" + (mt + 8) + "' font-size='9' fill='#d7191c'>agora</text>";
     svg += "</svg>";
-    $("im2-mare").innerHTML = "<div class='im2-mh'><h3>Tábua de marés — " + rotDiaRel(S.d).toLowerCase() + ", " + ddmm(d) + "</h3>" +
+    $("im2-mare").innerHTML = "<div class='im2-mh'><h3>Previsão de maré (modelo) — " + rotDiaRel(S.d).toLowerCase() + ", " + ddmm(d) + "</h3>" +
       "<div class='im2-set'><button type='button' data-passo='-1' aria-label='Dia anterior'" + (S.d ? "" : " disabled") + ">‹</button><button type='button' data-passo='1' aria-label='Próximo dia'" + (S.d < S.nd - 1 ? "" : " disabled") + ">›</button></div></div>" +
       (ev.length ? "<table class='im2-mares'>" + ev.map(function (e) { return "<tr><td class='" + (e[2] === "P" ? "im2-p" : "im2-b") + "'>" + (e[2] === "P" ? "▲ Preamar" : "▼ Baixa-mar") + "</td><td class='t'>" + hm(e[0]) + "</td><td class='h'>" + n1(e[1], 1) + " m</td></tr>"; }).join("") + "</table>" : "<p class='im2-nota'>Sem dado de maré para este dia.</p>") +
       svg + "<p class='im2-nota'><b>Altura</b>: quanto a água está acima do zero da tábua, que aqui é a maré mais baixa do modelo neste ponto nos últimos 3 meses (como o nível de redução das tábuas da Marinha, por isso as alturas são sempre positivas). " +
