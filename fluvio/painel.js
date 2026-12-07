@@ -11,6 +11,7 @@
   var REFURL = window.INEMA_RIOS_REF || (CDN + "@main/fluvio/cotas_referencia.json");
   var LOGO = window.INEMA_RIOS_LOGO || (CDN + "@main/pagina/logo-inema.png");
   var CAB = window.INEMA_RIOS_CAB || (CDN + "@main/fluvio/boletim_cabecalho.jpg");   // faixa do cabeçalho do boletim
+  var CAPA = window.INEMA_RIOS_CAPA || (CDN + "@main/fluvio/capa_mensal.jpg");     // arte da capa do boletim mensal (faixa do mês em branco)
   var ACESSO = window.INEMA_RIOS_ACESSO || (CDN + "@main/fluvio/acesso.json");      // usuário e hash da senha do boletim
   var DOCX = "https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";
   var RAIZ = document.getElementById("inema-rios");
@@ -1105,7 +1106,7 @@
       "<label class='ck'><input type='checkbox' id='ir-m-chuva' checked>Chuva horária em barras nos gráficos</label>" +
       "<label class='ck'><input type='checkbox' id='ir-m-vaz'>Vazão nos gráficos (onde houver)</label>" +
       "<label class='ck'><input type='checkbox' id='ir-m-mapas' checked>Mapas da situação mínima e máxima por RPGA</label>" +
-      "<label class='ck'><input type='checkbox' id='ir-m-capa' checked>Capa com instituições e equipe técnica</label>" +
+      "<label class='ck'><input type='checkbox' id='ir-m-capa' checked>Capa (arte com o mês) e página das instituições e equipe técnica</label>" +
       "<div class='ir-mbt'><button type='button' class='ir-btn' data-fecha>Cancelar</button><button type='button' class='ir-btn pri' id='ir-m-ok'>Gerar boletim mensal</button></div>" +
       "<p class='ir-nota' id='ir-m-st' aria-live='polite'></p></div></div></div>";
   }
@@ -1610,10 +1611,10 @@
     if (!sel.length) return Promise.reject(new Error(o.est === "marc" ? "nenhuma estação marcada" : "nenhuma estação com cotas de referência"));
     var logoP = fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && window.createImageBitmap ? createImageBitmap(b) : null; }).catch(function () { return null; });
     aviso("Carregando as séries de " + mesN + " de " + ano + " (" + sel.length + " estações)…");
-    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, riosP(), camJ("rpga"), camJ("limite")])
+    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, riosP(), camJ("rpga"), camJ("limite"), o.capa ? capaP() : null])
       .then(function (r) {
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
-        var ss = r[1], logo = r[2], rios = r[3];
+        var ss = r[1], logo = r[2], rios = r[3], capa = r[6];
         var it = sel.map(function (e, k) { return { e: e, s: ss[k], st: ss[k] ? estatMes(ss[k], e.c) : { sMin: "semdado", sMax: "semdado", ch: null } }; });
         // grupos por RPGA, na ordem dos códigos (de oeste para leste, como no boletim)
         var grupos = [], porN = {};
@@ -1641,10 +1642,23 @@
             aviso("Desenhando o mapa da rede de monitoramento…");
             return figuraOff(off, { lst: it, ini: ini, todos: EST.filter(function (e) { return !noBol[e.c]; }), campo: "sMax", logo: logo, titulo: "Rede de monitoramento dos rios da Bahia", sub: "Situação da cota máxima · " + mesN + " de " + ano }).then(pngR);
           }).then(function (mg) { off.fim(); return mg; }, function (er) { off.fim(); throw er; });
-        }).then(function (mapaGeral) { aviso("Montando o documento…"); return docMensal(D, grupos, it, mapaGeral); });
+        }).then(function (mapaGeral) { aviso("Montando o documento…"); return docMensal(D, grupos, it, mapaGeral, capa); });
       });
 
-    function docMensal(D, grupos, it, mapaGeral) {
+    // capa: arte do modelo com o mês e o ano escritos na faixa azul de baixo
+    function capaP() {
+      return fetch(CAPA).then(function (r) { if (!r.ok) throw new Error("capa"); return r.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (bm) {
+        var cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height;
+        var g = cv.getContext("2d"), k = bm.width / 2068, t = mesN.toUpperCase() + " – " + ano, fs = Math.round(92 * k);
+        g.drawImage(bm, 0, 0);
+        g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
+        do { g.font = "bold " + fs + "px Calibri, Carlito, Arial, sans-serif"; fs -= 2; } while (g.measureText(t).width > 1600 * k && fs > 20);
+        g.fillText(t, 1034 * k, 2661 * k);
+        return pngR(cv);
+      }).catch(function () { return null; });
+    }
+
+    function docMensal(D, grupos, it, mapaGeral, capa) {
       var P = D.Paragraph, T = D.TextRun, A = D.AlignmentType, FONTE = "Calibri", LARG = 9638;
       var txt = function (s, op) { return new T(L.extend({ text: String(s), font: FONTE, size: 22 }, op || {})); };
       var par = function (s, op, pop) { return new P(L.extend({ alignment: A.JUSTIFIED, spacing: { after: 140, line: 300 }, children: [].concat(s).map(function (x) { return typeof x === "string" ? txt(x, op) : x; }) }, pop || {})); };
@@ -1799,12 +1813,17 @@
             { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true } },
             { id: "Heading3", name: "Heading 3", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "2E74B5" }, paragraph: { spacing: { before: 120, after: 120 }, keepNext: true } }]
         },
-        sections: [{
+        sections: (capa ? [{
+          // página da capa: a arte ocupa a folha inteira, atrás do texto, sem cabeçalho nem rodapé
+          properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 0, bottom: 0, left: 0, right: 0, header: 0, footer: 0 } } },
+          children: [new P({ children: [new D.ImageRun({ type: "jpg", data: capa.p, transformation: { width: 794, height: 1123 },
+            floating: { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true } })] })]
+        }] : []).concat([{
           properties: { titlePage: !!o.capa, page: { size: { width: 11906, height: 16838 }, margin: { top: 1300, bottom: 1100, left: 1134, right: 1134, header: 500, footer: 450 } } },
           headers: { default: cab, first: new D.Header({ children: [new P({ children: [] })] }) },
           footers: { default: rod, first: new D.Footer({ children: [new P({ children: [] })] }) },
           children: f
-        }]
+        }])
       });
       return D.Packer.toBlob(doc).then(function (b) { baixa(b, ym.slice(5, 7) + " - " + ym.slice(0, 4) + " - Monitoramento Mensal.docx"); });
     }
