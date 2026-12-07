@@ -971,7 +971,8 @@
       "<div style='display:flex;gap:10px'><label style='flex:1'>Boletim nº<input id='ir-x-num' inputmode='numeric' placeholder='ex.: 221'></label>" +
       "<label style='flex:1'>Data<input id='ir-x-data' type='date'></label></div>" +
       "<label>Responsável<input id='ir-x-resp' value='SALA DE SITUAÇÃO/DIRAM/INEMA/ANA'></label>" +
-      "<label>Previsão meteorológica para as próximas 24 horas (opcional)<textarea id='ir-x-obs' rows='4' placeholder='Texto do quadro de previsão'></textarea></label>" +
+      "<fieldset class='ir-val' style='border:0;padding:0;margin:0 0 8px'><legend style='font-weight:600;padding:0;margin-bottom:4px'>Validade da previsão</legend>" + [24, 48, 72, 96].map(function (h) { return "<label class='ck' style='display:inline-flex;margin-right:14px'><input type='radio' name='ir-x-val' value='" + h + "'" + (h === 24 ? " checked" : "") + ">" + h + " h</label>"; }).join("") + "</fieldset>" +
+      "<label>Previsão meteorológica para as próximas <span id='ir-x-valt'>24</span> horas (opcional)<textarea id='ir-x-obs' rows='4' placeholder='Texto do quadro de previsão'></textarea></label>" +
       "<label>Período dos gráficos<select id='ir-x-dias'><option value='4'>últimas 96 horas</option><option value='7'>7 dias</option><option value='15'>15 dias</option><option value='30'>30 dias</option></select></label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-chuva' checked>Chuva horária em barras nos gráficos</label>" +
       "<label class='ck'><input type='checkbox' id='ir-x-refs' checked>Cotas de referência nos gráficos</label>" +
@@ -1032,10 +1033,12 @@
       }).catch(function (e) { st.textContent = "Não foi possível conferir: " + e.message; st.style.color = "#c0392b"; })
         .then(function () { b.disabled = false; });
     });
+    Array.prototype.forEach.call(RAIZ.querySelectorAll("input[name='ir-x-val']"), function (r) { r.onchange = function () { RAIZ.querySelector("#ir-x-valt").textContent = this.value; }; });
     RAIZ.querySelector("#ir-x-ok").onclick = function () {
       if (!LIBERADO) { mostraPasso(); return; }
       var b = this, st = RAIZ.querySelector("#ir-x-st"), v = function (id) { return RAIZ.querySelector(id).value.trim(); };
-      var o = { num: v("#ir-x-num"), data: v("#ir-x-data"), resp: v("#ir-x-resp"), obs: v("#ir-x-obs"),
+      var vs = RAIZ.querySelector("input[name='ir-x-val']:checked");
+      var o = { num: v("#ir-x-num"), data: v("#ir-x-data"), resp: v("#ir-x-resp"), obs: v("#ir-x-obs"), val: vs ? +vs.value : 24,
         dias: +v("#ir-x-dias"), chuva: RAIZ.querySelector("#ir-x-chuva").checked, refs: RAIZ.querySelector("#ir-x-refs").checked, vazao: RAIZ.querySelector("#ir-x-vaz").checked,
         rpga: RAIZ.querySelector("#ir-x-rpga").checked, mapa: RAIZ.querySelector("#ir-x-mapa").checked };
       b.disabled = true; st.textContent = "Preparando o boletim…";
@@ -1259,7 +1262,7 @@
       filhos.push(new P({ alignment: A.RIGHT, spacing: { before: 120, after: 40 }, children: [txt("Boletim Diário " + (o.num ? "nº " + o.num + " – " : "– ") + dataTxt, { size: 28, bold: true, italics: true, color: AZ })] }));
       filhos.push(new P({ alignment: A.RIGHT, spacing: { after: 280 }, children: [txt(o.resp || "SALA DE SITUAÇÃO/DIRAM/INEMA/ANA", { size: 28, bold: true, italics: true, color: AZ })] }));
       filhos.push(par("Neste boletim serão exibidos os dados de monitoramento das precipitações acumuladas nas últimas 24 horas e dos níveis dos rios, na última hora do dado coletado e nas últimas 96 horas. Os dados são obtidos das estações telemétricas localizadas no estado da Bahia.", {}, { alignment: A.JUSTIFIED, spacing: { after: 160, line: 252 } }));
-      if (o.obs) { filhos.push(quadro("PREVISÃO METEOROLÓGICA PARA AS PRÓXIMAS 24 HORAS", o.obs.split(/\n+/))); filhos.push(esp(100)); }
+      if (o.obs) { filhos.push(quadro("PREVISÃO METEOROLÓGICA PARA AS PRÓXIMAS " + (o.val || 24) + " HORAS", o.obs.split(/\n+/))); filhos.push(esp(100)); }
       // resumo da situação das estações do boletim
       var cont = {}; sel.forEach(function (e) { cont[e.sit] = (cont[e.sit] || 0) + 1; });
       var resumo = ORD.filter(function (k) { return cont[k]; }).map(function (k) { return cont[k] + " " + SIT[k].k.toLowerCase(); }).join(" · ");
@@ -1372,7 +1375,7 @@
           children: filhos
         }]
       });
-      return D.Packer.toBlob(doc).then(function (b) { baixa(b, "boletim_diario_rios_bahia_" + (o.num ? "n" + o.num + "_" : "") + dt + ".docx"); });
+      return D.Packer.toBlob(doc).then(function (b) { baixa(b, (o.num ? (/^\d+$/.test(o.num) ? ("00" + o.num).slice(-Math.max(3, o.num.length)) : o.num.replace(/[\\/:*?"<>|]+/g, "-")) + "_" : "") + "Boletim_de_Monitoramento_Hidrometereológico_" + dt.slice(8, 10) + "-" + dt.slice(5, 7) + "-" + dt.slice(0, 4) + ".docx"); });
     }
   }
 
@@ -1682,7 +1685,7 @@
           children: f
         }]
       });
-      return D.Packer.toBlob(doc).then(function (b) { baixa(b, "boletim_mensal_rios_bahia_" + ym + (o.num ? "_n" + o.num.replace(/\W+/g, "-") : "") + ".docx"); });
+      return D.Packer.toBlob(doc).then(function (b) { baixa(b, ym.slice(5, 7) + " - " + ym.slice(0, 4) + " - Monitoramento Mensal.docx"); });
     }
   }
 })();
