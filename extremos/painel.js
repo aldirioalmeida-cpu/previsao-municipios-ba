@@ -101,9 +101,7 @@
       "<ol class='ip-res' id='" + id.replace("ip-l-", "ip-r-") + "' hidden></ol><ol class='ip-lst' id='" + id + "'></ol></div>";
   }
   raiz.innerHTML =
-    (EMB ? "" : "<h2>Previsão de temperaturas e extremos — municípios da Bahia</h2>" +
-    "<div class='ip-nav'><b>Meteorologia:</b><a href='/inema/meteorologia/alertas'>Alertas automáticos e extremos</a>" +
-    "<a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/satelite'>Satélite</a></div>") +
+    (EMB ? "" : "<h2>Previsão de temperaturas e extremos — municípios da Bahia</h2>") +
     "<div class='ip-meta' id='ip-meta'></div>" +
     "<div class='ip-status' id='ip-status'>Buscando dados…</div>" +
     "<div id='ip-conteudo' hidden>" +
@@ -360,7 +358,7 @@
       try { localStorage.setItem("inemaPrevModelo", modExt); } catch (e2) {}
       desenhaModelos(); desenhaExtremos();
     };
-    var h = new Date(), hoje = h.getFullYear() + "-" + ("0" + (h.getMonth() + 1)).slice(-2) + "-" + ("0" + h.getDate()).slice(-2);
+    var hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     diaSel = Math.max(0, datas.indexOf(hoje));
     $("ip-dias").innerHTML = datas.map(function (d, i) {
       return "<button type='button' data-i='" + i + "'>" + (d === hoje ? "Hoje · " : "") + rotDia(d) + "</button>";
