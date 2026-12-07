@@ -67,8 +67,16 @@ jobs:
           git add secas/secas.json secas/mapas
           if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Monitor de Secas: mapas até $(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])")"
-          git pull --rebase -q || true
-          git push
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase -q; then
+              if git push; then ok=1; break; fi
+            else
+              git rebase --abort || true
+            fi
+            sleep $((i*10))
+          done
+          if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
           echo "mudou=true" >> "$GITHUB_OUTPUT"
 
       - name: Limpar cache do jsDelivr

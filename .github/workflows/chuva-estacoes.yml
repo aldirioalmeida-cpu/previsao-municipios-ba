@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   estacoes:
+    # Só roda no repositório oficial (cópias/forks nunca usam o servidor próprio)
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
     runs-on: [self-hosted, linux, seia]
     timeout-minutes: 50
     steps:
@@ -28,7 +30,7 @@ jobs:
       - name: Ambiente Python (fica no servidor entre as execuções)
         run: |
           [ -x ~/.venv-seia/bin/python ] || python3 -m venv ~/.venv-seia
-          ~/.venv-seia/bin/pip install --quiet --upgrade pip requests openpyxl shapely
+          ~/.venv-seia/bin/pip install --quiet "requests>=2.31,<3" "openpyxl>=3.1,<4" "shapely>=2,<3"
 
       - name: Dados atuais do painel
         run: |
