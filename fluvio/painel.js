@@ -313,7 +313,7 @@
     var ops = function (o) { return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }).map(function (r) { return "<option>" + esc(r) + "</option>"; }).join(""); };
     RAIZ.innerHTML =
       "<div class='ir-top'><div><h2>Rios da Bahia — nível, chuva e vazão</h2>" +
-      "<p class='ir-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a><a href='/inema/meteorologia/monitor-de-secas'>Monitor de Secas</a><a href='/inema/meteorologia/alertas'>Alertas</a></p></div>" +
+      "</div>" +
       "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='ir-at' id='ir-at'></span><button type='button' class='ir-btn pri' id='ir-bexp'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-bmes'>Boletim mensal (Word)</button></div></div>" +
       "<div class='ir-sits' id='ir-sits' role='group' aria-label='Situação dos rios (clique para filtrar)'></div>" +
       "<div class='ir-kpis' id='ir-kpis'></div>" +
@@ -1332,7 +1332,7 @@
   var SIMB = { emergencia: "\u25B2", alerta: "\u25B2", atencao: "\u25B2", normal: "\u25CF", seca: "\u25BC", semref: "\u25CB", semdado: "\u2013" };
   var GRAV = { emergencia: 0, alerta: 1, atencao: 2, seca: 3, normal: 4, semref: 5, semdado: 6 };
   function txtSit(k) { return k === "emergencia" ? "FFFFFF" : "1A1A1A"; }
-  var PAINEL_URL = "https://www.ba.gov.br/inema/meteorologia/rios";
+  var PAINEL_URL = "https://www.ba.gov.br/inema/tempo-e-clima/rios";
   function linkEst(c) { return PAINEL_URL + "?estacao=" + encodeURIComponent(c); }
   var QRLIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
   function qrPng(u) {
@@ -1366,10 +1366,10 @@
   // bloco com o QR do painel e o texto de acesso aos dados
   function blocoAcesso(D, qr, LARG, fonte, extra) {
     var T2 = function (t, op) { return new D.TextRun(L.extend({ text: t, font: fonte, size: 19 }, op || {})); }, nada2 = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
-    var tx = [new D.Paragraph({ spacing: { after: 40 }, children: [T2("Acesse os dados: ", { bold: true, color: "1F3864", size: 21 }), new D.ExternalHyperlink({ link: PAINEL_URL, children: [T2("www.ba.gov.br/inema/meteorologia/rios", { color: "0563C1", underline: {}, size: 21 })] })] }),
+    var tx = [new D.Paragraph({ spacing: { after: 40 }, children: [T2("Acesse os dados: ", { bold: true, color: "1F3864", size: 21 }), new D.ExternalHyperlink({ link: PAINEL_URL, children: [T2("www.ba.gov.br/inema/tempo-e-clima/rios", { color: "0563C1", underline: {}, size: 21 })] })] }),
       new D.Paragraph({ children: [T2("Painel Rios da Bahia: nível, chuva e vazão atualizados de hora em hora, gráficos por estação e download em CSV. Cada código de estação neste boletim é um link que abre a estação no painel. " + (extra || ""), { color: "404040" })] })];
     var cl = function (ch, w) { return new D.TableCell({ width: { size: w, type: D.WidthType.DXA }, borders: { top: nada2, bottom: nada2, left: nada2, right: nada2 }, verticalAlign: D.VerticalAlign.CENTER, margins: { top: 40, bottom: 40, left: 60, right: 60 }, children: ch }); };
-    var q = qr ? [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: "png", data: qr, transformation: { width: 84, height: 84 }, altText: { name: "QR", title: "QR code do painel", description: "QR code que abre o painel Rios da Bahia em www.ba.gov.br/inema/meteorologia/rios" } })] })] : [new D.Paragraph({ children: [] })];
+    var q = qr ? [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: "png", data: qr, transformation: { width: 84, height: 84 }, altText: { name: "QR", title: "QR code do painel", description: "QR code que abre o painel Rios da Bahia em www.ba.gov.br/inema/tempo-e-clima/rios" } })] })] : [new D.Paragraph({ children: [] })];
     return new D.Table({ width: { size: LARG, type: D.WidthType.DXA }, columnWidths: [1500, LARG - 1500], layout: D.TableLayoutType.FIXED, rows: [new D.TableRow({ cantSplit: true, children: [cl(q, 1500), cl(tx, LARG - 1500)] })] });
   }
   function geraWord(o, aviso) {
@@ -1572,7 +1572,7 @@
         notas.map(function (nt) { return new P({ bullet: { level: 0 }, spacing: { after: 30 }, children: [txt(nt, { size: 17, color: "404040" })] }); }),
         { bordas: todas(linha("D0D5DD", 4)), fundo: "F7F9FB", margens: { top: 80, bottom: 80, left: 140, right: 140 } })] })] }));
       filhos.push(new P({ alignment: A.RIGHT, spacing: { before: 240, after: 20 }, children: [txt("Sala de Situação de Monitoramento Ambiental da Bahia", { bold: true, italics: true, color: "404040", size: 22 })] }));
-      filhos.push(new P({ alignment: A.RIGHT, children: [txt("Contatos: (71) 3118-4160 · ", { italics: true, color: "404040", size: 22 }), new D.ExternalHyperlink({ link: PAINEL_URL, children: [txt("www.ba.gov.br/inema/meteorologia/rios", { color: "0563C1", underline: {}, size: 22 })] })] }));
+      filhos.push(new P({ alignment: A.RIGHT, children: [txt("Contatos: (71) 3118-4160 · ", { italics: true, color: "404040", size: 22 }), new D.ExternalHyperlink({ link: PAINEL_URL, children: [txt("www.ba.gov.br/inema/tempo-e-clima/rios", { color: "0563C1", underline: {}, size: 22 })] })] }));
 
       // faixa de fotos só na primeira página; nas demais, um cabeçalho fino em texto
       var cabec = cab ? new P({ alignment: A.CENTER, indent: { left: -850, right: -850 }, children: [new D.ImageRun({ type: "jpg", data: cab, transformation: { width: 794, height: 126 }, altText: { name: "Cabeçalho", title: "Boletim de Monitoramento Hidrometeorológico do Estado da Bahia", description: "Faixa com fotos de rios da Bahia e o título do boletim" } })] })
