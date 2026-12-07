@@ -69,9 +69,9 @@
   function membros(v) { return v === "todos" ? Object.keys(VARS) : GRUPOS[v] || null; }
   var NIV = [
     { n: "Sem alerta", c: "#eef2f5", b: "#c9d2db", t: "#5b6773" },
-    { n: "Potencial perigo", c: "#ffd400", b: "#c9a600", t: "#3a3000" },
-    { n: "Perigo", c: "#ff8c00", b: "#c96d00", t: "#3a1f00" },
-    { n: "Grande perigo", c: "#d7191c", b: "#8f0e10", t: "#fff" }
+    { n: "Atenção (automático)", c: "#ffd400", b: "#c9a600", t: "#3a3000" },
+    { n: "Alerta (automático)", c: "#ff8c00", b: "#c96d00", t: "#3a1f00" },
+    { n: "Alerta máximo (automático)", c: "#d7191c", b: "#8f0e10", t: "#fff" }
   ];
   var DS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -172,10 +172,9 @@
   /* ---------------- montagem ---------------- */
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   RAIZ.innerHTML = "<h2>Alertas automáticos e extremos previstos — Bahia</h2>" +
-    "<p class='ia-nav'><b>Meteorologia:</b><a href='/inema/meteorologia'>Ferramentas</a><a href='/inema/meteorologia/modelos'>Mapas dos modelos</a><a href='/inema/meteorologia/chuva-nas-estacoes'>Chuva nas estações</a><a href='/inema/meteorologia/mar-e-mares'>Ondas e marés</a></p>" +
     "<p class='ia-atual' id='ia-atual'>Carregando a previsão…</p>" +
     "<div class='ia-aviso' role='note'><span class='ic' aria-hidden='true'>⚠</span><div><b>Página automática, sem análise humana.</b> Os níveis abaixo são calculados por computador a partir da previsão numérica do modelo ECMWF e de limiares fixos. " +
-    "<b>Não substituem os alertas emitidos pela Sala de Situação do INEMA</b>, elaborados com o acompanhamento de profissionais hidrólogos e meteorologistas. Em situação de risco, siga sempre as orientações da Defesa Civil (telefone 199).</div></div>" +
+    "<b>Não substituem os alertas emitidos pela Sala de Situação do INEMA</b>, elaborados com o acompanhamento de profissionais hidrólogos e meteorologistas. Em situação de risco, siga sempre as orientações da Defesa Civil (telefone 199). Avisos oficiais: <a href='https://portal.inmet.gov.br/' target='_blank' rel='noopener'>INMET</a>, <a href='https://www.gov.br/cemaden/pt-br' target='_blank' rel='noopener'>Cemaden</a> e <a href='https://www.ba.gov.br/sudec' target='_blank' rel='noopener'>Sudec/Defesa Civil da Bahia</a>.</div></div>" +
     "<div class='ia-abas' role='tablist' aria-label='Conteúdo da página'><button type='button' role='tab' id='ia-t-mapa' aria-controls='ia-aba-mapa' aria-selected='true'>Mapa de alertas</button><button type='button' role='tab' id='ia-t-ext' aria-controls='ia-aba-ext' aria-selected='false'>Tabelas de extremos</button></div>" +
     "<div id='ia-aba-ext' role='tabpanel' aria-labelledby='ia-t-ext' hidden><div id='inema-prev'><p class='ip-status'>Carregando as tabelas de extremos…</p></div></div>" +
     "<div id='ia-aba-mapa' role='tabpanel' aria-labelledby='ia-t-mapa'>" +
@@ -372,7 +371,7 @@
   function montaSobre() {
     $("ia-sobre").innerHTML = "<p>Para cada município, o robô de previsão do INEMA lê a grade de 0,25° (≈ 28 km) do modelo <b>ECMWF IFS</b> (dados abertos do Centro Europeu) e guarda, a cada dia (00h–24h, horário da Bahia), o <b>maior valor</b> previsto entre os pixels que tocam o município. Para a umidade relativa, guarda o <b>menor valor</b>. " +
       "O valor é arredondado para o número inteiro e comparado com três faixas; o município recebe a cor da faixa atingida. O potencial de tempestade é classificado pelo robô, pixel a pixel, combinando CAPE e chuva convectiva na mesma janela de 6 h. Em \"Todos os alertas\", vale o maior nível entre todas as variáveis. A previsão é atualizada duas vezes por dia, com as rodadas das 00 UTC e 12 UTC.</p>" +
-      "<table><tr><th>Alerta</th><th>Valor do modelo</th><th>Potencial perigo</th><th>Perigo</th><th>Grande perigo</th></tr>" + Object.keys(VARS).map(function (k) { var v = VARS[k]; return "<tr><td>" + v.nome + "</td><td>" + v.oque + "</td><td>" + faixa(k, 1) + "</td><td>" + faixa(k, 2) + "</td><td>" + faixa(k, 3) + "</td></tr>"; }).join("") + "</table>" +
+      "<table><tr><th>Alerta</th><th>Valor do modelo</th><th>Atenção</th><th>Alerta</th><th>Alerta máximo</th></tr>" + Object.keys(VARS).map(function (k) { var v = VARS[k]; return "<tr><td>" + v.nome + "</td><td>" + v.oque + "</td><td>" + faixa(k, 1) + "</td><td>" + faixa(k, 2) + "</td><td>" + faixa(k, 3) + "</td></tr>"; }).join("") + "</table>" +
       "<p><b>Limitações.</b> Um modelo global com pixels de ~28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 6 h usa os passos do ECMWF. O potencial de tempestade indica condições favoráveis; tempestades isoladas podem ocorrer fora das áreas destacadas, e os dados abertos do ECMWF não incluem previsão de raios. A confiabilidade diminui a cada dia de antecedência.</p>" +
       "<p><b>Referências.</b> INMET: critérios dos avisos meteorológicos (alertas2.inmet.gov.br) para acumulado de chuva, baixa umidade e ventos. OMS: umidade relativa abaixo de 30 % é inadequada à saúde humana. Protocolo de cores amarelo, laranja e vermelho conforme o padrão CAP (Common Alerting Protocol) e o Meteoalarm, usados pelo INMET e pela Defesa Civil.</p>";
   }
