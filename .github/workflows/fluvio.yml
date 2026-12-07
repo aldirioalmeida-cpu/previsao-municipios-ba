@@ -12,6 +12,10 @@ on:
         description: "Só mostrar o formato dos dados (não publica)"
         type: boolean
         default: false
+      carga_dias:
+        description: "Carga do arquivo mensal horário: completar os últimos N dias (0 = execução normal)"
+        type: string
+        default: "0"
 
 permissions:
   contents: write
@@ -23,7 +27,7 @@ concurrency:
 jobs:
   rios:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +54,7 @@ jobs:
         env:
           ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
           ANA_SENHA: ${{ secrets.ANA_SENHA }}
-        run: python3 fluvio/atualizar_ana.py --dados dados
+        run: python3 fluvio/atualizar_ana.py --dados dados --carga-dias "${{ inputs.carga_dias || 0 }}"
 
       - name: Publicar no ramo fluvio-dados (substitui o anterior)
         if: ${{ !inputs.descobrir }}
