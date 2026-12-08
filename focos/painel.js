@@ -589,7 +589,7 @@
       d.firstChild.onclick = function (e) { e.preventDefault(); mapa.fitBounds(camadasRef.ba ? camadasRef.ba.getBounds() : BA_LIM, { padding: [10, 10] }); };
       return d; } });
     new Centro().addTo(mapa);
-    var contorno = fetch(CODIGO + "mapas/contorno_ba.geojson").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).catch(function () { return null; });
+    var contorno = fetch(CODIGO + "mapas/contorno_ba.json").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).catch(function () { return null; });
     Promise.all([json("regioes_ba.geojson"), json("ti_ba.geojson"), json("uc_ba_mapa.geojson").catch(function () { return null; }), contorno]).then(function (g) {
       camadasRef.reg = L.geoJSON(g[0], { style: { color: "#0b4f8a", weight: 1.4, fill: false }, interactive: false }).addTo(mapa);
       if (g[3]) camadasRef.ba = L.geoJSON(g[3], { style: { color: "#1d2733", weight: 2.4, opacity: .9, fill: false }, interactive: false }).addTo(mapa);
