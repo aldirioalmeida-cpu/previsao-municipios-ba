@@ -1,0 +1,33 @@
+name: Resumo da pagina inicial
+
+# Página inicial de Tempo e Clima: junta, a cada hora, o que ela mostra (previsão de hoje e amanhã por município,
+# alertas automáticos, risco de fogo, focos das últimas 24 h, chuva da rede telemétrica, rios, seca e clima)
+# num arquivo pequeno (inicio/resumo.json, ~50 kB) publicado no ramo dados-inicio. Não baixa nada de fora do repositório:
+# lê o que os outros robôs já publicaram.
+on:
+  schedule:
+    - cron: "52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resumo-inicio
+  cancel-in-progress: false
+
+jobs:
+  resumo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar inicio/resumo.json
+        run: python inicio/gerar_inicio.py
+      - name: Publicar no ramo dados-inicio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-inicio inicio/resumo.json
