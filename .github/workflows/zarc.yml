@@ -52,6 +52,15 @@ jobs:
             echo "mudou=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Ramo de dados dados-zarc: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
+      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
+      - name: Publicar no ramo dados-zarc
+        if: steps.commit.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-zarc zarc_ba.json
+
       - name: Limpar cache do jsDelivr
         if: steps.commit.outputs.mudou == 'true'
         run: |

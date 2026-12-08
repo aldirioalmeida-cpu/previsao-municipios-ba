@@ -74,6 +74,14 @@ jobs:
         timeout-minutes: 10
         run: python mar/gerar_mar.py
 
+      # Ficha integrada por RPGA: junta previsão, chuva, rios, seca, vegetação, fogo e tendência de cada RPGA (rpga/resumo.json).
+      # Vai só para o ramo dados-previsao (não entra no ramo principal).
+      - name: Gerar rpga/resumo.json (ficha por RPGA)
+        if: steps.verifica.outputs.rodar == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python rpga/gerar_rpga.py
+
       - name: Publicar no repositório
         if: steps.verifica.outputs.rodar == 'true'
         id: commit
@@ -102,6 +110,15 @@ jobs:
             if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
             echo "mudou=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Ramo de dados dados-previsao: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
+      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
+      - name: Publicar no ramo dados-previsao
+        if: steps.commit.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-previsao previsao.json iuv.json extremos.json agro.json mar.json rpga/resumo.json
 
       - name: Limpar cache do jsDelivr
         if: steps.commit.outputs.mudou == 'true'

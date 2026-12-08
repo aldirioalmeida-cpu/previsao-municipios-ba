@@ -46,6 +46,15 @@ jobs:
           done
           if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
           echo "mudou=true" >> "$GITHUB_OUTPUT"
+      # Ramo de dados dados-vegetacao: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
+      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
+      - name: Publicar no ramo dados-vegetacao
+        if: steps.commit.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-vegetacao vegetacao/semanal.json
+
       - name: Limpar cache do jsDelivr
         if: steps.commit.outputs.mudou == 'true'
         run: |
