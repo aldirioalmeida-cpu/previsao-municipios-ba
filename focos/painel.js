@@ -87,7 +87,7 @@
     remover.forEach(function (e) { e.parentNode.removeChild(e); });
     function data(i) { return i.d ? ("0" + i.d.getDate()).slice(-2) + "/" + ("0" + (i.d.getMonth() + 1)).slice(-2) + "/" + i.d.getFullYear() : ""; }
     function rot(i) { return i.d ? "Boletim de " + data(i) : i.txt; }
-    var MAX = 6, u = itens[0], resto = itens.slice(1);
+    var MAX = 2, u = itens[0], resto = itens.slice(1);
     var MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function li(i) {
