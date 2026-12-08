@@ -7,6 +7,10 @@
 (function () {
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
   var DADOS = "https://cdn.jsdelivr.net/gh/" + REPO + "@focos/";
+  // arquivos de código e mapas fixos: mesma versão (commit) deste painel
+  var EU = (document.currentScript && document.currentScript.src) || "";
+  var CODIGO = /focos\/painel\.js/.test(EU) ? EU.replace(/focos\/painel\.js.*$/, "") : "https://cdn.jsdelivr.net/gh/" + REPO + "@main/";
+  var BA_LIM = [[-18.35, -46.62], [-8.53, -37.34]];   // retângulo da Bahia (usado até o contorno carregar)
   var CORES_BIOMA = { "Caatinga": "#d4a017", "Cerrado": "#c4572e", "Mata Atlântica": "#2e8b57", "Não informado": "#8a8f98" };
   // cores das linhas de "outros anos" no acumulado (distintas da cor do ano atual, do ano anterior e da média)
   var CORES_ANOS = ["#7b3294", "#1b9e77", "#e7298a", "#66a61e", "#1f78b4", "#bf9000", "#17becf", "#6a3d9a", "#c51b7d", "#4d9221", "#5e6b8a", "#0f6e56"];
@@ -577,12 +581,24 @@
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, attribution: "Imagens de satélite © Esri", crossOrigin: true }),
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 17, pane: "overlayPane", opacity: .85, crossOrigin: true })]);
     var fundos = { "Mapa claro": fundoClaro, "Satélite": fundoSat };
-    Promise.all([json("regioes_ba.geojson"), json("ti_ba.geojson"), json("uc_ba_mapa.geojson").catch(function () { return null; })]).then(function (g) {
+    // botão para voltar a ver a Bahia inteira (abaixo do + e −)
+    var Centro = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar fc-centro");
+      d.innerHTML = "<a href='#' role='button' title='Centralizar o mapa na Bahia' aria-label='Centralizar o mapa na Bahia' style='font-size:18px;line-height:30px'>⌖</a>";
+      L.DomEvent.disableClickPropagation(d);
+      d.firstChild.onclick = function (e) { e.preventDefault(); mapa.fitBounds(camadasRef.ba ? camadasRef.ba.getBounds() : BA_LIM, { padding: [10, 10] }); };
+      return d; } });
+    new Centro().addTo(mapa);
+    var contorno = fetch(CODIGO + "mapas/contorno_ba.geojson").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).catch(function () { return null; });
+    Promise.all([json("regioes_ba.geojson"), json("ti_ba.geojson"), json("uc_ba_mapa.geojson").catch(function () { return null; }), contorno]).then(function (g) {
       camadasRef.reg = L.geoJSON(g[0], { style: { color: "#0b4f8a", weight: 1.4, fill: false }, interactive: false }).addTo(mapa);
+      if (g[3]) camadasRef.ba = L.geoJSON(g[3], { style: { color: "#1d2733", weight: 2.4, opacity: .9, fill: false }, interactive: false }).addTo(mapa);
       camadasRef.ti = L.geoJSON(g[1], { style: { color: "#6b7a8f", weight: .8, dashArray: "3 3", fill: false }, interactive: false });
       // Limites municipais (IBGE 2024, ~0,9 MB): só baixa quando a camada é ligada.
       camadasRef.mun = L.geoJSON(null, { style: { color: "#8a6d3b", weight: .6, opacity: .8, fill: false }, interactive: false });
-      var camadas = { "Regiões climáticas": camadasRef.reg, "Territórios de Identidade": camadasRef.ti, "Municípios": camadasRef.mun };
+      var camadas = {};
+      if (camadasRef.ba) camadas["Contorno da Bahia"] = camadasRef.ba;
+      camadas["Regiões climáticas"] = camadasRef.reg; Object.assign(camadas, { "Territórios de Identidade": camadasRef.ti, "Municípios": camadasRef.mun });
       mapa.on("overlayadd", function (e) {
         if (e.layer !== camadasRef.mun || camadasRef.munCarregado) return;
         camadasRef.munCarregado = true;
@@ -598,7 +614,7 @@
         camadas["Unidades de conservação"] = camadaUC;
       }
       L.control.layers(fundos, camadas, { collapsed: true, position: "topright" }).addTo(mapa);
-      mapa.fitBounds(camadasRef.reg.getBounds(), { padding: [10, 10] });
+      mapa.fitBounds((camadasRef.ba || camadasRef.reg).getBounds(), { padding: [10, 10] });
     }).catch(function () {});
   }
   function controlesMapa() {
