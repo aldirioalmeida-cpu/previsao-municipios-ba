@@ -376,7 +376,12 @@
       var k = chave(m[0]), it = [], F = R.focos, C = R.chuva, V = R.rios, M = R.mar;
       var dd = iDia(0) >= 0 ? m[2 + iDia(0)] : null, tipos = dd && dd[7] || {};
       if (F && F.por_mun) { var nf = F.por_mun[k] || 0; it.push("<span>🔥 <b>" + nf + "</b> foco" + (nf === 1 ? "" : "s") + " em 24 h" + (tipos.fogo ? " · risco de incêndio hoje: " + NIVC[tipos.fogo].n.toLowerCase() : "") + "</span>"); }
-      if (C && C.por_mun && C.por_mun[k] != null) it.push("<span>🌧️ chuva medida: <b>" + nb(C.por_mun[k], C.por_mun[k] < 10 && C.por_mun[k] > 0 ? 1 : 0) + " mm</b> <small>(até 9h de " + dm(C.fim) + ")</small></span>");
+      // dia pluviométrico (9h a 9h): "até 9h" basta quando é de hoje; a data só aparece se o dado for de outro dia
+      if (C && C.por_mun && C.por_mun[k] != null) {
+        var cf = String(C.fim || "").slice(0, 10), cd = cf && cf !== hojeBA() ? " de " + dm(C.fim) : "";
+        it.push("<span title='Chuva medida nas estações nas 24 horas até 9h" + cd + " (dia pluviométrico)'>🌧️ chuva 24 h até 9h" + cd + ": <b>" +
+          nb(C.por_mun[k], C.por_mun[k] < 10 && C.por_mun[k] > 0 ? 1 : 0) + " mm</b></span>");
+      }
       if (V && V.por_mun && V.por_mun[k]) {
         var r = V.por_mun[k], sn = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção", seca: "abaixo da cota de estiagem", normal: "nível normal" }[r[0]];
         it.push("<span>🌊 " + esc(r[1]) + ": <b>" + sn + "</b>" + (r[2] === "sobe" ? " ↑ subindo" : r[2] === "desce" ? " ↓ descendo" : "") + "</span>");
