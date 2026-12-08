@@ -113,7 +113,9 @@ def previsao():
                 dias.append(None)
                 continue
             i = datas.index(d)
-            dias.append([m["min"][i], m["max"][i], m["mm"][i], m["c"][i], m["urmin"][i], m.get("uv", [None] * 7)[i]])
+            nuv = m.get("n") or []
+            dias.append([m["min"][i], m["max"][i], m["mm"][i], m["c"][i], m["urmin"][i], m.get("uv", [None] * 7)[i],
+                         nuv[i] if i < len(nuv) else None])   # nebulosidade média do dia (%), do modelo
         out[chave(nome)] = (nome, m.get("ll"), dias)
     return {"gerado_em": p.get("gerado_em"), "mun": out}
 
@@ -365,7 +367,8 @@ def main():
         est = None
     ch = chuva()
     rs = rios(est) if est is not None else None
-    # municípios: nome, posição (para "usar minha localização") e hoje/amanhã [mín, máx, mm, código, UR mín., UV, nível, {tipo: nível}]
+    # municípios: nome, posição (para "usar minha localização") e hoje/amanhã
+    # [mín, máx, mm, código, UR mín., UV, nível, {tipo: nível}, nebulosidade %] (a nebulosidade vai no fim para não mudar os índices antigos)
     mun = []
     if prev:
         for k, (nome, ll, dias) in sorted(prev["mun"].items(), key=lambda t: t[1][0]):
@@ -376,7 +379,7 @@ def main():
                     if fonte:
                         tipos.update(fonte["por_mun"].get(k, [{}, {}])[di])
                 d = dias[di]
-                lin.append(None if d is None else d + [max(tipos.values()) if tipos else 0, tipos])
+                lin.append(None if d is None else d[:6] + [max(tipos.values()) if tipos else 0, tipos] + d[6:7])
             mun.append(lin)
     for f in (al, fg):
         if f:
