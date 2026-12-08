@@ -31,6 +31,12 @@
   if (!RAIZ || RAIZ.getAttribute("data-ok")) return;
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var L_CHUVA = RAIZ.getAttribute("data-chuva") || "", L_VEG = RAIZ.getAttribute("data-veg") || "", L_PREV = RAIZ.getAttribute("data-previsao") || "";
 
   var CSS = [
@@ -189,7 +195,7 @@
   var R, GEO, ND, IH, ENT = {}, MUNS = [], TERR = [], REGS = [], PATHS = {}, CARREGADO = false;
   function carrega() {
     if (CARREGADO) return; CARREGADO = true;
-    Promise.all([json(BASE + "risco/risco.json"), json(BASE + "extremos/municipios_ba.geojson")]).then(function (r) { prepara(r[0], r[1]); monta(); }).catch(function (e) {
+    Promise.all([dadosJ("dados-risco", "risco/risco.json"), munGeoJ()]).then(function (r) { prepara(r[0], r[1]); monta(); }).catch(function (e) {
       RAIZ.innerHTML = "<div class='ir-aviso' role='alert'>Não foi possível carregar o risco de incêndio agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>";
     });
   }

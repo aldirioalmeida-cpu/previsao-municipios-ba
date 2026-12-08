@@ -31,6 +31,12 @@
   if (!RAIZ || RAIZ.getAttribute("data-ok")) return;
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var PREV_MUN = RAIZ.getAttribute("data-previsao") || "";
 
   var CSS = [
@@ -182,7 +188,7 @@
   var ZARC = { nomes: ["Indicado · risco 20%", "Indicado · risco 30%", "Indicado · risco 40%", "Fora da janela agora", "Não zoneado"], cores: ["#1a7f37", "#5cb85c", "#b9dd9f", "#e8a87c", "#e6e9ed"] };
   var Z = null, ZK = {}, zProm = null;
   function carregaZarc() {
-    if (!zProm) zProm = json(BASE + "zarc_ba.json").then(function (z) { Z = z; Object.keys(z.nomes).forEach(function (g) { ZK[norm(z.nomes[g])] = g; }); return z; })
+    if (!zProm) zProm = dadosJ("dados-zarc", "zarc_ba.json").then(function (z) { Z = z; Object.keys(z.nomes).forEach(function (g) { ZK[norm(z.nomes[g])] = g; }); return z; })
       .catch(function () { zProm = null; return null; });
     return zProm;
   }
@@ -254,10 +260,10 @@
   var A, EXT, MUN = {}, LISTA = [], REGIOES = [], PATHS = {}, MODS = [];
 
   Promise.all([
-    json(BASE + "agro.json"),
-    json(BASE + "extremos/municipios_ba.geojson"),
+    dadosJ("dados-previsao", "agro.json"),
+    munGeoJ(),
     json(BASE + "focos/municipios.json").catch(function () { return null; }),
-    json(BASE + "extremos.json").catch(function () { return null; })
+    dadosJ("dados-previsao", "extremos.json").catch(function () { return null; })
   ]).then(function (r) { prepara(r[0], r[1], r[2], r[3]); monta(); }).catch(function (e) {
     RAIZ.innerHTML = "<div class='ia-aviso'>Não foi possível carregar os dados do painel agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>";
   });

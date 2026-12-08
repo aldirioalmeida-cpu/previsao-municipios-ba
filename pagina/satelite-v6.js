@@ -204,7 +204,7 @@
   function carregaVetor(id) {
     if (vetores[id]) return vetores[id];
     var cam = CAMADAS.filter(function (c) { return c[0] === id; })[0];
-    vetores[id] = fetch(DADOS + cam[4]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    vetores[id] = id === "mun" && window.INEMA ? INEMA.municipiosGeo() : fetch(DADOS + cam[4]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     return vetores[id];
   }
   function caminhoFeicao(ft, z, r) {   // um caminho SVG por feição (para identificar ao passar o mouse)

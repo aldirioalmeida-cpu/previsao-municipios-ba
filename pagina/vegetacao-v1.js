@@ -32,6 +32,12 @@
   if (!RAIZ || RAIZ.getAttribute("data-ok")) return;
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var CHUVA = RAIZ.getAttribute("data-chuva") || "";
   var FOCOS = RAIZ.getAttribute("data-focos") || "";
   var AGRO = RAIZ.getAttribute("data-agro") || "";
@@ -159,13 +165,13 @@
 
   var D, GEO, NS, CH = null, ENT = {}, MUNS = [], TERR = [], REGS = [], PATHS = {}, NOMES_R = [], NOMES_T = [];
   Promise.all([
-    json(BASE + "vegetacao/semanal.json"),
-    json(BASE + "extremos/municipios_ba.geojson"),
+    dadosJ("dados-vegetacao", "vegetacao/semanal.json"),
+    munGeoJ(),
     json(BASE + "focos/municipios.json").catch(function () { return null; })
   ]).then(function (r) { prepara(r[0], r[1], r[2]); monta(); carregaChuva(); }).catch(function (e) {
     RAIZ.innerHTML = "<div class='iv-aviso'>Não foi possível carregar os dados do painel agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>";
   });
-  function carregaChuva() { json(BASE + "chuva/mensal.json").then(function (c) { CH = c; detalhe(); }).catch(function () { /* sem chuva: detalhe segue sem o gráfico */ }); }
+  function carregaChuva() { dadosJ("dados-chuva", "chuva/mensal.json").then(function (c) { CH = c; detalhe(); }).catch(function () { /* sem chuva: detalhe segue sem o gráfico */ }); }
 
   function novaEnt(id, tipo, nome, mem) { var e = { id: id, tipo: tipo, nome: nome, mem: mem }; ENT[id] = e; return e; }
   function arr(a) { var o = new Float64Array(a.length); for (var j = 0; j < a.length; j++) o[j] = a[j] == null ? NaN : a[j]; return o; }

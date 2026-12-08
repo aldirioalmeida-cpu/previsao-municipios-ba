@@ -32,6 +32,12 @@
   if (!RAIZ || RAIZ.getAttribute("data-ok")) return;
   RAIZ.setAttribute("data-ok", "1");
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var PREV_MUN = RAIZ.getAttribute("data-previsao") || "";
   var AGRO = RAIZ.getAttribute("data-agro") || "";
 
@@ -264,9 +270,9 @@
   // ---------- dados ----------
   var M, D, GEO, Y0, M0, N, ENT = {}, MUNS = [], TERR = [], REGS = [], PATHS = {}, NOMES_R = [], NOMES_T = [], L = -1, DIAS = [];
   Promise.all([
-    json(BASE + "chuva/mensal.json"),
-    json(BASE + "chuva/diario.json").catch(function () { return null; }),
-    json(BASE + "extremos/municipios_ba.geojson"),
+    dadosJ("dados-chuva", "chuva/mensal.json"),
+    dadosJ("dados-chuva", "chuva/diario.json").catch(function () { return null; }),
+    munGeoJ(),
     json(BASE + "focos/municipios.json").catch(function () { return null; })
   ]).then(function (r) { prepara(r[0], r[1], r[2], r[3]); monta(); }).catch(function (e) {
     RAIZ.innerHTML = "<div class='ic-aviso'>Não foi possível carregar os dados do painel agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>";

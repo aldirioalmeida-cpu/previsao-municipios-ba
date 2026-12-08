@@ -139,7 +139,7 @@
     return r.length ? r : [[s, ""]];
   }
 
-  fetch(BASE + "enos.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  (window.INEMA ? INEMA.dados("dados-enos", "enos.json") : fetch(BASE + "enos.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
     .then(monta).catch(function (e) { RAIZ.innerHTML = "<div class='ie-aviso'>Não foi possível carregar os dados agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>"; });
 
   // ONI aqui é a série usada para classificar: o RONI (índice que o CPC/NOAA usa hoje) quando disponível; ONIB = ONI tradicional
