@@ -187,15 +187,16 @@
   var UNID = { reg: ["regioes", "Região climática"], ter: ["territorios", "Território de identidade"], rpga: ["rpga", "RPGA"], bac: ["bacias", "Bacia hidrográfica"], mun: ["municipios", "Município"], bio: ["biomas", "Bioma"] };
 
   // ---------------- estado ----------------
-  var S = { per: "mes", n: 30, mes: null, ano: null, de: null, ate: null, vis: "valores", vr: "total", cob: 80, unid: "ter",
+  var S = { per: "dias", n: 3, mes: null, tri: null, ano: null, de: null, ate: null, vis: "valores", vr: "total", cob: 80, unid: "ter",
             cam: { regioes: true }, base: "claro", filtro: null, est: null, aba: "resumo" };
   try { var q = new URLSearchParams(location.search);
     var dt = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
     if (q.get("estacao")) { S.est = q.get("estacao"); S.aba = "est"; }
     if (["valores", "pontos", "idw", "unid"].indexOf(q.get("vis")) >= 0) S.vis = q.get("vis");
     if (["total", "anom", "anomm", "dias", "max"].indexOf(q.get("var")) >= 0) S.vr = q.get("var");
-    if (["dias", "mes", "ano", "livre"].indexOf(q.get("per")) >= 0) S.per = q.get("per");
+    if (["dias", "mes", "tri", "ano", "livre"].indexOf(q.get("per")) >= 0) S.per = q.get("per");
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get("mes") || "")) S.mes = q.get("mes");
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get("tri") || "")) S.tri = q.get("tri");     // primeiro mês do trimestre
     if (/^\d{4}$/.test(q.get("ano") || "")) S.ano = +q.get("ano");
     if (dt.test(q.get("de") || "")) S.de = q.get("de"); if (dt.test(q.get("ate") || "")) S.ate = q.get("ate");
     var nq = parseInt(q.get("n"), 10); if (nq >= 1 && nq <= 90) S.n = nq;
@@ -223,6 +224,7 @@
     if (S.est && !POR[S.est]) { S.est = null; S.aba = "resumo"; }
     if (S.ano && INFO.anos.indexOf(S.ano) < 0) S.ano = null;
     if (!S.mes) S.mes = fim.slice(0, 7);
+    if (!S.tri) S.tri = somaMes(fim.slice(0, 7), -2);    // padrão: trimestre que termina no mês mais recente
     if (!S.ano) S.ano = +fim.slice(0, 4);
     if (!S.ate) S.ate = fim; if (!S.de) S.de = soma(fim, -29);
     var anosOpt = INFO.anos.slice().reverse().map(function (a) { return "<option>" + a + "</option>"; }).join("");
@@ -297,8 +299,22 @@
   function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); }
 
   // ---------------- período ----------------
+  function somaMes(ym, k) { var a = +ym.slice(0, 4), m = +ym.slice(5) - 1 + k; a += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return a + "-" + ("0" + (m + 1)).slice(-2); }
+  function triNome(ini) {   // ex.: "set–out–nov" ; "dez–jan–fev"
+    var m = +ini.slice(5) - 1; return [0, 1, 2].map(function (i) { return MESES[(m + i) % 12]; }).join("–");
+  }
   function periodo() {
     var fim = INFO.fim, p = { tipo: S.per };
+    if (S.per === "tri") {
+      if (S.tri > fim.slice(0, 7)) S.tri = somaMes(fim.slice(0, 7), -2);
+      var ult = somaMes(S.tri, 2), ya = +S.tri.slice(0, 4), yb = +ult.slice(0, 4);
+      p.de = S.tri + "-01"; p.ate = ult + "-" + ("0" + diasNoMes(yb, +ult.slice(5))).slice(-2);
+      if (p.de < INFO.inicio) p.de = INFO.inicio;
+      if (p.ate > fim) { p.ate = fim; p.parcial = true; }
+      p.nome = "Trimestre " + triNome(S.tri) + " " + (ya === yb ? ya : ya + "/" + yb) + (p.parcial ? " (até " + dCurto(fim) + ")" : "");
+      p.n = dias(p.de, p.ate) + 1;
+      return p;
+    }
     if (S.per === "dias") { p.de = soma(fim, -(S.n - 1)); p.ate = fim; p.nome = S.n === 1 ? "Último dia (" + dBR(fim) + ")" : "Últimos " + S.n + " dias (" + dCurto(p.de) + " a " + dCurto(fim) + ")"; }
     else if (S.per === "mes") { if (S.mes > fim.slice(0, 7) || S.mes < INFO.inicio.slice(0, 7)) S.mes = fim.slice(0, 7); var a = +S.mes.slice(0, 4), m = +S.mes.slice(5); p.de = S.mes + "-01"; p.ate = S.mes + "-" + ("0" + diasNoMes(a, m)).slice(-2); if (p.ate > fim) { p.ate = fim; p.parcial = true; } p.nome = MESESL[m - 1] + " de " + a + (p.parcial ? " (até " + dCurto(fim) + ")" : ""); }
     else if (S.per === "ano") { p.de = S.ano + "-01-01"; p.ate = S.ano + "-12-31"; if (p.ate > fim) { p.ate = fim; p.parcial = true; } p.nome = "Ano de " + S.ano + (p.parcial ? " (até " + dCurto(fim) + ")" : ""); }
@@ -316,16 +332,23 @@
     return p.n <= 3 ? ESC.dia : p.n <= 20 ? ESC.sem : p.n <= 45 ? ESC.mes : p.n <= 120 ? ESC.tri : ESC.ano;
   }
   function controlesPeriodo() {
-    chips("ie-per", [["dias", "Últimos dias"], ["mes", "Mês"], ["ano", "Ano"], ["livre", "Intervalo"]], S.per, "p");
+    chips("ie-per", [["dias", "Últimos dias"], ["mes", "Mês"], ["tri", "Trimestre"], ["ano", "Ano"], ["livre", "Intervalo"]], S.per, "p");
     var o = document.getElementById("ie-per-op"), h = "";
     if (S.per === "dias") h = "<div class='ie-chips'>" + [1, 3, 7, 15, 30, 60, 90].map(function (n) { return "<button type='button' data-n='" + n + "' aria-pressed='" + (S.n === n) + "'>" + (n === 1 ? "24 h" : n + " d") + "</button>"; }).join("") + "</div>";
     else if (S.per === "mes") h = "<div class='ie-dupla'><select id='ie-mm' aria-label='Mês'>" + MESESL.map(function (m, i) { return "<option value='" + ("0" + (i + 1)).slice(-2) + "'>" + m + "</option>"; }).join("") + "</select><select id='ie-ma' aria-label='Ano'>" + window.__ieAnos + "</select></div>";
+    else if (S.per === "tri") h = "<div class='ie-dupla'><select id='ie-tm' aria-label='Trimestre'>" + MESES.map(function (m, i) { var v = ("0" + (i + 1)).slice(-2); return "<option value='" + v + "'>" + triNome("2000-" + v) + "</option>"; }).join("") +
+      "</select><select id='ie-ta' aria-label='Ano do último mês do trimestre'>" + window.__ieAnos + "</select></div><span class='ie-nota'>O ano é o do último mês (ex.: dez–jan–fev 2026 = dez/2025 a fev/2026).</span>";
     else if (S.per === "ano") h = "<select id='ie-aa' aria-label='Ano'>" + window.__ieAnos + "</select>";
     else h = "<div class='ie-dupla'><label>De<input type='date' id='ie-de' min='" + INFO.inicio + "' max='" + INFO.fim + "' value='" + S.de + "'></label><label>Até<input type='date' id='ie-ate' min='" + INFO.inicio + "' max='" + INFO.fim + "' value='" + S.ate + "'></label></div><span class='ie-nota'>Intervalos longos carregam vários anos de dados.</span>";
     o.innerHTML = h;
     if (S.per === "dias") o.onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; S.n = +b.dataset.n; atualiza(); };
     else o.onclick = null;
     if (S.per === "mes") { var mm = document.getElementById("ie-mm"), ma = document.getElementById("ie-ma"); mm.value = S.mes.slice(5); ma.value = S.mes.slice(0, 4); mm.onchange = ma.onchange = function () { S.mes = ma.value + "-" + mm.value; atualiza(); }; }
+    if (S.per === "tri") {
+      var tm = document.getElementById("ie-tm"), ta = document.getElementById("ie-ta");
+      tm.value = S.tri.slice(5); ta.value = somaMes(S.tri, 2).slice(0, 4);
+      tm.onchange = ta.onchange = function () { S.tri = somaMes(ta.value + "-" + tm.value, 0); if (+tm.value >= 11) S.tri = somaMes(S.tri, -12); atualiza(); };
+    }
     if (S.per === "ano") { var aa = document.getElementById("ie-aa"); aa.value = S.ano; aa.onchange = function () { S.ano = +aa.value; atualiza(); }; }
     if (S.per === "livre") { document.getElementById("ie-de").onchange = function () { if (dataOk(this.value)) { S.de = this.value; atualiza(); } }; document.getElementById("ie-ate").onchange = function () { if (dataOk(this.value)) { S.ate = this.value; atualiza(); } }; }
   }
@@ -664,7 +687,21 @@
 
   // ---------------- salvar imagem ----------------
   function salvaImagem() {
-    var p = window.__iePer, es = window.__ieEsc, sz = mapa.getSize(), k = 2, topo = 64, rod = 96, W = sz.x, H = sz.y;
+    var p = window.__iePer, es = window.__ieEsc, sz = mapa.getSize(), k = 2, W = sz.x, H = sz.y;
+    // textos quebrados em linhas na largura da imagem (no celular o título não cabia numa linha só)
+    var FT = "700 18px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif", FS = "13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif", FR = "11px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    var med = document.createElement("canvas").getContext("2d");
+    function quebra(txt, fonte) {
+      med.font = fonte; var pal = String(txt).split(" "), lin = [], cur = "";
+      pal.forEach(function (w) { var t = cur ? cur + " " + w : w; if (cur && med.measureText(t).width > W - 24) { lin.push(cur); cur = w; } else cur = t; });
+      if (cur) lin.push(cur); return lin;
+    }
+    var fl = S.filtro ? " · " + (S.filtro.t === "semi" ? "Semiárido" : S.filtro.v) : "";
+    var visT = { valores: "valores por estação", pontos: "pontos", idw: "interpolação por krigagem", unid: "média por " + UNID[S.unid][1].toLowerCase() }[S.vis];
+    var atT = INFO.atualizado_seia || INFO.gerado_em;
+    var lT = quebra(NOMEVAR[S.vr] + " nas estações — " + p.nome + fl, FT), lS = quebra(validos().length + " estações com ≥ " + S.cob + "% dos dias com dado · " + visT, FS);
+    var lR = quebra("Fonte: SEIA/INEMA (rede pluviométrica) · INEMA – Meteorologia · dados até " + dBR(INFO.fim) + (atT ? " · atualizado em " + dBR(atT.slice(0, 10)) + " " + atT.slice(11, 16) : ""), FR);
+    var topo = 10 + lT.length * 23 + lS.length * 17 + 8, rod = 64 + lR.length * 15;
     var c = document.createElement("canvas"); c.width = W * k; c.height = (H + topo + rod) * k;
     var g = c.getContext("2d"); g.scale(k, k);
     g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H + topo + rod);
@@ -691,12 +728,11 @@
     g.restore();
     g.strokeStyle = "#d7dee6"; g.lineWidth = 1; g.strokeRect(.5, topo + .5, W - 1, H - 1);
     // título
-    var f = S.filtro ? " · " + (S.filtro.t === "semi" ? "Semiárido" : S.filtro.v) : "";
-    g.fillStyle = "#0b4f8a"; g.font = "700 18px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; g.textBaseline = "alphabetic";
-    g.fillText(NOMEVAR[S.vr] + " nas estações — " + p.nome + f, 12, 26);
-    g.fillStyle = "#5b6773"; g.font = "13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    var vis = { valores: "valores por estação", pontos: "pontos", idw: "interpolação por krigagem", unid: "média por " + UNID[S.unid][1].toLowerCase() }[S.vis];
-    g.fillText(validos().length + " estações com ≥ " + S.cob + "% dos dias com dado · " + vis, 12, 48);
+    var yy = 26;
+    g.fillStyle = "#0b4f8a"; g.font = FT; g.textBaseline = "alphabetic";
+    lT.forEach(function (l) { g.fillText(l, 12, yy); yy += 23; });
+    g.fillStyle = "#5b6773"; g.font = FS; yy -= 3;
+    lS.forEach(function (l) { g.fillText(l, 12, yy); yy += 17; });
     // legenda
     var y = topo + H + 14, x = 12;
     g.fillStyle = "#1d2733"; g.font = "600 12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
@@ -705,9 +741,8 @@
     es.cor.forEach(function (cc, i) { g.fillStyle = cc; g.fillRect(x + i * bw, y + 18, bw, 12); });
     g.strokeStyle = "#c9d2db"; g.strokeRect(x + .5, y + 18.5, bw * es.cor.length - 1, 11); g.fillStyle = "#5b6773";
     es.niv.forEach(function (v, i) { g.fillText(rotNiv(v), x + (i + 1) * bw, y + 44); });
-    g.textAlign = "left"; g.fillStyle = "#5b6773";
-    var at = INFO.atualizado_seia || INFO.gerado_em;
-    g.fillText("Fonte: SEIA/INEMA (rede pluviométrica) · INEMA – Meteorologia · dados até " + dBR(INFO.fim) + (at ? " · atualizado em " + dBR(at.slice(0, 10)) + " " + at.slice(11, 16) : ""), x, y + 70);
+    g.textAlign = "left"; g.fillStyle = "#5b6773"; g.font = FR;
+    lR.forEach(function (l, i) { g.fillText(l, x, y + 70 + i * 15); });
     c.toBlob(function (bl) {
       var a = document.createElement("a"); a.href = URL.createObjectURL(bl);
       a.download = "chuva_estacoes_" + p.de + "_" + p.ate + "_" + S.vis + ".png"; document.body.appendChild(a); a.click();
@@ -1289,8 +1324,8 @@
   // ---------------- link da página ----------------
   function url() {
     try {
-      var q = new URLSearchParams(location.search); ["n", "mes", "ano", "de", "ate", "estacao"].forEach(function (k) { q.delete(k); }); q.set("per", S.per); q.set("var", S.vr); q.set("vis", S.vis);
-      if (S.per === "dias") q.set("n", S.n); if (S.per === "mes") q.set("mes", S.mes); if (S.per === "ano") q.set("ano", S.ano);
+      var q = new URLSearchParams(location.search); ["n", "mes", "tri", "ano", "de", "ate", "estacao"].forEach(function (k) { q.delete(k); }); q.set("per", S.per); q.set("var", S.vr); q.set("vis", S.vis);
+      if (S.per === "dias") q.set("n", S.n); if (S.per === "mes") q.set("mes", S.mes); if (S.per === "tri") q.set("tri", S.tri); if (S.per === "ano") q.set("ano", S.ano);
       if (S.per === "livre") { q.set("de", S.de); q.set("ate", S.ate); }
       if (S.est) q.set("estacao", S.est);
       history.replaceState(null, "", location.pathname + "?" + q.toString() + location.hash);
