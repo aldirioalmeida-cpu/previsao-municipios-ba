@@ -8,6 +8,14 @@
   "use strict";
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
   var BASE = window.INEMA_MS_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/");
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  var BSECAS = BASE;   // base do ramo dados-secas (secas.json e os traçados mensais), resolvida na primeira carga
+  function baseSecas() { return (window.INEMA ? INEMA.base("dados-secas") : Promise.resolve(BASE)).then(function (b) { BSECAS = b; return b; }); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var RAIZ = document.getElementById("inema-secas");
   // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
   // a rolagem da página no celular (deslizar na vertical rola a página; horizontal ou dois dedos movem o mapa) e
@@ -125,11 +133,11 @@
   } catch (e) { /* ignora */ }
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), json(BASE + "secas/secas.json"), geo("mun")])
+  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), baseSecas().then(function (b) { return json(b + "secas/secas.json"); }), geo("mun")])
     .then(function (r) { D = r[1]; L = window.L; prepara(); })
     .catch(function (e) { $("ms-map").innerHTML = "<div class='ms-erro' style='margin:1rem'>Não foi possível carregar os dados (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("ms-atual").textContent = ""; });
 
-  function geo(t) { if (!GEO[t]) GEO[t] = json(BASE + "estacoes/camadas/" + TIPOS[t].arq + ".json"); return GEO[t]; }
+  function geo(t) { if (!GEO[t]) GEO[t] = TIPOS[t].arq === "municipios" ? munJ() : json(BASE + "estacoes/camadas/" + TIPOS[t].arq + ".json"); return GEO[t]; }
 
   // ---------- acesso aos dados ----------
   function tem(i) { return !!D.pior[i]; }   // meses em que o arquivo da ANA não permitiu o cálculo por área
@@ -234,7 +242,7 @@
     if (S.modo !== "orig") return;
     var m = D.meses[S.i];
     if (!m.mapa) { $("ms-tit").innerHTML += "<br><span style='color:#9a4a00'>Traçado não disponível neste mês" + (m.obs ? " (" + esc(m.obs) + ")" : "") + ".</span>"; return; }
-    var pede = ORIGC[m.m] || (ORIGC[m.m] = json(BASE + "secas/mapas/" + m.m + ".json"));
+    var pede = ORIGC[m.m] || (ORIGC[m.m] = json(BSECAS + "secas/mapas/" + m.m + ".json"));
     pede.then(function (o) {
       if (S.modo !== "orig" || D.meses[S.i].m !== m.m) return;
       ORIG.clearLayers();
@@ -456,7 +464,7 @@
   var COD = null;
   function codigos() { if (!COD) COD = json(BASE + "secas/codigos_ibge.json").catch(function () { return {}; }); return COD; }
   function limite() { if (!limite.p) limite.p = json(BASE + "estacoes/camadas/limite.json"); return limite.p; }
-  function tracadoMes(i) { var m = D.meses[i]; if (!m.mapa) return Promise.reject(new Error("traçado não disponível em " + nomeMes(m.m))); return ORIGC[m.m] || (ORIGC[m.m] = json(BASE + "secas/mapas/" + m.m + ".json")); }
+  function tracadoMes(i) { var m = D.meses[i]; if (!m.mapa) return Promise.reject(new Error("traçado não disponível em " + nomeMes(m.m))); return ORIGC[m.m] || (ORIGC[m.m] = json(BSECAS + "secas/mapas/" + m.m + ".json")); }
   function baixaBlob(b, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
   function sufixo() { return D.meses[S.i].m + "_" + (S.modo === "orig" ? "tracado" : S.modo) + (S.modo === "orig" ? "" : "_" + S.tipo); }
   function hoje() { return new Date().toLocaleDateString("pt-BR"); }
