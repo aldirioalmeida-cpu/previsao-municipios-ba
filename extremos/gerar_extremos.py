@@ -8,6 +8,7 @@ Para cada município (malha oficial do IBGE 2024) e cada dia local (00h–24h, h
   raj    maior rajada (km/h) entre os pixels
   urmin  menor umidade relativa (%) entre os pixels
   v      maior vento médio do dia a 10 m (km/h) entre os pixels
+  ic     maior índice de calor do dia (°C, NWS/NOAA: temperatura + umidade) entre os pixels (só ECMWF)
   mm_med chuva MÉDIA do dia no município (mm): média dos pixels ponderada pela área do município em cada pixel
          (usada pelo painel agrometeorológico)
 
@@ -202,8 +203,25 @@ def modelo_ecmwf(c, ini):
         cape = {p: campos[p]["mucape"] for p in campos if campos[p].get("mucape") is not None}
         trov, capemax, cp6 = potencial_tempestade(cape, cp, dentro, raj)
         dias.append({"max": tmax, "min": tmin, "mm": chuva, "raj": raj, "urmin": np.nanmin(rh, axis=0), "v": np.nanmean(vel, axis=0),
-                     "mm6": max_janela(tp, dentro, 6), "trov": trov, "cape": capemax, "cp6": cp6})
+                     "mm6": max_janela(tp, dentro, 6), "trov": trov, "cape": capemax, "cp6": cp6,
+                     "ic": np.nanmax(indice_calor(t, rh), axis=0)})
     return dias
+
+
+# Índice de calor (heat index do NWS/NOAA): sensação de calor que combina temperatura e umidade relativa no mesmo passo.
+# Equação de Rothfusz com os ajustes do NWS para umidade muito baixa ou muito alta; abaixo de ~27 °C usa a fórmula simples
+# de Steadman. Calculado a cada passo de 3 h (2t e 2d) em cada pixel; guarda o maior valor do dia.
+def indice_calor(t, rh):
+    f = t * 9 / 5 + 32
+    simples = 0.5 * (f + 61 + (f - 68) * 1.2 + rh * 0.094)
+    hi = (-42.379 + 2.04901523 * f + 10.14333127 * rh - .22475541 * f * rh - .00683783 * f * f - .05481717 * rh * rh
+          + .00122874 * f * f * rh + .00085282 * f * rh * rh - .00000199 * f * f * rh * rh)
+    seco = (rh < 13) & (f >= 80) & (f <= 112)
+    hi = np.where(seco, hi - ((13 - rh) / 4) * np.sqrt(np.clip(17 - np.abs(f - 95), 0, None) / 17), hi)
+    umido = (rh > 85) & (f >= 80) & (f <= 87)
+    hi = np.where(umido, hi + ((rh - 85) / 10) * ((87 - f) / 5), hi)
+    hi = np.where((simples + f) / 2 >= 80, hi, simples)
+    return (hi - 32) * 5 / 9
 
 
 # Potencial de tempestade (painel de alertas): em cada janela de 6 h do dia, combina a instabilidade (CAPE da parcela
@@ -362,7 +380,8 @@ def modelo_icon(cob, datas):
 # ------------------------------------------------------------ estatística por município
 REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 0), "urmin": ("min", 0), "v": ("max", 0),
          "mm6": ("max", 1),                       # maior chuva em 6 h no dia (painel de alertas)
-         "trov": ("max", 0), "cape": ("max", 0), "cp6": ("max", 1)}   # potencial de tempestade (só ECMWF)
+         "trov": ("max", 0), "cape": ("max", 0), "cp6": ("max", 1),   # potencial de tempestade (só ECMWF)
+         "ic": ("max", 0)}                        # maior índice de calor do dia (só ECMWF)
 
 
 def por_municipio(dias, cob):
