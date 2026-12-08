@@ -61,6 +61,9 @@
     temp: { nome: "Temperatura elevada", curto: "Temp. máx.", campo: "max", un: "°C", casas: 0, sobe: true, lim: [36, 37, 41],
       oque: "maior temperatura máxima prevista entre os pixels do município",
       ref: "Critério do INEMA (limiares absolutos de temperatura máxima). O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município." },
+    ic: { nome: "Índice de calor (calor com umidade)", curto: "Índ. calor", campo: "ic", un: "°C", casas: 0, sobe: true, lim: [40, 45, 51],
+      oque: "maior índice de calor do dia entre os pixels do município: a sensação de calor que combina temperatura e umidade relativa, calculada a cada 3 horas",
+      ref: "Índice de calor do NWS/NOAA (equação de Rothfusz). Faixas a partir da tabela do NWS: “perigo” de 40 a 51 °C, dividida em atenção (40 a 45 °C) e alerta (46 a 51 °C); “perigo extremo” a partir de 52 °C. Nessas condições, cãibras, exaustão e insolação ficam prováveis com exposição prolongada ao sol ou esforço físico. A faixa “cuidado extremo” do NWS (33 a 39 °C) não gera alerta, porque é comum em boa parte da Bahia." },
     umid: { nome: "Umidade relativa reduzida", curto: "UR mín.", campo: "urmin", un: "%", casas: 0, sobe: false, lim: [30, 20, 12],
       oque: "menor umidade relativa prevista entre os pixels do município",
       ref: "Critério de baixa umidade do INMET, alinhado à OMS e à Defesa Civil." },
@@ -68,7 +71,7 @@
       oque: "maior rajada de vento a 10 m prevista entre os pixels do município",
       ref: "Critério do INEMA para rajadas de vento." }
   };
-  var ORDEM = ["todos", "chuva24", "chuva6", "trov", "temp", "umid", "vento"];
+  var ORDEM = ["todos", "chuva24", "chuva6", "trov", "temp", "ic", "umid", "vento"];
   // mapas que juntam variáveis: o município recebe o maior nível entre elas
   var GRUPOS = { todos: null };
   var NOMEG = { todos: "Todos os alertas" };
