@@ -13,6 +13,7 @@ Uso: python inicio/gerar_inicio.py   (na raiz do repositório; lê os dados publ
 """
 import datetime
 import json
+import math
 import os
 import sys
 import unicodedata
@@ -95,7 +96,7 @@ def nivel(k, x):
     if x is None:
         return None
     campo, l, sobe = VARS[k]
-    v = int(round(x)) if x >= 0 else -int(round(-x))
+    v = math.floor(x + 0.5)     # igual ao Math.round do painel de alertas (o round do Python arredonda 80,5 para 80)
     if sobe:
         return 3 if v > l[2] else 2 if v > l[1] else 1 if v >= l[0] else 0
     return 3 if v < l[2] else 2 if v <= l[1] else 1 if v <= l[0] else 0
@@ -136,7 +137,7 @@ def alertas():
         for tid, tnome, ks, un in TIPOS:
             lista = []
             for nome, x in m.items():
-                best, val = 0, None
+                best, val, kb = 0, None, None
                 for k in ks:
                     if k == "trov":
                         a = x.get("trov")
@@ -147,15 +148,17 @@ def alertas():
                         v = a[i] if a else None
                         n = nivel(k, v)
                     if n and n > best:
-                        best, val = n, v
+                        best, val, kb = n, v, k
                 if best:
-                    lista.append((best, val, nome))
+                    lista.append((best, val, nome, kb))
                     por_mun.setdefault(chave(nome), [{}, {}])[di][tid] = best
             lista.sort(key=lambda t: (-t[0], -(t[1] or 0) if tid != "umidade" else (t[1] or 0)))
             cont = [0, 0, 0, 0]
-            for n, _, _ in lista:
-                cont[n] += 1
-            tipos[tid] = {"nome": tnome, "un": un, "cont": cont[1:], "top": [[nm, None if v is None else round(v, 1), n] for n, v, nm in lista[:3]]}
+            for t in lista:
+                cont[t[0]] += 1
+            # 4º item: unidade própria quando o nível veio da chuva em 6 h (o valor não é o total do dia)
+            tipos[tid] = {"nome": tnome, "un": un, "cont": cont[1:],
+                          "top": [[nm, None if v is None else round(v, 1), n] + (["mm em 6 h"] if kb == "chuva6" else []) for n, v, nm, kb in lista[:3]]}
         dias.append({"data": d, "tipos": tipos})
     return {"rodada": e["modelos"]["ecmwf"].get("rodada"), "gerado_em": e.get("gerado_em"), "dias": dias, "por_mun": por_mun}
 
@@ -219,8 +222,33 @@ def focos():
     ult = None
     if u:
         ult = (datetime.datetime.strptime(u, "%Y-%m-%d %H%M").replace(tzinfo=datetime.timezone.utc).astimezone(BA)).strftime("%Y-%m-%dT%H:%M")
+    # focos do mês até hoje x o mesmo período (dia 1 até o mesmo dia) nos anos anteriores da série de referência
+    mes = None
+    try:
+        hoje = t1.date()
+        ini = hoje.replace(day=1)
+        cur = 0
+        for arr in pts:
+            for p in arr:
+                if ini <= d0ref + datetime.timedelta(days=p[2]) <= hoje:
+                    cur += 1
+        cpos = {c: i for i, c in enumerate(ref["campos"])}
+        anos = {}
+        for ln in ref["linhas"]:
+            d = d0ref + datetime.timedelta(days=ln[cpos["dia"]])
+            if d.year < hoje.year and d.month == hoje.month and d.day <= hoje.day:
+                anos[d.year] = anos.get(d.year, 0) + ln[cpos["focos"]]
+        a0 = int(meta["anos_ref"][0]) if meta.get("anos_ref") else min(anos or [hoje.year])
+        serie = sorted(anos.get(y, 0) for y in range(a0, hoje.year))
+        if len(serie) >= 10:
+            q = lambda f: serie[min(len(serie) - 1, int(round(f * (len(serie) - 1))))]
+            mes = {"n": cur, "ate": hoje.isoformat(), "media": round(sum(serie) / len(serie)),
+                   "p": [q(.25), q(.75), q(.9), serie[-1]], "anos": [a0, hoje.year - 1]}
+    except Exception as e:
+        ERROS["focos_mes"] = str(e)
     return {"ate": g.astimezone(BA).strftime("%Y-%m-%dT%H:%M"), "n": cont[0], "ant": cont[1], "mun": len(por),
-            "top": [[munn[i][0], n] for i, n in top], "ultimo": ult, "satelite": meta.get("sat_ref")}
+            "top": [[munn[i][0], n] for i, n in top], "ultimo": ult, "satelite": meta.get("sat_ref"), "mes": mes,
+            "por_mun": {chave(munn[i][0]): n for i, n in por.items()}}
 
 
 def _fluvio():
@@ -262,7 +290,12 @@ def chuva():
             rec.append((round(v[i], 1), n, s.get("mun")))
     fortes = sorted([r for r in rec if r[0] >= LIMIAR_CHUVA], key=lambda r: -r[0])
     ini = fim - datetime.timedelta(days=1)
-    return {"limiar": LIMIAR_CHUVA, "n_est": len(rec), "n_acima": len(fortes),
+    pm = {}     # maior chuva medida por município (para a faixa "seu município")
+    for mm, _, mun in rec:
+        if mun:
+            k = chave(mun)
+            pm[k] = max(pm.get(k, 0), mm)
+    return {"limiar": LIMIAR_CHUVA, "n_est": len(rec), "n_acima": len(fortes), "por_mun": pm,
             "top": [[n, mun, mm] for mm, n, mun in fortes[:5]],
             "max": max(rec)[0] if rec else None,
             "ini": ini.isoformat() + "T09:00", "fim": fim.isoformat() + "T09:00",
@@ -275,6 +308,8 @@ def rios(est):
     ordem = ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"]
     cont = {k: 0 for k in ordem}
     dest = []
+    tend = {"sobe": 0, "estavel": 0, "desce": 0}
+    pm = {}     # pior situação por município (para a faixa "seu município")
     for s in est:
         if s.get("cota") is None or idade_h(s.get("t")) > 24:
             sit = "semdado"
@@ -296,13 +331,91 @@ def rios(est):
         cont[sit] += 1
         if sit in ("emergencia", "alerta", "atencao"):
             dest.append([ordem.index(sit), s["n"], s.get("rio"), s.get("mun"), sit, s.get("d24"), s.get("tend")])
-    dest.sort(key=lambda t: t[0])
-    # tendência nas últimas 6 h (variação de ±5 cm, mesma regra do painel Rios)
-    tend = {"sobe": 0, "estavel": 0, "desce": 0}
-    for s in est:
-        if s.get("tend") in tend and idade_h(s.get("t")) <= 6:
+        recente = idade_h(s.get("t")) <= 6
+        # tendência nas últimas 6 h (variação de ±5 cm, mesma regra do painel Rios), no mesmo conjunto da régua
+        if sit not in ("semdado", "semref") and s.get("tend") in tend and recente:
             tend[s["tend"]] += 1
-    return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est)}
+        if s.get("mun") and sit not in ("semdado", "semref"):
+            k = chave(s["mun"])
+            grav = ["emergencia", "alerta", "atencao", "seca", "normal"]
+            if k not in pm or grav.index(sit) < grav.index(pm[k][0]):
+                pm[k] = [sit, s.get("rio") or s["n"], s.get("tend") if recente else None]
+    dest.sort(key=lambda t: t[0])
+    return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est), "por_mun": pm}
+
+
+@parte("mar")
+def mar():
+    """ondas e vento no litoral nas próximas 72 h (robô mar/gerar_mar.py) e, por município do litoral, marés e ondas de hoje/amanhã.
+    Ressaca (indicativo): ondas de 2,5 m ou mais com vento de 39 km/h ou mais (Beaufort 6) na mesma hora."""
+    m = ler("dados-previsao", "mar.json")
+    ini = datetime.datetime.fromisoformat(m["inicio"][:16])
+    agora = AGORA.replace(tzinfo=None)
+    h0 = max(0, int((agora - ini).total_seconds() // 3600))
+    h1 = min(m["horas"], h0 + 72)
+    hora = lambda i: (ini + datetime.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M")
+    mx, res = None, {}
+    pm = {}
+    for p in m["pontos"]:
+        c = m["celulas"][p["c"]]
+        for i in range(h0, h1):
+            hs = c["hs"][i] if i < len(c["hs"]) else None
+            if hs is None:
+                continue
+            hs /= 100
+            if not mx or hs > mx[0]:
+                mx = (hs, p["n"], p["mun"], i)
+            v = p["v"][i] if i < len(p.get("v") or []) else None
+            if hs >= 2.5 and v is not None and v >= 39:
+                res.setdefault(p["mun"], i)
+        k = chave(p["mun"])
+        if k in pm:
+            continue
+        # marés de 1 h atrás até 30 h à frente, horário da Bahia
+        mares = [[(ini + datetime.timedelta(hours=e[0])).strftime("%Y-%m-%dT%H:%M"), round(e[1], 1), e[2]]
+                 for e in c["mares"] if h0 - 1 <= e[0] <= h0 + 30]
+        dias = []
+        for d in range(2):
+            a = int((datetime.datetime.combine(AGORA.date() + datetime.timedelta(days=d), datetime.time()) - ini).total_seconds() // 3600)
+            vals = [x for x in c["hs"][max(0, a):max(0, a + 24)] if x is not None]
+            dias.append(round(max(vals) / 100, 1) if vals else None)
+        pm[k] = {"n": p["n"], "m": mares, "hs": dias, "agua": c.get("agua")}
+    return {"gerado_em": m.get("gerado_em"), "h": h1 - h0,
+            "max": mx and {"hs": round(mx[0], 1), "n": mx[1], "mun": mx[2], "t": hora(mx[3])},
+            "ressaca": sorted(res, key=lambda k: res[k])[:4], "ressaca_t": hora(min(res.values())) if res else None,
+            "por_mun": pm}
+
+
+@parte("vegetacao")
+def vegetacao():
+    """saúde da vegetação (VHI, NOAA STAR) na última semana: % da área do estado com estresse e área por classe de VHI"""
+    v = ler("dados-vegetacao", "vegetacao/semanal.json")
+    area = v["area"]
+    thr = [10, 20, 30, 40, 60]
+
+    def semana(j):
+        tot = est = sev = 0.0
+        cls = [0.0] * 6
+        for i, a in enumerate(area):
+            x = v["vhi"][i][j] if j < len(v["vhi"][i]) else None
+            if x is None or not a:
+                continue
+            tot += a
+            est += a * (v["est"][i][j] or 0)
+            sev += a * (v["sev"][i][j] or 0)
+            cls[sum(1 for t in thr if x >= t)] += a
+        if tot < .5 * sum(a for a in area if a):
+            return None
+        return {"est": round(est / tot), "sev": round(sev / tot), "cls": [round(100 * c / tot, 1) for c in cls]}
+
+    j = len(v["semanas"]) - 1
+    while j > 0 and semana(j) is None:
+        j -= 1
+    s = semana(j)
+    a4 = semana(j - 4) if j >= 4 else None
+    a52 = semana(j - 52) if j >= 52 else None
+    s.update({"sem": v["semanas"][j], "data": v["datas"][j], "est4": a4 and a4["est"], "est52": a52 and a52["est"]})
+    return s
 
 
 @parte("seca")
@@ -349,23 +462,31 @@ def clima():
             break
     except Exception as ex:
         ERROS["enos"] = str(ex)
-    t = ler("dados-clima", "clima/tendencia.json")
-    fr = (ler(None, "clima/pesos.json").get("n") or {}).get("frac") or []
-    H = next((h for h in t["horizontes"] if h["id"] == "m2"), t["horizontes"][0])
-    N = t["nmme"]["prate"][H["id"]]
-    cnt, tot = {"b": 0, "n": 0, "a": 0, "s": 0}, 0
-    for c, pb in enumerate(N["pb"]):
-        w = fr[c] if c < len(fr) else 0
-        pa = N["pa"][c]
-        pn = N["pn"][c] if N.get("pn") else (None if pb is None or pa is None else 100 - pb - pa)
-        if not w or pb is None or pa is None:
-            continue
-        tot += w
-        mx = max(pb, pn, pa)
-        k = "s" if mx < 40 else "b" if mx == pb else "a" if mx == pa else "n"
-        cnt[k] += w
-    dom = max(cnt, key=lambda k: cnt[k]) if tot else None
-    out["tend"] = {"mes": H.get("nome", "").split(" (")[0], "dom": dom, "pct": round(100 * cnt[dom] / tot) if dom else None}
+    # tendência de chuva: independente do ENOS (uma falha aqui não derruba o cartão do Pacífico)
+    try:
+        t = ler("dados-clima", "clima/tendencia.json")
+        fr = (ler(None, "clima/pesos.json").get("n") or {}).get("frac") or []
+        H = next((h for h in t["horizontes"] if h["id"] == "m2"), t["horizontes"][0])
+        N = t["nmme"]["prate"][H["id"]]
+        cnt, tot = {"b": 0, "n": 0, "a": 0, "s": 0}, 0
+        for c, pb in enumerate(N["pb"]):
+            w = fr[c] if c < len(fr) else 0
+            pa = N["pa"][c]
+            if not w or pb is None or pa is None:
+                continue
+            pn = N["pn"][c] if N.get("pn") and c < len(N["pn"]) else None
+            if pn is None:
+                pn = 100 - pb - pa
+            tot += w
+            mx = max(pb, pn, pa)
+            k = "s" if mx < 40 else "b" if mx == pb else "a" if mx == pa else "n"
+            cnt[k] += w
+        dom = max(cnt, key=lambda k: cnt[k]) if tot else None
+        out["tend"] = {"mes": H.get("nome", "").split(" (")[0], "dom": dom, "pct": round(100 * cnt[dom] / tot) if dom else None}
+    except Exception as ex:
+        ERROS["tendencia"] = "%s: %s" % (type(ex).__name__, ex)
+    if not out:
+        raise RuntimeError("ENOS e tendência indisponíveis")
     return out
 
 
@@ -399,7 +520,8 @@ def main():
             f.pop("por_mun", None)
     out = {"v": 1, "gerado_em": AGORA.strftime("%Y-%m-%dT%H:%M-03:00"), "datas": DIAS,
            "previsao_em": prev and prev["gerado_em"], "mun": mun, "alertas": al, "fogo": fg,
-           "focos": focos(), "chuva": ch, "rios": rs, "seca": seca(), "clima": clima(), "erros": ERROS}
+           "focos": focos(), "chuva": ch, "rios": rs, "seca": seca(), "clima": clima(),
+           "mar": mar(), "vegetacao": vegetacao(), "erros": ERROS}
     os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
     tmp = SAIDA + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
