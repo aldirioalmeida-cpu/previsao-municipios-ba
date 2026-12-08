@@ -77,7 +77,7 @@ VARS = {   # campo, limiares, sobe
     "chuva24": ("mm", (40, 80, 150), True),
     "chuva6": ("mm6", (30, 40, 60), True),
     "temp": ("max", (36, 37, 41), True),
-    "ic": ("ic", (40, 45, 51), True),
+    "ic": ("ic", (38, 40, 44), True),   # atenção ≥ 38, alerta ≥ 41, máximo ≥ 45 °C (desde 08/12/2026)
     "umid": ("urmin", (30, 20, 12), False),
     "vento": ("raj", (60, 80, 120), True),
 }
@@ -315,9 +315,18 @@ def clima():
     try:
         e = ler("dados-enos", "enos.json")
         st = (e.get("situacao") or {}).get("status", "")
-        out["enos"] = "El Niño" if "El Ni" in st else "La Niña" if "La Ni" in st else "Neutro"
+        # status do CPC/NOAA: "X Watch" = vigilância (ainda neutro), "X Advisory" = em curso,
+        # "Final X Advisory" = evento encerrado (volta a neutro), "Not Active"/"ENSO-neutral" = neutro
+        fase = "El Niño" if "El Ni" in st else "La Niña" if "La Ni" in st else None
+        sl = st.lower()
+        sit = "neutro" if not fase else "encerrado" if "final" in sl else "em_curso" if "advisory" in sl else "vigilancia" if "watch" in sl else "neutro"
+        out["enos"] = fase if sit == "em_curso" else "Neutro"
+        out["enos_sit"] = sit
+        if fase and sit in ("vigilancia", "encerrado"):
+            out["enos_ref"] = fase          # fase em vigilância ou que acabou de terminar
         out["enos_txt"] = st
-        # intensidade pelo último trimestre do RONI (índice oficial do CPC/NOAA desde 2025; ONI se faltar)
+        # intensidade pelo último trimestre do RONI (índice oficial do CPC/NOAA desde 2025; ONI se faltar).
+        # Classes fraco/moderado/forte/muito forte (0,5/1,0/1,5/2,0 °C) são convenção usual, não classificação oficial do CPC.
         tris = ["DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"]
         mes3 = ["dez", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez", "jan"]
         for nome in ("roni", "oni"):
