@@ -74,7 +74,13 @@
     var INTENS = {51:1,53:1,55:1,61:1,80:1,63:2,81:2,65:3,82:3};
     var NUVEM_POR_CODIGO = {0:10, 1:30, 2:55, 3:85};
 
-    function condicao(codigo, nuvem) {
+    /* chuva mínima para anunciar chuva no ícone e no texto: 1 mm no dia, 0,5 mm num período de 6 h.
+       Abaixo disso, códigos de garoa/chuva/trovoada do modelo viram só a condição do céu (ex.: 0,1 mm não é "chuva fraca"). */
+    var LIM_DIA = 1, LIM_PER = 0.5;
+    function condicao(codigo, nuvem, mm, lim) {
+      if (mm != null && mm < (lim || LIM_DIA) && (codigo >= 51 && codigo <= 67 || codigo >= 80)) {
+        codigo = -1; if (nuvem == null) nuvem = 55;
+      }
       if (nuvem == null) nuvem = NUVEM_POR_CODIGO[codigo] != null ? NUVEM_POR_CODIGO[codigo] : 85;
       var ceu = nuvem <= 20 ? "Céu claro" : nuvem <= 40 ? "Poucas nuvens" : nuvem <= 70 ? "Parcialmente nublado" : "Nublado";
       var chuva = CHUVA[codigo] || "", tipo;
@@ -248,7 +254,7 @@
       if (!lista) return out;
       PERIODOS.forEach(function (p, k) {
         var v = lista[k]; if (!v) return;
-        NOITE = p[1] === 0 || p[1] === 18; var cnd = condicao(v[2], v[3]); NOITE = false;
+        NOITE = p[1] === 0 || p[1] === 18; var cnd = condicao(v[2], v[3], v[1], LIM_PER); NOITE = false;
         var ini = data + "T" + String(p[1]).padStart(2, "0") + ":00", fim = p[1] === 18 ? data + "T24:00" : data + "T" + String(p[1] + 6).padStart(2, "0") + ":00";
         out.push({ nome: p[0], quando: p[3], temp: v[0], mm: v[1], svg: cnd.svg, texto: cnd.texto, passou: fim <= agora, agora: ini <= agora && agora < fim });
       });
@@ -297,12 +303,12 @@
 
     /* ---------- Resumo de hoje (uma frase no topo) ---------- */
     function resumo(nome, m, i, ps, ehHoje) {
-      var c = condicao(m.c[i], m.n ? m.n[i] : null).texto.toLowerCase();
+      var c = condicao(m.c[i], m.n ? m.n[i] : null, m.mm[i]).texto.toLowerCase();
       var s = "<b>" + (ehHoje ? "Hoje" : "Amanhã") + " em " + esc(nome) + ":</b> " + c + ", mínima de " + num(m.min[i]) + "° e máxima de " + num(m.max[i]) + "°. ";
       var chuvaP = ps.filter(function (p) { return !p.passou && p.mm >= 0.5; });
       if (chuvaP.length) { var it = chuvaP.map(function (p) { return p.quando + " (" + num(p.mm, 1) + " mm)"; }); s += "Chuva " + (it.length > 1 ? it.slice(0, -1).join(", ") + " e " + it[it.length - 1] : it[0]) + ". "; }
       else if (ps.length) s += "Sem chuva significativa prevista" + (ehHoje ? " no restante do dia" : "") + ". ";
-      else if (m.mm[i] >= 0.5) s += "Chuva prevista: " + num(m.mm[i], 1) + " mm. ";
+      else if (m.mm[i] >= LIM_DIA) s += "Chuva prevista: " + num(m.mm[i], 1) + " mm. ";
       var al = alertasDia(m, i);
       if (al.length) s += '<span class="ip-res-alerta">Atenção: ' + al.map(function (a) { return a.txt.toLowerCase(); }).join(", ") + ".</span>";
       return s;
@@ -391,7 +397,7 @@
         var sem = ehHoje ? "Hoje" : data.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "");
         var dm = data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
         var ps = calcPeriodos(m, i, dados.datas[i], agora);
-        var t = condicao(m.c[i], m.n ? m.n[i] : null), al = alertasDia(m, i);
+        var t = condicao(m.c[i], m.n ? m.n[i] : null, m.mm[i]), al = alertasDia(m, i);
         if (n === 1) res = resumo(nome, m, i, ps, ehHoje);
         dias.push({ rot: ehHoje ? "Hoje" : sem.slice(0, 3), dm: dm, ps: ps });
         html += '<div class="ip-dia' + (ehHoje ? " ip-hoje" : "") + '">' +
