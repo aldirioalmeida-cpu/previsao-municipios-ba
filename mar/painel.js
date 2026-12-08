@@ -60,7 +60,7 @@
   function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
-  function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
+  function carregaCss(u) { return new Promise(function (ok) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; l.onload = l.onerror = function () { ok(); }; document.head.appendChild(l); setTimeout(ok, 4000); }); }
   // horas da série -> data/hora local (a série começa às 00h do 1º dia, horário da Bahia)
   function quando(h) { var m = Math.round(h * 60), d = Math.floor(m / 1440), r = m - d * 1440; return { d: d, hh: Math.floor(r / 60), mm: r % 60 }; }
   function hm(h) { var q = quando(h); return ("0" + q.hh).slice(-2) + ":" + ("0" + q.mm).slice(-2); }
@@ -143,9 +143,9 @@
     "<div class='im2-flut' id='im2-flut' role='group' aria-label='Trocar o dia'></div>";
   $("im2-map").innerHTML = "<div class='im2-status' style='margin:1rem'>Carregando mapa e previsão…</div>";
 
-  carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), dadosJ("dados-previsao", "mar.json"), json(BASE + "estacoes/camadas/limite.json").catch(function () { return null; })])
-    .then(function (r) { D = r[1]; LIM = r[2]; prepara(); })
+  var cssP = carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
+  Promise.all([cssP, carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), dadosJ("dados-previsao", "mar.json"), json(BASE + "estacoes/camadas/limite.json").catch(function () { return null; })])
+    .then(function (r) { D = r[2]; LIM = r[3]; prepara(); })
     .catch(function (e) { $("im2-map").innerHTML = "<div class='im2-erro' style='margin:1rem'>Não foi possível carregar a previsão (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("im2-atual").textContent = ""; });
 
   function prepara() {
@@ -195,6 +195,15 @@
     $("im2-map").innerHTML = "";
     mapa = L.map("im2-map", { preferCanvas: true, zoomSnap: .25, zoomControl: false }).fitBounds(BA);
     L.control.zoom({ position: "topright" }).addTo(mapa);
+    // o portal pode montar o mapa antes de o contêiner ter tamanho (ou antes do CSS do Leaflet): reajusta quando ganhar tamanho
+    var cx = $("im2-map"), enq = false;
+    var ajusta = function () {
+      if (!mapa || !cx.clientWidth || !cx.clientHeight) return;
+      mapa.invalidateSize();
+      if (!enq) { enq = true; mapa.fitBounds(BA); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(ajusta).observe(cx);
+    setTimeout(ajusta, 400); setTimeout(ajusta, 1500); window.addEventListener("load", ajusta);
     var Ctl = L.Control.extend({ options: { position: "topright" }, onAdd: function () {
       var d = L.DomUtil.create("div", "im2-ctl leaflet-bar"); d.innerHTML = "<button type='button' title='Recentralizar no litoral' aria-label='Recentralizar no litoral'>⌖</button>";
       L.DomEvent.disableClickPropagation(d); d.firstChild.onclick = function () { mapa.fitBounds(BA); }; return d; } });
