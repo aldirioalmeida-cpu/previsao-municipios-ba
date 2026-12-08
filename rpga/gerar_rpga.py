@@ -1,0 +1,286 @@
+"""Ficha integrada por RPGA (Regiões de Planejamento e Gestão das Águas da Bahia) -> rpga/resumo.json
+
+Junta, para cada RPGA, o que os outros robôs já publicam por município (nada é baixado de novo, a não ser os rios):
+  prev   previsão de 7 dias (ECMWF, extremos.json): chuva média e máxima entre os municípios, Tmáx, municípios com >= 50 mm em 3 dias
+  chuva  chuva observada no último mês (CHIRPS, chuva/mensal.json) e a normal 1991-2020 do mesmo mês
+  rios   estações fluviométricas com leitura recente (ramo fluvio-dados), pelo percentil da cota no mês
+  seca   % da área em cada classe do Monitor de Secas no último mapa (secas/secas.json)
+  veg    índice de saúde da vegetação VHI da última semana (vegetacao/semanal.json)
+  fogo   risco de incêndio hoje e nos próximos 7 dias, focos dos últimos 7 dias (risco/risco.json)
+  tend   tendência de chuva (probabilidades abaixo/normal/acima do NMME) por horizonte (clima/tendencia.json)
+Cada parte é independente: se uma fonte faltar ou mudar de formato, a parte fica nula e o resto sai normalmente.
+Uso: python rpga/gerar_rpga.py   (na raiz do repositório)
+"""
+import datetime
+import json
+import os
+import sys
+import unicodedata
+import urllib.request
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.environ.get("GITHUB_REPOSITORY", "aldirioalmeida-cpu/previsao-municipios-ba")
+SAIDA = os.path.join(RAIZ, "rpga", "resumo.json")
+ERROS = {}
+
+
+# de que ramo de dados vem cada arquivo, quando não está na pasta (depois que os dados saírem do ramo principal)
+RAMO_DE = {"chuva/mensal.json": "dados-chuva", "risco/risco.json": "dados-risco", "secas/secas.json": "dados-secas",
+           "vegetacao/semanal.json": "dados-vegetacao", "clima/tendencia.json": "dados-clima", "extremos.json": "dados-previsao"}
+CDN = "https://cdn.jsdelivr.net/gh/%s@" % REPO
+
+
+def baixar(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "inema-rpga"}), timeout=90) as f:
+        return json.load(f)
+
+
+def ler(rel):
+    p = os.path.join(RAIZ, rel)
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    ramo = RAMO_DE.get(rel)
+    if ramo:
+        try:
+            return baixar(CDN + baixar(CDN + ramo + "/info.json")["commit"] + "/" + rel)
+        except Exception as e:
+            print("aviso: %s não veio do ramo %s (%s); tento o principal" % (rel, ramo, e), file=sys.stderr)
+    return baixar(CDN + "main/" + rel)
+
+
+def chave(s):
+    s = unicodedata.normalize("NFD", s or "").encode("ascii", "ignore").decode().lower()
+    return "".join(c for c in s if c.isalnum())
+
+
+APELIDO = {chave("Ibirapoã"): chave("Ibirapuã"), chave("Lafayette"): chave("Lafaiete"),
+           chave("Muquém de São Francisco"): chave("Muquém do São Francisco")}
+
+
+def k(nome):
+    c = chave(nome)
+    return APELIDO.get(c, c)
+
+
+def parte(nome):
+    def deco(fn):
+        def roda(*a):
+            try:
+                return fn(*a)
+            except Exception as e:  # uma fonte com problema não derruba a ficha
+                ERROS[nome] = "%s: %s" % (type(e).__name__, e)
+                print("aviso: parte %s ficou de fora: %s" % (nome, ERROS[nome]), file=sys.stderr)
+                return None
+        return roda
+    return deco
+
+
+def r1(x):
+    return None if x is None else round(x, 1)
+
+
+# ---------------------------------------------------------------- RPGA e municípios
+MUN = ler("comum/municipios.json")["f"]
+RPGA_DE = {k(f["n"]): f["rpga"] for f in MUN}
+GEO = ler("mapas/rpga_ba.geojson")["features"]
+RPGAS = []
+for ft in GEO:
+    p = ft["properties"]
+    if p["nome"] not in [r["nome"] for r in RPGAS]:
+        RPGAS.append({"nome": p["nome"], "codigo": p.get("codigo"), "bacias": p.get("bacias"),
+                      "gestao": p.get("gestao"), "comite": p.get("comite")})
+NOMES = [r["nome"] for r in RPGAS]
+MUNS = {n: sorted(f["n"] for f in MUN if f["rpga"] == n) for n in NOMES}
+
+
+def por_rpga(nomes_mun, valores, pesos=None):
+    """agrupa valores municipais por RPGA -> {rpga: [(valor, peso)]}"""
+    g = {n: [] for n in NOMES}
+    for i, nm in enumerate(nomes_mun):
+        r = RPGA_DE.get(k(nm))
+        v = valores[i]
+        if r in g and v is not None:
+            g[r].append((v, pesos[i] if pesos else 1.0))
+    return g
+
+
+def media(par):
+    s = sum(w for _, w in par)
+    return sum(v * w for v, w in par) / s if s else None
+
+
+# ---------------------------------------------------------------- partes
+@parte("prev")
+def prevista():
+    e = ler("extremos.json")
+    m = e["modelos"]["ecmwf"]["municipios"]
+    nomes = list(m)
+    tot = [sum(x or 0 for x in m[n]["mm"]) for n in nomes]
+    tmax = [max(x for x in m[n]["max"] if x is not None) for n in nomes]
+    n50 = [1 if any(sum(m[n]["mm"][i:i + 3]) >= 50 for i in range(len(m[n]["mm"]) - 2)) else 0 for n in nomes]
+    gt, gx, g5 = por_rpga(nomes, tot), por_rpga(nomes, tmax), por_rpga(nomes, n50)
+    out = {}
+    for r in NOMES:
+        if not gt[r]:
+            continue
+        out[r] = {"mm_med": r1(media(gt[r])), "mm_max": r1(max(v for v, _ in gt[r])),
+                  "tmax": max(v for v, _ in gx[r]), "n50": sum(v for v, _ in g5[r]), "n_mun": len(gt[r])}
+    return {"datas": e["datas"], "rodada": e["modelos"]["ecmwf"].get("rodada"), "por": out}
+
+
+@parte("chuva")
+def chuva():
+    c = ler("chuva/mensal.json")
+    a0, m0 = map(int, c["inicio"].split("-"))
+    par = (c.get("parciais") or [None])[-1]
+    if par and par.get("completo"):
+        mes, val = par["mes"], par["v"]
+    else:
+        mes, val = c["fim"], [s[-1] for s in c["v"]]
+    ano, mm = map(int, mes.split("-"))
+    idx = [(y - a0) * 12 + (mm - m0) for y in range(1991, 2021)]
+    norm = []
+    for s in c["v"]:
+        xs = [s[i] for i in idx if 0 <= i < len(s) and s[i] is not None]
+        norm.append(sum(xs) / len(xs) if xs else None)
+    gv, gn = por_rpga(c["mun"], val, c["area"]), por_rpga(c["mun"], norm, c["area"])
+    out = {}
+    for r in NOMES:
+        v, n = media(gv[r]), media(gn[r])
+        if v is None:
+            continue
+        out[r] = {"mm": r1(v), "normal": r1(n), "anom": round(100 * (v - n) / n) if n else None}
+    return {"mes": mes, "preliminar": bool(par and par.get("preliminar") and par["mes"] == mes), "por": out}
+
+
+def classe_rio(p):
+    if p is None:
+        return None
+    return "muito_abaixo" if p < 10 else "abaixo" if p < 25 else "normal" if p <= 75 else "acima" if p <= 90 else "muito_acima"
+
+
+@parte("rios")
+def rios():
+    info = baixar(CDN + "fluvio-dados/fluvio/info.json")
+    est = baixar(CDN + info["commit"] + "/fluvio/estacoes.json")
+    agora = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).replace(tzinfo=None)
+    out = {r: {"n": 0, "classes": {}, "est": []} for r in NOMES}
+    for s in est:
+        r = RPGA_DE.get(k(s.get("mun")))
+        if r not in out or s.get("cota") is None or not s.get("t"):
+            continue
+        try:
+            idade = (agora - datetime.datetime.fromisoformat(s["t"][:16])).total_seconds() / 86400
+        except ValueError:
+            continue
+        if idade > 3:          # leitura velha não entra na situação de hoje
+            continue
+        cl = classe_rio(s.get("pct"))
+        o = out[r]
+        o["n"] += 1
+        if cl:
+            o["classes"][cl] = o["classes"].get(cl, 0) + 1
+        o["est"].append({"c": s["c"], "n": s["n"], "rio": s.get("rio"), "mun": s.get("mun"), "pct": s.get("pct"), "t": s["t"]})
+    for o in out.values():
+        o["est"].sort(key=lambda x: -(x["pct"] if x["pct"] is not None else -1))
+        o["est"] = o["est"][:8]
+    return {"commit": info["commit"], "por": {r: o for r, o in out.items() if o["n"]}}
+
+
+@parte("seca")
+def seca():
+    s = ler("secas/secas.json")
+    u = s["unid"]["rpga"]
+    ult = min(len(s["meses"]), len(u["pct"])) - 1
+    pct = u["pct"][ult]
+    return {"mes": s["meses"][ult]["m"], "classes": ["Sem seca", "S0", "S1", "S2", "S3", "S4"],
+            "por": {n: pct[i] for i, n in enumerate(u["nomes"]) if pct[i] is not None}}
+
+
+@parte("veg")
+def veg():
+    v = ler("vegetacao/semanal.json")
+    j = len(v["datas"]) - 1
+    vals = [s[j] for s in v["vhi"]]
+    est = [None if x is None else (1.0 if x < 40 else 0.0) for x in vals]
+    gv, ge = por_rpga(v["mun"], vals, v["area"]), por_rpga(v["mun"], est, v["area"])
+    out = {}
+    for r in NOMES:
+        m = media(gv[r])
+        if m is not None:
+            out[r] = {"vhi": r1(m), "estresse": round(100 * media(ge[r]))}
+    return {"semana": v["datas"][j], "por": out}
+
+
+@parte("fogo")
+def fogo():
+    f = ler("risco/risco.json")
+    datas = f["datas"]
+    h = datas.index(f["hoje"]) if f.get("hoje") in datas else max(i for i, t in enumerate(f["tipo"]) if t != "p")
+    prox = range(h, min(h + 7, len(datas)))
+    obs = [i for i in range(max(0, h - 6), h + 1)]
+    out = {r: {"hoje": [0] * len(f["classes"]), "max7": 0, "focos7": 0, "n": 0} for r in NOMES}
+    ft = f.get("focos_todos")
+    for i, nm in enumerate(f["mun"]):
+        r = RPGA_DE.get(k(nm))
+        if r not in out:
+            continue
+        o = out[r]
+        o["n"] += 1
+        c = f["classe"][i][h]
+        if c is not None:
+            o["hoje"][int(c)] += 1
+        o["max7"] = max([o["max7"]] + [int(f["classe"][i][d]) for d in prox if f["classe"][i][d] is not None])
+        if ft:
+            o["focos7"] += sum(ft[i][d] or 0 for d in obs if d < len(ft[i]))
+    return {"hoje": datas[h], "classes": f["classes"], "por": {r: o for r, o in out.items() if o["n"]}}
+
+
+@parte("tend")
+def tendencia():
+    t = ler("clima/tendencia.json")
+    p = ler("clima/pesos.json")
+    nomes, cels = p["nomes"]["rpga"], p["n"]["rpga"]
+    out = {}
+    for hz in t["horizontes"]:
+        d = t["nmme"]["prate"].get(hz["id"])
+        if not d:
+            continue
+        for i, nm in enumerate(nomes):
+            if nm in out and hz["id"] in out[nm]:
+                continue
+            res = {}
+            for c in ("pb", "pn", "pa"):
+                par = [(d[c][cel], w) for cel, w in cels[i] if d[c][cel] is not None]
+                sw = sum(w for _, w in par)
+                res[c] = round(sum(v * w for v, w in par) / sw) if sw > 0.25 else None
+            if res["pb"] is not None:
+                out.setdefault(nm, {})[hz["id"]] = res
+    return {"horizontes": [{"id": h["id"], "curto": h.get("curto"), "nome": h.get("nome")} for h in t["horizontes"]],
+            "por": out}
+
+
+def main():
+    partes = {"prev": prevista(), "chuva": chuva(), "rios": rios(), "seca": seca(), "veg": veg(), "fogo": fogo(), "tend": tendencia()}
+    fichas = []
+    for r in RPGAS:
+        n = r["nome"]
+        fi = dict(r)
+        fi["municipios"] = MUNS[n]
+        for nome, p in partes.items():
+            fi[nome] = (p or {}).get("por", {}).get(n)
+        fichas.append(fi)
+    meta = {nome: {a: b for a, b in (p or {}).items() if a != "por"} if p else None for nome, p in partes.items()}
+    out = {"gerado_em": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
+           "fontes": meta, "erros": ERROS, "rpga": fichas}
+    os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
+    tmp = SAIDA + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, SAIDA)
+    print("rpga/resumo.json: %d RPGA, partes com erro: %s" % (len(fichas), ", ".join(ERROS) or "nenhuma"))
+
+
+if __name__ == "__main__":
+    main()
