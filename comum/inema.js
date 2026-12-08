@@ -91,14 +91,14 @@
      Cada robô publica num ramo próprio ("dados-chuva", "dados-previsao"…) que é substituído a cada atualização, com um
      info.json na raiz apontando para o commit dos dados ({"commit": "<sha>", "gerado_em": …}). Só o info.json precisa de
      limpeza de cache; os arquivos são lidos pelo commit (endereço imutável, sempre atual). Se o ramo ainda não existir
-     (transição) ou falhar, usa o ramo principal. Devolve a URL-base terminada em "/". */
+     ou falhar, lê direto do ramo. Devolve a URL-base terminada em "/". */
   var BASES = {};
   function base(ramo) {
     if (!ramo) return Promise.resolve(CDN + "main/");
     if (BASES[ramo]) return BASES[ramo];
     BASES[ramo] = json(CDN + ramo + "/info.json?t=" + Math.floor(Date.now() / 60000), { tempo: 15000 }).then(function (j) {
       return j && /^[0-9a-f]{40}$/.test(j.commit || "") ? CDN + j.commit + "/" : CDN + ramo + "/";
-    }).catch(function () { return CDN + "main/"; });
+    }).catch(function () { return CDN + ramo + "/"; });   // sem o info.json: o próprio ramo (os dados não ficam mais no main)
     return BASES[ramo];
   }
   function dados(ramo, arquivo) { return base(ramo).then(function (b) { return json(b + arquivo, { cache: "no-cache" }); }); }
