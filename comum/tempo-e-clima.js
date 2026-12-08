@@ -394,7 +394,9 @@
         var T = K.tend, frase = { b: "chuva abaixo do normal é o cenário mais provável", a: "chuva acima do normal é o cenário mais provável", n: "chuva perto do normal é o cenário mais provável", s: "sem tendência definida (nenhum cenário passa de 40%)" }[T.dom];
         cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), nb(T.pct) + "% da Bahia", esc(frase) + ". Veja mapas e confiabilidade no painel."));
       } else cl.push(indisp(RAIZ + "/tendencia-climatica", "Tendência climática"));
-      cl.push(K && K.enos ? card(RAIZ + "/oceanos-el-nino", "Oceano Pacífico", esc(K.enos), K.enos === "Neutro" ? "Sem El Niño nem La Niña no momento." : "Em curso. Veja como influencia a chuva na Bahia.") : indisp(RAIZ + "/oceanos-el-nino", "Oceano Pacífico"));
+      var EI = K && K.enos_idx, eIdx = EI ? "Índice " + EI.nome + " de " + (EI.v > 0 ? "+" : "") + nb(EI.v, 1) + " °C (" + esc(EI.per) + "). " : "";
+      cl.push(K && K.enos ? card(RAIZ + "/oceanos-el-nino", "Oceano Pacífico", esc(K.enos + (K.enos_int ? " " + K.enos_int : "")),
+        K.enos === "Neutro" ? eIdx + "Sem El Niño nem La Niña no momento." : eIdx + "Em curso. Veja como influencia a chuva na Bahia.") : indisp(RAIZ + "/oceanos-el-nino", "Oceano Pacífico"));
       $("#tc-clima").innerHTML = cl.join("");
     }
 
