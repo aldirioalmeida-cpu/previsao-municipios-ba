@@ -38,6 +38,8 @@ jobs:
           ESPERADO=$(TZ=America/Bahia date -d "$(TZ=America/Bahia date +%Y-%m-15) -1 month" +%Y-%m)
           ULTIMO=$(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])" 2>/dev/null || echo "")
           echo "esperado=$ESPERADO" >> "$GITHUB_OUTPUT"
+          # ramo de dados ainda não criado: publica os dados atuais mesmo sem mapa novo
+          if ! git ls-remote --exit-code -q origin refs/heads/dados-secas > /dev/null; then echo "semramo=true" >> "$GITHUB_OUTPUT"; echo "ramo dados-secas não existe: será criado"; fi
           echo "Mapa esperado: $ESPERADO | último no painel: ${ULTIMO:-nenhum}"
           if [ "${{ inputs.forcar }}" = "true" ]; then rm -f secas/secas.json; echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # arquivo de versão antiga (sem os índices por território/RPGA): o script recalcula tudo
@@ -64,7 +66,7 @@ jobs:
       # Ramo de dados dados-secas: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
       - name: Publicar no ramo dados-secas
         id: commit
-        if: steps.ver.outputs.rodar == 'true' && hashFiles('secas/secas.json') != ''
+        if: (steps.ver.outputs.rodar == 'true' || steps.ver.outputs.semramo == 'true') && hashFiles('secas/secas.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-secas secas/secas.json secas/mapas
