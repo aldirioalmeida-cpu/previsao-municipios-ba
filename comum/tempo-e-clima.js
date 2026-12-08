@@ -153,7 +153,25 @@
     "#inema-tc .tc-enos-m{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#1d2733;border:1px solid #fff;border-radius:2px}",
     "#inema-tc .tc-enos-l{display:flex;justify-content:space-between;font-size:.78rem;color:var(--tc-txt2);margin-top:.2rem}",
     "#inema-tc .tc-leg{display:flex;flex-wrap:wrap;gap:.1rem .6rem;font-size:.78rem;color:var(--tc-txt2);margin-top:.3rem}",
-    "#inema-tc .tc-leg .tc-leg-0{opacity:.55}",
+    "#inema-tc .tc-leg .tc-leg-0{color:#6b7480}#inema-tc .tc-leg .tc-leg-0 i{opacity:.45}",
+    "#inema-tc .tc-barra i+i{border-left:2px solid #fff}",
+    "#inema-tc .tc-regua{display:block;position:relative;margin:.35rem 0 .2rem}",
+    "#inema-tc .tc-regua .tc-barra{height:12px;margin-top:0}",
+    "#inema-tc .tc-regua-l{display:flex;justify-content:space-between;font-size:.74rem;color:var(--tc-txt2);margin-top:.2rem;gap:.3rem}",
+    "#inema-tc .tc-sub-al{color:var(--tc-txt2);font-size:.9rem;margin:.1rem 0 0}",
+    "#inema-tc .tc-al-o{display:block;font-size:.86rem;color:#374151;margin-top:.15rem}",
+    "#inema-tc .tc-al-o::before{content:'→ ';color:var(--tc-txt2)}",
+    "#inema-tc .tc-emerg{margin:.5rem 0 0;padding:.55rem .8rem;background:#fdecea;border-left:5px solid #d7191c;border-radius:8px;color:#7f1d1d;font-weight:600}",
+    "#inema-tc .tc-aviso{display:block;margin-top:.3rem;padding:.3rem .5rem;background:#fff4e5;color:#7a4100;border-radius:6px;font-size:.84rem}",
+    "#inema-tc .tc-loc{margin:.45rem 0 0;padding:.4rem .6rem;border-top:1px solid #e5e8ec;font-size:.86rem;line-height:1.45;color:var(--tc-txt2);display:flex;flex-wrap:wrap;gap:.15rem 1rem}",
+    "#inema-tc .tc-loc b{color:var(--tc-txt);font-weight:600}",
+    "#inema-tc .tc-loc .tc-loc-t{width:100%;font-weight:700;color:var(--tc-txt);font-size:.8rem;text-transform:uppercase;letter-spacing:.02em}",
+    "#inema-tc .tc-mares{display:inline-flex;flex-wrap:wrap;gap:.1rem .7rem}",
+    "#inema-tc .tc-mares .p{color:#0b4f8a}#inema-tc .tc-mares .b{color:#7a5b00}",
+    "#inema-tc .tc-atalhos{display:flex;flex-wrap:wrap;gap:.4rem;margin:.9rem 0 0;padding:0;list-style:none}",
+    "#inema-tc .tc-atalhos a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .8rem;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55);color:#fff;text-decoration:none;font-size:.92rem}",
+    "#inema-tc .tc-atalhos a:hover,#inema-tc .tc-atalhos a:focus-visible{background:rgba(255,255,255,.3);outline:2px solid #ffd166}",
+    "#inema-tc .tc-mp-x span{display:block}",
     "#inema-tc .tc-tend{display:flex;flex-wrap:wrap;gap:.15rem .8rem;margin-top:.45rem;font-size:.9rem}",
     "#inema-tc .tc-tend-t{color:var(--tc-txt2)}",
     "#inema-tc .tc-leg i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.25rem;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}",
@@ -188,6 +206,29 @@
   function dm(iso) { return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : ""; }
   function hm(iso) { return iso ? iso.slice(11, 13) + "h" + iso.slice(14, 16) : ""; }
   var COR_SECA = ["#dfeee0", "#ffff00", "#fcd37f", "#ffaa00", "#e60000", "#730000"];
+  // o que fazer em cada tipo de alerta (orientações usuais da Defesa Civil)
+  var ACAO = {
+    chuva: "Evite áreas alagáveis e encostas; não atravesse ruas alagadas.",
+    tempestade: "Abrigue-se em local fechado; fique longe de árvores, postes e estruturas metálicas.",
+    calor: "Beba água, evite o sol das 10h às 16h e cuide de idosos e crianças.",
+    indcalor: "Sensação de calor perigosa: beba água, procure sombra e ambientes ventilados.",
+    umidade: "Beba água, evite exercícios ao ar livre à tarde e umidifique os ambientes.",
+    vento: "Cuidado com queda de árvores, telhas e objetos soltos.",
+    fogo: "Não queime lixo nem faça queimadas; viu fogo, ligue 193."
+  };
+  // ondas (altura significativa, m) — mesmas faixas do painel Ondas e marés
+  var MARCAT = [[0.5, "Calmo", "#a8d8f0"], [1.25, "Pouco agitado", "#5aa9de"], [2.5, "Moderado", "#1f6fb2"], [4, "Agitado", "#f2a541"], [6, "Muito agitado", "#e4572e"], [99, "Mar grosso", "#9b1d20"]];
+  function catMar(h) { for (var i = 0; i < MARCAT.length; i++) if (h < MARCAT[i][0]) return MARCAT[i]; return MARCAT[MARCAT.length - 1]; }
+  // idade (h) de uma data ISO do resumo (horário da Bahia, com ou sem fuso)
+  function idadeH(iso) { if (!iso) return 1e9; var t = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso.slice(0, 16) + ":00-03:00").getTime(); return isNaN(t) ? 1e9 : (Date.now() - t) / 36e5; }
+  function hojeBA(n) { return new Date(Date.now() - 3 * 36e5 + (n || 0) * 864e5).toISOString().slice(0, 10); }
+  // régua com faixas de largura igual e marcador (pos 0–100 %)
+  function regua(cores, pos, rotulos, aria) {
+    var w = (100 / cores.length).toFixed(3);
+    return "<span class='tc-regua tc-enos' role='img' aria-label='" + esc(aria) + "'><span class='tc-barra'>" + cores.map(function (c) { return "<i style='width:" + w + "%;background:" + c + "'></i>"; }).join("") +
+      "</span><b class='tc-enos-m' style='left:" + Math.max(1, Math.min(99, pos)).toFixed(1) + "%'></b>" +
+      "<span class='tc-regua-l' aria-hidden='true'>" + rotulos.map(function (r) { return "<span>" + esc(r) + "</span>"; }).join("") + "</span></span>";
+  }
   // categorias de UV da OMS
   function catUV(v) { return v < 3 ? "baixo" : v < 6 ? "moderado" : v < 8 ? "alto" : v < 11 ? "muito alto" : "extremo"; }
   var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -205,10 +246,14 @@
       "<input id='tc-mun' role='combobox' aria-autocomplete='list' aria-expanded='false' aria-controls='tc-lista' placeholder='Digite seu município…'>" +
       "<ul id='tc-lista' role='listbox' hidden></ul></div><button type='submit'>Ver previsão</button></form>";
     h += "<p class='tc-geo-l'><button type='button' class='tc-geo' hidden>Usar minha localização</button><span class='tc-msg' role='status'></span></p>";
-    h += "<div id='tc-meu'></div></div>";
-    h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
+    h += "<div id='tc-meu'></div>";
+    // atalhos para os painéis mais procurados, logo abaixo da previsão (no celular, a lista completa fica 4 telas abaixo)
+    h += "<nav aria-label='Atalhos'><ul class='tc-atalhos'>" + [["previsao-por-municipio", "Previsão 7 dias"], ["alertas", "Alertas"], ["chuva-nas-estacoes", "Chuva"], ["rios", "Rios"],
+      ["monitor-de-secas", "Seca"], ["ondas-e-mares", "Mar"], ["/inema/boletins", "Boletins"]].map(function (a) { return "<li><a href='" + (a[0].charAt(0) === "/" ? a[0] : RAIZ + "/" + a[0]) + "'>" + a[1] + "</a></li>"; }).join("") + "</ul></nav></div>";
+    h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><div><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
+      "<p class='tc-sub-al'>Calculados por computador a partir da previsão — não são avisos oficiais. Avisos do INEMA: <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação ›</a></p></div>" +
       "<div class='tc-dias' role='group' aria-label='Dia'><button type='button' data-d='0' aria-pressed='true'>Hoje</button><button type='button' data-d='1' aria-pressed='false'>Amanhã</button></div></div>" +
-      "<div id='tc-al'><div class='tc-ind tc-esq' aria-hidden='true'></div></div></section>";
+      "<div id='tc-al' aria-live='polite'><div class='tc-ind tc-esq' aria-hidden='true'></div></div></section>";
     h += "<h3 class='tc-tit'>Agora na Bahia</h3><p class='tc-sub' id='tc-atual'>Carregando…</p>";
     h += "<div class='tc-agora' id='tc-agora'>" + [1, 2, 3, 4].map(function () { return "<div class='tc-ind tc-esq' aria-hidden='true'></div>"; }).join("") + "</div>";
     h += "<h3 class='tc-tit'>Próximos meses</h3><div class='tc-agora' id='tc-clima'><div class='tc-ind tc-esq' aria-hidden='true'></div></div>";
@@ -229,7 +274,10 @@
     raiz.innerHTML = h;
     if (location.hash) { var a = document.getElementById(location.hash.slice(1)); if (a) a.scrollIntoView(); }
 
-    var R = null, DIA = new Date(Date.now() - 3 * 36e5).getUTCHours() >= 15 ? 1 : 0, LISTA = [], ATIVO = -1;
+    var R = null, DIA = new Date(Date.now() - 3 * 36e5).getUTCHours() >= 15 ? 1 : 0, DIA_AUTO = DIA === 1, LISTA = [], ATIVO = -1;
+    // posição de "hoje" (relógio do aparelho, horário da Bahia) nas datas do resumo: 0 normalmente; 1 se o resumo é de ontem
+    // (logo após a meia-noite ou cache antigo); -1 se não serve para hoje nem amanhã
+    function iDia(rel) { if (!R) return -1; var i = R.datas.indexOf(hojeBA(rel)); return i; }
     var $ = function (s) { return raiz.querySelector(s); };
     var inp = $("#tc-mun"), lst = $("#tc-lista"), msg = $(".tc-msg");
     function guarda(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* modo privado */ } }
@@ -314,12 +362,35 @@
       if (nv == null && !molhado && !nevoa) nv = { 0: 10, 1: 30, 2: 55, 3: 85 }[cod];
       var tt = molhado || nevoa || nv == null ? tempoTxt(cod) : nv <= 20 ? "Céu claro" : nv <= 40 ? "Poucas nuvens" : nv <= 70 ? "Parcialmente nublado" : "Nublado";
       var ic = molhado || nevoa || nv == null ? icone(cod) : nv <= 20 ? "☀️" : nv <= 40 ? "🌤️" : nv <= 70 ? "⛅" : "☁️";
-      var chv = mm >= LIM ? nb(mm, mm < 10 ? 1 : 0) + " mm" : mm > 0 ? "sem chuva significativa" : "sem chuva";
+      var chv = mm >= LIM ? nb(mm, mm < 10 ? 1 : 0) + " mm" : mm > 0 ? "menos de 1 mm" : "sem chuva";
       var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
+      var uv = d[5] != null ? Math.round(d[5]) : null;
       return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + ic + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
-        "<span class='tc-mp-t'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b><span class='inema-sr'> (mínima / máxima)</span></span>" +
-        "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · umidade mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) + " (" + catUV(Math.round(d[5])) + ")" : "") + "</span>" +
+        "<span class='tc-mp-t'><span aria-hidden='true'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b></span><span class='inema-sr'>mínima " + nb(d[0]) + " graus, máxima " + nb(d[1]) + " graus</span></span>" +
+        "<span class='tc-mp-x'><span>" + esc(tt) + (tt && chv ? " · " : "") + chv + "</span><span>Umidade mín. " + nb(d[4]) + "%" +
+        (uv != null ? " · UV " + uv + " (" + catUV(uv) + (uv >= 8 ? ": use protetor" : "") + ")" : "") + "</span></span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
+    }
+    // "Em <município>": focos, chuva medida, rio e, no litoral, ondas e próximas marés
+    function local(m) {
+      var k = chave(m[0]), it = [], F = R.focos, C = R.chuva, V = R.rios, M = R.mar;
+      var dd = iDia(0) >= 0 ? m[2 + iDia(0)] : null, tipos = dd && dd[7] || {};
+      if (F && F.por_mun) { var nf = F.por_mun[k] || 0; it.push("<span>🔥 <b>" + nf + "</b> foco" + (nf === 1 ? "" : "s") + " em 24 h" + (tipos.fogo ? " · risco de incêndio hoje: " + NIVC[tipos.fogo].n.toLowerCase() : "") + "</span>"); }
+      if (C && C.por_mun && C.por_mun[k] != null) it.push("<span>🌧️ chuva medida: <b>" + nb(C.por_mun[k], C.por_mun[k] < 10 && C.por_mun[k] > 0 ? 1 : 0) + " mm</b> <small>(até 9h de " + dm(C.fim) + ")</small></span>");
+      if (V && V.por_mun && V.por_mun[k]) {
+        var r = V.por_mun[k], sn = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção", seca: "abaixo da cota de estiagem", normal: "nível normal" }[r[0]];
+        it.push("<span>🌊 " + esc(r[1]) + ": <b>" + sn + "</b>" + (r[2] === "sobe" ? " ↑ subindo" : r[2] === "desce" ? " ↓ descendo" : "") + "</span>");
+      }
+      var mr = M && M.por_mun && M.por_mun[k];
+      if (mr && idadeH(M.gerado_em) < 48) {
+        var hs = mr.hs[iDia(0) >= 0 ? 0 : 1], agora = Date.now();
+        var prox = mr.m.filter(function (e) { return new Date(e[0] + ":00-03:00").getTime() > agora; }).slice(0, 4);
+        if (hs != null) it.push("<span>🏖️ mar hoje: <b>" + nb(hs, 1) + " m</b> (" + catMar(hs)[1].toLowerCase() + ")" + (mr.agua ? " · água " + nb(mr.agua, 0) + " °C" : "") + "</span>");
+        if (prox.length) it.push("<span>Maré (" + esc(mr.n) + "): <span class='tc-mares'>" + prox.map(function (e) {
+          return "<span class='" + (e[2] === "P" ? "p'>▲ alta " : "b'>▼ baixa ") + (e[0].slice(0, 10) !== hojeBA() ? "amanhã " : "") + e[0].slice(11, 13) + "h" + e[0].slice(14, 16) + " (" + nb(e[1], 1) + " m)</span>";
+        }).join("") + "</span> <a href='" + RAIZ + "/ondas-e-mares'>tábua ›</a></span>");
+      }
+      return it.length ? "<div class='tc-loc'><span class='tc-loc-t'>Em " + esc(m[0]) + " agora</span>" + it.join("") + "</div>" : "";
     }
     function meu(m, orig) {
       var c = $("#tc-meu");
@@ -327,40 +398,53 @@
       ORIG = orig || "salvo";
       var u = RAIZ + "/previsao-por-municipio?municipio=" + encodeURIComponent(m[0]);
       var sub = ORIG === "geo" ? "perto de você" : ORIG === "padrao" ? "exemplo" : "";
+      // previsão velha: o resumo é refeito toda hora, mas a rodada da previsão pode ter parado
+      var i0 = iDia(0), i1 = iDia(1), ip = idadeH(R.previsao_em), aviso = "";
+      if (i0 < 0 && i1 < 0) aviso = "Previsão desatualizada: abra a previsão de 7 dias.";
+      else if (ip > 30 && ip < 1e8) aviso = "Previsão de " + dm(R.previsao_em) + " às " + hm(R.previsao_em) + ": a atualização automática está atrasada.";
       c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu' data-n='" + esc(m[0]) + "'>📍 " + esc(m[0]) + (sub ? " <small>(" + sub + ")</small>" : "") + "</h3>" +
         "<span class='tc-meu-a'>" + (GEO && ORIG !== "geo" ? "<button type='button' class='tc-meu-geo'>Minha localização</button>" : "") +
         "<a href='" + u + "'>7 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
-        "<div class='tc-mp'>" + diaCard(m[2], "Hoje", R.datas[0]) + diaCard(m[3], "Amanhã", R.datas[1]) + "</div></section>";
+        "<div class='tc-mp'>" + diaCard(i0 >= 0 ? m[2 + i0] : null, "Hoje", hojeBA()) + diaCard(i1 >= 0 ? m[2 + i1] : null, "Amanhã", hojeBA(1)) + "</div>" +
+        (aviso ? "<span class='tc-aviso'>" + aviso + "</span>" : "") + local(m) + "</section>";
       c.querySelector(".tc-trocar").addEventListener("click", function () { inp.value = ""; inp.focus(); });
       var g = c.querySelector(".tc-meu-geo"); if (g) g.addEventListener("click", function () { localiza(false); });
     }
 
     // ---- alertas automáticos de hoje ou amanhã
     function alertas() {
-      var el = $("#tc-al"), A = R.alertas, F = R.fogo, d = A && A.dias[DIA], f = F && F.dias[DIA], linhas = [];
-      if (!d && !f) { el.innerHTML = "<p class='tc-vazio'>Alertas indisponíveis no momento. <a href='" + RAIZ + "/alertas'>Abrir o painel de alertas ›</a></p>"; return; }
-      function linha(nome, cont, top, un, link) {
+      // DIA é relativo (0 = hoje, 1 = amanhã pelo relógio do aparelho); j é a posição no resumo
+      var j = iDia(DIA), el = $("#tc-al"), A = R.alertas, F = R.fogo, d = j >= 0 && A ? A.dias[j] : null, f = j >= 0 && F ? F.dias[j] : null, linhas = [], maximo = false;
+      var dia = DIA ? "amanhã" : "hoje", dataDia = hojeBA(DIA);
+      if (!d && !f) { el.innerHTML = "<p class='tc-vazio'>Alertas de " + dia + " indisponíveis no momento. <a href='" + RAIZ + "/alertas'>Abrir o painel de alertas ›</a></p>"; return; }
+      function linha(tipo, nome, cont, top, un, link) {
         var tot = cont[0] + cont[1] + cont[2]; if (!tot) return;
         var max = cont[2] ? 3 : cont[1] ? 2 : 1;
+        if (max === 3) maximo = true;
         linhas.push([max, tot, "<li><a href='" + link + "'><span class='tc-al-n' style='background:" + NIVC[max].c + ";color:" + NIVC[max].t + "'>" + NIVC[max].n + "</span>" +
           "<span class='tc-al-t'><b>" + esc(nome) + "</b> em " + tot + " município" + (tot > 1 ? "s" : "") +
           " <small>(" + [3, 2, 1].filter(function (n) { return cont[n - 1]; }).map(function (n) { return cont[n - 1] + " " + NIVC[n].n.toLowerCase(); }).join(", ") + ")</small>" +
-          "<span class='tc-al-top'>" + top.map(function (t) { return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + un + ")" : typeof t[1] === "string" ? " (" + esc(t[1].toLowerCase()) + ")" : ""); }).join(" · ") + "</span></span></a></li>"]);
+          "<span class='tc-al-top'>" + top.map(function (t) {
+            return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + esc(t[3] || un) + ")" : typeof t[1] === "string" ? " (risco " + esc(t[1].toLowerCase()) + ")" : "");
+          }).join(" · ") + "</span>" + (ACAO[tipo] ? "<span class='tc-al-o'>" + ACAO[tipo] + "</span>" : "") + "</span></a></li>"]);
       }
       if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; var vv = { chuva: "chuva24", tempestade: "trov", calor: "temp", indcalor: "ic", umidade: "umid", vento: "vento" }[k];
-        linha(t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA + (vv ? "&var=" + vv : "")); });
-      if (f) linha("Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
+        linha(k, t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + j + (vv ? "&var=" + vv : "")); });
+      if (f) linha("fogo", "Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
       linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
-      var dia = DIA ? "amanhã" : "hoje";
-      el.innerHTML = (linhas.length ? "<ul class='tc-al'>" + linhas.map(function (l) { return l[2]; }).join("") + "</ul>"
-        : "<p class='tc-ok'>Nenhum alerta automático para " + dia + " (" + dm(R.datas[DIA]) + ").</p>") +
-        "<p class='tc-nota'>Calculados automaticamente a partir do modelo ECMWF" + (A && A.rodada ? " (rodada de " + dm(A.rodada.slice(0, 10)) + ", " + A.rodada.slice(11, 13) + " UTC)" : "") +
-        " e do índice de risco de incêndio. Os alertas do INEMA são emitidos pela <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação</a>. <a href='" + RAIZ + "/alertas?dia=" + DIA + "'>Ver o mapa de alertas ›</a></p>";
+      var semModelo = !d ? "<p class='tc-vazio'>Alertas de chuva, calor, umidade e vento indisponíveis no momento (modelo atrasado). <a href='" + RAIZ + "/alertas'>Abrir o painel ›</a></p>" : "";
+      var velho = A && idadeH(A.gerado_em) > 30 && idadeH(A.gerado_em) < 1e8 ? "<span class='tc-aviso'>Alertas calculados com a previsão de " + dm(A.gerado_em) + ": a atualização automática está atrasada.</span>" : "";
+      el.innerHTML = (DIA_AUTO && DIA === 1 ? "<p class='tc-nota' style='margin-top:.3rem'>Mostrando amanhã (já passa das 15h).</p>" : "") + semModelo + velho +
+        (linhas.length ? "<ul class='tc-al'>" + linhas.map(function (l) { return l[2]; }).join("") + "</ul>"
+          : d ? "<p class='tc-ok'>Nenhum alerta automático para " + dia + " (" + dm(dataDia) + ").</p>" : "") +
+        (maximo ? "<p class='tc-emerg'>Em emergência, ligue 199 (Defesa Civil) ou 193 (Corpo de Bombeiros).</p>" : "") +
+        "<p class='tc-nota'>Modelo ECMWF" + (A && A.rodada ? " (rodada de " + dm(A.rodada.slice(0, 10)) + ", " + A.rodada.slice(11, 13) + " UTC)" : "") +
+        " e índice de risco de incêndio. <a href='" + RAIZ + "/alertas?dia=" + Math.max(0, j) + "'>Ver o mapa de alertas ›</a></p>";
     }
     [].forEach.call(raiz.querySelectorAll(".tc-dias button"), function (b) {
       b.setAttribute("aria-pressed", +b.getAttribute("data-d") === DIA ? "true" : "false");
       b.addEventListener("click", function () {
-        DIA = +b.getAttribute("data-d");
+        DIA = +b.getAttribute("data-d"); DIA_AUTO = false;
         [].forEach.call(raiz.querySelectorAll(".tc-dias button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
         if (R) alertas();
       });
@@ -399,9 +483,22 @@
       // focos de calor nas últimas 24 h
       if (F) {
         var dif = F.ant ? Math.round(100 * (F.n - F.ant) / F.ant) : null;
+        var compara = F.ant == null ? "" : F.ant >= 10 ? "Nas 24 h anteriores: " + nb(F.ant) + " (" + (dif > 0 ? "+" : "") + dif + "%). "
+          : F.n >= 3 * Math.max(F.ant, 1) && F.n >= 10 ? "Muito acima das 24 h anteriores (" + nb(F.ant) + "). " : "Nas 24 h anteriores: " + nb(F.ant) + ". ";
+        // focos do mês x mesmo período dos anos anteriores: régua por percentis da série de referência
+        var Fm = F.mes, rm = "";
+        if (Fm && Fm.p) {
+          var P = Fm.p, cls = Fm.n > P[3] ? 4 : Fm.n > P[2] ? 3 : Fm.n > P[1] ? 2 : Fm.n >= P[0] ? 1 : 0;
+          var nomeF = ["abaixo do normal", "normal", "acima do normal", "muito acima do normal", "recorde"][cls];
+          // posição: cada faixa ocupa 1/5 da régua; dentro da faixa, interpolação linear
+          var lim = [0, P[0], P[1], P[2], P[3], P[3] * 1.5 || 1], a = lim[cls], b = lim[cls + 1], pos = 20 * cls + 20 * Math.min(1, (Fm.n - a) / ((b - a) || 1));
+          rm = regua(["#2e7d32", "#9ccc65", "#ffd400", "#ff8c00", "#b71c1c"], pos, ["Abaixo", "Normal", "Acima", "Muito acima", "Recorde"],
+            "Focos no mês: " + Fm.n + ", " + nomeF + " (média " + Fm.media + ")") +
+            "No mês (até dia " + +Fm.ate.slice(8, 10) + "): <b>" + nb(Fm.n) + "</b> focos, " + nomeF + " — média de " + nb(Fm.media) + " no mesmo período em " + Fm.anos[0] + "–" + Fm.anos[1] + ". ";
+        }
         c.push(card(RAIZ + "/focos-de-calor", "Focos de calor · 24 h", nb(F.n), (F.n ? "em " + F.mun + " município" + (F.mun > 1 ? "s" : "") + (F.top.length ? "; mais em " + F.top.map(function (t) { return esc(t[0]) + " (" + t[1] + ")"; }).join(", ") : "") + ". " : "") +
-          (F.ant != null ? "Nas 24 h anteriores: " + nb(F.ant) + (dif != null && F.ant >= 10 ? " (" + (dif > 0 ? "+" : "") + dif + "%)" : "") + ". " : "") +
-          "Satélite de referência do INPE, até " + dm(F.ate) + " às " + hm(F.ate) + "."));
+          compara + rm + "Satélite de referência do INPE, até " + dm(F.ate) + " às " + hm(F.ate) + "." +
+          (idadeH(F.ate) > 30 && idadeH(F.ate) < 1e8 ? "<span class='tc-aviso'>Dados de focos atrasados.</span>" : "")));
       } else c.push(indisp(RAIZ + "/focos-de-calor", "Focos de calor · 24 h"));
       // chuva medida nas estações do SEIA no último dia pluviométrico completo (9h a 9h; só a partir de 5 mm)
       var EST = RAIZ + "/chuva-nas-estacoes";
@@ -420,14 +517,16 @@
         // régua da situação (estiagem → normal → atenção → alerta → emergência), só com estações que têm leitura e cotas de referência,
         // e a tendência das últimas horas (subindo / estável / descendo)
         var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao;
-        var RS = [["seca", "Estiagem", "#8c510a"], ["normal", "Normal", "#2e7d32"], ["atencao", "Atenção", "#ffd400"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
+        // estiagem em areia (não marrom) para não confundir com o verde do normal em daltonismo vermelho-verde
+        var RS = [["seca", "Estiagem", "#d8a43a"], ["normal", "Normal", "#2e7d32"], ["atencao", "Atenção", "#ffd400"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
         var aval = RS.reduce(function (s, r) { return s + (k[r[0]] || 0); }, 0);
-        var val = cheia ? cheia + " acima da cota de cheia" : k.seca ? k.seca + " em estiagem" : aval ? "Níveis normais" : "Sem dados suficientes";
+        var val = cheia ? cheia + " estaç" + (cheia > 1 ? "ões" : "ão") + " em cheia" : k.seca ? k.seca + " estaç" + (k.seca > 1 ? "ões" : "ão") + " em estiagem" : aval ? "Níveis normais" : "Sem dados suficientes";
         var det = cheia ? V.destaque.slice(0, 3).map(function (d) { return esc(d[1] || d[0]) + (d[2] ? " em " + esc(d[2]) : "") + ": " + SITN[d[3]]; }).join("; ") + "." : "";
         if (aval) {
           det += "<span class='tc-barra' role='img' aria-label='" + RS.map(function (r) { return r[1] + " " + (k[r[0]] || 0); }).join(", ") + "'>" +
             RS.map(function (r) { var x = k[r[0]] || 0; return x ? "<i style='width:" + (100 * x / aval).toFixed(1) + "%;background:" + r[2] + "'></i>" : ""; }).join("") + "</span>" +
-            "<span class='tc-leg' aria-hidden='true'>" + RS.map(function (r) { var x = k[r[0]] || 0; return "<span" + (x ? "" : " class='tc-leg-0'") + "><i style='background:" + r[2] + "'></i>" + r[1] + " <b>" + x + "</b></span>"; }).join("") + "</span>";
+            "<span class='tc-leg' aria-hidden='true'>" + RS.map(function (r) { var x = k[r[0]] || 0; return "<span" + (x ? "" : " class='tc-leg-0'") + "><i style='background:" + r[2] + "'></i>" + r[1] + " <b>" + x + "</b></span>"; }).join("") + "</span>" +
+            "<small style='display:block;margin-top:.2rem'>Entre as " + aval + " estações com leitura nas últimas 24 h e cotas de referência.</small>";
         }
         var T = V.tend || (V.subindo != null ? { sobe: V.subindo } : null);
         if (T) det += "<span class='tc-tend'><span class='tc-tend-t'>Últimas " + (V.tend_h || 6) + " h:</span>" +
@@ -438,18 +537,42 @@
       // seca
       if (S) {
         var p = S.pct, grave = (p[3] || 0) + (p[4] || 0) + (p[5] || 0), alguma = 100 - (p[0] || 0), mes = MESES[+S.mes.slice(5, 7) - 1] + " de " + S.mes.slice(0, 4);
-        c.push(card(RAIZ + "/monitor-de-secas", "Seca · " + mes, nb(grave) + "% da Bahia", "em seca grave ou pior; " + nb(alguma) + "% com alguma seca. Monitor de Secas" + (S.pub ? ", publicado em " + dm(S.pub) : "") + "." +
+        var corS = grave >= 50 ? "#b42318" : grave >= 20 ? "#c2410c" : alguma >= 20 ? "#a16207" : "";
+        c.push(card(RAIZ + "/monitor-de-secas", "Seca · " + mes, corS ? "<span style='color:" + corS + "'>" + nb(grave) + "% da Bahia</span>" : nb(grave) + "% da Bahia", "em seca grave ou pior; " + nb(alguma) + "% com alguma seca. Monitor de Secas" + (S.pub ? ", publicado em " + dm(S.pub) : "") + "." +
           "<span class='tc-barra' role='img' aria-label='" + S.classes.map(function (n, i) { return n + " " + nb(p[i]) + "%"; }).join(", ") + "'>" +
           p.map(function (x, i) { return x > 0 ? "<i style='width:" + x + "%;background:" + COR_SECA[i] + "'></i>" : ""; }).join("") + "</span>" +
           "<span class='tc-leg' aria-hidden='true'>" + S.classes.map(function (n, i) { return "<span><i style='background:" + COR_SECA[i] + "'></i>" + esc(n) + "</span>"; }).join("") + "</span>"));
       } else c.push(indisp(RAIZ + "/monitor-de-secas", "Seca"));
+      // vegetação (VHI, satélite): % da área com estresse — régua em 3 trechos coerentes com o número
+      var VG = R.vegetacao;
+      if (VG && VG.est != null) {
+        var sev = VG.sev || 0, lev = Math.max(0, VG.est - sev), ok = Math.max(0, 100 - VG.est);
+        var d4 = VG.est4 != null ? VG.est - VG.est4 : null;
+        c.push(card(RAIZ + "/vegetacao", "Vegetação · semana " + VG.sem[1], nb(VG.est) + "% da Bahia", "com a vegetação estressada (índice VHI abaixo de 40); " + nb(sev) + "% em estresse severo." +
+          "<span class='tc-barra' role='img' aria-label='Estresse severo " + nb(sev) + "%, estresse " + nb(lev) + "%, normal ou favorável " + nb(ok) + "%'>" +
+          [[sev, "#c0392b"], [lev, "#f6a04d"], [ok, "#7cb86b"]].map(function (x) { return x[0] > 0 ? "<i style='width:" + x[0] + "%;background:" + x[1] + "'></i>" : ""; }).join("") + "</span>" +
+          "<span class='tc-leg' aria-hidden='true'><span><i style='background:#c0392b'></i>Severo</span><span><i style='background:#f6a04d'></i>Estresse</span><span><i style='background:#7cb86b'></i>Normal ou favorável</span></span>" +
+          (d4 != null ? "<small style='display:block;margin-top:.2rem'>" + (Math.abs(d4) < 2 ? "Estável em relação a 4 semanas atrás." : (d4 > 0 ? "Piorou " : "Melhorou ") + Math.abs(d4) + " pontos em 4 semanas.") +
+            (VG.est52 != null ? " Há um ano: " + VG.est52 + "%." : "") + " Satélite NOAA, semana até " + dm(VG.data) + ".</small>" : "")));
+      }
+      // mar: maior onda prevista nas próximas 72 h e indicativo de ressaca
+      var MR = R.mar;
+      if (MR && MR.max && idadeH(MR.gerado_em) < 48) {
+        var cm = catMar(MR.max.hs), ic = MARCAT.indexOf(cm), lo = ic ? MARCAT[ic - 1][0] : 0, hi = ic < 5 ? cm[0] : 9;
+        var pm = (ic + Math.min(1, (MR.max.hs - lo) / (hi - lo))) / MARCAT.length * 100, res = MR.ressaca && MR.ressaca.length;
+        c.push(card(RAIZ + "/ondas-e-mares", "Mar · próximas " + MR.h + " h", (res ? "<span style='color:#b42318'>Risco de ressaca</span>" : "Ondas até " + nb(MR.max.hs, 1) + " m"),
+          (res ? "Ondas de 2,5 m ou mais com vento forte em " + MR.ressaca.map(esc).join(", ") + " a partir de " + dm(MR.ressaca_t) + " às " + hm(MR.ressaca_t) + ". Ondas até " + nb(MR.max.hs, 1) + " m. "
+            : "Mar " + cm[1].toLowerCase() + " no pior ponto do litoral (" + esc(MR.max.mun) + ", " + dm(MR.max.t) + " às " + hm(MR.max.t) + "). ") +
+          regua(MARCAT.map(function (x) { return x[2]; }), pm, ["Calmo", "Moderado", "Mar grosso"], "Maior onda prevista " + nb(MR.max.hs, 1) + " metros, mar " + cm[1].toLowerCase()) +
+          "Previsão por modelo; não substitui os avisos da Marinha.", res ? " tc-ind-al" : ""));
+      }
       $("#tc-agora").innerHTML = c.join("");
       // próximos meses
       var cl = [];
       if (K && K.tend && K.tend.dom) {
         // o valor grande é o cenário (não o percentual, que se lia como "chance de chuva")
-        var T = K.tend, cen = { b: "Abaixo do normal", a: "Acima do normal", n: "Perto do normal", s: "Sem sinal claro" }[T.dom];
-        var frase = T.dom === "s" ? "Em " + nb(T.pct) + "% da área da Bahia nenhum cenário de chuva (abaixo, perto ou acima do normal) passa de 40% de probabilidade."
+        var T = K.tend, cen = { b: "Abaixo do normal", a: "Acima do normal", n: "Perto do normal", s: "Incerto" }[T.dom];
+        var frase = T.dom === "s" ? "Os modelos não indicam se " + T.mes.toLowerCase() + " terá mais ou menos chuva que o normal em " + nb(T.pct) + "% da Bahia."
           : "É o cenário mais provável para a chuva em " + nb(T.pct) + "% da área da Bahia.";
         cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), cen, esc(frase) + " Veja os mapas e a confiabilidade no painel."));
       } else cl.push(indisp(RAIZ + "/tendencia-climatica", "Tendência climática"));
@@ -474,13 +597,20 @@
     var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
     if (cache) mostra(cache, true);
     var LOCAL = raiz.getAttribute("data-dados");
-    // lê pela versão do info.json e também direto do ramo; fica com o mais novo (o info.json às vezes demora no cache do jsDelivr)
+    // lê pela versão do info.json; só se vier com mais de 2 h (info.json parado no cache do jsDelivr) lê também direto do ramo
+    // e fica com o mais novo — assim, normalmente, o resumo é baixado uma vez só
     var direto = function () { return json(CDN.replace("@main/", "@dados-inicio/") + "inicio/resumo.json"); };
     var novo = function (a, b) { return !a ? b : !b ? a : new Date(b.gerado_em) > new Date(a.gerado_em) ? b : a; };
     var prom = LOCAL ? json(LOCAL) : !window.INEMA ? direto() :
-      Promise.all([INEMA.dados("dados-inicio", "inicio/resumo.json").catch(function () { return null; }), direto().catch(function () { return null; })])
-        .then(function (v) { var r = novo(v[0], v[1]); if (!r) throw new Error("sem dados"); return r; });
+      INEMA.dados("dados-inicio", "inicio/resumo.json").catch(function () { return null; }).then(function (a) {
+        if (a && idadeH(a.gerado_em) <= 2) return a;
+        return direto().catch(function () { return null; }).then(function (b) { var r = novo(a, b); if (!r) throw new Error("sem dados"); return r; });
+      });
     prom.then(function (r) {
+      // nunca troca o que está na tela por um resumo mais velho (cache do aparelho mais novo que o da CDN)
+      r = LOCAL ? r : novo(cache, r);
+      if (cache && r === cache) { $("#tc-atual").textContent = $("#tc-atual").textContent.replace(" · atualizando…", ""); return; }
+      if (cache && r.gerado_em === cache.gerado_em) { $("#tc-atual").textContent = $("#tc-atual").textContent.replace(" · atualizando…", ""); return; }
       if (mostra(r, false)) guarda("inema-tc-resumo", JSON.stringify(r));
     }).catch(function () {
       if (R) { $("#tc-atual").textContent = "Mostrando os dados de " + dm(R.gerado_em) + " às " + hm(R.gerado_em) + " (sem conexão com o servidor de dados)."; return; }
