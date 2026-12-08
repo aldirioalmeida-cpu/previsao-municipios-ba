@@ -32,7 +32,7 @@
   var BASE = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/";
   var CPC = "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_update/";
   // figuras geradas pelo robô: lidas direto do GitHub (atualizam em minutos; o jsDelivr segura versões antigas)
-  var RAW = "https://raw.githubusercontent.com/aldirioalmeida-cpu/previsao-municipios-ba/main/";
+  var RAW = "https://raw.githubusercontent.com/aldirioalmeida-cpu/previsao-municipios-ba/dados-enos/";   // mapas de TSM: ramo de dados do robô
   var TEND = RAIZ.getAttribute("data-tendencia") || "";
 
   var CSS = [
