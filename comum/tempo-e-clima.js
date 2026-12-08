@@ -22,10 +22,7 @@
       ["ondas-e-mares", "Ondas e marés", "Ondas, vento no mar e marés no litoral."]] },
     { id: "avisos", nome: "Avisos e riscos", cor: "#b42318", ic: "M12 3 2 20h20L12 3zm0 6v5m0 3v.01", perg: "Há algum perigo para a minha cidade?", itens: [
       ["alertas", "Alertas automáticos e extremos", "Chuva forte, vento e calor previstos por município."],
-      ["focos-de-calor", "Focos de calor e risco de incêndio", "Focos por satélite e risco de fogo por município."],
-      ["https://portal.inmet.gov.br/", "INMET — avisos oficiais", "Avisos meteorológicos oficiais do país."],
-      ["https://www.gov.br/cemaden/pt-br", "Cemaden", "Alertas de risco de desastres naturais."],
-      ["https://www.ba.gov.br/sudec", "Defesa Civil da Bahia", "Orientações em situações de emergência."]] },
+      ["focos-de-calor", "Focos de calor e risco de incêndio", "Focos por satélite e risco de fogo por município."]] },
     { id: "agora", nome: "Agora", cor: "#0f766e", ic: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", perg: "O que está acontecendo neste momento?", itens: [
       ["satelite-e-radar", "Satélite e radar", "Imagens em tempo quase real."],
       ["chuva-nas-estacoes", "Chuva nas estações", "Chuva medida nas estações automáticas."],
@@ -93,6 +90,45 @@
     "#inema-tc .tc-ext::after{content:' ↗';font-weight:400}",
     "#inema-tc .tc-rod{margin-top:1.6rem;padding-top:.9rem;border-top:1px solid var(--tc-borda);color:var(--tc-txt2);font-size:.9rem}",
     "#inema-tc .tc-rod b{color:var(--tc-txt)}",
+    "#inema-tc .inema-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+    "#inema-tc .tc-cb{position:relative;flex:1 1 260px;display:flex}",
+    "#inema-tc .tc-cb input{width:100%}",
+    "#inema-tc #tc-lista{position:absolute;top:100%;left:0;right:0;z-index:20;margin:.25rem 0 0;padding:.25rem 0;list-style:none;background:#fff;color:var(--tc-txt);border:1px solid var(--tc-borda);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:320px;overflow:auto}",
+    "#inema-tc #tc-lista li{padding:.6rem .9rem;cursor:pointer;min-height:44px}",
+    "#inema-tc #tc-lista li:hover,#inema-tc #tc-lista li[aria-selected=true]{background:#e6eef7}",
+    "#inema-tc .tc-hero .tc-geo-l{margin:.7rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;min-height:1.5em}",
+    "#inema-tc .tc-geo{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:.35rem .9rem;font-size:.95rem;cursor:pointer;min-height:40px}",
+    "#inema-tc .tc-geo:hover,#inema-tc .tc-geo:focus-visible{background:rgba(255,255,255,.15);outline:2px solid #ffd166}",
+    "#inema-tc .tc-msg{font-size:.95rem}",
+    "#inema-tc .tc-meu{background:#fff;border:1px solid var(--tc-borda);border-left:5px solid var(--tc-pri);border-radius:var(--tc-r2);padding:1rem 1.1rem;margin:0 0 .4rem}",
+    "#inema-tc .tc-meu-cab{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}",
+    "#inema-tc .tc-meu h3{margin:0;font-size:1.3rem;color:var(--tc-txt)}",
+    "#inema-tc .tc-trocar{background:none;border:0;color:var(--tc-pri);text-decoration:underline;cursor:pointer;font-size:.95rem;min-height:40px}",
+    "#inema-tc .tc-meu-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;margin:.6rem 0}",
+    "#inema-tc .tc-meu-d{display:flex;flex-direction:column;gap:.15rem;background:var(--tc-fundo);border-radius:10px;padding:.7rem .9rem}",
+    "#inema-tc .tc-meu-d small{font-weight:400;color:var(--tc-txt2)}",
+    "#inema-tc .tc-meu-d .tc-t{font-size:1.5rem;font-weight:700;color:var(--tc-pri)}",
+    "#inema-tc .tc-al-m{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}",
+    "#inema-tc .tc-chip-n{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.85rem;font-weight:600}",
+    "#inema-tc .tc-meu-l{margin:0;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}",
+    "#inema-tc .tc-meu-l a{color:var(--tc-pri);font-weight:600}",
+    "#inema-tc .tc-sec-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem;flex-wrap:wrap}",
+    "#inema-tc .tc-dias{display:inline-flex;border:1px solid var(--tc-pri);border-radius:999px;overflow:hidden}",
+    "#inema-tc .tc-dias button{background:#fff;color:var(--tc-pri);border:0;padding:.4rem 1rem;font-size:.95rem;cursor:pointer;min-height:40px}",
+    "#inema-tc .tc-dias button[aria-pressed=true]{background:var(--tc-pri);color:#fff;font-weight:600}",
+    "#inema-tc .tc-dias button:focus-visible{outline:3px solid #ffd166;outline-offset:-3px}",
+    "#inema-tc ul.tc-al{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}",
+    "#inema-tc ul.tc-al a{display:flex;gap:.7rem;align-items:flex-start;background:#fff;border:1px solid var(--tc-borda);border-radius:10px;padding:.6rem .8rem;text-decoration:none;color:inherit}",
+    "#inema-tc ul.tc-al a:hover,#inema-tc ul.tc-al a:focus-visible{box-shadow:0 4px 14px rgba(11,79,138,.14);outline:2px solid var(--tc-pri);outline-offset:1px}",
+    "#inema-tc .tc-al-n{flex:0 0 auto;border-radius:6px;padding:.15rem .5rem;font-size:.82rem;font-weight:700;min-width:7.2em;text-align:center}",
+    "#inema-tc .tc-al-t small{color:var(--tc-txt2)}",
+    "#inema-tc .tc-al-top{display:block;color:var(--tc-txt2);font-size:.9rem}",
+    "#inema-tc .tc-ok{margin:.6rem 0 0;padding:.7rem .9rem;background:#edf7ee;border-radius:10px;color:#1b5e20}",
+    "#inema-tc .tc-vazio{margin:.6rem 0 0;color:var(--tc-txt2)}",
+    "#inema-tc .tc-nota{font-size:.88rem;color:var(--tc-txt2);margin:.5rem 0 0}",
+    "#inema-tc .tc-ind-al{border-color:#ff8c00;border-left:5px solid #ff8c00}",
+    "#inema-tc .tc-barra{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:.45rem;border:1px solid var(--tc-borda)}",
+    "#inema-tc .tc-barra i{display:block;height:100%}",
     "@media (prefers-reduced-motion:reduce){#inema-tc .tc-ind.tc-esq{animation:none}}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
@@ -114,13 +150,37 @@
   }
 
   // ---------- página inicial ----------
+  // Tudo vem de um arquivo pequeno (inicio/resumo.json, ramo dados-inicio), gerado a cada hora por inicio/gerar_inicio.py.
+  // O último resumo fica guardado no aparelho: a página aparece na hora e depois se atualiza.
+  var NIVC = [null, { n: "Atenção", c: "#ffd400", t: "#3a3000" }, { n: "Alerta", c: "#ff8c00", t: "#3a1f00" }, { n: "Alerta máximo", c: "#d7191c", t: "#fff" }];
+  var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", umidade: "umidade baixa", vento: "vento forte", fogo: "risco de fogo" };
+  var SITN = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção" };
+  function chave(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
+  function dm(iso) { return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : ""; }
+  function hm(iso) { return iso ? iso.slice(11, 13) + "h" + iso.slice(14, 16) : ""; }
+  var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  function tempoTxt(c) {
+    c = +c;
+    return c === 0 ? "Céu limpo" : c <= 2 ? "Poucas nuvens" : c === 3 ? "Nublado" : c === 45 || c === 48 ? "Nevoeiro" : c >= 51 && c <= 57 ? "Garoa" :
+      c === 61 || c === 80 ? "Chuva fraca" : c === 63 || c === 81 ? "Chuva moderada" : c === 65 || c === 82 ? "Chuva forte" : c >= 95 ? "Trovoadas" : c >= 61 && c <= 67 ? "Chuva" : "";
+  }
+  function chip(n, txt) { var v = NIVC[n]; return v ? "<span class='tc-chip-n' style='background:" + v.c + ";color:" + v.t + "'>" + esc(txt || v.n) + "</span>" : ""; }
+
   function inicio(raiz) {
     var h = "";
-    h += "<div class='tc-hero'><h2>Tempo e Clima na Bahia</h2><p>Previsão do tempo, avisos, chuva, rios, seca e tendência para os próximos meses — produzidos pelo INEMA a partir de estações, satélites e modelos meteorológicos.</p>";
-    h += "<form class='tc-busca' role='search' action='" + RAIZ + "/previsao-por-municipio'><label for='tc-mun' class='visually-hidden' style='position:absolute;left:-9999px'>Município</label><input id='tc-mun' name='municipio' list='tc-muns' placeholder='Digite seu município…' autocomplete='off'><datalist id='tc-muns'></datalist><button type='submit'>Ver previsão</button></form>";
-    h += "<small>Previsão para os próximos 7 dias em qualquer um dos 417 municípios.</small></div>";
-    h += "<h3 class='tc-tit'>Agora na Bahia</h3><p class='tc-sub' id='tc-agora-sub'>Indicadores atualizados automaticamente.</p>";
-    h += "<div class='tc-agora' id='tc-agora' aria-live='polite'>" + [1, 2, 3, 4].map(function () { return "<div class='tc-ind tc-esq' aria-hidden='true'></div>"; }).join("") + "</div>";
+    h += "<div class='tc-hero'><h2>Tempo e Clima na Bahia</h2><p>Previsão, alertas, chuva, rios, seca e clima — INEMA.</p>";
+    h += "<form class='tc-busca' role='search' autocomplete='off'><div class='tc-cb'><label for='tc-mun' class='inema-sr'>Município</label>" +
+      "<input id='tc-mun' role='combobox' aria-autocomplete='list' aria-expanded='false' aria-controls='tc-lista' placeholder='Digite seu município…'>" +
+      "<ul id='tc-lista' role='listbox' hidden></ul></div><button type='submit'>Ver previsão</button></form>";
+    h += "<p class='tc-geo-l'><button type='button' class='tc-geo' hidden>Usar minha localização</button><span class='tc-msg' role='status'></span></p></div>";
+    h += "<div id='tc-meu'></div>";
+    h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
+      "<div class='tc-dias' role='group' aria-label='Dia'><button type='button' data-d='0' aria-pressed='true'>Hoje</button><button type='button' data-d='1' aria-pressed='false'>Amanhã</button></div></div>" +
+      "<div id='tc-al'><div class='tc-ind tc-esq' aria-hidden='true'></div></div></section>";
+    h += "<h3 class='tc-tit'>Agora na Bahia</h3><p class='tc-sub' id='tc-atual'>Carregando…</p>";
+    h += "<div class='tc-agora' id='tc-agora'>" + [1, 2, 3, 4].map(function () { return "<div class='tc-ind tc-esq' aria-hidden='true'></div>"; }).join("") + "</div>";
+    h += "<h3 class='tc-tit'>Próximos meses</h3><div class='tc-agora' id='tc-clima'><div class='tc-ind tc-esq' aria-hidden='true'></div></div>";
     h += "<h3 class='tc-tit'>O que você procura?</h3><ul class='tc-chips'>" + G.map(function (g) { return "<li><a href='#" + g.id + "'>" + svg(g.ic, g.cor) + esc(g.nome) + "</a></li>"; }).join("") + "</ul>";
     h += "<div class='tc-grupos' style='margin-top:1rem'>";
     G.forEach(function (g) {
@@ -133,54 +193,195 @@
     });
     h += "</div>";
     h += "<div class='tc-rod'><p><b>Boletins e publicações:</b> <a href='/inema/boletins'>todos os boletins do INEMA</a> (boletim agrometeorológico semanal, monitoramento mensal das TSMs e outros).</p>";
-    h += "<p>As previsões indicam probabilidades e podem mudar a cada atualização. Elas não substituem os avisos oficiais da Defesa Civil. Em emergências, ligue <b>199</b> (Defesa Civil) ou <b>193</b> (Corpo de Bombeiros).</p>";
-    h += "<p>Fontes: INEMA (estações e Sala de Situação), ECMWF, NOAA (GFS, NMME, CPC), DWD (ICON), INPE, CHIRPS, ANA e Open-Meteo. Horários no fuso da Bahia.</p></div>";
+    h += "<p>Os alertas desta página são calculados automaticamente a partir dos modelos; os alertas do INEMA são emitidos pela <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação</a>. As previsões indicam probabilidades e podem mudar a cada atualização. Em emergências, ligue <b>199</b> (Defesa Civil) ou <b>193</b> (Corpo de Bombeiros).</p>";
+    h += "<p>Fontes: INEMA (estações e Sala de Situação), ECMWF, NOAA (GFS, NMME, CPC), INPE, CHIRPS, ANA, Monitor de Secas e Open-Meteo. Horários no fuso da Bahia.</p></div>";
     raiz.innerHTML = h;
     if (location.hash) { var a = document.getElementById(location.hash.slice(1)); if (a) a.scrollIntoView(); }
 
-    var cards = [null, null, null, null];
-    function pinta() {
-      RAIZ_AG.innerHTML = cards.map(function (c) { return c || "<div class='tc-ind tc-esq' aria-hidden='true'></div>"; }).join("");
+    var R = null, DIA = new Date(Date.now() - 3 * 36e5).getUTCHours() >= 15 ? 1 : 0, LISTA = [], ATIVO = -1;
+    var $ = function (s) { return raiz.querySelector(s); };
+    var inp = $("#tc-mun"), lst = $("#tc-lista"), msg = $(".tc-msg");
+    function guarda(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* modo privado */ } }
+    function pega(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+    // ---- município: busca tolerante (sem acento, maiúsculas), localização opcional, último escolhido guardado no aparelho
+    function acha(txt) {
+      var k = chave(txt); if (!k || !R) return [];
+      var ini = [], meio = [];
+      R.mun.forEach(function (m) { var c = chave(m[0]); if (c.indexOf(k) === 0) ini.push(m); else if (c.indexOf(k) > 0) meio.push(m); });
+      return ini.concat(meio).slice(0, 8);
     }
-    var RAIZ_AG = raiz.querySelector("#tc-agora");
-    function card(i, link, rot, val, det) { cards[i] = "<a class='tc-ind' href='" + link + "'><span class='r'>" + esc(rot) + "</span><span class='v'>" + val + "</span><span class='d'>" + det + "</span></a>"; pinta(); }
-    function falha(i, link, rot) { card(i, link, rot, "—", "Dado indisponível no momento. Abra o painel."); }
-
-    // 1 e 2: previsão de hoje (ECMWF) — maior máxima e maior chuva; lista de municípios para a busca
-    (window.INEMA ? INEMA.dados("dados-previsao", "extremos.json") : json(CDN + "extremos.json")).then(function (j) {
-      var m = j.modelos && j.modelos.ecmwf && j.modelos.ecmwf.municipios; if (!m) throw new Error("sem dados");
-      var nomes = Object.keys(m).sort(function (a, b) { return a.localeCompare(b, "pt"); });
-      raiz.querySelector("#tc-muns").innerHTML = nomes.map(function (n) { return "<option value='" + esc(n) + "'>"; }).join("");
-      var tmx = null, chv = null, n50 = 0;
-      nomes.forEach(function (n) {
-        var x = m[n]; if (!x) return;
-        if (x.max && x.max[0] != null && (!tmx || x.max[0] > tmx[1])) tmx = [n, x.max[0]];
-        if (x.mm && x.mm[0] != null && (!chv || x.mm[0] > chv[1])) chv = [n, x.mm[0]];
-        var s3 = (x.mm || []).slice(0, 3).reduce(function (a, b) { return a + (b || 0); }, 0); if (s3 >= 50) n50++;
+    function mostraLista() {
+      LISTA = acha(inp.value); ATIVO = -1;
+      lst.innerHTML = LISTA.map(function (m, i) { return "<li role='option' id='tc-op" + i + "' data-i='" + i + "'>" + esc(m[0]) + "</li>"; }).join("");
+      var vis = LISTA.length > 0 && inp.value.length > 1;
+      lst.hidden = !vis; inp.setAttribute("aria-expanded", vis ? "true" : "false"); inp.removeAttribute("aria-activedescendant");
+    }
+    function marca(i) {
+      ATIVO = i;
+      [].forEach.call(lst.children, function (li, j) { li.setAttribute("aria-selected", j === i ? "true" : "false"); });
+      if (i >= 0) inp.setAttribute("aria-activedescendant", "tc-op" + i);
+    }
+    function escolhe(m) {
+      if (!m) return;
+      inp.value = m[0]; lst.hidden = true; inp.setAttribute("aria-expanded", "false");
+      guarda("inema-tc-mun", m[0]); meu(m); msg.textContent = "";
+      var c = $("#tc-meu"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    inp.addEventListener("input", mostraLista);
+    inp.addEventListener("keydown", function (e) {
+      if (lst.hidden) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); marca(Math.min(ATIVO + 1, LISTA.length - 1)); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); marca(Math.max(ATIVO - 1, 0)); }
+      else if (e.key === "Escape") { lst.hidden = true; inp.setAttribute("aria-expanded", "false"); }
+      else if (e.key === "Enter" && ATIVO >= 0) { e.preventDefault(); escolhe(LISTA[ATIVO]); }
+    });
+    lst.addEventListener("mousedown", function (e) { var li = e.target.closest("li"); if (li) { e.preventDefault(); escolhe(LISTA[+li.getAttribute("data-i")]); } });
+    $(".tc-busca").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = acha(inp.value);
+      if (!R) { location.href = RAIZ + "/previsao-por-municipio?municipio=" + encodeURIComponent(inp.value); return; }
+      var exato = r.filter(function (m) { return chave(m[0]) === chave(inp.value); })[0];
+      if (exato || r.length === 1) escolhe(exato || r[0]);
+      else msg.textContent = r.length ? "Escolha um dos municípios da lista." : "Município não encontrado. Confira o nome (são os 417 municípios da Bahia).";
+    });
+    var geo = $(".tc-geo");
+    if (navigator.geolocation) {
+      geo.hidden = false;
+      geo.addEventListener("click", function () {
+        msg.textContent = "Procurando sua localização…";
+        navigator.geolocation.getCurrentPosition(function (p) {
+          var la = p.coords.latitude, lo = p.coords.longitude, best = null, dmin = 1e9;
+          (R ? R.mun : []).forEach(function (m) { if (!m[1]) return; var d = Math.pow(m[1][0] - la, 2) + Math.pow((m[1][1] - lo) * Math.cos(la * Math.PI / 180), 2); if (d < dmin) { dmin = d; best = m; } });
+          if (!best || dmin > 1) { msg.textContent = "Sua localização parece estar fora da Bahia. Digite o município."; return; }
+          escolhe(best); msg.textContent = "Município mais próximo de você: " + best[0] + " (perto das divisas pode errar).";
+        }, function () { msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
       });
-      var dia = (j.datas && j.datas[0]) ? j.datas[0].split("-").reverse().join("/") : "hoje";
-      card(0, RAIZ + "/previsao-por-municipio" + (tmx ? "?municipio=" + encodeURIComponent(tmx[0]) : ""), "Calor previsto hoje", tmx ? tmx[1] + " °C" : "—", tmx ? "Maior máxima prevista em " + dia + ": " + esc(tmx[0]) + " (ECMWF)." : "");
-      card(1, RAIZ + "/alertas", "Chuva prevista", chv && chv[1] >= 1 ? Math.round(chv[1]) + " mm" : "Pouca chuva", (chv && chv[1] >= 1 ? "Maior chuva prevista hoje: " + esc(chv[0]) + ". " : "") + (n50 ? n50 + " município(s) com 50 mm ou mais em 3 dias." : "Nenhum município com 50 mm ou mais em 3 dias."));
-    }).catch(function () { falha(0, RAIZ + "/previsao-por-municipio", "Calor previsto hoje"); falha(1, RAIZ + "/alertas", "Chuva prevista"); });
+    }
 
-    // 3: El Niño / La Niña
-    (window.INEMA ? INEMA.dados("dados-enos", "enos.json") : json(CDN + "enos.json")).then(function (e) {
-      var s = e.situacao || {}, w = (e.semanal || [])[e.semanal.length - 1] || [], oni = (e.oni || [])[e.oni.length - 1] || [];
-      var fase = /El Ni/i.test(s.status || "") ? "El Niño" : /La Ni/i.test(s.status || "") ? "La Niña" : "Neutro";
-      var ci = (e.campos_semanal || []).indexOf("anom_3.4"), n34 = ci >= 0 && w.length > ci ? w[ci] : null;
-      card(2, RAIZ + "/oceanos-el-nino", "Oceano Pacífico", fase, (n34 != null ? "Niño 3.4: " + (n34 > 0 ? "+" : "") + String(n34).replace(".", ",") + " °C na semana de " + String(w[0]).split("-").reverse().join("/") + ". " : "") + (oni.length ? "ONI " + oni[0] + "/" + oni[1] + ": " + String(oni[2]).replace(".", ",") + "." : ""));
-    }).catch(function () { falha(2, RAIZ + "/oceanos-el-nino", "Oceano Pacífico"); });
+    function diaCard(d, rot, data) {
+      if (!d) return "<div class='tc-meu-d'><b>" + rot + "</b><span>sem previsão</span></div>";
+      var mm = d[2], tt = tempoTxt(d[3]), tipos = d[7] || {};
+      var chv = mm >= 1 ? nb(mm, mm < 10 ? 1 : 0) + " mm de chuva" : /chuva|garoa|trovoada/i.test(tt) ? "" : mm > 0 ? "chuva fraca" : "sem chuva";
+      if (tt && chv) tt += " · ";
+      var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
+      return "<div class='tc-meu-d'><b>" + rot + " <small>" + dm(data) + "</small></b><span class='tc-t'>" + nb(d[0]) + "° / " + nb(d[1]) + "°</span>" +
+        "<span>" + esc(tt) + chv + "</span><span>Umidade mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
+        (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
+    }
+    function meu(m) {
+      var c = $("#tc-meu");
+      if (!m) { c.innerHTML = ""; return; }
+      var u = RAIZ + "/previsao-por-municipio?municipio=" + encodeURIComponent(m[0]);
+      c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu'>" + esc(m[0]) + "</h3>" +
+        "<button type='button' class='tc-trocar'>Trocar município</button></div><div class='tc-meu-dias'>" + diaCard(m[2], "Hoje", R.datas[0]) + diaCard(m[3], "Amanhã", R.datas[1]) + "</div>" +
+        "<p class='tc-meu-l'><a href='" + u + "'>Ver previsão de 7 dias ›</a> <a href='" + RAIZ + "/alertas?municipio=" + encodeURIComponent(m[0]) + "'>Alertas no mapa ›</a></p></section>";
+      c.querySelector(".tc-trocar").addEventListener("click", function () { guarda("inema-tc-mun", null); meu(null); inp.value = ""; inp.focus(); });
+    }
 
-    // 4: tendência do próximo mês (NMME)
-    Promise.all([(window.INEMA ? INEMA.dados("dados-clima", "clima/tendencia.json") : json(CDN + "clima/tendencia.json")), json(CDN + "clima/pesos.json")]).then(function (r) {
-      var t = r[0], fr = (r[1].n || {}).frac || [], nx = ((t.grades || {}).n || {}).nx || 11;
-      var H = (t.horizontes || []).filter(function (x) { return x.id === "m2"; })[0] || (t.horizontes || [])[0];
-      var N = t.nmme && t.nmme.prate && t.nmme.prate[H.id]; if (!N) throw new Error("sem nmme");
-      var cnt = { b: 0, n: 0, a: 0, s: 0 }, tot = 0;   // ponderado pela fração de cada célula dentro da Bahia
-      (N.pb || []).forEach(function (pb, c) { var w = fr[c] || 0, pa = N.pa[c], pn = N.pn ? N.pn[c] : 100 - pb - pa; if (!w || pb == null || pa == null) return; tot += w; var mx = Math.max(pb, pn, pa); if (mx < 40) cnt.s += w; else if (mx === pb) cnt.b += w; else if (mx === pa) cnt.a += w; else cnt.n += w; });
-      var dom = tot ? [["b", "com chuva abaixo do normal como cenário mais provável"], ["a", "com chuva acima do normal como cenário mais provável"], ["n", "com chuva perto do normal como cenário mais provável"], ["s", "sem tendência definida (nenhum cenário passa de 40%)"]].sort(function (x, y) { return cnt[y[0]] - cnt[x[0]]; })[0] : null;
-      card(3, RAIZ + "/tendencia-climatica", "Chuva em " + (H.nome || "").replace(/ \(.*\)$/, "").toLowerCase(), dom ? Math.round(100 * cnt[dom[0]] / tot) + "% da Bahia" : "—", dom ? esc(dom[1]) + ", segundo o NMME. Veja mapas e confiabilidade no painel." : "");
-    }).catch(function () { falha(3, RAIZ + "/tendencia-climatica", "Tendência climática"); });
+    // ---- alertas automáticos de hoje ou amanhã
+    function alertas() {
+      var el = $("#tc-al"), A = R.alertas, F = R.fogo, d = A && A.dias[DIA], f = F && F.dias[DIA], linhas = [];
+      if (!d && !f) { el.innerHTML = "<p class='tc-vazio'>Alertas indisponíveis no momento. <a href='" + RAIZ + "/alertas'>Abrir o painel de alertas ›</a></p>"; return; }
+      function linha(nome, cont, top, un, link) {
+        var tot = cont[0] + cont[1] + cont[2]; if (!tot) return;
+        var max = cont[2] ? 3 : cont[1] ? 2 : 1;
+        linhas.push([max, tot, "<li><a href='" + link + "'><span class='tc-al-n' style='background:" + NIVC[max].c + ";color:" + NIVC[max].t + "'>" + NIVC[max].n + "</span>" +
+          "<span class='tc-al-t'><b>" + esc(nome) + "</b> em " + tot + " município" + (tot > 1 ? "s" : "") +
+          " <small>(" + [3, 2, 1].filter(function (n) { return cont[n - 1]; }).map(function (n) { return cont[n - 1] + " " + NIVC[n].n.toLowerCase(); }).join(", ") + ")</small>" +
+          "<span class='tc-al-top'>" + top.map(function (t) { return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + un + ")" : typeof t[1] === "string" ? " (" + esc(t[1].toLowerCase()) + ")" : ""); }).join(" · ") + "</span></span></a></li>"]);
+      }
+      if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; linha(t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA); });
+      if (f) linha("Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor");
+      linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
+      var dia = DIA ? "amanhã" : "hoje";
+      el.innerHTML = (linhas.length ? "<ul class='tc-al'>" + linhas.map(function (l) { return l[2]; }).join("") + "</ul>"
+        : "<p class='tc-ok'>Nenhum alerta automático para " + dia + " (" + dm(R.datas[DIA]) + ").</p>") +
+        "<p class='tc-nota'>Calculados automaticamente a partir do modelo ECMWF" + (A && A.rodada ? " (rodada de " + dm(A.rodada.slice(0, 10)) + ", " + A.rodada.slice(11, 13) + " UTC)" : "") +
+        " e do índice de risco de incêndio. Os alertas do INEMA são emitidos pela <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação</a>. <a href='" + RAIZ + "/alertas?dia=" + DIA + "'>Ver o mapa de alertas ›</a></p>";
+    }
+    [].forEach.call(raiz.querySelectorAll(".tc-dias button"), function (b) {
+      b.setAttribute("aria-pressed", +b.getAttribute("data-d") === DIA ? "true" : "false");
+      b.addEventListener("click", function () {
+        DIA = +b.getAttribute("data-d");
+        [].forEach.call(raiz.querySelectorAll(".tc-dias button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        if (R) alertas();
+      });
+    });
+
+    // ---- cartões
+    function card(link, rot, val, det, extra) {
+      return "<a class='tc-ind" + (extra || "") + "' href='" + link + "'><span class='r'>" + esc(rot) + "</span><span class='v'>" + val + "</span><span class='d'>" + det + "</span></a>";
+    }
+    function indisp(link, rot) { return card(link, rot, "—", "Dado indisponível no momento. Abra o painel."); }
+    function agora() {
+      var c = [], F = R.focos, C = R.chuva, V = R.rios, S = R.seca, K = R.clima;
+      // focos de calor nas últimas 24 h
+      if (F) {
+        var dif = F.ant ? Math.round(100 * (F.n - F.ant) / F.ant) : null;
+        c.push(card(RAIZ + "/focos-de-calor", "Focos de calor · 24 h", nb(F.n), (F.n ? "em " + F.mun + " município" + (F.mun > 1 ? "s" : "") + (F.top.length ? "; mais em " + F.top.map(function (t) { return esc(t[0]) + " (" + t[1] + ")"; }).join(", ") : "") + ". " : "") +
+          (F.ant != null ? "Nas 24 h anteriores: " + nb(F.ant) + (dif != null && F.ant >= 10 ? " (" + (dif > 0 ? "+" : "") + dif + "%)" : "") + ". " : "") +
+          "Satélite de referência do INPE, até " + dm(F.ate) + " às " + hm(F.ate) + "."));
+      } else c.push(indisp(RAIZ + "/focos-de-calor", "Focos de calor · 24 h"));
+      // chuva medida na rede nas últimas 24 h (só a partir de 5 mm)
+      if (C) {
+        c.push(C.top.length
+          ? card(RAIZ + "/rios", "Chuva medida · 24 h", nb(C.top[0][2], 1) + " mm", "em " + esc(C.top[0][0]) + (C.top[0][1] ? " (" + esc(C.top[0][1]) + ")" : "") + "." +
+            (C.top.length > 1 ? " Depois: " + C.top.slice(1, 3).map(function (t) { return esc(t[1] || t[0]) + " " + nb(t[2], 1) + " mm"; }).join(", ") + "." : "") +
+            " " + C.n_acima + " de " + C.n_est + " estações com " + nb(C.limiar) + " mm ou mais.")
+          : card(RAIZ + "/rios", "Chuva medida · 24 h", "Sem chuva significativa", "na rede de monitoramento: nenhuma das " + C.n_est + " estações com leitura recente registrou " + nb(C.limiar) + " mm ou mais nas últimas 24 h."));
+      } else c.push(indisp(RAIZ + "/rios", "Chuva medida · 24 h"));
+      // rios
+      if (V) {
+        var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao, comDado = V.n - k.semdado;
+        var val = cheia ? cheia + " acima da cota" : "Nenhum rio em cheia";
+        var det = cheia ? V.destaque.slice(0, 3).map(function (d) { return esc(d[1] || d[0]) + (d[2] ? " em " + esc(d[2]) : "") + ": " + SITN[d[3]]; }).join("; ") + ". "
+          : "Nenhuma estação acima da cota de atenção. ";
+        det += (k.seca ? k.seca + " estaç" + (k.seca > 1 ? "ões" : "ão") + " abaixo da cota de estiagem. " : "") + (V.subindo ? V.subindo + " subindo nas últimas 6 h. " : "") +
+          comDado + " de " + V.n + " estações com leitura nas últimas 24 h.";
+        c.push(card(RAIZ + "/rios", "Rios", val, det, cheia ? " tc-ind-al" : ""));
+      } else c.push(indisp(RAIZ + "/rios", "Rios"));
+      // seca
+      if (S) {
+        var p = S.pct, grave = (p[3] || 0) + (p[4] || 0) + (p[5] || 0), alguma = 100 - (p[0] || 0), mes = MESES[+S.mes.slice(5, 7) - 1] + " de " + S.mes.slice(0, 4);
+        c.push(card(RAIZ + "/monitor-de-secas", "Seca · " + mes, nb(grave) + "% da Bahia", "em seca grave ou pior; " + nb(alguma) + "% com alguma seca. Monitor de Secas" + (S.pub ? ", publicado em " + dm(S.pub) : "") + "." +
+          "<span class='tc-barra' role='img' aria-label='" + S.classes.map(function (n, i) { return n + " " + nb(p[i]) + "%"; }).join(", ") + "'>" +
+          p.map(function (x, i) { return x > 0 ? "<i style='width:" + x + "%;background:" + ["#dfeee0", "#ffff00", "#fcd37f", "#ffaa00", "#e60000", "#730000"][i] + "'></i>" : ""; }).join("") + "</span>"));
+      } else c.push(indisp(RAIZ + "/monitor-de-secas", "Seca"));
+      $("#tc-agora").innerHTML = c.join("");
+      // próximos meses
+      var cl = [];
+      if (K && K.tend && K.tend.dom) {
+        var T = K.tend, frase = { b: "chuva abaixo do normal é o cenário mais provável", a: "chuva acima do normal é o cenário mais provável", n: "chuva perto do normal é o cenário mais provável", s: "sem tendência definida (nenhum cenário passa de 40%)" }[T.dom];
+        cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), nb(T.pct) + "% da Bahia", esc(frase) + ". Veja mapas e confiabilidade no painel."));
+      } else cl.push(indisp(RAIZ + "/tendencia-climatica", "Tendência climática"));
+      cl.push(K && K.enos ? card(RAIZ + "/oceanos-el-nino", "Oceano Pacífico", esc(K.enos), K.enos === "Neutro" ? "Sem El Niño nem La Niña no momento." : "Em curso. Veja como influencia a chuva na Bahia.") : indisp(RAIZ + "/oceanos-el-nino", "Oceano Pacífico"));
+      $("#tc-clima").innerHTML = cl.join("");
+    }
+
+    function mostra(r, doCache) {
+      if (!r || r.v !== 1 || !r.mun) return false;
+      R = r;
+      var g = r.gerado_em, velho = (Date.now() - new Date(g).getTime()) / 36e5;
+      $("#tc-atual").textContent = "Atualizado em " + dm(g) + " às " + hm(g) + (velho > 3 ? " (dados antigos: a atualização automática está atrasada)" : "") + (doCache ? " · atualizando…" : "") + ".";
+      alertas(); agora();
+      var nome = pega("inema-tc-mun"), m = nome && r.mun.filter(function (x) { return x[0] === nome; })[0];
+      meu(m || null);
+      return true;
+    }
+    var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
+    if (cache) mostra(cache, true);
+    var LOCAL = raiz.getAttribute("data-dados");
+    var prom = LOCAL ? json(LOCAL) : window.INEMA ? INEMA.dados("dados-inicio", "inicio/resumo.json") : json(CDN.replace("@main/", "@dados-inicio/") + "inicio/resumo.json");
+    prom.then(function (r) {
+      if (mostra(r, false)) guarda("inema-tc-resumo", JSON.stringify(r));
+    }).catch(function () {
+      if (R) { $("#tc-atual").textContent = "Mostrando os dados de " + dm(R.gerado_em) + " às " + hm(R.gerado_em) + " (sem conexão com o servidor de dados)."; return; }
+      $("#tc-atual").textContent = "Não foi possível carregar os indicadores agora. Os painéis abaixo continuam disponíveis.";
+      $("#tc-al").innerHTML = "<p class='tc-vazio'>Alertas indisponíveis no momento. <a href='" + RAIZ + "/alertas'>Abrir o painel de alertas ›</a></p>";
+      $("#tc-agora").innerHTML = [["/focos-de-calor", "Focos de calor"], ["/rios", "Chuva medida"], ["/rios", "Rios"], ["/monitor-de-secas", "Seca"]].map(function (x) { return indisp(RAIZ + x[0], x[1]); }).join("");
+      $("#tc-clima").innerHTML = indisp(RAIZ + "/tendencia-climatica", "Tendência climática");
+    });
   }
 
   function iniciar() {
