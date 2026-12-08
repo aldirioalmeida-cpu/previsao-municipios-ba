@@ -597,13 +597,13 @@
     var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
     if (cache) mostra(cache, true);
     var LOCAL = raiz.getAttribute("data-dados");
-    // lê pela versão do info.json; só se vier com mais de 2 h (info.json parado no cache do jsDelivr) lê também direto do ramo
+    // lê pela versão do info.json; só se vier com mais de 75 min (info.json parado no cache do jsDelivr) lê também direto do ramo
     // e fica com o mais novo — assim, normalmente, o resumo é baixado uma vez só
     var direto = function () { return json(CDN.replace("@main/", "@dados-inicio/") + "inicio/resumo.json"); };
     var novo = function (a, b) { return !a ? b : !b ? a : new Date(b.gerado_em) > new Date(a.gerado_em) ? b : a; };
     var prom = LOCAL ? json(LOCAL) : !window.INEMA ? direto() :
       INEMA.dados("dados-inicio", "inicio/resumo.json").catch(function () { return null; }).then(function (a) {
-        if (a && idadeH(a.gerado_em) <= 2) return a;
+        if (a && idadeH(a.gerado_em) <= 1.25) return a;     // o robô roda de hora em hora
         return direto().catch(function () { return null; }).then(function (b) { var r = novo(a, b); if (!r) throw new Error("sem dados"); return r; });
       });
     prom.then(function (r) {
