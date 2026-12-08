@@ -77,6 +77,7 @@ VARS = {   # campo, limiares, sobe
     "chuva24": ("mm", (40, 80, 150), True),
     "chuva6": ("mm6", (30, 40, 60), True),
     "temp": ("max", (36, 37, 41), True),
+    "ic": ("ic", (40, 45, 51), True),
     "umid": ("urmin", (30, 20, 12), False),
     "vento": ("raj", (60, 80, 120), True),
 }
@@ -84,6 +85,7 @@ TIPOS = [  # tipo mostrado na página -> variáveis do painel
     ("chuva", "Chuva forte", ["chuva24", "chuva6"], "mm"),
     ("tempestade", "Tempestade", ["trov"], ""),
     ("calor", "Calor", ["temp"], "°C"),
+    ("indcalor", "Índice de calor", ["ic"], "°C"),
     ("umidade", "Umidade baixa", ["umid"], "%"),
     ("vento", "Vento forte", ["vento"], "km/h"),
 ]
