@@ -294,13 +294,17 @@
       if (!d) return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>–</span><span class='tc-mp-r'>" + rot + "</span><span class='tc-mp-t'>sem previsão</span></div>";
       // chuva só conta a partir de 1 mm no dia (limite usual de "dia com chuva"): abaixo disso, código de chuva/garoa/trovoada
       // do modelo vira "poucas nuvens" no ícone e no texto, para não anunciar chuva por causa de 0,1 mm
-      var LIM = 1, mm = +d[2] || 0, cod = +d[3], tipos = d[7] || {};
+      // céu pela nebulosidade média do modelo (d[8], %), com os mesmos cortes da página Previsão por município
+      var LIM = 1, mm = +d[2] || 0, cod = +d[3], tipos = d[7] || {}, nv = d[8];
       var molhado = (cod >= 51 && cod <= 67) || (cod >= 80 && cod <= 82) || cod >= 95;
-      if (molhado && mm < LIM) cod = 2;
-      var tt = tempoTxt(cod);
+      if (molhado && mm < LIM) { molhado = false; cod = -1; if (nv == null) nv = 55; }
+      var nevoa = cod === 45 || cod === 48;
+      if (nv == null && !molhado && !nevoa) nv = { 0: 10, 1: 30, 2: 55, 3: 85 }[cod];
+      var tt = molhado || nevoa || nv == null ? tempoTxt(cod) : nv <= 20 ? "Céu claro" : nv <= 40 ? "Poucas nuvens" : nv <= 70 ? "Parcialmente nublado" : "Nublado";
+      var ic = molhado || nevoa || nv == null ? icone(cod) : nv <= 20 ? "☀️" : nv <= 40 ? "🌤️" : nv <= 70 ? "⛅" : "☁️";
       var chv = mm >= LIM ? nb(mm, mm < 10 ? 1 : 0) + " mm" : mm > 0 ? "sem chuva significativa" : "sem chuva";
       var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
-      return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + icone(cod) + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
+      return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + ic + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
         "<span class='tc-mp-t'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b><span class='inema-sr'> (mínima / máxima)</span></span>" +
         "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · UR mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
