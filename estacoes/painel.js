@@ -423,7 +423,7 @@
     Object.keys(baseLayers).forEach(function (k) { baseLayers[k].forEach(function (l) { if (mapa.hasLayer(l)) mapa.removeLayer(l); }); });
     if (baseLayers[S.base]) baseLayers[S.base].forEach(function (l) { l.addTo(mapa); });
   }
-  function carregaCamada(k) { return CAMS[k] ? Promise.resolve(CAMS[k]) : json(BASE + "camadas/" + k + ".json").then(function (j) { CAMS[k] = j; return j; }); }
+  function carregaCamada(k) { return CAMS[k] ? Promise.resolve(CAMS[k]) : (k === "municipios" && window.INEMA ? INEMA.municipios() : json(BASE + "camadas/" + k + ".json")).then(function (j) { CAMS[k] = j; return j; }); }
   function camadas() {
     CAM.forEach(function (c) {
       var k = c[0];
