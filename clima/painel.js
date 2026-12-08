@@ -126,7 +126,9 @@
   var UNID = { px: "Pixel", mun: "Município", ti: "Território", rpga: "RPGA", reg: "Região" };
   var UNID_PL = { mun: "municípios", ti: "territórios", rpga: "RPGAs", reg: "regiões", px: "pixels" };
 
-  Promise.all([json(DADOS + "tendencia.json"), json(DADOS + "pesos.json"), json(BASE + "extremos/municipios_ba.geojson"),
+  var LOCAL = RAIZ.getAttribute("data-dados");
+  Promise.all([LOCAL || !window.INEMA ? json(DADOS + "tendencia.json") : INEMA.dados("dados-clima", "clima/tendencia.json"), json(DADOS + "pesos.json"),
+    window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"),
     json(BASE + "mapas/uf_br.geojson"), json(BASE + "focos/ti_ba.geojson"), json(BASE + "mapas/rpga_ba.geojson"), json(BASE + "mapas/regioes_ba.geojson")])
     .then(function (r) {
       T = r[0]; P = r[1]; GEO.mun = r[2]; GEO.uf = r[3]; GEO.ti = r[4]; GEO.rpga = r[5]; GEO.reg = r[6];
