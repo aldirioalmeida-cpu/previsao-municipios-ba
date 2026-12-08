@@ -68,6 +68,17 @@
     "#inema-clima details.tc-dt>summary{cursor:pointer;font-weight:600;color:var(--ac)}",
     "#inema-clima details.tc-dt li{margin:4px 0}",
     "#inema-clima .tc-fonte{font-size:.8em;color:var(--tx2);margin-top:10px}",
+    "#inema-clima .tc-bol{display:flex;flex-wrap:wrap;align-items:stretch;gap:14px 22px;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin:0 0 20px;box-shadow:0 2px 10px rgba(20,40,70,.06)}",
+    "#inema-clima .tc-bol .tx{flex:1 1 320px;display:flex;flex-direction:column;justify-content:center}",
+    "#inema-clima .tc-bol .etq{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ac)}",
+    "#inema-clima .tc-bol h3{margin:2px 0 4px;font-size:1.25em;color:var(--tx);line-height:1.2}",
+    "#inema-clima .tc-bol p{margin:0;font-size:.9em;color:var(--tx2)}",
+    "#inema-clima a.tc-bol-ult{flex:0 1 300px;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;text-decoration:none;color:var(--tx);background:linear-gradient(135deg,#fff 0%,#e6eff8 100%);border:1px solid #c3d6ea;transition:box-shadow .15s,transform .15s}",
+    "#inema-clima a.tc-bol-ult:hover{box-shadow:0 4px 14px rgba(11,79,138,.18);transform:translateY(-1px)}",
+    "#inema-clima .tc-bol-ult .dt{font-size:1.45em;font-weight:700;letter-spacing:-.02em;line-height:1.15}",
+    "#inema-clima .tc-bol-ult .sem{font-size:.84em;color:var(--tx2)}",
+    "#inema-clima .tc-bol-ult .bt{align-self:flex-start;margin-top:8px;background:var(--ac);color:#fff;font-weight:600;font-size:.88em;padding:6px 14px;border-radius:999px}",
+    "@media (max-width:640px){#inema-clima a.tc-bol-ult{flex-basis:100%}}",
     "#inema-clima .tc-carr{padding:40px;text-align:center;color:var(--tx2)}",
     "#inema-clima select.tc-sel,#inema-clima input.tc-busca{font:inherit;font-size:.88em;border:1px solid var(--ln);border-radius:999px;padding:5px 10px;background:#fff;color:var(--tx)}",
     "@media (max-width:1000px){#inema-clima .tc-corpo{grid-template-columns:1fr}#inema-clima .tc-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}",
@@ -245,10 +256,40 @@
     return o;
   }
 
+  // ---------- boletim mensal do INEMA: o link (PDF) que a equipe publica no texto da página vira um cartão no topo do painel
+  function acharBoletim() {
+    var as = Array.prototype.slice.call(document.querySelectorAll("a[href$='.pdf'], a[href*='.pdf?']"));
+    for (var i = 0; i < as.length; i++) {
+      var a = as[i], href = a.getAttribute("href") || "";
+      if (RAIZ.contains(a)) continue;
+      var nome = "", txt = (a.parentNode ? a.parentNode.textContent : a.textContent).replace(/\s+/g, " ");
+      try { nome = decodeURIComponent(href); } catch (e) { nome = href; }
+      if (!/tend[eê]ncia|clim/i.test(nome + " " + txt)) continue;
+      var m = txt.match(/trimestre de\s*([^.]+?)\s*\.?\s*$/i) || txt.match(/([A-Za-zçÇ]+\/\d{4}\s*a\s*[A-Za-zçÇ]+\/\d{4})/);
+      var per = m ? m[1].replace(/\s*a\s*/, " a ").trim() : "";
+      return { a: a, href: a.href, per: per };
+    }
+    return null;
+  }
+  // esconde o parágrafo do link (e um título "boletim" logo antes): o acesso passa a ser o cartão
+  function escondeSecaoBoletim(a) {
+    var p = a.closest ? a.closest("p,li,div") : a.parentNode;
+    if (!p || p === RAIZ || p.contains(RAIZ)) return;
+    var ant = p.previousElementSibling;
+    p.style.display = "none";
+    if (ant && /^H[1-6]$/.test(ant.tagName) && /boletim/i.test(ant.textContent)) ant.style.display = "none";
+  }
+
   // ---------- montagem
   function montar() {
     projetar();
-    var h = "<div class='tc-topo'><div><h2 class='tc-tit'>Tendência climática — próximos meses</h2>" +
+    var bol = acharBoletim(), h = "";
+    if (bol) h += "<div class='tc-bol'><div class='tx'><span class='etq'>Boletim do INEMA</span><h3>Boletim Mensal de Tendência Climática</h3>" +
+      "<p>Prognóstico de consenso para o trimestre, elaborado todo mês pela equipe de meteorologia do INEMA a partir das Reuniões Climáticas (CPTEC/INPE, INMET e centros estaduais). Os mapas abaixo, atualizados automaticamente pelos modelos, complementam o boletim.</p></div>" +
+      "<a class='tc-bol-ult' href='" + esc(bol.href) + "' target='_blank' rel='noopener'><span class='etq'>Edição mais recente</span>" +
+      "<span class='dt'>" + esc(bol.per || "Boletim mensal") + "</span>" + (bol.per ? "<span class='sem'>Trimestre</span>" : "") +
+      "<span class='bt'>Abrir boletim (PDF) ↗</span></a></div>";
+    h += "<div class='tc-topo'><div><h2 class='tc-tit'>Tendência climática — próximos meses</h2>" +
       "<p class='tc-sub' id='tc-sub'></p></div><span class='tc-selo'>Protótipo · em avaliação</span></div>" +
       "<div id='tc-avisos'></div><div class='tc-resumo' id='tc-resumo'></div>" +
       "<div class='tc-ctl' role='group' aria-label='Opções do mapa'>" +
@@ -273,6 +314,7 @@
       "<li>Município, território, RPGA e região recebem a média dos pixels, ponderada pela área de cada pixel dentro da unidade.</li></ul></details>" +
       "<p class='tc-fonte' id='tc-fonte'></p>";
     RAIZ.innerHTML = h;
+    if (bol) escondeSecaoBoletim(bol.a);
     RAIZ.querySelector("#tc-esm").addEventListener("change", function (e) { S.esm = e.target.checked; desenhar(); });
     RAIZ.querySelector("#tc-csv").addEventListener("click", baixaCsv);
     RAIZ.querySelector("#tc-png").addEventListener("click", baixaPng);
@@ -281,7 +323,6 @@
     if (T.seas5 && T.seas5.status !== "ok") avisos.push("<b>ECMWF SEAS5:</b> " + esc(T.seas5.msg || "indisponível no momento") + " O robô tenta de novo a cada atualização.");
     if (T.seas5 && T.seas5.aviso) avisos.push(esc(T.seas5.aviso));
     if (T.nmme && T.nmme.aviso) avisos.push(esc(T.nmme.aviso));
-    if (T.c3s && T.c3s.status !== "ok") avisos.push("<b>Copernicus C3S:</b> " + esc(T.c3s.msg));
     RAIZ.querySelector("#tc-avisos").innerHTML = avisos.length ? "<div class='tc-info'>" + avisos.join("<br>") + "</div>" : "";
     controles();
     desenhar();
@@ -294,7 +335,7 @@
   }
   function controles() {
     var s5ok = T.seas5 && T.seas5.status === "ok";
-    grupo("tc-gf", [["nmme", "NMME (" + ((T.nmme && T.nmme.modelos) || []).length + " modelos)", T.nmme ? "" : "indisponível"], ["seas5", "ECMWF SEAS5/EC46", s5ok ? "" : "indisponível no momento"], ["c3s", "Copernicus C3S", "pendente: requer chave do Climate Data Store"]], S.f, function (v) { S.f = v; });
+    grupo("tc-gf", [["nmme", "NMME (" + ((T.nmme && T.nmme.modelos) || []).length + " modelos)", T.nmme ? "" : "indisponível"], ["seas5", "ECMWF SEAS5/EC46", s5ok ? "" : "indisponível no momento"]].concat(T.c3s && T.c3s.status === "ok" ? [["c3s", "Copernicus C3S", ""]] : []), S.f, function (v) { S.f = v; });
     grupo("tc-gv", [["prate", "Chuva"], ["tmp2m", "Temperatura"]], S.v, function (v) { S.v = v; });
     var H = horizontesFonte();
     if (!H.some(function (x) { return x.id === S.h; })) S.h = H[0].id;
