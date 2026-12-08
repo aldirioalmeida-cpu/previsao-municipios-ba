@@ -153,7 +153,7 @@
   // Tudo vem de um arquivo pequeno (inicio/resumo.json, ramo dados-inicio), gerado a cada hora por inicio/gerar_inicio.py.
   // O último resumo fica guardado no aparelho: a página aparece na hora e depois se atualiza.
   var NIVC = [null, { n: "Atenção", c: "#ffd400", t: "#3a3000" }, { n: "Alerta", c: "#ff8c00", t: "#3a1f00" }, { n: "Alerta máximo", c: "#d7191c", t: "#fff" }];
-  var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", umidade: "umidade baixa", vento: "vento forte", fogo: "risco de fogo" };
+  var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", indcalor: "índice de calor", umidade: "umidade baixa", vento: "vento forte", fogo: "risco de fogo" };
   var SITN = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção" };
   function chave(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
@@ -291,7 +291,8 @@
           " <small>(" + [3, 2, 1].filter(function (n) { return cont[n - 1]; }).map(function (n) { return cont[n - 1] + " " + NIVC[n].n.toLowerCase(); }).join(", ") + ")</small>" +
           "<span class='tc-al-top'>" + top.map(function (t) { return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + un + ")" : typeof t[1] === "string" ? " (" + esc(t[1].toLowerCase()) + ")" : ""); }).join(" · ") + "</span></span></a></li>"]);
       }
-      if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; linha(t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA); });
+      if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; var vv = { chuva: "chuva24", tempestade: "trov", calor: "temp", indcalor: "ic", umidade: "umid", vento: "vento" }[k];
+        linha(t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA + (vv ? "&var=" + vv : "")); });
       if (f) linha("Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor");
       linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
       var dia = DIA ? "amanhã" : "hoje";
