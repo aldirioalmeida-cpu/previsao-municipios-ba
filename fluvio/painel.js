@@ -95,18 +95,19 @@
 
   // ------------------------------------------------------------------ situações (mesma lógica do boletim da Sala de Situação)
   var SIT = {
-    // cores do boletim (c: mapa e painel; f: célula da tabela do Word; b: texto da legenda do boletim)
-    emergencia: { c: "#7030a0", f: "7030A0", r: "Acima da cota de emergência", k: "Emergência", b: "Acima da cota de emergência para inundação*" },
-    alerta: { c: "#e83fd0", f: "FF33CC", r: "Acima da cota de alerta", k: "Alerta", b: "Acima da cota de alerta para inundação*" },
-    atencao: { c: "#00a3e0", f: "00B0F0", r: "Acima da cota de atenção", k: "Atenção", b: "Acima da cota de atenção para inundação*" },
-    normal: { c: "#5aa832", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
-    seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
+    // c: cor no mapa e no painel (paleta única do guia de estilo: atenção amarelo, alerta laranja, emergência vermelho);
+    // f: célula da tabela do Word (cores oficiais do boletim da Sala de Situação); b: texto da legenda do boletim
+    emergencia: { c: "#d7191c", f: "7030A0", r: "Acima da cota de emergência", k: "Emergência", b: "Acima da cota de emergência para inundação*" },
+    alerta: { c: "#ff8c00", f: "FF33CC", r: "Acima da cota de alerta", k: "Alerta", b: "Acima da cota de alerta para inundação*" },
+    atencao: { c: "#ffd400", f: "00B0F0", r: "Acima da cota de atenção", k: "Atenção", b: "Acima da cota de atenção para inundação*" },
+    normal: { c: "#2e7d32", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
+    seca: { c: "#8c510a", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
     semref: { c: "#90a4ae", f: "FFFFFF", r: "Sem cota de referência", k: "Sem referência", b: "Sem dado de referência" },
     semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
   };
   var ORD = ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"];
   // linhas das cotas nos gráficos, nas cores do boletim
-  var REFC = [["estiagem", "Estiagem", "#ed7d31"], ["atencao", "Atenção", "#5b9bd5"], ["alerta", "Alerta", "#e060e0"], ["emergencia", "Emergência", "#7030a0"]];
+  var REFC = [["estiagem", "Estiagem", "#8c510a"], ["atencao", "Atenção", "#d4a900"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
   var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
@@ -490,7 +491,7 @@
     var g = L.layerGroup(), feito = false;
     g.on("add", function () {
       if (feito) return; feito = true;
-      (CAMS[nome] ? Promise.resolve(CAMS[nome]) : json(CAM + nome + ".json")).then(function (j) {
+      (CAMS[nome] ? Promise.resolve(CAMS[nome]) : nome === "municipios" && window.INEMA ? INEMA.municipios() : json(CAM + nome + ".json")).then(function (j) {
         CAMS[nome] = j;
         j.f.forEach(function (f) {
           var p = L.polygon(f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }), L.extend({ interactive: !!interativa, fill: !!interativa }, st));
@@ -1672,7 +1673,7 @@
   }
   // mapas do boletim mensal no mesmo layout do painel: um mapa Leaflet fora da tela (mapa topográfico, RPGA, limite,
   // rios principais, máscara e pontos no estilo do painel), exportado pela mesma rotina do botão ⤓, em escala dobrada (z = 2)
-  function camJ(n) { return CAMS[n] ? Promise.resolve(CAMS[n]) : json(CAM + n + ".json").then(function (j) { CAMS[n] = j; return j; }).catch(function () { return null; }); }
+  function camJ(n) { return CAMS[n] ? Promise.resolve(CAMS[n]) : (n === "municipios" && window.INEMA ? INEMA.municipios() : json(CAM + n + ".json")).then(function (j) { CAMS[n] = j; return j; }).catch(function () { return null; }); }
   function mapaOff(W, H, rios) {
     var z = 2, d = document.createElement("div");
     d.style.cssText = "position:fixed;left:-30000px;top:0;width:" + W + "px;height:" + H + "px;background:#fff";
