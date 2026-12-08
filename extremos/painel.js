@@ -397,8 +397,8 @@
 
   var URL_EXT = URL_DADOS.replace("previsao.json", "extremos.json");
   Promise.all([
-    fetch(URL_DADOS + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-    fetch(URL_EXT + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    window.INEMA ? INEMA.dados("dados-previsao", "previsao.json") : fetch(URL_DADOS + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+    (window.INEMA ? INEMA.dados("dados-previsao", "extremos.json") : fetch(URL_EXT + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })).catch(function () { return null; })
   ])
     .then(function (r) { iniciar(r[0], r[1]); })
     .catch(function (e) {
