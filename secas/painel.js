@@ -65,6 +65,10 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  // a malha (IBGE) e o Monitor escrevem alguns nomes de forma diferente (Itaeté/Itaetê, Pau Brasil/Pau-Brasil,
+  // Ibirapuã/Ibirapoã, Lafaiete/Lafayette Coutinho, Dias d'Ávila/D'Ávila): compara sem acento, hífen e apóstrofo
+  var ALIAS_N = { ibirapoa: "ibirapua", lafayettecoutinho: "lafaietecoutinho" };
+  function chaveN(n) { var c = norm(n).replace(/[^a-z]/g, ""); return ALIAS_N[c] || c; }
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
   function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
@@ -190,10 +194,9 @@
   function camada(t) {
     if (CAMADA[t]) return Promise.resolve(CAMADA[t]);
     return geo(t).then(function (G) {
-      var idx = {}; nomes(t).forEach(function (n, k) { idx[n] = k; });
-      var lst = [];
+      var ix = idx(t), lst = [];
       G.f.forEach(function (f) {
-        var k = idx[f.n]; if (k == null) return;
+        var k = ix[chaveN(f.n)]; if (k == null) { if (window.console) console.warn("Monitor de Secas: sem dado para", f.n); return; }
         var p = L.polygon(f.g.map(ll), { renderer: rend, weight: .5, color: "#8a96a3", fillOpacity: .9 });
         p.on("click", function () { escolhe(k, false); });
         p.on("mouseover", function () { p.setStyle({ weight: 2, color: "#1d2733" }); p.bindTooltip(dica(k), { sticky: true, opacity: .95 }).openTooltip(); });
@@ -468,7 +471,7 @@
   function baixaBlob(b, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
   function sufixo() { return D.meses[S.i].m + "_" + (S.modo === "orig" ? "tracado" : S.modo) + (S.modo === "orig" ? "" : "_" + S.tipo); }
   function hoje() { return new Date().toLocaleDateString("pt-BR"); }
-  function idx(t) { var o = {}; nomes(t).forEach(function (n, k) { o[n] = k; }); return o; }
+  function idx(t) { var o = {}; nomes(t).forEach(function (n, k) { o[chaveN(n)] = k; }); return o; }
 
   // imagem no padrão dos mapas do INEMA: moldura com coordenadas, estados vizinhos e oceano,
   // quadro de título, legenda e créditos fora da área da Bahia
@@ -543,14 +546,14 @@
       G.f.forEach(function (f) { caminho(f.g); c.strokeStyle = S.tipo === "mun" ? "rgba(40,45,50,.55)" : "rgba(30,35,40,.9)"; c.lineWidth = S.tipo === "mun" ? .8 : 1.6; c.stroke(); });
     } else {
       G.f.forEach(function (f) {
-        var k = ix[f.n]; if (k == null) return;
+        var k = ix[chaveN(f.n)]; if (k == null) return;
         var v = valorMapa(k); caminho(f.g);
         c.fillStyle = S.modo === "dsci" ? corDsci(v) : S.modo === "var" ? corVar(v) : corCat(v); c.fill("evenodd");
         c.strokeStyle = S.tipo === "mun" ? "rgba(40,45,50,.55)" : "rgba(30,35,40,.9)"; c.lineWidth = S.tipo === "mun" ? .8 : 1.6; c.stroke();
       });
     }
     LIM.f.forEach(function (f) { caminho(f.g); c.strokeStyle = "#1d2733"; c.lineWidth = 2.2; c.stroke(); });
-    if (S.sel != null) G.f.forEach(function (f) { if (ix[f.n] === S.sel) { caminho(f.g); c.strokeStyle = "#0b4f8a"; c.lineWidth = 5; c.stroke(); } });
+    if (S.sel != null) G.f.forEach(function (f) { if (ix[chaveN(f.n)] === S.sel) { caminho(f.g); c.strokeStyle = "#0b4f8a"; c.lineWidth = 5; c.stroke(); } });
     // rótulos dos estados vizinhos e do oceano
     [["PI", -44.6, -9.3], ["PE", -38.1, -8.45], ["AL", -37.2, -9.5], ["SE", -37.35, -10.8], ["TO", -46.6, -10.4], ["GO", -46.6, -14.5], ["MG", -42.6, -16.7], ["ES", -40.3, -18.6]].forEach(function (s) {
       var q = P([s[1], s[2]]); fonte(30); var w = c.measureText(s[0]).width;
@@ -665,7 +668,7 @@
       COD_V = r[1]; var ix = idx(t);
       var fc = { type: "FeatureCollection", name: "monitor_secas_" + t + "_" + D.meses[i].m,
         crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } },
-        features: r[0].f.filter(function (f) { return ix[f.n] != null; }).map(function (f) { return { type: "Feature", properties: props(ix[f.n], i, t), geometry: poligonos(f.g) }; }) };
+        features: r[0].f.filter(function (f) { return ix[chaveN(f.n)] != null; }).map(function (f) { return { type: "Feature", properties: props(ix[chaveN(f.n)], i, t), geometry: poligonos(f.g) }; }) };
       var nome = "monitor_secas_" + t + "_" + D.meses[i].m;
       baixaBlob(new Blob([JSON.stringify(fc)], { type: "application/geo+json" }), nome + ".geojson");
       setTimeout(function () { baixaBlob(new Blob([qml("categoria")], { type: "application/xml" }), nome + ".qml"); }, 600);
