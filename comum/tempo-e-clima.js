@@ -115,7 +115,8 @@
     "#inema-tc .tc-mp-t{font-size:1.05rem;color:var(--tc-txt);white-space:nowrap}",
     "@media (max-width:600px){#inema-tc .tc-hero{padding:1.1rem 1rem 1rem}#inema-tc .tc-hero h2{font-size:1.4rem}#inema-tc .tc-hero p{margin-bottom:.7rem}#inema-tc .tc-cb{flex-basis:140px}#inema-tc .tc-busca input{flex-basis:140px}#inema-tc .tc-meu{padding:.5rem .6rem}#inema-tc .tc-mp{gap:.4rem}#inema-tc .tc-mp-d{padding:.35rem .45rem;column-gap:.35rem}#inema-tc .tc-mp-ic{font-size:1.35rem}}",
     "#inema-tc .tc-mp-t b{color:#c0392b}",
-    "#inema-tc .tc-mp-t i{font-style:normal;color:#0b4f8a}",
+    "#inema-tc .tc-mp-t i{font-style:normal;color:#0b4f8a;font-size:.85em}",
+    "#inema-tc .tc-mp-t b{font-size:1.15em}",
     "#inema-tc .tc-mp-x{grid-column:1/-1;color:var(--tc-txt2);margin-top:.15rem}",
     "#inema-tc .tc-mp-d .tc-al-m{grid-column:1/-1;margin-top:.2rem}",
     "#inema-tc .tc-mp-d .tc-chip-n{font-size:.75rem;padding:.05rem .45rem}",
@@ -291,11 +292,16 @@
     }
     function diaCard(d, rot, data) {
       if (!d) return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>–</span><span class='tc-mp-r'>" + rot + "</span><span class='tc-mp-t'>sem previsão</span></div>";
-      var mm = d[2], tt = tempoTxt(d[3]), tipos = d[7] || {};
-      var chv = mm >= 1 ? nb(mm, mm < 10 ? 1 : 0) + " mm" : /chuva|garoa|trovoada/i.test(tt) ? "" : mm > 0 ? "chuva fraca" : "sem chuva";
+      // chuva só conta a partir de 1 mm no dia (limite usual de "dia com chuva"): abaixo disso, código de chuva/garoa/trovoada
+      // do modelo vira "poucas nuvens" no ícone e no texto, para não anunciar chuva por causa de 0,1 mm
+      var LIM = 1, mm = +d[2] || 0, cod = +d[3], tipos = d[7] || {};
+      var molhado = (cod >= 51 && cod <= 67) || (cod >= 80 && cod <= 82) || cod >= 95;
+      if (molhado && mm < LIM) cod = 2;
+      var tt = tempoTxt(cod);
+      var chv = mm >= LIM ? nb(mm, mm < 10 ? 1 : 0) + " mm" : mm > 0 ? "sem chuva significativa" : "sem chuva";
       var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
-      return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + icone(d[3]) + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
-        "<span class='tc-mp-t'><b>" + nb(d[1]) + "°</b> / <i>" + nb(d[0]) + "°</i><span class='inema-sr'> (máxima / mínima)</span></span>" +
+      return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + icone(cod) + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
+        "<span class='tc-mp-t'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b><span class='inema-sr'> (mínima / máxima)</span></span>" +
         "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · UR mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
     }
