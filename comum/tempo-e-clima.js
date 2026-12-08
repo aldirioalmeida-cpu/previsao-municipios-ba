@@ -60,8 +60,8 @@
     "#inema-tc .tc-hero h2{color:#fff;font-size:1.7rem;margin:0 0 .35rem;line-height:1.2}",
     "#inema-tc .tc-hero p{margin:0 0 1rem;max-width:760px;opacity:.95}",
     "#inema-tc .tc-busca{display:flex;gap:.5rem;flex-wrap:wrap;max-width:620px}",
-    "#inema-tc .tc-busca input{flex:1 1 260px;min-height:46px;border:0;border-radius:10px;padding:0 .9rem;font-size:16px;color:var(--tc-txt)}",
-    "#inema-tc .tc-busca button{min-height:46px;border:0;border-radius:10px;padding:0 1.1rem;font-size:16px;font-weight:600;background:#ffd166;color:#1d2733;cursor:pointer}",
+    "#inema-tc .tc-busca input{flex:1 1 260px;min-height:46px!important;border:0;border-radius:10px;padding:0 .9rem;font-size:16px;color:var(--tc-txt)}",
+    "#inema-tc .tc-busca button{min-height:46px!important;border:0;border-radius:10px;padding:0 1.1rem;font-size:16px;font-weight:600;background:#ffd166;color:#1d2733;cursor:pointer}",
     "#inema-tc .tc-busca button:focus-visible,#inema-tc .tc-busca input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}",
     "#inema-tc .tc-hero small{display:block;margin-top:.6rem;opacity:.85}",
     "#inema-tc h3.tc-tit{font-size:1.25rem;margin:1.6rem 0 .2rem;color:var(--tc-txt)}",
@@ -98,7 +98,7 @@
     "#inema-tc #tc-lista li:hover,#inema-tc #tc-lista li[aria-selected=true]{background:#e6eef7}",
     "#inema-tc .tc-hero .tc-geo-l{margin:.5rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center}",
     "#inema-tc .tc-hero .tc-geo-l:has(.tc-msg:empty){display:none}",
-    "#inema-tc .tc-geo{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:.35rem .9rem;font-size:.95rem;cursor:pointer;min-height:40px}",
+    "#inema-tc .tc-geo{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:.35rem .9rem;font-size:.95rem;cursor:pointer;min-height:44px!important}",
     "#inema-tc .tc-geo:hover,#inema-tc .tc-geo:focus-visible{background:rgba(255,255,255,.15);outline:2px solid #ffd166}",
     "#inema-tc .tc-msg{font-size:.95rem}",
     "#inema-tc .tc-meu{background:#fff;color:var(--tc-txt);border-radius:12px;padding:.6rem .8rem .55rem;margin:.8rem 0 0;max-width:760px;box-shadow:0 4px 14px rgba(0,0,0,.15)}",
@@ -107,7 +107,7 @@
     "#inema-tc .tc-meu h3 small{display:inline;margin:0;opacity:1;font-size:.8rem;font-weight:400;color:var(--tc-txt2)}",
     "#inema-tc .tc-meu-a{display:flex;align-items:center;gap:.2rem .8rem;flex-wrap:wrap;font-size:.92rem}",
     "#inema-tc .tc-meu-a a{color:var(--tc-pri);font-weight:600}",
-    "#inema-tc .tc-meu .tc-trocar{min-height:36px;padding:0;font-size:.92rem}",
+    "#inema-tc .tc-meu .tc-trocar{min-height:44px!important;padding:0;font-size:.92rem}",
     "#inema-tc .tc-mp{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.35rem 0 0}",
     "#inema-tc .tc-mp-d{display:grid;grid-template-columns:auto 1fr;column-gap:.5rem;align-items:center;background:var(--tc-fundo);border-radius:9px;padding:.4rem .6rem;font-size:.88rem;line-height:1.3;min-width:0}",
     "#inema-tc .tc-mp-ic{grid-row:span 2;font-size:1.7rem;line-height:1}",
@@ -120,9 +120,9 @@
     "#inema-tc .tc-mp-x{grid-column:1/-1;color:var(--tc-txt2);margin-top:.15rem}",
     "#inema-tc .tc-mp-d .tc-al-m{grid-column:1/-1;margin-top:.2rem}",
     "#inema-tc .tc-mp-d .tc-chip-n{font-size:.75rem;padding:.05rem .45rem}",
-    "#inema-tc .tc-meu-geo{background:var(--tc-pri);color:#fff;border:0;border-radius:999px;padding:.3rem .8rem;font-size:.88rem;cursor:pointer;min-height:36px}",
+    "#inema-tc .tc-meu-geo{background:var(--tc-pri);color:#fff;border:0;border-radius:999px;padding:.3rem .8rem;font-size:.88rem;cursor:pointer;min-height:44px!important}",
     "#inema-tc .tc-meu-geo:focus-visible{outline:3px solid #ffd166;outline-offset:2px}",
-    "#inema-tc .tc-trocar{background:none;border:0;color:var(--tc-pri);text-decoration:underline;cursor:pointer;font-size:.95rem;min-height:40px}",
+    "#inema-tc .tc-trocar{background:none;border:0;color:var(--tc-pri);text-decoration:underline;cursor:pointer;font-size:.95rem;min-height:44px!important}",
     "#inema-tc .tc-meu-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;margin:.6rem 0}",
     "#inema-tc .tc-meu-d{display:flex;flex-direction:column;gap:.15rem;background:var(--tc-fundo);border-radius:10px;padding:.7rem .9rem}",
     "#inema-tc .tc-meu-d small{font-weight:400;color:var(--tc-txt2)}",
@@ -133,7 +133,7 @@
     "#inema-tc .tc-meu-l a{color:var(--tc-pri);font-weight:600}",
     "#inema-tc .tc-sec-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem;flex-wrap:wrap}",
     "#inema-tc .tc-dias{display:inline-flex;border:1px solid var(--tc-pri);border-radius:999px;overflow:hidden}",
-    "#inema-tc .tc-dias button{background:#fff;color:var(--tc-pri);border:0;padding:.4rem 1rem;font-size:.95rem;cursor:pointer;min-height:40px}",
+    "#inema-tc .tc-dias button{background:#fff;color:var(--tc-pri);border:0;padding:.4rem 1rem;font-size:.95rem;cursor:pointer;min-height:44px!important}",
     "#inema-tc .tc-dias button[aria-pressed=true]{background:var(--tc-pri);color:#fff;font-weight:600}",
     "#inema-tc .tc-dias button:focus-visible{outline:3px solid #ffd166;outline-offset:-3px}",
     "#inema-tc ul.tc-al{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}",
@@ -148,6 +148,12 @@
     "#inema-tc .tc-ind-al{border-color:#ff8c00;border-left:5px solid #ff8c00}",
     "#inema-tc .tc-barra{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:.45rem;border:1px solid var(--tc-borda)}",
     "#inema-tc .tc-barra i{display:block;height:100%}",
+    "#inema-tc .tc-enos{display:block;position:relative;margin:.35rem 0 .55rem}",
+    "#inema-tc .tc-enos .tc-enos-b{height:12px;margin-top:0}",
+    "#inema-tc .tc-enos-m{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#1d2733;border:1px solid #fff;border-radius:2px}",
+    "#inema-tc .tc-enos-l{display:flex;justify-content:space-between;font-size:.78rem;color:var(--tc-txt2);margin-top:.2rem}",
+    "#inema-tc .tc-leg{display:flex;flex-wrap:wrap;gap:.1rem .6rem;font-size:.78rem;color:var(--tc-txt2);margin-top:.3rem}",
+    "#inema-tc .tc-leg i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.25rem;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}",
     "@media (prefers-reduced-motion:reduce){#inema-tc .tc-ind.tc-esq{animation:none}}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
@@ -178,6 +184,9 @@
   function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
   function dm(iso) { return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : ""; }
   function hm(iso) { return iso ? iso.slice(11, 13) + "h" + iso.slice(14, 16) : ""; }
+  var COR_SECA = ["#dfeee0", "#ffff00", "#fcd37f", "#ffaa00", "#e60000", "#730000"];
+  // categorias de UV da OMS
+  function catUV(v) { return v < 3 ? "baixo" : v < 6 ? "moderado" : v < 8 ? "alto" : v < 11 ? "muito alto" : "extremo"; }
   var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   function tempoTxt(c) {
     c = +c;
@@ -306,7 +315,7 @@
       var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
       return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + ic + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
         "<span class='tc-mp-t'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b><span class='inema-sr'> (mínima / máxima)</span></span>" +
-        "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · UR mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
+        "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · umidade mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) + " (" + catUV(Math.round(d[5])) + ")" : "") + "</span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
     }
     function meu(m, orig) {
@@ -359,6 +368,31 @@
       return "<a class='tc-ind" + (extra || "") + "' href='" + link + "'><span class='r'>" + esc(rot) + "</span><span class='v'>" + val + "</span><span class='d'>" + det + "</span></a>";
     }
     function indisp(link, rot) { return card(link, rot, "—", "Dado indisponível no momento. Abra o painel."); }
+    // ENOS: fase em texto + régua de −3 a +3 °C (La Niña em azul, neutro em cinza, El Niño em vermelho) com marcador no índice
+    function cartaoEnos(K) {
+      var EI = K.enos_idx, sit = K.enos_sit || (K.enos === "Neutro" ? "neutro" : "em_curso"), ref = K.enos_ref;
+      var val = sit === "em_curso" ? K.enos + (K.enos_int ? " " + K.enos_int : "") : "Neutro";
+      var cor = sit === "em_curso" ? (K.enos === "El Niño" ? "#b2182b" : "#2166ac") : "#4b5563";
+      var det = sit === "em_curso" ? "Evento em curso, segundo a NOAA."
+        : sit === "vigilancia" ? "Sem El Niño nem La Niña no momento, mas a NOAA está em vigilância: " + ref + " pode se formar nos próximos meses."
+        : sit === "encerrado" ? "O " + ref + " terminou; o Pacífico voltou à neutralidade."
+        : "Sem El Niño nem La Niña no momento.";
+      if (sit === "em_curso") det += K.enos === "El Niño" ? " Costuma favorecer chuva abaixo da média e mais calor no norte e no semiárido da Bahia, sobretudo de fevereiro a maio."
+        : " Costuma favorecer chuva acima da média no norte e no semiárido da Bahia, sobretudo de fevereiro a maio.";
+      var regua = "";
+      if (EI) {
+        var v = Math.max(-3, Math.min(3, EI.v)), pos = (v + 3) / 6 * 100, sv = (EI.v > 0 ? "+" : "") + nb(EI.v, 1) + " °C";
+        // 12 trechos de 0,5 °C de −3 a +3: muito forte (|x| ≥ 2), forte, moderado, fraco e neutro (−0,5 a +0,5, os dois do meio)
+        var cores = ["#2166ac", "#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#e0e0e0", "#e0e0e0", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#b2182b"];
+        var segs = ""; for (var j = 0; j < 12; j++) segs += "<i style='width:" + (100 / 12).toFixed(3) + "%;background:" + cores[j] + "'></i>";
+        regua = "<span class='tc-enos' role='img' aria-label='Índice " + EI.nome + " " + sv + ": de La Niña (azul, à esquerda) a El Niño (vermelho, à direita)'>" +
+          "<span class='tc-barra tc-enos-b'>" + segs + "</span><b class='tc-enos-m' style='left:" + pos.toFixed(1) + "%'></b>" +
+          "<span class='tc-enos-l' aria-hidden='true'><span>La Niña</span><span>Neutro</span><span>El Niño</span></span></span>" +
+          "Índice " + EI.nome + " (temperatura do Pacífico equatorial em relação à média): " + sv + " em " + esc(EI.per) + ". ";
+      }
+      return "<a class='tc-ind' href='" + RAIZ + "/oceanos-el-nino'><span class='r'>Oceano Pacífico · El Niño / La Niña</span><span class='v' style='color:" + cor + "'>" + esc(val) + "</span>" +
+        "<span class='d'>" + regua + esc(det) + "</span></a>";
+    }
     function agora() {
       var c = [], F = R.focos, C = R.chuva, V = R.rios, S = R.seca, K = R.clima;
       // focos de calor nas últimas 24 h
@@ -382,12 +416,15 @@
       } else c.push(indisp(EST, "Chuva medida · 24 h"));
       // rios
       if (V) {
-        var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao, comDado = V.n - k.semdado;
-        var val = cheia ? cheia + " acima da cota" : "Nenhum rio em cheia";
+        // só se pode afirmar algo sobre estações com leitura recente E cotas de referência
+        var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao, comDado = V.n - k.semdado, aval = comDado - (k.semref || 0);
+        var est = function (n) { return n + " estaç" + (n === 1 ? "ão" : "ões"); };
+        var val = cheia ? cheia + " acima da cota" : aval ? "Nenhuma acima da cota" : "Sem dados suficientes";
         var det = cheia ? V.destaque.slice(0, 3).map(function (d) { return esc(d[1] || d[0]) + (d[2] ? " em " + esc(d[2]) : "") + ": " + SITN[d[3]]; }).join("; ") + ". "
-          : "Nenhuma estação acima da cota de atenção. ";
-        det += (k.seca ? k.seca + " estaç" + (k.seca > 1 ? "ões" : "ão") + " abaixo da cota de estiagem. " : "") + (V.subindo ? V.subindo + " subindo nas últimas 6 h. " : "") +
-          comDado + " de " + V.n + " estações com leitura nas últimas 24 h.";
+          : aval ? "Nenhuma das " + est(aval) + " avaliáveis está acima da cota de atenção. " : "";
+        det += (k.seca ? est(k.seca) + " abaixo da cota de estiagem. " : "") + (V.subindo ? V.subindo + " subindo nas últimas 6 h. " : "") +
+          "Das " + V.n + " estações, " + comDado + " tiveram leitura nas últimas 24 h" + (k.semref ? " (" + k.semref + " sem cotas de referência)" : "") +
+          " e " + k.semdado + " estão sem dados.";
         c.push(card(RAIZ + "/rios", "Rios", val, det, cheia ? " tc-ind-al" : ""));
       } else c.push(indisp(RAIZ + "/rios", "Rios"));
       // seca
@@ -395,18 +432,20 @@
         var p = S.pct, grave = (p[3] || 0) + (p[4] || 0) + (p[5] || 0), alguma = 100 - (p[0] || 0), mes = MESES[+S.mes.slice(5, 7) - 1] + " de " + S.mes.slice(0, 4);
         c.push(card(RAIZ + "/monitor-de-secas", "Seca · " + mes, nb(grave) + "% da Bahia", "em seca grave ou pior; " + nb(alguma) + "% com alguma seca. Monitor de Secas" + (S.pub ? ", publicado em " + dm(S.pub) : "") + "." +
           "<span class='tc-barra' role='img' aria-label='" + S.classes.map(function (n, i) { return n + " " + nb(p[i]) + "%"; }).join(", ") + "'>" +
-          p.map(function (x, i) { return x > 0 ? "<i style='width:" + x + "%;background:" + ["#dfeee0", "#ffff00", "#fcd37f", "#ffaa00", "#e60000", "#730000"][i] + "'></i>" : ""; }).join("") + "</span>"));
+          p.map(function (x, i) { return x > 0 ? "<i style='width:" + x + "%;background:" + COR_SECA[i] + "'></i>" : ""; }).join("") + "</span>" +
+          "<span class='tc-leg' aria-hidden='true'>" + S.classes.map(function (n, i) { return "<span><i style='background:" + COR_SECA[i] + "'></i>" + esc(n) + "</span>"; }).join("") + "</span>"));
       } else c.push(indisp(RAIZ + "/monitor-de-secas", "Seca"));
       $("#tc-agora").innerHTML = c.join("");
       // próximos meses
       var cl = [];
       if (K && K.tend && K.tend.dom) {
-        var T = K.tend, frase = { b: "chuva abaixo do normal é o cenário mais provável", a: "chuva acima do normal é o cenário mais provável", n: "chuva perto do normal é o cenário mais provável", s: "sem tendência definida (nenhum cenário passa de 40%)" }[T.dom];
-        cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), nb(T.pct) + "% da Bahia", esc(frase) + ". Veja mapas e confiabilidade no painel."));
+        // o valor grande é o cenário (não o percentual, que se lia como "chance de chuva")
+        var T = K.tend, cen = { b: "Abaixo do normal", a: "Acima do normal", n: "Perto do normal", s: "Sem sinal claro" }[T.dom];
+        var frase = T.dom === "s" ? "Em " + nb(T.pct) + "% da área da Bahia nenhum cenário de chuva (abaixo, perto ou acima do normal) passa de 40% de probabilidade."
+          : "É o cenário mais provável para a chuva em " + nb(T.pct) + "% da área da Bahia.";
+        cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), cen, esc(frase) + " Veja os mapas e a confiabilidade no painel."));
       } else cl.push(indisp(RAIZ + "/tendencia-climatica", "Tendência climática"));
-      var EI = K && K.enos_idx, eIdx = EI ? "Índice " + EI.nome + " de " + (EI.v > 0 ? "+" : "") + nb(EI.v, 1) + " °C (" + esc(EI.per) + "). " : "";
-      cl.push(K && K.enos ? card(RAIZ + "/oceanos-el-nino", "Oceano Pacífico", esc(K.enos + (K.enos_int ? " " + K.enos_int : "")),
-        K.enos === "Neutro" ? eIdx + "Sem El Niño nem La Niña no momento." : eIdx + "Em curso. Veja como influencia a chuva na Bahia.") : indisp(RAIZ + "/oceanos-el-nino", "Oceano Pacífico"));
+      cl.push(K && K.enos ? cartaoEnos(K) : indisp(RAIZ + "/oceanos-el-nino", "Oceano Pacífico"));
       $("#tc-clima").innerHTML = cl.join("");
     }
 
