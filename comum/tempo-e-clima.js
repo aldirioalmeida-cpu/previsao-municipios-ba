@@ -96,13 +96,31 @@
     "#inema-tc #tc-lista{position:absolute;top:100%;left:0;right:0;z-index:20;margin:.25rem 0 0;padding:.25rem 0;list-style:none;background:#fff;color:var(--tc-txt);border:1px solid var(--tc-borda);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:320px;overflow:auto}",
     "#inema-tc #tc-lista li{padding:.6rem .9rem;cursor:pointer;min-height:44px}",
     "#inema-tc #tc-lista li:hover,#inema-tc #tc-lista li[aria-selected=true]{background:#e6eef7}",
-    "#inema-tc .tc-hero .tc-geo-l{margin:.7rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;min-height:1.5em}",
+    "#inema-tc .tc-hero .tc-geo-l{margin:.5rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center}",
+    "#inema-tc .tc-hero .tc-geo-l:has(.tc-msg:empty){display:none}",
     "#inema-tc .tc-geo{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:.35rem .9rem;font-size:.95rem;cursor:pointer;min-height:40px}",
     "#inema-tc .tc-geo:hover,#inema-tc .tc-geo:focus-visible{background:rgba(255,255,255,.15);outline:2px solid #ffd166}",
     "#inema-tc .tc-msg{font-size:.95rem}",
-    "#inema-tc .tc-meu{background:#fff;border:1px solid var(--tc-borda);border-left:5px solid var(--tc-pri);border-radius:var(--tc-r2);padding:1rem 1.1rem;margin:0 0 .4rem}",
-    "#inema-tc .tc-meu-cab{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}",
-    "#inema-tc .tc-meu h3{margin:0;font-size:1.3rem;color:var(--tc-txt)}",
+    "#inema-tc .tc-meu{background:#fff;color:var(--tc-txt);border-radius:12px;padding:.6rem .8rem .55rem;margin:.8rem 0 0;max-width:760px;box-shadow:0 4px 14px rgba(0,0,0,.15)}",
+    "#inema-tc .tc-meu-cab{display:flex;justify-content:space-between;align-items:center;gap:.2rem .6rem;flex-wrap:wrap}",
+    "#inema-tc .tc-meu h3{margin:0;font-size:1.1rem;color:var(--tc-txt);line-height:1.3}",
+    "#inema-tc .tc-meu h3 small{display:inline;margin:0;opacity:1;font-size:.8rem;font-weight:400;color:var(--tc-txt2)}",
+    "#inema-tc .tc-meu-a{display:flex;align-items:center;gap:.2rem .8rem;flex-wrap:wrap;font-size:.92rem}",
+    "#inema-tc .tc-meu-a a{color:var(--tc-pri);font-weight:600}",
+    "#inema-tc .tc-meu .tc-trocar{min-height:36px;padding:0;font-size:.92rem}",
+    "#inema-tc .tc-mp{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.35rem 0 0}",
+    "#inema-tc .tc-mp-d{display:grid;grid-template-columns:auto 1fr;column-gap:.5rem;align-items:center;background:var(--tc-fundo);border-radius:9px;padding:.4rem .6rem;font-size:.88rem;line-height:1.3;min-width:0}",
+    "#inema-tc .tc-mp-ic{grid-row:span 2;font-size:1.7rem;line-height:1}",
+    "#inema-tc .tc-mp-r{font-weight:600;color:var(--tc-txt2);font-size:.78rem;text-transform:uppercase;letter-spacing:.02em}",
+    "#inema-tc .tc-mp-t{font-size:1.05rem;color:var(--tc-txt);white-space:nowrap}",
+    "@media (max-width:600px){#inema-tc .tc-hero{padding:1.1rem 1rem 1rem}#inema-tc .tc-hero h2{font-size:1.4rem}#inema-tc .tc-hero p{margin-bottom:.7rem}#inema-tc .tc-cb{flex-basis:140px}#inema-tc .tc-busca input{flex-basis:140px}#inema-tc .tc-meu{padding:.5rem .6rem}#inema-tc .tc-mp{gap:.4rem}#inema-tc .tc-mp-d{padding:.35rem .45rem;column-gap:.35rem}#inema-tc .tc-mp-ic{font-size:1.35rem}}",
+    "#inema-tc .tc-mp-t b{color:#c0392b}",
+    "#inema-tc .tc-mp-t i{font-style:normal;color:#0b4f8a}",
+    "#inema-tc .tc-mp-x{grid-column:1/-1;color:var(--tc-txt2);margin-top:.15rem}",
+    "#inema-tc .tc-mp-d .tc-al-m{grid-column:1/-1;margin-top:.2rem}",
+    "#inema-tc .tc-mp-d .tc-chip-n{font-size:.75rem;padding:.05rem .45rem}",
+    "#inema-tc .tc-meu-geo{background:var(--tc-pri);color:#fff;border:0;border-radius:999px;padding:.3rem .8rem;font-size:.88rem;cursor:pointer;min-height:36px}",
+    "#inema-tc .tc-meu-geo:focus-visible{outline:3px solid #ffd166;outline-offset:2px}",
     "#inema-tc .tc-trocar{background:none;border:0;color:var(--tc-pri);text-decoration:underline;cursor:pointer;font-size:.95rem;min-height:40px}",
     "#inema-tc .tc-meu-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;margin:.6rem 0}",
     "#inema-tc .tc-meu-d{display:flex;flex-direction:column;gap:.15rem;background:var(--tc-fundo);border-radius:10px;padding:.7rem .9rem}",
@@ -173,8 +191,8 @@
     h += "<form class='tc-busca' role='search' autocomplete='off'><div class='tc-cb'><label for='tc-mun' class='inema-sr'>Município</label>" +
       "<input id='tc-mun' role='combobox' aria-autocomplete='list' aria-expanded='false' aria-controls='tc-lista' placeholder='Digite seu município…'>" +
       "<ul id='tc-lista' role='listbox' hidden></ul></div><button type='submit'>Ver previsão</button></form>";
-    h += "<p class='tc-geo-l'><button type='button' class='tc-geo' hidden>Usar minha localização</button><span class='tc-msg' role='status'></span></p></div>";
-    h += "<div id='tc-meu'></div>";
+    h += "<p class='tc-geo-l'><button type='button' class='tc-geo' hidden>Usar minha localização</button><span class='tc-msg' role='status'></span></p>";
+    h += "<div id='tc-meu'></div></div>";
     h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
       "<div class='tc-dias' role='group' aria-label='Dia'><button type='button' data-d='0' aria-pressed='true'>Hoje</button><button type='button' data-d='1' aria-pressed='false'>Amanhã</button></div></div>" +
       "<div id='tc-al'><div class='tc-ind tc-esq' aria-hidden='true'></div></div></section>";
@@ -225,7 +243,7 @@
     function escolhe(m) {
       if (!m) return;
       inp.value = m[0]; lst.hidden = true; inp.setAttribute("aria-expanded", "false");
-      guarda("inema-tc-mun", m[0]); meu(m); msg.textContent = "";
+      guarda("inema-tc-mun", m[0]); meu(m, "salvo"); msg.textContent = "";
       var c = $("#tc-meu"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
     inp.addEventListener("input", mostraLista);
@@ -245,38 +263,54 @@
       if (exato || r.length === 1) escolhe(exato || r[0]);
       else msg.textContent = r.length ? "Escolha um dos municípios da lista." : "Município não encontrado. Confira o nome (são os 417 municípios da Bahia).";
     });
-    var geo = $(".tc-geo");
-    if (navigator.geolocation) {
-      geo.hidden = false;
-      geo.addEventListener("click", function () {
-        msg.textContent = "Procurando sua localização…";
-        navigator.geolocation.getCurrentPosition(function (p) {
-          var la = p.coords.latitude, lo = p.coords.longitude, best = null, dmin = 1e9;
-          (R ? R.mun : []).forEach(function (m) { if (!m[1]) return; var d = Math.pow(m[1][0] - la, 2) + Math.pow((m[1][1] - lo) * Math.cos(la * Math.PI / 180), 2); if (d < dmin) { dmin = d; best = m; } });
-          if (!best || dmin > 1) { msg.textContent = "Sua localização parece estar fora da Bahia. Digite o município."; return; }
-          escolhe(best); msg.textContent = "Município mais próximo de você: " + best[0] + " (perto das divisas pode errar).";
-        }, function () { msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
-      });
+    // ---- localização: botão na faixa; automática (sem perguntar) só quando o navegador já tem a permissão concedida
+    var GEO = !!navigator.geolocation, ORIG = "", TENTOU = false;
+    function proximo(la, lo) {
+      var best = null, dmin = 1e9;
+      (R ? R.mun : []).forEach(function (m) { if (!m[1]) return; var d = Math.pow(m[1][0] - la, 2) + Math.pow((m[1][1] - lo) * Math.cos(la * Math.PI / 180), 2); if (d < dmin) { dmin = d; best = m; } });
+      return best && dmin <= 1 ? best : null;
+    }
+    function localiza(silencioso) {
+      if (!GEO) return;
+      if (!silencioso) msg.textContent = "Procurando sua localização…";
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var m = proximo(p.coords.latitude, p.coords.longitude);
+        if (!m) { if (!silencioso) msg.textContent = "Sua localização parece estar fora da Bahia. Digite o município."; return; }
+        guarda("inema-tc-mun", null); meu(m, "geo"); msg.textContent = "";
+      }, function () { if (!silencioso) msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
+    }
+    function autoLocaliza() {
+      if (TENTOU || !GEO || !navigator.permissions || !navigator.permissions.query) return;
+      TENTOU = true;
+      navigator.permissions.query({ name: "geolocation" }).then(function (s) { if (s.state === "granted" && ORIG !== "salvo") localiza(true); }).catch(function () { /* sem suporte */ });
     }
 
+    function icone(c) {
+      c = +c;
+      return c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c === 45 || c === 48 ? "🌫️" : c >= 95 ? "⛈️" : c === 65 || c === 82 ? "🌧️" : c >= 51 && c <= 82 ? "🌦️" : "🌡️";
+    }
     function diaCard(d, rot, data) {
-      if (!d) return "<div class='tc-meu-d'><b>" + rot + "</b><span>sem previsão</span></div>";
+      if (!d) return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>–</span><span class='tc-mp-r'>" + rot + "</span><span class='tc-mp-t'>sem previsão</span></div>";
       var mm = d[2], tt = tempoTxt(d[3]), tipos = d[7] || {};
-      var chv = mm >= 1 ? nb(mm, mm < 10 ? 1 : 0) + " mm de chuva" : /chuva|garoa|trovoada/i.test(tt) ? "" : mm > 0 ? "chuva fraca" : "sem chuva";
-      if (tt && chv) tt += " · ";
+      var chv = mm >= 1 ? nb(mm, mm < 10 ? 1 : 0) + " mm" : /chuva|garoa|trovoada/i.test(tt) ? "" : mm > 0 ? "chuva fraca" : "sem chuva";
       var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
-      return "<div class='tc-meu-d'><b>" + rot + " <small>" + dm(data) + "</small></b><span class='tc-t'>" + nb(d[0]) + "° / " + nb(d[1]) + "°</span>" +
-        "<span>" + esc(tt) + chv + "</span><span>Umidade mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
+      return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + icone(d[3]) + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
+        "<span class='tc-mp-t'><b>" + nb(d[1]) + "°</b> / <i>" + nb(d[0]) + "°</i><span class='inema-sr'> (máxima / mínima)</span></span>" +
+        "<span class='tc-mp-x'>" + esc(tt) + (tt && chv ? " · " : "") + chv + " · UR mín. " + nb(d[4]) + "%" + (d[5] != null ? " · UV " + nb(d[5]) : "") + "</span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
     }
-    function meu(m) {
+    function meu(m, orig) {
       var c = $("#tc-meu");
-      if (!m) { c.innerHTML = ""; return; }
+      if (!m) { c.innerHTML = ""; ORIG = ""; return; }
+      ORIG = orig || "salvo";
       var u = RAIZ + "/previsao-por-municipio?municipio=" + encodeURIComponent(m[0]);
-      c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu'>" + esc(m[0]) + "</h3>" +
-        "<button type='button' class='tc-trocar'>Trocar município</button></div><div class='tc-meu-dias'>" + diaCard(m[2], "Hoje", R.datas[0]) + diaCard(m[3], "Amanhã", R.datas[1]) + "</div>" +
-        "<p class='tc-meu-l'><a href='" + u + "'>Ver previsão de 7 dias ›</a> <a href='" + RAIZ + "/alertas?municipio=" + encodeURIComponent(m[0]) + "'>Alertas no mapa ›</a></p></section>";
-      c.querySelector(".tc-trocar").addEventListener("click", function () { guarda("inema-tc-mun", null); meu(null); inp.value = ""; inp.focus(); });
+      var sub = ORIG === "geo" ? "perto de você" : ORIG === "padrao" ? "exemplo" : "";
+      c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu' data-n='" + esc(m[0]) + "'>📍 " + esc(m[0]) + (sub ? " <small>(" + sub + ")</small>" : "") + "</h3>" +
+        "<span class='tc-meu-a'>" + (GEO && ORIG !== "geo" ? "<button type='button' class='tc-meu-geo'>Minha localização</button>" : "") +
+        "<a href='" + u + "'>7 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
+        "<div class='tc-mp'>" + diaCard(m[2], "Hoje", R.datas[0]) + diaCard(m[3], "Amanhã", R.datas[1]) + "</div></section>";
+      c.querySelector(".tc-trocar").addEventListener("click", function () { inp.value = ""; inp.focus(); });
+      var g = c.querySelector(".tc-meu-geo"); if (g) g.addEventListener("click", function () { localiza(false); });
     }
 
     // ---- alertas automáticos de hoje ou amanhã
@@ -370,8 +404,12 @@
       var g = r.gerado_em, velho = (Date.now() - new Date(g).getTime()) / 36e5;
       $("#tc-atual").textContent = "Atualizado em " + dm(g) + " às " + hm(g) + (velho > 3 ? " (dados antigos: a atualização automática está atrasada)" : "") + (doCache ? " · atualizando…" : "") + ".";
       alertas(); agora();
-      var nome = pega("inema-tc-mun"), m = nome && r.mun.filter(function (x) { return x[0] === nome; })[0];
-      meu(m || null);
+      // faixa do município: o que já está na tela (ex.: localização) > escolhido e guardado > Salvador como exemplo
+      var atual = $("#tc-h-meu"), nAt = ORIG === "geo" && atual ? atual.getAttribute("data-n") : null;
+      var nome = nAt || pega("inema-tc-mun"), acha1 = function (n) { return n && r.mun.filter(function (x) { return x[0] === n; })[0]; };
+      var m = acha1(nome);
+      if (m) meu(m, nAt ? "geo" : "salvo"); else meu(acha1("Salvador") || r.mun[0], "padrao");
+      autoLocaliza();
       return true;
     }
     var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
