@@ -74,7 +74,7 @@
     "#inema-est .ie-leg{position:absolute;left:10px;bottom:22px;z-index:500;background:rgba(255,255,255,.93);border:1px solid var(--ln);border-radius:10px;padding:.4rem .6rem;font-size:.72rem;color:var(--tx2);max-width:calc(100% - 20px)}" +
     "#inema-est .ie-leg .es{position:relative;display:flex;padding-bottom:14px}#inema-est .ie-leg .es i{width:28px;height:12px;display:block;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}" +
     "#inema-est .ie-leg .es b{position:absolute;top:14px;transform:translateX(-50%);font-weight:400;white-space:nowrap;font-size:.68rem}" +
-    "#inema-est .ie-dica{position:absolute;z-index:600;pointer-events:none;background:#1d2733;color:#fff;font-size:.8rem;padding:.35rem .55rem;border-radius:6px;max-width:260px;line-height:1.35}" +
+    "#inema-est .ie-dica{position:absolute;z-index:600;pointer-events:none;background:#1d2733;color:#fff;font-size:.8rem;padding:.35rem .55rem;border-radius:6px;max-width:min(260px,calc(100% - 12px));box-sizing:border-box;line-height:1.35}" +
     "#inema-est .ie-camp{position:absolute;right:10px;top:10px;z-index:650;background:rgba(255,255,255,.97);border:1px solid var(--ln);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:calc(100% - 70px)}" +
     "#inema-est .ie-camp-bt{font:inherit;font-size:.84rem;font-weight:600;border:0;background:none;color:var(--az);padding:.45rem .7rem;cursor:pointer;width:100%;text-align:left}" +
     "#inema-est .ie-camp-c{display:none;padding:0 .7rem .6rem;max-height:60vh;overflow:auto}#inema-est .ie-camp.aberto .ie-camp-c{display:grid;gap:6px}" +
@@ -524,8 +524,12 @@
       "Chuva: <b>" + br(r.tot, 1) + " mm</b>" + (r.anom != null ? " · " + r.anom + "% da normal" : "") + (r.anomm != null ? " (" + (r.anomm > 0 ? "+" : "") + br(r.anomm, 1) + " mm)" : "") + "<br>" +
       r.dias + " dias com chuva · máx. " + br(r.max, 1) + " mm<br><span style='opacity:.8'>" + r.cob + "% dos dias com dado" + (r.ok ? "" : " (abaixo do mínimo)") + "</span>";
     t.hidden = false;
-    var x = ev.containerPoint.x + 14, y = ev.containerPoint.y + 14, sz = mapa.getSize();
-    if (x > sz.x - 270) x -= 285; if (y > sz.y - 110) y -= 120; t.style.left = x + "px"; t.style.top = y + "px";
+    // mede o cartão já preenchido e o mantém inteiro dentro do mapa (no celular ele quase ocupa a largura toda)
+    var p = ev.containerPoint, sz = mapa.getSize(), w = t.offsetWidth, h = t.offsetHeight, m = 6;
+    var x = p.x + 14 + w > sz.x - m ? p.x - 14 - w : p.x + 14;
+    var y = p.y + 14 + h > sz.y - m ? p.y - 14 - h : p.y + 14;
+    x = Math.max(m, Math.min(x, sz.x - w - m)); y = Math.max(m, Math.min(y, sz.y - h - m));
+    t.style.left = x + "px"; t.style.top = y + "px";
   }
 
   // ---------------- krigagem ordinária ----------------
