@@ -20,6 +20,10 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      # Os dados não ficam mais no ramo principal: traz a versão atual publicada nos ramos de dados
+      # (séries acumuladas, calibração e dados de outros robôs usados aqui).
+      - name: Trazer os dados atuais dos ramos de dados
+        run: bash comum/restaura_dados.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -27,38 +31,9 @@ jobs:
         run: pip install --quiet "numpy<3" "rasterio>=1.3"
       - name: Gerar vegetacao/semanal.json
         run: python vegetacao/gerar_vegetacao.py
-      - name: Publicar no repositório
-        id: commit
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vegetacao/semanal.json
-          if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "Vegetação atualizada em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase -q; then
-              if git push; then ok=1; break; fi
-            else
-              git rebase --abort || true
-            fi
-            sleep $((i*10))
-          done
-          if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
-          echo "mudou=true" >> "$GITHUB_OUTPUT"
       # Ramo de dados dados-vegetacao: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
-      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
       - name: Publicar no ramo dados-vegetacao
-        if: steps.commit.outcome == 'success'
-        continue-on-error: true
+        id: commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-vegetacao vegetacao/semanal.json
-
-      - name: Limpar cache do jsDelivr
-        if: steps.commit.outputs.mudou == 'true'
-        run: |
-          for espera in 20 120; do
-            sleep $espera
-            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/vegetacao/semanal.json" > /dev/null || echo "purge falhou"
-          done

@@ -21,6 +21,10 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+      # Os dados não ficam mais no ramo principal: traz a versão atual publicada nos ramos de dados
+      # (séries acumuladas, calibração e dados de outros robôs usados aqui).
+      - name: Trazer os dados atuais dos ramos de dados
+        run: bash comum/restaura_dados.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -33,40 +37,9 @@ jobs:
           curl -sS -m 120 -o /dev/null -w "1 arquivo: HTTP %{http_code}, %{size_download} bytes em %{time_total}s\n" https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/latam/tifs/chirps-v3.0.2026.10.tif || echo "download falhou"
       - name: Gerar chuva/mensal.json e chuva/diario.json
         run: python chuva/gerar_chuva.py
-      - name: Publicar no repositório
-        id: commit
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add chuva/mensal.json chuva/diario.json
-          if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "Chuva observada atualizada em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase -q; then
-              if git push; then ok=1; break; fi
-            else
-              git rebase --abort || true
-            fi
-            sleep $((i*10))
-          done
-          if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
-          echo "mudou=true" >> "$GITHUB_OUTPUT"
       # Ramo de dados dados-chuva: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
-      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
       - name: Publicar no ramo dados-chuva
-        if: steps.commit.outcome == 'success'
-        continue-on-error: true
+        id: commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-chuva chuva/mensal.json chuva/diario.json
-
-      - name: Limpar cache do jsDelivr
-        if: steps.commit.outputs.mudou == 'true'
-        run: |
-          for espera in 20 120; do
-            sleep $espera
-            for f in chuva/mensal.json chuva/diario.json; do
-              curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/$f" > /dev/null || echo "purge falhou: $f"
-            done
-          done

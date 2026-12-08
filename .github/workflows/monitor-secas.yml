@@ -28,6 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Os dados não ficam mais no ramo principal: traz a versão atual publicada nos ramos de dados
+      # (séries acumuladas, calibração e dados de outros robôs usados aqui).
+      - name: Trazer os dados atuais dos ramos de dados
+        run: bash comum/restaura_dados.sh
       - name: Já está atualizado?
         id: ver
         run: |
@@ -57,41 +61,10 @@ jobs:
           if [ $rc -eq 3 ]; then echo "O mapa de ${{ steps.ver.outputs.esperado }} ainda não foi publicado pela ANA; tento de novo amanhã."; fi
           if [ $rc -ne 0 ] && [ $rc -ne 3 ]; then exit $rc; fi
 
-      - name: Publicar
-        if: steps.ver.outputs.rodar == 'true'
-        id: pub
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ ! -f secas/secas.json ]; then echo "nada para publicar"; echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git add secas/secas.json secas/mapas
-          if git diff --cached --quiet; then echo "mudou=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "Monitor de Secas: mapas até $(python3 -c "import json;print(json.load(open('secas/secas.json'))['meses'][-1]['m'])")"
-          ok=0
-          for i in 1 2 3; do
-            if git pull --rebase -q; then
-              if git push; then ok=1; break; fi
-            else
-              git rebase --abort || true
-            fi
-            sleep $((i*10))
-          done
-          if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar depois de 3 tentativas"; exit 1; fi
-          echo "mudou=true" >> "$GITHUB_OUTPUT"
-
       # Ramo de dados dados-secas: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
-      # Fase de transição: os arquivos continuam também no ramo principal, para as páginas que ainda leem @main.
       - name: Publicar no ramo dados-secas
-        if: steps.pub.outcome == 'success'
-        continue-on-error: true
+        id: commit
+        if: steps.ver.outputs.rodar == 'true' && hashFiles('secas/secas.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-secas secas/secas.json secas/mapas
-
-      - name: Limpar cache do jsDelivr
-        if: steps.pub.outputs.mudou == 'true'
-        run: |
-          for espera in 20 120; do
-            sleep $espera
-            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/secas/secas.json" > /dev/null || echo "purge falhou"
-          done
