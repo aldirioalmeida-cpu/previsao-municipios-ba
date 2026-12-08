@@ -315,6 +315,23 @@ def clima():
         st = (e.get("situacao") or {}).get("status", "")
         out["enos"] = "El Niño" if "El Ni" in st else "La Niña" if "La Ni" in st else "Neutro"
         out["enos_txt"] = st
+        # intensidade pelo último trimestre do RONI (índice oficial do CPC/NOAA desde 2025; ONI se faltar)
+        tris = ["DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"]
+        mes3 = ["dez", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez", "jan"]
+        for nome in ("roni", "oni"):
+            s = e.get(nome) or []
+            if not s:
+                continue
+            tri, ano, v = s[-1][0], s[-1][1], float(s[-1][2])
+            a = abs(v)
+            cls = "muito forte" if a >= 2 else "forte" if a >= 1.5 else "moderado" if a >= 1 else "fraco" if a >= .5 else ""
+            sinal = 1 if v > 0 else -1
+            if out["enos"] != "Neutro" and cls and sinal == (1 if out["enos"] == "El Niño" else -1):
+                fem = {"fraco": "fraca", "moderado": "moderada"}
+                out["enos_int"] = fem.get(cls, cls) if out["enos"] == "La Niña" else cls
+            i = tris.index(tri) if tri in tris else 0
+            out["enos_idx"] = {"nome": nome.upper(), "v": round(v, 2), "per": mes3[i] + "–" + mes3[i + 2] + "/" + str(ano)}
+            break
     except Exception as ex:
         ERROS["enos"] = str(ex)
     t = ler("dados-clima", "clima/tendencia.json")
