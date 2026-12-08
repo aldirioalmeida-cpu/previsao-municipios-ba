@@ -192,8 +192,53 @@
     o.n = n; o.d0 = d2n(tab.d0); return o;
   }
 
+  // ---------- janelas de horas (24, 48 e 72 h)
+  // As tabelas agregadas são diárias; para as janelas em horas usamos os pontos (cada foco tem data e hora UTC).
+  // A janela termina na última atualização dos dados (meta.gerado_em) e é comparada com as N horas anteriores.
+  var HORAS = { "24h": 24, "48h": 48, "72h": 72 }, JAN = null, carregandoJan = null;
+  function minDe(d, hhmm) { return d * 1440 + Math.floor(hhmm / 100) * 60 + hhmm % 100; }   // minutos UTC desde 1970
+  function janela() {
+    var n = HORAS[sel.periodo]; if (!n) return null;
+    var g = META.gerado_em ? Date.parse(META.gerado_em) : NaN, t1 = Math.floor((isNaN(g) ? Date.now() : g) / 60000);
+    return { n: n, t0: t1 - n * 60, t1: t1 };
+  }
+  function chaveJan(J) { return sel.serie + ":" + J.n + ":" + J.t1; }
+  function horaBA(m) {   // minutos UTC -> "dd/mm às HHhMM" no horário da Bahia (UTC-3)
+    var d = new Date((m - 180) * 60000), z = function (x) { return String(x).padStart(2, "0"); };
+    return z(d.getUTCDate()) + "/" + z(d.getUTCMonth() + 1) + " às " + z(d.getUTCHours()) + "h" + z(d.getUTCMinutes());
+  }
+  function preparaJanela(J) {
+    var chave = chaveJan(J);
+    if (carregandoJan === chave) return;
+    carregandoJan = chave;
+    var dA = Math.floor((J.t0 - J.n * 60) / 1440), dB = Math.floor(J.t1 / 1440), prom, ref = sel.serie === "ref";
+    if (ref) {
+      var anos = []; for (var y = anoDe(dA); y <= anoDe(dB); y++) anos.push(y);
+      prom = pontosRef(anos).then(function (lst) { var out = []; lst.forEach(function (arr) { arr.forEach(function (p) { out.push([D0REF + p[2], p[3], p[4], p[5], -1, p.length > 6 ? p[6] : null]); }); }); return out; });
+    } else {
+      if (!cachePontos.todos) cachePontos.todos = json("pontos_todos.json");
+      prom = cachePontos.todos.then(function (arr) { return arr.map(function (p) { return [D0TODOS + p[2], p[3], p[5], p[6], p[4], p[7]]; }); });
+    }
+    prom.then(function (pts) {
+      function monta(a, b) {   // mesma estrutura de prepara(): um registro por foco (q = 1), com o minuto do foco
+        var sel2 = pts.filter(function (p) { var m = minDe(p[0], p[1]); return m > a && m <= b; }), n = sel2.length;
+        var o = { dia: new Int32Array(n), mun: new Int16Array(n), bio: new Int8Array(n), q: new Int32Array(n), min: new Float64Array(n), frp: new Float32Array(n), n: n, d0: 0 };
+        if (!ref) o.sat = new Int8Array(n);
+        sel2.forEach(function (p, i) { o.dia[i] = p[0]; o.min[i] = minDe(p[0], p[1]); o.mun[i] = p[2]; o.bio[i] = p[3]; o.q[i] = 1; o.frp[i] = p[5] || 0; if (o.sat) o.sat[i] = p[4]; });
+        return o;
+      }
+      JAN = { chave: chave, cur: monta(J.t0, J.t1), ant: monta(J.t0 - J.n * 60, J.t0) };
+      carregandoJan = null; atualiza();
+    }).catch(function (e) {
+      carregandoJan = null;
+      $("fc-kpis").innerHTML = "<div class='fc-vazio inema-erro'>Não foi possível carregar os focos das últimas " + J.n + " horas (" + esc(e.message) + "). Escolha outro período ou recarregue a página.</div>";
+    });
+  }
+
   // ---------- filtros
   function intervalo() {
+    var J = janela();
+    if (J) { var a = Math.floor(J.t0 / 1440), b = Math.min(Math.floor(J.t1 / 1440), HOJE); return [a, Math.max(a, b)]; }
     var h = HOJE, de, ate = h;
     if (sel.periodo === "hoje") de = h;
     else if (sel.periodo === "7d") de = h - 6;
@@ -227,7 +272,8 @@
     }
   }
   function soma(D, de, ate) { var t = 0; percorre(D, de, ate, function (d, i) { t += D.q[i]; }); return t; }
-  function dados() { return sel.serie === "ref" ? REF : TODOS; }
+  function base() { return sel.serie === "ref" ? REF : TODOS; }   // tabelas diárias
+  function dados() { var J = janela(); return J && JAN && JAN.chave === chaveJan(J) ? JAN.cur : base(); }
   function descRecorte() {
     if (sel.tipo === "estado" || sel.valor === "") return "Bahia";
     if (sel.tipo === "reg") return "Região " + META.regioes[sel.valor];
@@ -245,7 +291,7 @@
       sel.serie = v; if (v === "todos" && !TODOS) return carregaTodos(); atualiza();
     });
     $("fc-dica-serie").textContent = sel.serie === "ref" ? "AQUA_M-T · série comparável desde 2003" : "desde " + br(META.todos_desde) + " · inclui satélites geoestacionários (GOES)";
-    seg("fc-periodo", [["hoje", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["mes", "Este mês"], ["ano", "Este ano"], ["outro", "Escolher datas"]], sel.periodo, function (v) {
+    seg("fc-periodo", [["24h", "24 h", "Últimas 24 horas até a última atualização"], ["48h", "48 h", "Últimas 48 horas"], ["72h", "72 h", "Últimas 72 horas"], ["7d", "7 dias"], ["30d", "30 dias"], ["mes", "Este mês"], ["ano", "Este ano"], ["outro", "Escolher datas"]], sel.periodo, function (v) {
       sel.periodo = v;
       if (v === "outro") { var iv = intervalo(); sel.de = iv[0]; sel.ate = iv[1]; }
       atualiza();
@@ -302,19 +348,36 @@
 
   function atualiza() {
     try { localStorage.setItem("inemaFocos", JSON.stringify({ serie: sel.serie, periodo: sel.periodo, rank: sel.rank })); } catch (e) {}
+    if (sel.periodo === "hoje") sel.periodo = "24h";
     desenhaFiltros();
-    var D = dados(), iv = intervalo(), de = iv[0], ate = iv[1], nd = ate - de + 1;
+    var J = janela();
+    if (J && (!JAN || JAN.chave !== chaveJan(J))) {
+      $("fc-kpis").innerHTML = "<div class='fc-vazio inema-carregando'>Carregando os focos das últimas " + J.n + " horas…</div>";
+      preparaJanela(J); return;
+    }
+    var D = dados(), DB = base(), iv = intervalo(), de = iv[0], ate = iv[1], nd = ate - de + 1;
     var porDia = new Float64Array(nd), porBio = {}, porMun = new Float64Array(MUN.length), porSat = {}, frp = 0, total = 0;
     percorre(D, de, ate, function (d, i) {
       var q = D.q[i]; total += q; porDia[d - de] += q; porBio[D.bio[i]] = (porBio[D.bio[i]] || 0) + q; porMun[D.mun[i]] += q;
-      if (D.sat) { porSat[D.sat[i]] = (porSat[D.sat[i]] || 0) + q; frp += D.frp[i]; }
+      if (D.sat) porSat[D.sat[i]] = (porSat[D.sat[i]] || 0) + q;
+      if (D.frp) frp += D.frp[i] || 0;
     });
-    var desc = descRecorte(), txtPer = de === ate ? br(n2d(de)) : br(n2d(de)) + " a " + br(n2d(ate));
+    var desc = descRecorte(), txtPer = J ? "de " + horaBA(J.t0) + " a " + horaBA(J.t1) + " (horário da Bahia)" : de === ate ? br(n2d(de)) : br(n2d(de)) + " a " + br(n2d(ate));
     // KPIs
-    var antes = soma(D, d2n((anoDe(de) - 1) + n2d(de).slice(4)), d2n((anoDe(ate) - 1) + n2d(ate).slice(4)));
-    var media = sel.serie === "ref" ? mediaHistorica(de, ate) : null;
-    var munsAf = 0, maxDia = 0, diaMax = de; for (var m = 0; m < porMun.length; m++) if (porMun[m] > 0) munsAf++;
-    for (var k = 0; k < nd; k++) if (porDia[k] > maxDia) { maxDia = porDia[k]; diaMax = de + k; }
+    if (J) {
+      var antJ = soma(JAN.ant, -1e9, 1e9), munsJ = 0, u = META.ultimo_foco_utc;
+      for (var mj = 0; mj < porMun.length; mj++) if (porMun[mj] > 0) munsJ++;
+      $("fc-kpis").innerHTML =
+        kpi("Focos nas últimas " + J.n + " h", fmt(total), esc(desc) + " · " + txtPer, "destaque") +
+        kpi("Vs. as " + J.n + " h anteriores", delta(total, antJ), fmt(antJ) + " focos de " + horaBA(J.t0 - J.n * 60) + " a " + horaBA(J.t0)) +
+        kpi("FRP total", frp ? fmt(frp) + " <small style='font-size:.9rem'>MW</small>" : "—", "potência radiativa somada dos focos") +
+        kpi("Municípios com focos", fmt(munsJ), "de 417 municípios da Bahia") +
+        kpi("Último foco registrado", u ? horaBA(minDe(d2n(u.slice(0, 10)), +u.slice(11, 15))) : "—", "horário da Bahia");
+    } else {
+    var antes = J ? 0 : soma(D, d2n((anoDe(de) - 1) + n2d(de).slice(4)), d2n((anoDe(ate) - 1) + n2d(ate).slice(4)));
+    var media = !J && sel.serie === "ref" ? mediaHistorica(de, ate) : null;
+    var munsAf = 0, maxDia = 0, diaMax = de, k; for (var m = 0; m < porMun.length; m++) if (porMun[m] > 0) munsAf++;
+    for (k = 0; k < nd; k++) if (porDia[k] > maxDia) { maxDia = porDia[k]; diaMax = de + k; }
     $("fc-kpis").innerHTML =
       kpi("Focos no período", fmt(total), esc(desc) + " · " + txtPer, "destaque") +
       kpi("Vs. mesmo período do ano anterior", delta(total, antes), fmt(antes) + " focos em " + (anoDe(de) - 1)) +
@@ -322,10 +385,15 @@
              : kpi("FRP total", frp ? fmt(frp) + " <small style='font-size:.9rem'>MW</small>" : "—", "potência radiativa somada dos focos")) +
       kpi("Municípios com focos", fmt(munsAf), "de 417 municípios da Bahia") +
       kpi("Dia com mais focos", maxDia ? fmt(maxDia) : "—", maxDia ? br(n2d(diaMax)) : "nenhum foco no período");
+    }
 
     // Série do período (diária, semanal ou mensal)
-    var rot = [], val = [], agr = nd <= 92 ? "dia" : nd <= 730 ? "semana" : "mes";
-    if (agr === "dia") { for (k = 0; k < nd; k++) { var s = n2d(de + k); rot.push(s.slice(8) + "/" + s.slice(5, 7)); val.push(porDia[k]); } }
+    var rot = [], val = [], agr = J ? (J.n === 24 ? "hora" : J.n === 48 ? "2 horas" : "3 horas") : nd <= 92 ? "dia" : nd <= 730 ? "semana" : "mes";
+    if (J) {
+      var passo = (J.n / 24) * 60, nb = J.n * 60 / passo, cx = new Float64Array(nb);
+      percorre(D, -1e9, 1e9, function (d, i) { var b = Math.floor((D.min[i] - J.t0 - 1) / passo); if (b >= 0 && b < nb) cx[b] += D.q[i]; });
+      for (k = 0; k < nb; k++) { var hb = horaBA(J.t0 + k * passo); rot.push(k === 0 || hb.slice(9, 11) === "00" || hb.slice(9, 11) === "01" || hb.slice(9, 11) === "02" ? hb.slice(0, 5) + " " + hb.slice(9, 11) + "h" : hb.slice(9, 11) + "h"); val.push(cx[k]); }
+    } else if (agr === "dia") { for (k = 0; k < nd; k++) { var s = n2d(de + k); rot.push(s.slice(8) + "/" + s.slice(5, 7)); val.push(porDia[k]); } }
     else if (agr === "semana") { for (k = 0; k < nd; k += 7) { var t = 0; for (var j = k; j < Math.min(k + 7, nd); j++) t += porDia[j]; s = n2d(de + k); rot.push(s.slice(8) + "/" + s.slice(5, 7) + "/" + s.slice(2, 4)); val.push(t); } }
     else { var mm = {}; for (k = 0; k < nd; k++) { var c = n2d(de + k).slice(0, 7); mm[c] = (mm[c] || 0) + porDia[k]; } Object.keys(mm).forEach(function (c) { rot.push(MESES[+c.slice(5) - 1] + "/" + c.slice(2, 4)); val.push(mm[c]); }); }
     $("fc-t-serie").textContent = "Focos por " + agr;
@@ -341,7 +409,7 @@
 
     // Acumulado no ano: ano do fim do período × ano anterior × média (referência)
     var A = anoDe(ate), ini = d2n(A + "-01-01"), fim = Math.min(d2n(A + "-12-31"), HOJE);
-    function acum(y) { var i0 = d2n(y + "-01-01"), i1 = d2n(y + "-12-31"), arr = new Float64Array(i1 - i0 + 1); percorre(D, i0, i1, function (d, i) { arr[d - i0] += D.q[i]; }); for (var x = 1; x < arr.length; x++) arr[x] += arr[x - 1]; return arr; }
+    function acum(y) { var i0 = d2n(y + "-01-01"), i1 = d2n(y + "-12-31"), arr = new Float64Array(i1 - i0 + 1); percorre(DB, i0, i1, function (d, i) { arr[d - i0] += DB.q[i]; }); for (var x = 1; x < arr.length; x++) arr[x] += arr[x - 1]; return arr; }
     var cur = acum(A), prev = acum(A - 1), rotA = [], dsA = [];
     for (k = 0; k < 365; k++) { s = n2d(d2n("2001-01-01") + k); rotA.push(s.slice(8) === "01" ? MESES[+s.slice(5, 7) - 1] : ""); }
     var corte = fim - ini + 1;
@@ -379,8 +447,8 @@
 
     // Por mês: ano × média
     var mA = new Float64Array(12), mP = new Float64Array(12), mM = new Float64Array(12), nM = 0;
-    percorre(D, d2n(A + "-01-01"), d2n(A + "-12-31"), function (d, i) { mA[+n2d(d).slice(5, 7) - 1] += D.q[i]; });
-    percorre(D, d2n((A - 1) + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { mP[+n2d(d).slice(5, 7) - 1] += D.q[i]; });
+    percorre(DB, d2n(A + "-01-01"), d2n(A + "-12-31"), function (d, i) { mA[+n2d(d).slice(5, 7) - 1] += DB.q[i]; });
+    percorre(DB, d2n((A - 1) + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { mP[+n2d(d).slice(5, 7) - 1] += DB.q[i]; });
     var dsM = [{ label: String(A), data: Array.prototype.slice.call(mA), backgroundColor: "#e4572e", borderRadius: 3 }, { label: String(A - 1), data: Array.prototype.slice.call(mP), backgroundColor: "#c5ccd6", borderRadius: 3 }];
     if (sel.serie === "ref") {
       percorre(REF, d2n(META.anos_ref[0] + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { mM[+n2d(d).slice(5, 7) - 1] += REF.q[i]; });
@@ -446,7 +514,7 @@
     return out;
   }
   function totalBahia(de, ate) {   // total do estado (só filtro de satélite), para o percentual em UC
-    var D = dados(), fs = D.sat && algumSat(), t = 0;
+    var D = base(), fs = D.sat && algumSat(), t = 0;
     for (var i = 0; i < D.n; i++) { var d = D.d0 + D.dia[i]; if (d >= de && d <= ate && !(fs && !sel.sats[D.sat[i]])) t += D.q[i]; }
     return t;
   }
@@ -458,7 +526,7 @@
     var atual = somaUC(de, ate), antes = somaUC(d2n((anoDe(de) - 1) + n2d(de).slice(4)), d2n((anoDe(ate) - 1) + n2d(ate).slice(4)));
     var tot = totalBahia(de, ate), emUC = atual[g] || 0, emUCant = antes[g] || 0, pi = atual[-5] || 0, us = atual[-6] || 0;
     var txtPer = de === ate ? br(n2d(de)) : br(n2d(de)) + " a " + br(n2d(ate));
-    $("fc-s-uc").textContent = (g === "-1" ? "113 UCs federais, estaduais e municipais" : "UCs: " + nomeG) + " · Bahia · " + txtPer + " · clique numa UC para vê-la no mapa";
+    $("fc-s-uc").textContent = (g === "-1" ? "113 UCs federais, estaduais e municipais" : "UCs: " + nomeG) + " · Bahia · " + txtPer + (janela() ? " (dias inteiros, UTC, que a janela de " + janela().n + " h abrange)" : "") + " · clique numa UC para vê-la no mapa";
     $("fc-aviso-uc").innerHTML = (algumBioma() || (sel.tipo !== "estado" && sel.valor !== "")) ? "<div class='fc-aviso'>Esta seção considera a Bahia inteira e todos os biomas (os filtros de bioma e recorte não se aplicam às UCs).</div>" : "";
     $("fc-uc-kpis").innerHTML =
       kpi("Focos em UCs" + (g === "-1" ? "" : " · " + nomeG), fmt(emUC), tot ? (emUC / tot * 100).toFixed(1).replace(".", ",") + "% dos " + fmt(tot) + " focos da Bahia" : "nenhum foco na Bahia no período", "destaque") +
@@ -573,9 +641,10 @@
       var pts = r[0];
       if (minha !== geracaoMapa) return;
       if (camadaPontos) mapa.removeLayer(camadaPontos);
-      var fs = sel.serie === "todos" && algumSat(), grupo = [], n = 0, calor = [];
+      var fs = sel.serie === "todos" && algumSat(), grupo = [], n = 0, calor = [], Jm = janela();
       pts.forEach(function (p) {
         if (p.d < de || p.d > ate) return;
+        if (Jm) { var mm = minDe(p.d, p.h); if (mm <= Jm.t0 || mm > Jm.t1) return; }
         if (fb && !sel.biomas[p.b]) return;
         if (fm && !fm[p.m]) return;
         if (fs && !sel.sats[p.si]) return;
