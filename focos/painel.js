@@ -518,8 +518,8 @@
       mapa.on("overlayadd", function (e) {
         if (e.layer !== camadasRef.mun || camadasRef.munCarregado) return;
         camadasRef.munCarregado = true;
-        fetch("https://cdn.jsdelivr.net/gh/" + REPO + "@main/extremos/municipios_ba.geojson")
-          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        (window.INEMA ? INEMA.municipiosGeo() : fetch("https://cdn.jsdelivr.net/gh/" + REPO + "@main/extremos/municipios_ba.geojson")
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); }))
           .then(function (gj) { camadasRef.mun.addData(gj); })
           .catch(function () { camadasRef.munCarregado = false; alert("Não foi possível carregar os limites dos municípios. Tente de novo."); });
       });
