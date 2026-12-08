@@ -417,7 +417,12 @@
     var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
     if (cache) mostra(cache, true);
     var LOCAL = raiz.getAttribute("data-dados");
-    var prom = LOCAL ? json(LOCAL) : window.INEMA ? INEMA.dados("dados-inicio", "inicio/resumo.json") : json(CDN.replace("@main/", "@dados-inicio/") + "inicio/resumo.json");
+    // lê pela versão do info.json e também direto do ramo; fica com o mais novo (o info.json às vezes demora no cache do jsDelivr)
+    var direto = function () { return json(CDN.replace("@main/", "@dados-inicio/") + "inicio/resumo.json"); };
+    var novo = function (a, b) { return !a ? b : !b ? a : new Date(b.gerado_em) > new Date(a.gerado_em) ? b : a; };
+    var prom = LOCAL ? json(LOCAL) : !window.INEMA ? direto() :
+      Promise.all([INEMA.dados("dados-inicio", "inicio/resumo.json").catch(function () { return null; }), direto().catch(function () { return null; })])
+        .then(function (v) { var r = novo(v[0], v[1]); if (!r) throw new Error("sem dados"); return r; });
     prom.then(function (r) {
       if (mostra(r, false)) guarda("inema-tc-resumo", JSON.stringify(r));
     }).catch(function () {
