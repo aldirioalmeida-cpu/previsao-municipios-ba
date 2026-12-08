@@ -4,7 +4,7 @@ A página inicial não baixa mais os arquivos grandes de cada robô: este script
   mun     previsão de hoje e amanhã nos 417 municípios (cidade, Open-Meteo/ECMWF) + nível automático e risco de fogo
   alertas alertas automáticos de hoje e amanhã por tipo (mesmos limiares do painel de alertas) e risco de fogo
   focos   focos de calor nas últimas 24 h (satélite de referência do INPE) e nas 24 h anteriores
-  chuva   maiores chuvas das últimas 24 h na rede telemétrica (estações dos rios); só entra o que passar de 5 mm
+  chuva   maiores chuvas do último dia pluviométrico do SEIA (9h a 9h); só entra o que passar de 5 mm
   rios    situação das estações fluviométricas pelas cotas do boletim da Sala de Situação
   seca    último mapa do Monitor de Secas (% da área da Bahia por classe)
   clima   fase do ENOS e tendência de chuva do próximo mês (NMME)
@@ -238,12 +238,33 @@ def idade_h(t):
 
 
 @parte("chuva")
-def chuva(est):
-    rec = [s for s in est if s.get("chuva24") is not None and idade_h(s.get("t")) <= 6]
-    fortes = sorted([s for s in rec if s["chuva24"] >= LIMIAR_CHUVA], key=lambda s: -s["chuva24"])
+def chuva():
+    """chuva do último dia pluviométrico completo do SEIA (o mesmo do painel "Chuva nas estações"): o total do dia D
+    vai das 9h de D-1 às 9h de D (horário da Bahia); o robô do SEIA só publica o dia D depois das 9h de D"""
+    info = ler("estacoes-dados", "estacoes/info.json")
+    base = (info["commit"] + "/") if info.get("commit") else "estacoes-dados/"
+    fim = datetime.date.fromisoformat(info["fim"])
+    try:
+        dia = baixar(RAW + base + "estacoes/diario/%d.json" % fim.year)
+        cad = baixar(RAW + base + "estacoes/estacoes.json")
+    except Exception:
+        dia = ler("estacoes-dados", "estacoes/diario/%d.json" % fim.year)
+        cad = ler("estacoes-dados", "estacoes/estacoes.json")
+    i = fim.timetuple().tm_yday - 1
+    nomes = {s["c"]: s for s in cad}
+    rec = []
+    for c, v in dia["est"].items():
+        if i < len(v) and v[i] is not None:
+            s = nomes.get(c, {})
+            n = (s.get("n") or c).replace(" - " + c, "").strip()
+            rec.append((round(v[i], 1), n, s.get("mun")))
+    fortes = sorted([r for r in rec if r[0] >= LIMIAR_CHUVA], key=lambda r: -r[0])
+    ini = fim - datetime.timedelta(days=1)
     return {"limiar": LIMIAR_CHUVA, "n_est": len(rec), "n_acima": len(fortes),
-            "top": [[s["n"], s.get("mun"), round(s["chuva24"], 1), s["t"]] for s in fortes[:5]],
-            "rede": "estações telemétricas de rios (ANA/INEMA)"}
+            "top": [[n, mun, mm] for mm, n, mun in fortes[:5]],
+            "max": max(rec)[0] if rec else None,
+            "ini": ini.isoformat() + "T09:00", "fim": fim.isoformat() + "T09:00",
+            "rede": "estações pluviométricas do SEIA/INEMA"}
 
 
 @parte("rios")
@@ -325,7 +346,7 @@ def main():
     except Exception as e:
         ERROS["fluvio"] = str(e)
         est = None
-    ch = chuva(est) if est is not None else None
+    ch = chuva()
     rs = rios(est) if est is not None else None
     # municípios: nome, posição (para "usar minha localização") e hoje/amanhã [mín, máx, mm, código, UR mín., UV, nível, {tipo: nível}]
     mun = []
