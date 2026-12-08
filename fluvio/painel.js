@@ -39,8 +39,12 @@
     "#inema-rios .ir-ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;padding:10px;background:var(--fd);border:1px solid var(--ln);border-radius:var(--r)}" +
     "#inema-rios .ir-ctl input,#inema-rios .ir-ctl select,#inema-rios .ir-modal input,#inema-rios .ir-modal select,#inema-rios .ir-modal textarea{font:inherit;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 10px;min-height:38px;background:#fff;color:var(--tx)}" +
     "#inema-rios .ir-ctl input[type=search]{flex:1 1 220px;min-width:0}#inema-rios .ir-ctl select{max-width:260px;min-width:0;text-overflow:ellipsis}#inema-rios .ir-t td.rp{white-space:normal;min-width:180px;max-width:240px}#inema-rios .ir-sit span{font-size:.84em}" +
-    "#inema-rios .ir-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff}" +
-    "#inema-rios .ir-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx)}#inema-rios .ir-seg button+button{border-left:1px solid #c9d2db}" +
+    "#inema-rios .ir-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff;max-width:100%}" +
+    "#inema-rios .ir-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap;flex:1 1 auto}#inema-rios .ir-seg button+button{border-left:1px solid #c9d2db}" +
+    "#inema-rios #ir-dias{display:flex;width:100%;max-width:420px}#inema-rios #ir-dias button{flex:1 1 0;padding:6px 4px;min-width:0}" +
+    "#inema-rios .ir-dt{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}#inema-rios .ir-dt .ir-btn{padding:4px 0;min-width:38px;justify-content:center;font-size:1.1em}#inema-rios .ir-dt .ir-btn.ag{font-size:.9em;padding:4px 12px}#inema-rios .ir-dt input{min-width:0;width:150px}#inema-rios .ir-btn[hidden]{display:none}" +
+    "#inema-rios .ir-at.pas{background:#fff6dd;border-color:#e3c46b;color:#5c4400}#inema-rios .ir-at.pas i{background:#b8860b}" +
+    "@media (max-width:600px){#inema-rios #ir-cor{display:flex;width:100%}#inema-rios #ir-cor button{padding:6px 7px}#inema-rios .ir-dt{width:100%}#inema-rios .ir-dt input{flex:1 1 auto;width:auto}#inema-rios .ir-ctl .ir-lab{flex:0 0 100%;margin:2px 0 -4px}}" +
     "#inema-rios .ir-seg button[aria-pressed=true]{background:var(--az);color:#fff}" +
     "#inema-rios .ir-lab{font-size:.84em;color:var(--tx2)}" +
     "#inema-rios .ir-app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 14px}#inema-rios .ir-app>div{min-width:0}" +
@@ -109,6 +113,7 @@
   // linhas das cotas nos gráficos, nas cores do boletim
   var REFC = [["estiagem", "Estiagem", "#8c510a"], ["atencao", "Atenção", "#d4a900"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
   var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
+  var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
   var S = { cor: "sit", q: "", rio: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
@@ -133,7 +138,8 @@
   function quando(t) { return t ? t.slice(8, 10) + "/" + t.slice(5, 7) + " " + t.slice(11, 16) : "–"; }
   function quandoAno(t) { return t ? t.slice(8, 10) + "/" + t.slice(5, 7) + "/" + t.slice(0, 4) + " " + t.slice(11, 16) : "–"; }
   function ms(t) { return new Date(t + ":00-03:00").getTime(); }
-  function idadeH(t) { return t ? (Date.now() - ms(t)) / 36e5 : 1e9; }
+  var DATA = null, DIA = {};   // DATA: dia escolhido (AAAA-MM-DD) ou null = agora; DIA: arquivos fluvio/dia/AAAA-MM.json
+  function idadeH(t) { return t ? ((DATA ? ms(DATA + "T12:00") : Date.now()) - ms(t)) / 36e5 : 1e9; }
   function situacao(e) {
     if (e.cota == null || idadeH(e.t) > 24) return "semdado";
     return sitValor(e.cota, e.c);
@@ -257,7 +263,7 @@
   var POTC = { cheia: ["#f59e0b", "Potencial de cheia", "\u2191"], estiagem: ["#a16207", "Potencial de estiagem", "\u2193"] };
   function calcPot() {
     var alvo = EST.filter(function (e) { return REF[e.c] && (e.sit === "normal" || e.sit === "atencao"); });
-    return Promise.all(alvo.map(function (e) { return serie(e.c).then(function (sr) { var p = potencial(e, sr, REF[e.c], e.ref); e.pot = p && p.tipo ? p : null; }).catch(function () { /* sem série */ }); }))
+    return Promise.all(alvo.map(function (e) { return serie(e.c).then(function (sr) { var x = e._v || e, p = potencial(x, sr, REF[e.c], x.ref); x.pot = p && p.tipo ? p : null; }).catch(function () { /* sem série */ }); }))
       .then(function () { situacoes(); pinta(); legenda(); tabela(); });
   }
   function potTxt(e) { var p = e.pot; return p ? POTC[p.tipo][1] + ": " + p.motivo + (p.horas != null ? " (\u2248 " + p.horas + " h para cruzar)" : "") : ""; }
@@ -323,7 +329,10 @@
       (CAMS.subbacias && CAMS.subbacias.f.length ? "<optgroup label='Sub-bacias'>" + CAMS.subbacias.f.map(function (f) { return "<option value='sb:" + esc(f.n) + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>" : "") +
       "</select><label class='ir-ck' id='ir-mascl' hidden title='Esmaecer o mapa fora da área escolhida'><input type='checkbox' id='ir-masc' checked>Destacar a área</label>" +
       "<select id='ir-rio' aria-label='Filtrar por rio'><option value=''>Todos os rios</option>" + ops(rios) + "</select>" +
-      "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='hist'>Histórico do mês</button></span></div>" +
+      "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button></span>" +
+      "<span class='ir-lab'>Situação em</span><span class='ir-dt'><button type='button' class='ir-btn' id='ir-dtm' aria-label='Dia anterior' title='Dia anterior'>‹</button>" +
+      "<input type='date' id='ir-dt' aria-label='Ver a situação em outra data (média do dia)'><button type='button' class='ir-btn' id='ir-dtp' aria-label='Dia seguinte' title='Dia seguinte'>›</button>" +
+      "<button type='button' class='ir-btn ag' id='ir-dta' hidden>Agora</button></span></div>" +
       "<div class='ir-app'><div class='ir-card'><div id='ir-map' role='region' aria-label='Mapa das estações fluviométricas'></div></div>" +
       "<div class='ir-card ir-ficha' id='ir-ficha' aria-live='polite'></div></div>" +
       "<div class='ir-card'><div class='ir-exp ir-busca'><input type='search' id='ir-q2' placeholder='Consultar por código, estação, rio, município ou RPGA' aria-label='Consultar estações na tabela'>" +
@@ -333,8 +342,14 @@
       "<button type='button' class='ir-btn pri' id='ir-word'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-wmes'>Boletim mensal (Word)</button><span class='ir-lab'>Baixar dados:</span><button type='button' class='ir-btn' id='ir-csv'>CSV da tabela</button><button type='button' class='ir-btn' id='ir-csvs'>CSV das séries</button></div>" +
       "<div class='ir-tabw'><table class='ir-t'><thead id='ir-th'></thead><tbody id='ir-tb'></tbody></table></div></div>" +
       sobre() + modal();
-    RAIZ.querySelector("#ir-at").innerHTML = "<i></i>Última medição " + quando(INFO.ultima_medicao) + " · atualizado " + quando((INFO.gerado_em || "").slice(0, 16));
+    selo();
     situacoes(); kpis(); mapaMonta(); tabela(); fichaVazia(); contador();
+    var dti = RAIZ.querySelector("#ir-dt"), h0 = hojeBA();
+    dti.max = h0; dti.min = (+h0.slice(0, 4) - 1) + h0.slice(4, 8) + "01"; dti.value = h0;
+    dti.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(dti.value)) mudaData(dti.value); };
+    RAIZ.querySelector("#ir-dtm").onclick = function () { mudaData(somaDia(DATA || h0, -1)); };
+    RAIZ.querySelector("#ir-dtp").onclick = function () { if (DATA) mudaData(somaDia(DATA, 1)); };
+    RAIZ.querySelector("#ir-dta").onclick = function () { mudaData(h0); };
     var q1 = RAIZ.querySelector("#ir-q"), q2 = RAIZ.querySelector("#ir-q2");
     q1.oninput = function () { S.q = this.value; q2.value = this.value; atualiza(); };
     q2.oninput = function () { S.q = this.value; q1.value = this.value; atualiza(); };
@@ -360,6 +375,58 @@
       b.onclick = function () { S[chave] = isNaN(+b.dataset.c) ? b.dataset.c : +b.dataset.c; Array.prototype.forEach.call(bs, function (x) { x.setAttribute("aria-pressed", String(x === b)); }); fn(); };
     });
   }
+  // ------------------------------------------------------------------ situação em outra data (média diária)
+  function hojeBA() { return new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); }
+  function somaDia(d, k) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); }
+  function dBR(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
+  function pctDe(v, p) {   // mesma regra do robô (percentil_de)
+    var pts = [[10, p[0]], [25, p[1]], [50, p[2]], [75, p[3]], [90, p[4]]];
+    if (v <= pts[0][1]) return v < pts[0][1] ? 5 : 10;
+    if (v >= pts[4][1]) return v > pts[4][1] ? 95 : 90;
+    for (var i = 0; i < 4; i++) if (pts[i][1] <= v && v <= pts[i + 1][1]) return Math.round(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (pts[i + 1][1] > pts[i][1] ? (v - pts[i][1]) / (pts[i + 1][1] - pts[i][1]) : .5));
+    return null;
+  }
+  function selo() {
+    var at = RAIZ.querySelector("#ir-at");
+    at.className = "ir-at" + (DATA ? " pas" : "");
+    at.innerHTML = DATA ? "<i></i>Situação em " + dBR(DATA) + " (média do dia)" : "<i></i>Última medição " + quando(INFO.ultima_medicao) + " · atualizado " + quando((INFO.gerado_em || "").slice(0, 16));
+    var bt = RAIZ.querySelector("#ir-cor [data-c=tend]"); if (bt) bt.textContent = DATA ? "Variação no dia" : "Tendência 6 h";
+  }
+  function arqDia(ym) {
+    return DIA[ym] ? Promise.resolve(DIA[ym]) : json(BASE + "dia/" + ym + ".json").then(function (j) { DIA[ym] = j; return j; });
+  }
+  function mudaData(d) {
+    var h0 = hojeBA(), dti = RAIZ.querySelector("#ir-dt");
+    if (d > h0) d = h0;
+    if (d < dti.min) d = dti.min;
+    dti.value = d;
+    RAIZ.querySelector("#ir-dta").hidden = d === h0;
+    RAIZ.querySelector("#ir-dtp").disabled = d === h0;
+    var aplica = function () { selo(); situacoes(); kpis(); pinta(); legenda(); atualiza(); if (S.sel) abre(S.sel, true); };
+    if (d === h0) {   // volta para a leitura mais recente
+      if (DATA) { EST.forEach(function (e) { if (e._v) { var v = e._v; Object.keys(e).forEach(function (k) { delete e[k]; }); Object.keys(v).forEach(function (k) { e[k] = v[k]; }); } }); DATA = null; aplica(); }
+      return;
+    }
+    var ym = d.slice(0, 7), ya = somaDia(ym + "-01", -1).slice(0, 7);
+    RAIZ.querySelector("#ir-at").innerHTML = "<i></i>Carregando " + dBR(d) + "…";
+    Promise.all([arqDia(ym), d.slice(8) === "01" ? arqDia(ya).catch(function () { return null; }) : null]).then(function (r) {
+      var A = r[0].est || {}, B = r[1] && r[1].est || {}, k = +d.slice(8) - 1;
+      DATA = d;
+      EST.forEach(function (e) {
+        if (!e._v) { e._v = {}; Object.keys(e).forEach(function (x) { if (x !== "_v") e._v[x] = e[x]; }); }
+        var v = e._v, a = A[e.c], cota = a ? a.v[k] : null, ant = a ? (k ? a.v[k - 1] : (B[e.c] ? B[e.c].v[B[e.c].v.length - 1] : null)) : null;
+        ["vazao", "d6", "chuva24", "nchuva24", "max30", "min30", "pot", "pct", "ref", "anos_ref"].forEach(function (x) { e[x] = null; });
+        e.cota = cota == null ? null : cota; e.t = cota == null ? null : d + "T12:00";
+        e.d24 = cota != null && ant != null ? Math.round((cota - ant) * 10) / 10 : null;
+        e.tend = e.d24 == null ? null : e.d24 >= 5 ? "sobe" : e.d24 <= -5 ? "desce" : "estavel";
+        if (a && a.p && cota != null) { e.ref = a.p.slice(0, 5); e.anos_ref = a.p[5]; e.pct = pctDe(cota, a.p); }
+        e.sit = situacao(e); e.dest = dEst(e); e.c = v.c;
+      });
+      aplica();
+    }).catch(function () {
+      selo(); RAIZ.querySelector("#ir-at").insertAdjacentHTML("beforeend", " · <b>sem dados para " + dBR(d) + "</b>");
+    });
+  }
   function sobre() {
     return "<details class='ir-sobre'><summary>Sobre os dados e as cotas de referência</summary>" +
       "<p><b>Fonte:</b> Agência Nacional de Águas e Saneamento Básico (ANA), Hidro Webservice — estações fluviométricas telemétricas na Bahia, operadas pelo INEMA, pelo Serviço Geológico do Brasil (SGB) e por outras entidades. Dados brutos, transmitidos automaticamente e <b>sem consistência</b>: podem conter erros de sensor. Horários de Brasília. O robô consulta a ANA de hora em hora.</p>" +
@@ -375,7 +442,7 @@
         return "<tr><td><i style='background:" + SIT[x[0]].c + "'></i>" + x[1] + "</td><td>" + x[2] + "</td></tr>";
       }).join("") + "</tbody></table>" +
       "<p><b>Potencial de cheia / de estiagem</b> (anel colorido no ponto): aviso antecipado para as estações com cotas de referência e leitura recente (até 6 h). <b>Cheia</b>: a estação está abaixo da cota de atenção (ou, se já em atenção, abaixo da de alerta) e, nas últimas 3 horas seguidas, está a até 25% da faixa normal (cota de atenção − cota de estiagem) subindo o bastante para cruzar em até 48 h, ou a até 5% da faixa e subindo, ou choveu ao menos 30 mm em 24 h (ou 50 mm em 48 h) com o nível a até 35% da faixa e sem descer. <b>Estiagem</b>: a estação está normal, a até 10% da faixa acima da cota de estiagem e descendo (tendência das medianas diárias dos últimos 8 dias de pelo menos 0,3 cm/dia), com cruzamento estimado em até 7 dias, por dois dias seguidos. A taxa usa a mediana das inclinações (Theil-Sen), que ignora picos isolados de leitura. No histórico 2010–2026, a regra de estiagem avisou 76% dos cruzamentos com antecedência mediana de 4 dias; a de cheia avisou 82% dos que não ocorreram de um dia para o outro (cheias súbitas de rios costeiros não dão aviso na escala diária). É um indicativo, não uma previsão.</p>" +
-      "<p><b>Tendência</b>: variação da cota nas últimas 6 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos). <b>Histórico do mês</b>: posição da cota atual entre as cotas diárias do mesmo mês em anos anteriores (em preparação).</p>" +
+      "<p><b>Tendência</b>: variação da cota nas últimas 6 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos). <b>Comparado ao histórico</b>: posição da cota (a mais recente, ou a média do dia escolhido) entre as cotas diárias do mesmo mês nos anos anteriores (até 30 anos, com pelo menos 5 anos de dado): muito abaixo é menor que 90% dos dias do mês no histórico; muito acima, maior que 90%. <b>Situação em</b>: escolha uma data dos últimos 12 meses para ver o mapa com a média diária da cota naquele dia; a variação passa a ser a do dia anterior para o dia escolhido.</p>" +
       "<p><b>Mapa</b>: no botão de camadas (canto superior direito) escolha o mapa de fundo (claro, satélite ou topográfico) e ligue RPGA, bacias, municípios e rios principais. Ao filtrar uma RPGA ou uma sub-bacia (no mesmo seletor), o mapa enquadra a área inteira e, com <b>Destacar a área</b> marcado, esmaece o restante do estado; no boletim, a sub-bacia filtrada aparece contornada no mapa. Os botões à esquerda centralizam o mapa na Bahia, na estação escolhida ou nas estações da lista.</p>" +
       "<p><b>Exportar</b>: marque as estações na tabela (ou na ficha) e gere o <b>boletim diário</b> em Word, com mapa, tabela por RPGA e gráficos de nível e chuva, ou baixe os dados em CSV (abre no Excel). O <b>boletim mensal</b> monta o esqueleto do boletim do mês (tabelas de mínimas e máximas, mapas e gráficos por RPGA), com campos em amarelo para completar. O botão ⤓ no mapa baixa a imagem da vista atual. As marcações ficam guardadas neste navegador.</p></details>";
   }
@@ -384,7 +451,7 @@
   function situacoes() {
     var n = {}; ORD.forEach(function (k) { n[k] = 0; }); EST.forEach(function (e) { n[e.sit]++; });
     var box = RAIZ.querySelector("#ir-sits");
-    box.innerHTML = ORD.map(function (k) { return "<button type='button' class='ir-sit' data-s='" + k + "' aria-pressed='" + (S.sit === k) + "' style='--c:" + SIT[k].c + "'><b>" + n[k] + "</b><span>" + SIT[k].r + "</span></button>"; }).join("") +
+    box.innerHTML = ORD.map(function (k) { return "<button type='button' class='ir-sit' data-s='" + k + "' aria-pressed='" + (S.sit === k) + "' style='--c:" + SIT[k].c + "'><b>" + n[k] + "</b><span>" + (DATA && k === "semdado" ? "Sem dado no dia" : SIT[k].r) + "</span></button>"; }).join("") +
       ["cheia", "estiagem"].map(function (k) { var q = EST.filter(function (e) { return e.pot && e.pot.tipo === k; }).length;
         return "<button type='button' class='ir-sit' data-s='pot:" + k + "' aria-pressed='" + (S.sit === "pot:" + k) + "' style='--c:" + POTC[k][0] + "' title='" + (k === "cheia" ? "Ainda abaixo da cota de atenção (ou de alerta), mas subindo e perto dela: pode atingi-la em até 48 h, ou houve chuva forte na estação." : "Ainda normal, mas descendo há vários dias e perto da cota de estiagem: pode atingi-la em até cerca de 7 dias.") + "'><b>" + q + "</b><span>" + POTC[k][2] + " " + POTC[k][1] + "</span></button>"; }).join("");
     Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) {
@@ -397,9 +464,9 @@
     var mx = rec.filter(function (e) { return e.d24 != null; }).sort(function (a, b) { return b.d24 - a.d24; })[0];
     var comRef = EST.filter(function (e) { return REF[e.c]; }).length;
     RAIZ.querySelector("#ir-kpis").innerHTML =
-      "<span><b>" + EST.length + "</b> estações · <b>" + rec.length + "</b> com medição nas últimas 6 h</span>" +
-      "<span><b style='color:#c0392b'>" + sobe.length + "</b> com o nível subindo</span>" +
-      (mx ? "<span>maior subida em 24 h: <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
+      "<span><b>" + EST.length + "</b> estações · <b>" + rec.length + "</b> " + (DATA ? "com média diária em " + dBR(DATA) : "com medição nas últimas 6 h") + "</span>" +
+      "<span><b style='color:#c0392b'>" + sobe.length + "</b> " + (DATA ? "subiram no dia" : "com o nível subindo") + "</span>" +
+      (mx ? "<span>maior subida " + (DATA ? "no dia" : "em 24 h") + ": <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
       "<span><b>" + comRef + "</b> com cotas de referência</span>";
   }
   function visiveis() {
@@ -517,12 +584,12 @@
     if (zoom && b.length) mapa.fitBounds(L.latLngBounds(b).pad(.25), { maxZoom: 10 });
   }
   function legenda() {
-    var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (k) { return TEND[k]; })
+    var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (k) { return (DATA ? TENDD : TEND)[k]; })
       : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", "sem histórico"]]
         : ORD.map(function (k) { return [SIT[k].c, SIT[k].r]; }).concat([[POTC.cheia[0], "anel: potencial de cheia"], [POTC.estiagem[0], "anel: potencial de estiagem"]]);
     var c = legCtl.getContainer();
     c.classList.toggle("ir-leg-min", legMin);
-    c.innerHTML = "<button type='button' class='ir-leg-tg' aria-expanded='" + !legMin + "' title='" + (legMin ? "Mostrar a legenda" : "Recolher a legenda") + "'><b>" + (S.cor === "tend" ? "Tendência (6 h)" : S.cor === "hist" ? "Cota no mês × histórico" : "Situação do nível") + "</b><em>" + (legMin ? "▸" : "▾") + "</em></button><div class='ir-leg-c'>" +
+    c.innerHTML = "<button type='button' class='ir-leg-tg' aria-expanded='" + !legMin + "' title='" + (legMin ? "Mostrar a legenda" : "Recolher a legenda") + "'><b>" + (S.cor === "tend" ? (DATA ? "Variação no dia " + dBR(DATA) : "Tendência (6 h)") : S.cor === "hist" ? (DATA ? "Cota em " + dBR(DATA) + " × histórico" : "Cota no mês × histórico") : "Situação do nível") + "</b><em>" + (legMin ? "▸" : "▾") + "</em></button><div class='ir-leg-c'>" +
       it.map(function (x) { return "<i style='background:" + x[0] + (x[0] === "#ffffff" ? ";width:8px;height:8px;margin:0 7px 0 2px;border-color:#3e4a56" : "") + "'></i>" + x[1]; }).join("<br>") +
       "<br><span style='color:#52606d'>borda azul: marcada para exportar<br>ponto maior: tem cotas de referência</span></div>";
   }
@@ -598,12 +665,12 @@
     });
   }
   function exportaMapa() {
-    var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (x) { return TEND[x]; })
+    var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (x) { return (DATA ? TENDD : TEND)[x]; })
       : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", "sem histórico"]]
         : ORD.map(function (x) { return [SIT[x].c, SIT[x].r]; }).concat([[POTC.cheia[0], "anel: potencial de cheia"], [POTC.estiagem[0], "anel: potencial de estiagem"]]);
     var area = !S.rpga ? "Bahia" : S.rpga.slice(0, 3) === "sb:" ? S.rpga.slice(3) : S.rpga;
     return rasterMapa(RAIZ.querySelector("#ir-map"), {
-      itens: it, legT: S.cor === "tend" ? "Tendência (6 h)" : S.cor === "hist" ? "Cota no mês × histórico" : "Situação do nível",
+      itens: it, legT: S.cor === "tend" ? (DATA ? "Variação no dia " + dBR(DATA) : "Tendência (6 h)") : S.cor === "hist" ? (DATA ? "Cota em " + dBR(DATA) + " × histórico" : "Cota no mês × histórico") : "Situação do nível",
       titulo: "Rios da Bahia — " + area,
       sub: "Nível dos rios nas estações telemétricas · última medição " + quandoAno(INFO.ultima_medicao) + (S.rio ? " · " + S.rio : ""),
       rodape: "INEMA – Sala de Situação · dados: ANA (telemetria, sem consistência) · mapa base © Esri"
@@ -717,7 +784,7 @@
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : "") + "'>" + s.r + "</span>" +
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
-      "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4'>96 h</button><button type='button' data-c='7'>7 dias</button><button type='button' data-c='15'>15 dias</button><button type='button' data-c='30'>30 dias</button><button type='button' data-c='0'>Período…</button></span>" +
+      "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4' aria-label='Últimas 96 horas'>96 h</button><button type='button' data-c='7' aria-label='7 dias'>7 d</button><button type='button' data-c='15' aria-label='15 dias'>15 d</button><button type='button' data-c='30' aria-label='30 dias'>30 d</button><button type='button' data-c='0' aria-label='Escolher as datas'>Datas…</button></span>" +
       "<label><input type='checkbox' id='ir-gch'" + (S.chuva ? " checked" : "") + ">Chuva em barras</label><label><input type='checkbox' id='ir-grf'" + (S.refs ? " checked" : "") + ">Cotas de referência</label><label><input type='checkbox' id='ir-gvz'" + (S.vaz ? " checked" : "") + ">Vazão</label></div>" +
       "<div class='ir-per' id='ir-per' hidden><label>De <input type='date' id='ir-de'></label><label>Até <input type='date' id='ir-ate'></label>" +
       "<button type='button' class='ir-btn pri' id='ir-pver'>Ver período</button><span class='ir-nota' id='ir-pinfo'></span></div>" +

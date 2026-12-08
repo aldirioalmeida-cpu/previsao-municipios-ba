@@ -15,7 +15,7 @@ Gera em <dados>/fluvio/:
 Horários: os da ANA (hora de Brasília). Dados telemétricos brutos, sem consistência.
 Só biblioteca padrão.
 """
-import argparse, datetime as dt, gzip, json, os, re, sys, time
+import argparse, calendar, datetime as dt, gzip, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ana import ANA, log
 
@@ -592,6 +592,30 @@ def main():
             salva(hp, h); ntele += 1
     if ntele:
         log(f"médias diárias da telemetria acrescentadas ao histórico de {ntele} estações")
+
+    # situação por data (painel: escolher o dia no mapa): fluvio/dia/AAAA-MM.json com a média diária da cota de cada
+    # estação e os percentis do mês. O mês corrente e o anterior são refeitos a cada execução; os outros, só se faltarem.
+    try:
+        hs = {e["c"]: carrega(os.path.join(P, "hist", e["c"] + ".json"), {}) for e in EST}
+        nd = 0
+        for k in range(13):
+            a, m = meses_atras(agora, k)
+            arq = os.path.join(P, "dia", f"{a:04d}-{m:02d}.json")
+            if k > 1 and os.path.exists(arq):
+                continue
+            nd_mes = calendar.monthrange(a, m)[1]
+            est = {}
+            for c, h in hs.items():
+                di = h.get("diario") or {}
+                v = [di.get(f"{a:04d}-{m:02d}-{d:02d}") for d in range(1, nd_mes + 1)]
+                p = (h.get("pct") or {}).get(str(m))
+                if any(x is not None for x in v):
+                    est[c] = {"v": v, "p": p}
+            salva(arq, {"mes": f"{a:04d}-{m:02d}", "gerado_em": agora.isoformat(timespec="minutes"), "est": est})
+            nd += 1
+        log(f"situação por data: {nd} meses gravados em fluvio/dia")
+    except Exception as ex:  # noqa - não impede o resumo
+        log(f"situação por data: falhou ({ex})")
 
     # resumo
     linhas, ultimo = [], None
