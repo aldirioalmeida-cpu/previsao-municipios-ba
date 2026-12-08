@@ -293,7 +293,7 @@
       }
       if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; var vv = { chuva: "chuva24", tempestade: "trov", calor: "temp", indcalor: "ic", umidade: "umid", vento: "vento" }[k];
         linha(t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA + (vv ? "&var=" + vv : "")); });
-      if (f) linha("Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor");
+      if (f) linha("Risco de incêndio", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
       linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
       var dia = DIA ? "amanhã" : "hoje";
       el.innerHTML = (linhas.length ? "<ul class='tc-al'>" + linhas.map(function (l) { return l[2]; }).join("") + "</ul>"
@@ -324,14 +324,18 @@
           (F.ant != null ? "Nas 24 h anteriores: " + nb(F.ant) + (dif != null && F.ant >= 10 ? " (" + (dif > 0 ? "+" : "") + dif + "%)" : "") + ". " : "") +
           "Satélite de referência do INPE, até " + dm(F.ate) + " às " + hm(F.ate) + "."));
       } else c.push(indisp(RAIZ + "/focos-de-calor", "Focos de calor · 24 h"));
-      // chuva medida na rede nas últimas 24 h (só a partir de 5 mm)
-      if (C) {
+      // chuva medida nas estações do SEIA no último dia pluviométrico completo (9h a 9h; só a partir de 5 mm)
+      var EST = RAIZ + "/chuva-nas-estacoes";
+      if (C && C.fim) {
+        var dmC = function (s) { return s.slice(8, 10) + "/" + s.slice(5, 7); };
+        var per = "das 9h de " + dmC(C.ini) + " às 9h de " + dmC(C.fim);
         c.push(C.top.length
-          ? card(RAIZ + "/rios", "Chuva medida · 24 h", nb(C.top[0][2], 1) + " mm", "em " + esc(C.top[0][0]) + (C.top[0][1] ? " (" + esc(C.top[0][1]) + ")" : "") + "." +
+          ? card(EST, "Chuva medida · 24 h", nb(C.top[0][2], 1) + " mm", "em " + esc(C.top[0][1] || C.top[0][0]) + " (estação " + esc(C.top[0][0]) + "), " + per + "." +
             (C.top.length > 1 ? " Depois: " + C.top.slice(1, 3).map(function (t) { return esc(t[1] || t[0]) + " " + nb(t[2], 1) + " mm"; }).join(", ") + "." : "") +
-            " " + C.n_acima + " de " + C.n_est + " estações com " + nb(C.limiar) + " mm ou mais.")
-          : card(RAIZ + "/rios", "Chuva medida · 24 h", "Sem chuva significativa", "na rede de monitoramento: nenhuma das " + C.n_est + " estações com leitura recente registrou " + nb(C.limiar) + " mm ou mais nas últimas 24 h."));
-      } else c.push(indisp(RAIZ + "/rios", "Chuva medida · 24 h"));
+            " " + C.n_acima + " de " + C.n_est + " estações do SEIA com " + nb(C.limiar) + " mm ou mais.")
+          : card(EST, "Chuva medida · 24 h", "Sem chuva significativa", "nas estações do SEIA " + per + ": nenhuma das " + C.n_est + " estações registrou " + nb(C.limiar) + " mm ou mais" +
+            (C.max ? " (maior valor: " + nb(C.max, 1) + " mm)." : ".")));
+      } else c.push(indisp(EST, "Chuva medida · 24 h"));
       // rios
       if (V) {
         var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao, comDado = V.n - k.semdado;
@@ -380,7 +384,7 @@
       if (R) { $("#tc-atual").textContent = "Mostrando os dados de " + dm(R.gerado_em) + " às " + hm(R.gerado_em) + " (sem conexão com o servidor de dados)."; return; }
       $("#tc-atual").textContent = "Não foi possível carregar os indicadores agora. Os painéis abaixo continuam disponíveis.";
       $("#tc-al").innerHTML = "<p class='tc-vazio'>Alertas indisponíveis no momento. <a href='" + RAIZ + "/alertas'>Abrir o painel de alertas ›</a></p>";
-      $("#tc-agora").innerHTML = [["/focos-de-calor", "Focos de calor"], ["/rios", "Chuva medida"], ["/rios", "Rios"], ["/monitor-de-secas", "Seca"]].map(function (x) { return indisp(RAIZ + x[0], x[1]); }).join("");
+      $("#tc-agora").innerHTML = [["/focos-de-calor", "Focos de calor"], ["/chuva-nas-estacoes", "Chuva medida"], ["/rios", "Rios"], ["/monitor-de-secas", "Seca"]].map(function (x) { return indisp(RAIZ + x[0], x[1]); }).join("");
       $("#tc-clima").innerHTML = indisp(RAIZ + "/tendencia-climatica", "Tendência climática");
     });
   }

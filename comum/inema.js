@@ -53,7 +53,9 @@
     em(".inema-bt-dl") + "{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px!important;border:1px solid var(--inema-pri)!important;border-radius:999px!important;background:#fff!important;color:var(--inema-pri)!important;font-size:14px!important;font-weight:600;cursor:pointer;text-decoration:none}",
     em(".inema-bt-dl:hover") + "{background:var(--inema-pri-claro)!important}",
     // mensagens de carregamento e de erro (iguais em todos os painéis)
-    em(".inema-carregando") + "{display:flex!important;align-items:center;gap:10px;padding:18px 16px!important;margin:8px 0;background:var(--inema-fundo)!important;border:1px solid var(--inema-borda)!important;border-radius:var(--inema-r2)!important;color:var(--inema-txt2)!important;font-size:15px!important;text-align:left!important}",
+    // sem !important no display: o painel continua podendo esconder a caixa quando termina de carregar
+    em(".inema-carregando") + "{display:flex;align-items:center;gap:10px;padding:18px 16px!important;margin:8px 0;background:var(--inema-fundo)!important;border:1px solid var(--inema-borda)!important;border-radius:var(--inema-r2)!important;color:var(--inema-txt2)!important;font-size:15px!important;text-align:left!important}",
+    em(".inema-carregando[hidden]") + "{display:none}",
     em(".inema-carregando::before") + "{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:3px solid #c9d6e3;border-top-color:var(--inema-pri);animation:inema-gira 1s linear infinite}",
     em(".inema-erro") + "{display:block;padding:12px 16px!important;margin:8px 0;background:#fdecea!important;border:1px solid #f5b5ad!important;border-left:5px solid var(--inema-perigo)!important;border-radius:var(--inema-r1)!important;color:#7f1d14!important;font-size:15px!important}",
     em(".inema-erro button") + "{margin-left:8px}",
@@ -224,13 +226,19 @@
       var p = h.nextElementSibling, n = 0;
       while (p && n < 3) { if (p.textContent.length < 260 && RX_ATUAL.test(p.textContent)) { p.classList.add("inema-atual"); break; } p = p.nextElementSibling; n++; }
     }
-    // mensagens de carregamento / erro
+    // mensagens de carregamento / erro. A marca de "carregando" posta aqui sai quando o painel troca o texto da mesma
+    // caixa (ex.: "Carregando…" vira o resumo do mapa); senão o indicador girava para sempre ao lado do texto novo
+    var ja = R.querySelectorAll(".inema-carregando[data-inema-auto]");
+    for (var q = 0; q < ja.length; q++) {
+      if (!RX_CARR.test(ja[q].textContent || "")) { ja[q].classList.remove("inema-carregando"); ja[q].removeAttribute("data-inema-auto"); }
+    }
     var cand = R.querySelectorAll("[role=status],[role=alert],[class*=carr],[class*=status],[class*=erro],[class*=aviso-erro],p,div");
     for (var j = 0; j < cand.length; j++) {
       var c = cand[j];
       if (c.children.length > 2 || c.classList.contains("inema-carregando") || c.classList.contains("inema-erro")) continue;
+      if (c.hidden || c.getAttribute("role") === "tabpanel" || c.closest("[hidden]")) continue;   // abas escondidas ficam como estão
       var t = c.textContent || ""; if (t.length > 220 || t.length < 4) continue;
-      if (RX_CARR.test(t) && (/carr|status/.test(c.className) || c.getAttribute("role") === "status" || c.parentNode === R)) c.classList.add("inema-carregando");
+      if (RX_CARR.test(t) && (/carr|status/.test(c.className) || c.getAttribute("role") === "status" || c.parentNode === R)) { c.classList.add("inema-carregando"); c.setAttribute("data-inema-auto", "1"); }
       else if (RX_ERRO.test(t) && (/erro|alert/.test(c.className + (c.getAttribute("role") || "")))) c.classList.add("inema-erro");
     }
     // botões de download
