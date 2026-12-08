@@ -297,8 +297,12 @@ def rios(est):
         if sit in ("emergencia", "alerta", "atencao"):
             dest.append([ordem.index(sit), s["n"], s.get("rio"), s.get("mun"), sit, s.get("d24"), s.get("tend")])
     dest.sort(key=lambda t: t[0])
-    sobe = sum(1 for s in est if s.get("tend") == "sobe" and idade_h(s.get("t")) <= 6)
-    return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": sobe, "n": len(est)}
+    # tendência nas últimas 6 h (variação de ±5 cm, mesma regra do painel Rios)
+    tend = {"sobe": 0, "estavel": 0, "desce": 0}
+    for s in est:
+        if s.get("tend") in tend and idade_h(s.get("t")) <= 6:
+            tend[s["tend"]] += 1
+    return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est)}
 
 
 @parte("seca")
