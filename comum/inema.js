@@ -1,0 +1,280 @@
+/* INEMA · Tempo e Clima — biblioteca comum dos painéis (comum/inema.js)
+   Carregada antes dos painéis em todas as páginas de /inema/tempo-e-clima. Reúne:
+   1. Guia de estilo: paleta única (inclusive os níveis ok / atenção / alerta / perigo), texto corrido com no mínimo 14 px
+      (dados compactos em cartões, chips, tabelas densas e rótulos de mapa: no mínimo 12 px — nada mais de 9 a 11 px),
+      cabeçalho padrão (título, "Atualizado em…", downloads), mensagens de carregamento e de erro iguais.
+   2. Acessibilidade: foco visível no teclado, alvos de toque de no mínimo 32 px, descrição dos mapas para leitores de tela.
+   3. Utilitários usados por vários painéis: carregar JSON, achar a versão atual dos dados (info.json do ramo de dados),
+      baixar CSV, baixar PNG de um SVG ou canvas, escapar HTML, formatar números e datas no horário da Bahia.
+   Uma correção aqui vale para todos os painéis. Sem dependências; funciona mesmo se carregada depois do painel. */
+(function () {
+  if (window.INEMA && window.INEMA.versao) return;
+  var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
+  var CDN = "https://cdn.jsdelivr.net/gh/" + REPO + "@";
+
+  // ------------------------------------------------------------------ 1. paleta (fonte única das cores)
+  var COR = {
+    pri: "#0b4f8a", pri2: "#083b68", priClaro: "#e8f0f8",
+    txt: "#1d2733", txt2: "#5b6773", borda: "#d7dee6", fundo: "#f5f7fa", branco: "#ffffff",
+    foco: "#ffbf47",
+    // níveis — os mesmos em todos os painéis (mapa, legenda, cartões)
+    ok: "#2e7d32", atencao: "#ffd400", alerta: "#ff8c00", perigo: "#d7191c", semdado: "#eef2f5",
+    // texto legível sobre cada nível
+    okTxt: "#ffffff", atencaoTxt: "#3a3000", alertaTxt: "#3a1f00", perigoTxt: "#ffffff", semdadoTxt: "#5b6773"
+  };
+  var NIVEIS = [
+    { id: "ok", nome: "Normal", c: COR.ok, t: COR.okTxt },
+    { id: "atencao", nome: "Atenção", c: COR.atencao, t: COR.atencaoTxt },
+    { id: "alerta", nome: "Alerta", c: COR.alerta, t: COR.alertaTxt },
+    { id: "perigo", nome: "Perigo", c: COR.perigo, t: COR.perigoTxt }
+  ];
+  // raízes dos painéis de Tempo e Clima (o guia vale só dentro delas: o resto do portal não é tocado)
+  var RAIZES = ["inema-tc", "inema-prev", "inema-alertas", "inema-boletins", "inema-est", "inema-rios", "inema-fc", "inema-mar",
+    "inema-agro", "inema-chuva", "inema-enos", "inema-risco", "inema-sat", "inema-veg", "inema-secas", "inema-clima", "inema-rpga",
+    "inema-mod", "inema-iuv", "inema-uv"];
+  var SEL = RAIZES.map(function (r) { return "#" + r; });
+  function em(sufixo) { return SEL.map(function (s) { return "html body " + s + " " + sufixo; }).join(","); }
+
+  var CSS = [
+    ":root{--inema-pri:" + COR.pri + ";--inema-pri2:" + COR.pri2 + ";--inema-pri-claro:" + COR.priClaro + ";--inema-txt:" + COR.txt +
+      ";--inema-txt2:" + COR.txt2 + ";--inema-borda:" + COR.borda + ";--inema-fundo:" + COR.fundo + ";--inema-foco:" + COR.foco +
+      ";--inema-ok:" + COR.ok + ";--inema-atencao:" + COR.atencao + ";--inema-alerta:" + COR.alerta + ";--inema-perigo:" + COR.perigo +
+      ";--inema-semdado:" + COR.semdado + ";--inema-r1:6px;--inema-r2:12px}",
+    // acessibilidade: foco visível só no teclado; alvos de toque
+    em(":focus-visible") + "{outline:3px solid var(--inema-foco)!important;outline-offset:2px;border-radius:4px}",
+    em("button:not(.leaflet-control *)") + "," + em("select") + "," + em("input:not([type=checkbox]):not([type=radio]):not([type=range])") + "{min-height:32px}",
+    em("input[type=checkbox]") + "," + em("input[type=radio]") + "{width:18px;height:18px;accent-color:var(--inema-pri)}",
+    em(".inema-sr") + ",.inema-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}",
+    // cabeçalho padrão
+    em(".inema-cab") + "{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid var(--inema-borda)}",
+    em(".inema-tit") + "{font-size:1.45rem!important;line-height:1.2;margin:0 0 4px!important;color:var(--inema-txt)!important;font-weight:700}",
+    em(".inema-atual") + "{font-size:14px!important;color:var(--inema-txt2)!important;margin:0!important}",
+    em(".inema-dl") + "{display:flex;flex-wrap:wrap;gap:6px}",
+    em(".inema-bt-dl") + "{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px!important;border:1px solid var(--inema-pri)!important;border-radius:999px!important;background:#fff!important;color:var(--inema-pri)!important;font-size:14px!important;font-weight:600;cursor:pointer;text-decoration:none}",
+    em(".inema-bt-dl:hover") + "{background:var(--inema-pri-claro)!important}",
+    // mensagens de carregamento e de erro (iguais em todos os painéis)
+    em(".inema-carregando") + "{display:flex!important;align-items:center;gap:10px;padding:18px 16px!important;margin:8px 0;background:var(--inema-fundo)!important;border:1px solid var(--inema-borda)!important;border-radius:var(--inema-r2)!important;color:var(--inema-txt2)!important;font-size:15px!important;text-align:left!important}",
+    em(".inema-carregando::before") + "{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:3px solid #c9d6e3;border-top-color:var(--inema-pri);animation:inema-gira 1s linear infinite}",
+    em(".inema-erro") + "{display:block;padding:12px 16px!important;margin:8px 0;background:#fdecea!important;border:1px solid #f5b5ad!important;border-left:5px solid var(--inema-perigo)!important;border-radius:var(--inema-r1)!important;color:#7f1d14!important;font-size:15px!important}",
+    em(".inema-erro button") + "{margin-left:8px}",
+    "@keyframes inema-gira{to{transform:rotate(360deg)}}",
+    "@media (prefers-reduced-motion:reduce){" + em(".inema-carregando::before") + "{animation:none}}"
+  ].join("\n");
+
+  function injetaCss() {
+    if (document.getElementById("inema-comum-css")) return;
+    var s = document.createElement("style"); s.id = "inema-comum-css"; s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  // ------------------------------------------------------------------ 2. utilitários
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function num(x, casas) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 }); }
+  var FMT_DH = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  var FMT_D = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" });
+  function dataHora(d) { d = d instanceof Date ? d : new Date(d); return isNaN(d) ? "" : FMT_DH.format(d).replace(",", " às"); }
+  function hoje() { return FMT_D.format(new Date()); }   // AAAA-MM-DD no horário da Bahia
+
+  function json(url, opc) {
+    opc = opc || {};
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, opc.tempo || 45000);
+    return fetch(url, ctl ? { signal: ctl.signal, cache: opc.cache || "default" } : {}).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(t); throw new Error(e && e.name === "AbortError" ? "tempo esgotado" : "sem conexão com o servidor de dados"); });
+  }
+
+  /* Versão atual dos dados de um robô.
+     Cada robô publica num ramo próprio ("dados-chuva", "dados-previsao"…) que é substituído a cada atualização, com um
+     info.json na raiz apontando para o commit dos dados ({"commit": "<sha>", "gerado_em": …}). Só o info.json precisa de
+     limpeza de cache; os arquivos são lidos pelo commit (endereço imutável, sempre atual). Se o ramo ainda não existir
+     (transição) ou falhar, usa o ramo principal. Devolve a URL-base terminada em "/". */
+  var BASES = {};
+  function base(ramo) {
+    if (!ramo) return Promise.resolve(CDN + "main/");
+    if (BASES[ramo]) return BASES[ramo];
+    BASES[ramo] = json(CDN + ramo + "/info.json?t=" + Math.floor(Date.now() / 60000), { tempo: 15000 }).then(function (j) {
+      return j && /^[0-9a-f]{40}$/.test(j.commit || "") ? CDN + j.commit + "/" : CDN + ramo + "/";
+    }).catch(function () { return CDN + "main/"; });
+    return BASES[ramo];
+  }
+  function dados(ramo, arquivo) { return base(ramo).then(function (b) { return json(b + arquivo, { cache: "no-cache" }); }); }
+
+  // malha única dos municípios (comum/municipios.json, mesma versão desta biblioteca): formato compacto
+  // {f:[{n, cod, ter, reg, rpga, g:[anéis]}]} e, para os painéis que usam GeoJSON, a mesma malha convertida
+  var SRC = (document.currentScript && document.currentScript.src) || "";
+  var BASE_LIB = /comum\/inema\.js/.test(SRC) ? SRC.replace(/comum\/inema\.js.*$/, "") : CDN + "main/";
+  var MUN = null, MUNG = null;
+  function municipios() { return MUN || (MUN = json(BASE_LIB + "comum/municipios.json").catch(function (e) { MUN = null; throw e; })); }
+  function municipiosGeo() {
+    return MUNG || (MUNG = municipios().then(function (c) {
+      return { type: "FeatureCollection", features: c.f.map(function (f) {
+        return { type: "Feature", properties: { nome: f.n, cod: f.cod, ter: f.ter, reg: f.reg, rpga: f.rpga },
+          geometry: { type: "MultiPolygon", coordinates: f.g.map(function (anel) { return [anel]; }) } };
+      }) };
+    }, function (e) { MUNG = null; throw e; }));
+  }
+
+  function baixa(nome, conteudo, tipo) {
+    var url, blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: tipo || "application/octet-stream" });
+    if (typeof conteudo === "string" && /^data:/.test(conteudo)) url = conteudo;
+    else url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); if (!/^data:/.test(url)) URL.revokeObjectURL(url); }, 1500);
+  }
+  // CSV no padrão brasileiro (ponto e vírgula, vírgula decimal, BOM para o Excel)
+  function csv(nome, linhas) {
+    var t = linhas.map(function (l) {
+      return l.map(function (v) {
+        if (v == null) return "";
+        if (typeof v === "number") return String(v).replace(".", ",");
+        v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(";");
+    }).join("\r\n");
+    baixa(nome, "﻿" + t, "text/csv;charset=utf-8");
+  }
+  // PNG de um <svg> ou <canvas> (a imagem do SVG vai por data: — o CSP do portal bloqueia blob: em img-src)
+  function png(nome, el, opc) {
+    opc = opc || {};
+    if (el.tagName === "CANVAS") { baixa(nome, el.toDataURL("image/png")); return Promise.resolve(); }
+    var xml = new XMLSerializer().serializeToString(el), vb = el.viewBox && el.viewBox.baseVal;
+    var w = opc.largura || (vb && vb.width) || el.clientWidth || 800, h = opc.altura || (vb && vb.height) || el.clientHeight || 600, k = opc.escala || 2;
+    if (!/xmlns=/.test(xml)) xml = xml.replace("<svg", "<svg xmlns='http://www.w3.org/2000/svg'");
+    return new Promise(function (ok, erro) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        baixa(nome, c.toDataURL("image/png")); ok();
+      };
+      img.onerror = function () { erro(new Error("não foi possível gerar a imagem")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    });
+  }
+
+  // mensagens padrão
+  function carregando(el, texto) {
+    if (!el) return;
+    el.innerHTML = "<div class='inema-carregando' role='status' aria-live='polite'>" + esc(texto || "Carregando os dados…") + "</div>";
+  }
+  function erro(el, texto, tentar) {
+    if (!el) return;
+    el.innerHTML = "<div class='inema-erro' role='alert'>" + esc(texto || "Não foi possível carregar os dados agora.") +
+      " Tente novamente em alguns minutos." + (tentar ? " <button type='button' class='inema-bt-dl'>Tentar de novo</button>" : "") + "</div>";
+    if (tentar) el.querySelector("button").addEventListener("click", tentar);
+  }
+  // cabeçalho padrão: título, "Atualizado em…" e downloads sempre no mesmo lugar
+  function cabecalho(o) {
+    return "<div class='inema-cab'><div><h2 class='inema-tit'>" + esc(o.titulo) + "</h2>" +
+      (o.atualizado ? "<p class='inema-atual'>" + o.atualizado + "</p>" : "") + "</div>" +
+      (o.downloads && o.downloads.length ? "<div class='inema-dl'>" + o.downloads.map(function (d) {
+        return "<button type='button' class='inema-bt-dl' id='" + esc(d.id) + "'>⤓ " + esc(d.rotulo) + "</button>";
+      }).join("") + "</div>" : "") + "</div>";
+  }
+
+  // ------------------------------------------------------------------ 3. aplicação do guia aos painéis já existentes
+  // a) texto com no mínimo 14 px (rótulos de mapa e de gráfico: 12 px), ajustando as regras CSS dos próprios painéis
+  var PX_BASE = 15;
+  function px(v) {
+    var m = /^([0-9.]+)(px|em|rem)$/.exec(String(v || "").trim()); if (!m) return null;
+    var n = parseFloat(m[1]); return m[2] === "px" ? n : n * (m[2] === "rem" ? 16 : PX_BASE);
+  }
+  var GRAF = /(^|[\s>+~,])(svg|text|tspan|canvas)\b|leaflet|tick|eixo|axis|graf|::?(before|after)/i;
+  var CORRIDO = /(^|[\s>+~,])(p|li|label|summary|details|figcaption|dd|dt)\b|aviso|nota|fonte|ajuda|expl|como|metod|sobre|desc|msg|resumo|intro|rodape|info\b/i;
+  function ajustaRegras(lista) {
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i];
+      if (r.cssRules && !r.selectorText) { ajustaRegras(r.cssRules); continue; }
+      if (!r.selectorText || r.selectorText.indexOf("#inema-") < 0 || !r.style) continue;
+      var fs = r.style.getPropertyValue("font-size"), v = px(fs);
+      if (v == null) continue;
+      // texto corrido (parágrafos, notas, ajuda, rótulos de formulário): 14 px; dados compactos em grades, chips e mapas: 12 px
+      var min = GRAF.test(r.selectorText) ? 12 : CORRIDO.test(r.selectorText) ? 14 : 12;
+      if (v < min - 0.2) r.style.setProperty("font-size", min + "px", r.style.getPropertyPriority("font-size"));
+    }
+  }
+  var vistos = typeof WeakSet === "function" ? new WeakSet() : null;
+  function ajustaFolhas() {
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      var f = document.styleSheets[i], no = f.ownerNode;
+      if (!no || no.tagName !== "STYLE" || no.id === "inema-comum-css") continue;
+      if (vistos && vistos.has(no)) continue;
+      if ((no.textContent || "").indexOf("#inema-") < 0) continue;
+      try { ajustaRegras(f.cssRules); if (vistos) vistos.add(no); } catch (e) { /* folha de outro domínio */ }
+    }
+  }
+  // b) estilos em linha com fonte pequena, cabeçalhos, mensagens, downloads e mapas (descrição para leitores de tela)
+  var RX_CARR = /^\s*(carregando|buscando|baixando|aguarde|processando)\b/i;
+  var RX_ERRO = /^\s*(não foi possível|erro|falha|indisponível|sem conexão)/i;
+  var RX_DL = /^\s*(⤓|⬇|baixar|exportar|download)|\b(PNG|CSV|GeoJSON|XLSX|DOCX|PDF)\b/;
+  var RX_ATUAL = /(atualizad|rodada|gerad[oa] em|processad|última atualização|dados de)/i;
+  function ajustaRaiz(R) {
+    // fontes em linha
+    var els = R.querySelectorAll("[style*='font-size']");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i]; if (e.closest("svg,canvas,.leaflet-container")) continue;
+      var v = parseFloat(getComputedStyle(e).fontSize), min = /^(P|LI|SMALL|SPAN)$/.test(e.tagName) && (e.textContent || "").length > 60 ? 14 : 12;
+      if (v && v < min - 0.2) e.style.fontSize = min + "px";
+    }
+    // cabeçalho: primeiro título do painel e a linha de atualização logo abaixo
+    var h = R.querySelector("h2");
+    if (h && !h.classList.contains("inema-tit") && !h.closest(".inema-tc, [data-sem-cab]")) {
+      h.classList.add("inema-tit");
+      var p = h.nextElementSibling, n = 0;
+      while (p && n < 3) { if (p.textContent.length < 260 && RX_ATUAL.test(p.textContent)) { p.classList.add("inema-atual"); break; } p = p.nextElementSibling; n++; }
+    }
+    // mensagens de carregamento / erro
+    var cand = R.querySelectorAll("[role=status],[role=alert],[class*=carr],[class*=status],[class*=erro],[class*=aviso-erro],p,div");
+    for (var j = 0; j < cand.length; j++) {
+      var c = cand[j];
+      if (c.children.length > 2 || c.classList.contains("inema-carregando") || c.classList.contains("inema-erro")) continue;
+      var t = c.textContent || ""; if (t.length > 220 || t.length < 4) continue;
+      if (RX_CARR.test(t) && (/carr|status/.test(c.className) || c.getAttribute("role") === "status" || c.parentNode === R)) c.classList.add("inema-carregando");
+      else if (RX_ERRO.test(t) && (/erro|alert/.test(c.className + (c.getAttribute("role") || "")))) c.classList.add("inema-erro");
+    }
+    // botões de download
+    var bs = R.querySelectorAll("button, a[download]");
+    for (var k = 0; k < bs.length; k++) { var b = bs[k]; if (!b.classList.contains("inema-bt-dl") && RX_DL.test(b.textContent || "") && (b.textContent || "").length < 70 && !b.closest("svg")) b.classList.add("inema-bt-dl"); }
+    // mapas: descrição para leitores de tela
+    var mapas = R.querySelectorAll("svg, canvas, .leaflet-container");
+    for (var m = 0; m < mapas.length; m++) {
+      var g = mapas[m];
+      if (g.getAttribute("aria-label") || g.getAttribute("aria-labelledby") || g.closest("button") || g.getAttribute("aria-hidden") === "true") continue;
+      var bb = g.getBoundingClientRect(); if (bb.width < 160 || bb.height < 120) continue;   // ícones e minigráficos
+      var caixa = g.closest("section, figure, [class*=cx], [class*=box], [class*=sec]") || R, tit = caixa.querySelector("h3, h2, figcaption");
+      var nome = tit ? tit.textContent.trim().slice(0, 140) : (R.querySelector("h2") || {}).textContent || "Painel";
+      var leaf = g.classList.contains("leaflet-container");
+      g.setAttribute("role", leaf ? "region" : "img");
+      g.setAttribute("aria-label", (leaf ? "Mapa interativo: " : (g.tagName === "CANVAS" ? "Gráfico ou mapa: " : "Mapa ou gráfico: ")) + nome +
+        ". Os mesmos dados estão na lista ou na tabela do painel" + (leaf ? "; use as teclas de seta para mover o mapa e + e − para aproximar." : "."));
+    }
+  }
+  var pend = null;
+  function passa() {
+    pend = null;
+    ajustaFolhas();
+    for (var i = 0; i < RAIZES.length; i++) { var R = document.getElementById(RAIZES[i]); if (R) try { ajustaRaiz(R); } catch (e) { /* nunca quebra o painel */ } }
+  }
+  function agenda() { if (!pend) pend = setTimeout(passa, 250); }
+  function liga() {
+    injetaCss(); passa();
+    if (!window.MutationObserver) return;
+    var ob = new MutationObserver(function (lst) {
+      for (var i = 0; i < lst.length; i++) {
+        var alvo = lst[i].target;
+        if (alvo === document.head || (alvo.closest && alvo.closest(SEL.join(",")))) { agenda(); return; }
+        for (var k = 0; k < lst[i].addedNodes.length; k++) { var n = lst[i].addedNodes[k]; if (n.nodeType === 1 && (n.tagName === "STYLE" || (n.id && RAIZES.indexOf(n.id) >= 0))) { agenda(); return; } }
+      }
+    });
+    ob.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  window.INEMA = {
+    versao: "1", REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
+    esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
+    baixa: baixa, csv: csv, png: png, carregando: carregando, erro: erro, cabecalho: cabecalho, aplicaGuia: passa
+  };
+  injetaCss();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", liga); else liga();
+})();

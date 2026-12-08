@@ -32,6 +32,7 @@
       ["boletins-de-chuva", "Boletins de chuva", "Chuva acumulada nos municípios."]] },
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
       ["rios", "Rios: nível e vazão", "Nível e vazão nas estações, com tendência."],
+      ["ficha-por-rpga", "Ficha por bacia (RPGA)", "Previsão, chuva, rios, seca, fogo e tendência em cada região hidrográfica."],
       ["sala-de-situacao", "Sala de Situação", "Monitoramento hidrometeorológico do INEMA."]] },
     { id: "seca", nome: "Chuva, seca e campo", cor: "#a16207", ic: "M12 21V11m0 0c0-4 3-7 7-7 0 4-3 7-7 7zm0 4C12 11 9 8 5 8c0 4 3 7 7 7", perg: "Está chovendo menos que o normal? Como está a lavoura?", itens: [
       ["chuva-por-satelite", "Chuva por satélite (CHIRPS)", "Chuva observada e comparação com a média."],
@@ -49,7 +50,7 @@
 
   // ---------- guia de estilo (tokens) ----------
   var CSS = [
-    ":root{--tc-pri:#0b4f8a;--tc-txt:#1d2733;--tc-txt2:#5b6773;--tc-borda:#d9dde2;--tc-fundo:#f5f7fa;--tc-ok:#15803d;--tc-atencao:#b45309;--tc-alerta:#c2410c;--tc-perigo:#b42318;--tc-r1:6px;--tc-r2:12px;--tc-fonte:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}",
+    ":root{--tc-pri:#0b4f8a;--tc-txt:#1d2733;--tc-txt2:#5b6773;--tc-borda:#d9dde2;--tc-fundo:#f5f7fa;--tc-ok:#2e7d32;--tc-atencao:#8a6d00;--tc-alerta:#c25e00;--tc-perigo:#d7191c;--tc-r1:6px;--tc-r2:12px;--tc-fonte:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}",
     ".tc-nav-barra{font-family:var(--tc-fonte);display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .5rem;margin:0 0 1rem;padding:.55rem .8rem;background:var(--tc-fundo);border:1px solid var(--tc-borda);border-radius:var(--tc-r2);font-size:15px;line-height:1.4}",
     ".tc-nav-barra a{color:var(--tc-pri);text-decoration:none;padding:.3rem .55rem;border-radius:999px;min-height:36px;display:inline-flex;align-items:center}",
     ".tc-nav-barra a:hover,.tc-nav-barra a:focus-visible{background:#e6eef7;outline:2px solid var(--tc-pri);outline-offset:1px}",
@@ -146,7 +147,7 @@
     function falha(i, link, rot) { card(i, link, rot, "—", "Dado indisponível no momento. Abra o painel."); }
 
     // 1 e 2: previsão de hoje (ECMWF) — maior máxima e maior chuva; lista de municípios para a busca
-    json(CDN + "extremos.json").then(function (j) {
+    (window.INEMA ? INEMA.dados("dados-previsao", "extremos.json") : json(CDN + "extremos.json")).then(function (j) {
       var m = j.modelos && j.modelos.ecmwf && j.modelos.ecmwf.municipios; if (!m) throw new Error("sem dados");
       var nomes = Object.keys(m).sort(function (a, b) { return a.localeCompare(b, "pt"); });
       raiz.querySelector("#tc-muns").innerHTML = nomes.map(function (n) { return "<option value='" + esc(n) + "'>"; }).join("");
@@ -163,7 +164,7 @@
     }).catch(function () { falha(0, RAIZ + "/previsao-por-municipio", "Calor previsto hoje"); falha(1, RAIZ + "/alertas", "Chuva prevista"); });
 
     // 3: El Niño / La Niña
-    json(CDN + "enos.json").then(function (e) {
+    (window.INEMA ? INEMA.dados("dados-enos", "enos.json") : json(CDN + "enos.json")).then(function (e) {
       var s = e.situacao || {}, w = (e.semanal || [])[e.semanal.length - 1] || [], oni = (e.oni || [])[e.oni.length - 1] || [];
       var fase = /El Ni/i.test(s.status || "") ? "El Niño" : /La Ni/i.test(s.status || "") ? "La Niña" : "Neutro";
       var ci = (e.campos_semanal || []).indexOf("anom_3.4"), n34 = ci >= 0 && w.length > ci ? w[ci] : null;
@@ -171,7 +172,7 @@
     }).catch(function () { falha(2, RAIZ + "/oceanos-el-nino", "Oceano Pacífico"); });
 
     // 4: tendência do próximo mês (NMME)
-    Promise.all([json(CDN + "clima/tendencia.json"), json(CDN + "clima/pesos.json")]).then(function (r) {
+    Promise.all([(window.INEMA ? INEMA.dados("dados-clima", "clima/tendencia.json") : json(CDN + "clima/tendencia.json")), json(CDN + "clima/pesos.json")]).then(function (r) {
       var t = r[0], fr = (r[1].n || {}).frac || [], nx = ((t.grades || {}).n || {}).nx || 11;
       var H = (t.horizontes || []).filter(function (x) { return x.id === "m2"; })[0] || (t.horizontes || [])[0];
       var N = t.nmme && t.nmme.prate && t.nmme.prate[H.id]; if (!N) throw new Error("sem nmme");
