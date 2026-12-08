@@ -153,6 +153,9 @@
     "#inema-tc .tc-enos-m{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#1d2733;border:1px solid #fff;border-radius:2px}",
     "#inema-tc .tc-enos-l{display:flex;justify-content:space-between;font-size:.78rem;color:var(--tc-txt2);margin-top:.2rem}",
     "#inema-tc .tc-leg{display:flex;flex-wrap:wrap;gap:.1rem .6rem;font-size:.78rem;color:var(--tc-txt2);margin-top:.3rem}",
+    "#inema-tc .tc-leg .tc-leg-0{opacity:.55}",
+    "#inema-tc .tc-tend{display:flex;flex-wrap:wrap;gap:.15rem .8rem;margin-top:.45rem;font-size:.9rem}",
+    "#inema-tc .tc-tend-t{color:var(--tc-txt2)}",
     "#inema-tc .tc-leg i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.25rem;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}",
     "@media (prefers-reduced-motion:reduce){#inema-tc .tc-ind.tc-esq{animation:none}}"
   ].join("\n");
@@ -373,12 +376,10 @@
       var EI = K.enos_idx, sit = K.enos_sit || (K.enos === "Neutro" ? "neutro" : "em_curso"), ref = K.enos_ref;
       var val = sit === "em_curso" ? K.enos + (K.enos_int ? " " + K.enos_int : "") : "Neutro";
       var cor = sit === "em_curso" ? (K.enos === "El Niño" ? "#b2182b" : "#2166ac") : "#4b5563";
-      var det = sit === "em_curso" ? "Evento em curso, segundo a NOAA."
+      var det = sit === "em_curso" ? (K.enos === "El Niño" ? "Costuma trazer chuvas irregulares e mais calor na Bahia." : "Costuma trazer mais chuva no norte e no semiárido da Bahia.")
         : sit === "vigilancia" ? "Sem El Niño nem La Niña no momento, mas a NOAA está em vigilância: " + ref + " pode se formar nos próximos meses."
         : sit === "encerrado" ? "O " + ref + " terminou; o Pacífico voltou à neutralidade."
         : "Sem El Niño nem La Niña no momento.";
-      if (sit === "em_curso") det += K.enos === "El Niño" ? " Costuma favorecer chuva abaixo da média e mais calor no norte e no semiárido da Bahia, sobretudo de fevereiro a maio."
-        : " Costuma favorecer chuva acima da média no norte e no semiárido da Bahia, sobretudo de fevereiro a maio.";
       var regua = "";
       if (EI) {
         var v = Math.max(-3, Math.min(3, EI.v)), pos = (v + 3) / 6 * 100, sv = (EI.v > 0 ? "+" : "") + nb(EI.v, 1) + " °C";
@@ -416,15 +417,22 @@
       } else c.push(indisp(EST, "Chuva medida · 24 h"));
       // rios
       if (V) {
-        // só se pode afirmar algo sobre estações com leitura recente E cotas de referência
-        var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao, comDado = V.n - k.semdado, aval = comDado - (k.semref || 0);
-        var est = function (n) { return n + " estaç" + (n === 1 ? "ão" : "ões"); };
-        var val = cheia ? cheia + " acima da cota" : aval ? "Nenhuma acima da cota" : "Sem dados suficientes";
-        var det = cheia ? V.destaque.slice(0, 3).map(function (d) { return esc(d[1] || d[0]) + (d[2] ? " em " + esc(d[2]) : "") + ": " + SITN[d[3]]; }).join("; ") + ". "
-          : aval ? "Nenhuma das " + est(aval) + " avaliáveis está acima da cota de atenção. " : "";
-        det += (k.seca ? est(k.seca) + " abaixo da cota de estiagem. " : "") + (V.subindo ? V.subindo + " subindo nas últimas 6 h. " : "") +
-          "Das " + V.n + " estações, " + comDado + " tiveram leitura nas últimas 24 h" + (k.semref ? " (" + k.semref + " sem cotas de referência)" : "") +
-          " e " + k.semdado + " estão sem dados.";
+        // régua da situação (estiagem → normal → atenção → alerta → emergência), só com estações que têm leitura e cotas de referência,
+        // e a tendência das últimas horas (subindo / estável / descendo)
+        var k = V.cont, cheia = k.emergencia + k.alerta + k.atencao;
+        var RS = [["seca", "Estiagem", "#8c510a"], ["normal", "Normal", "#2e7d32"], ["atencao", "Atenção", "#ffd400"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
+        var aval = RS.reduce(function (s, r) { return s + (k[r[0]] || 0); }, 0);
+        var val = cheia ? cheia + " acima da cota de cheia" : k.seca ? k.seca + " em estiagem" : aval ? "Níveis normais" : "Sem dados suficientes";
+        var det = cheia ? V.destaque.slice(0, 3).map(function (d) { return esc(d[1] || d[0]) + (d[2] ? " em " + esc(d[2]) : "") + ": " + SITN[d[3]]; }).join("; ") + "." : "";
+        if (aval) {
+          det += "<span class='tc-barra' role='img' aria-label='" + RS.map(function (r) { return r[1] + " " + (k[r[0]] || 0); }).join(", ") + "'>" +
+            RS.map(function (r) { var x = k[r[0]] || 0; return x ? "<i style='width:" + (100 * x / aval).toFixed(1) + "%;background:" + r[2] + "'></i>" : ""; }).join("") + "</span>" +
+            "<span class='tc-leg' aria-hidden='true'>" + RS.map(function (r) { var x = k[r[0]] || 0; return "<span" + (x ? "" : " class='tc-leg-0'") + "><i style='background:" + r[2] + "'></i>" + r[1] + " <b>" + x + "</b></span>"; }).join("") + "</span>";
+        }
+        var T = V.tend || (V.subindo != null ? { sobe: V.subindo } : null);
+        if (T) det += "<span class='tc-tend'><span class='tc-tend-t'>Últimas " + (V.tend_h || 6) + " h:</span>" +
+          [["sobe", "↑", "subindo", "#c0392b"], ["estavel", "→", "estáveis", "#5e8c4a"], ["desce", "↓", "descendo", "#1f6fb2"]].filter(function (t) { return T[t[0]] != null; })
+            .map(function (t) { return "<span><b style='color:" + t[3] + "'>" + t[1] + " " + T[t[0]] + "</b> " + t[2] + "</span>"; }).join("") + "</span>";
         c.push(card(RAIZ + "/rios", "Rios", val, det, cheia ? " tc-ind-al" : ""));
       } else c.push(indisp(RAIZ + "/rios", "Rios"));
       // seca
