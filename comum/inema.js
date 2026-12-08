@@ -219,7 +219,7 @@
     }
     // cabeçalho: primeiro título do painel e a linha de atualização logo abaixo
     var h = R.querySelector("h2");
-    if (h && !h.classList.contains("inema-tit") && !h.closest(".inema-tc, [data-sem-cab]")) {
+    if (h && !h.classList.contains("inema-tit") && !h.closest("#inema-tc, .tc-hero, [data-sem-cab]")) {
       h.classList.add("inema-tit");
       var p = h.nextElementSibling, n = 0;
       while (p && n < 3) { if (p.textContent.length < 260 && RX_ATUAL.test(p.textContent)) { p.classList.add("inema-atual"); break; } p = p.nextElementSibling; n++; }
