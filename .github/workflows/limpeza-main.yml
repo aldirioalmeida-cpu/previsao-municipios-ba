@@ -1,0 +1,40 @@
+# Faxina única: tira do main os dados que agora vivem só nos ramos dados-*
+# e os scripts antigos de satélite. Apague este arquivo depois de rodar.
+name: Limpeza do main (uma vez)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  limpa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apagar cópias antigas dos dados e satélites velhos
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          apaga() {  # só apaga se o ramo de dados tiver o arquivo
+            ramo="$1"; shift
+            git fetch -q --depth=1 origin "+refs/heads/$ramo:refs/remotes/origin/$ramo" || { echo "::warning::$ramo não existe; mantendo $*"; return 0; }
+            for f in "$@"; do
+              if git cat-file -e "refs/remotes/origin/$ramo:$f" 2>/dev/null || [ -d "$f" ]; then
+                git rm -rq --ignore-unmatch "$f"; echo "apagado: $f ($ramo)"
+              else
+                echo "::warning::$f não está em $ramo; mantido"
+              fi
+            done
+          }
+          apaga dados-previsao previsao.json extremos.json iuv.json agro.json mar.json
+          apaga dados-chuva chuva/diario.json chuva/mensal.json
+          apaga dados-clima clima/tendencia.json clima/skill_nmme.json
+          apaga dados-enos enos.json enos/tsm_bahia.png enos/tsm_global.png
+          apaga dados-risco risco/risco.json risco/calibracao.json
+          apaga dados-secas secas/secas.json
+          git fetch -q --depth=1 origin "+refs/heads/dados-secas:refs/remotes/origin/dados-secas" && git cat-file -e "refs/remotes/origin/dados-secas:secas/mapas" && git rm -rq --ignore-unmatch secas/mapas && echo "apagado: secas/mapas"
+          apaga dados-vegetacao vegetacao/semanal.json
+          apaga dados-zarc zarc_ba.json
+          git rm -q --ignore-unmatch pagina/satelite.js pagina/satelite-v4.js pagina/satelite-v5.js
+          if git diff --cached --quiet; then echo "nada a apagar"; exit 0; fi
+          git commit -q -m "Faxina: dados só nos ramos dados-* e satélites antigos removidos"
+          git push
