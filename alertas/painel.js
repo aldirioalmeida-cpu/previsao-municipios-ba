@@ -5,6 +5,12 @@
   "use strict";
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
   var BASE = window.INEMA_AL_BASE || ("https://cdn.jsdelivr.net/gh/" + REPO + "@main/");
+
+  // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
+  // Sem a biblioteca na página, lê do ramo principal, como antes.
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
+  function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var RAIZ = document.getElementById("inema-alertas");
   // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
   // a rolagem da página no celular (deslizar na vertical rola a página; horizontal ou dois dedos movem o mapa) e
@@ -215,8 +221,8 @@
   if (/^#(extremos|tabelas)$/.test(location.hash)) abreAba("ext");
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), json(BASE + "extremos.json"),
-               json(BASE + "estacoes/camadas/municipios.json"), json(BASE + "estacoes/camadas/limite.json")])
+  Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), dadosJ("dados-previsao", "extremos.json"),
+               munJ(), json(BASE + "estacoes/camadas/limite.json")])
     .then(function (r) { D = r[1]; MUN = r[2]; LIMITE = r[3]; prepara(); })
     .catch(function (e) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>Não foi possível carregar os dados (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("ia-atual").textContent = ""; });
 
