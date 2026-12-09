@@ -298,8 +298,16 @@ def chuva():
         if mun:
             k = chave(mun)
             pm[k] = max(pm.get(k, 0), mm)
-    return {"limiar": LIMIAR_CHUVA, "n_est": len(rec), "n_acima": len(fortes), "por_mun": pm,
-            "top": [[n, mun, mm] for mm, n, mun in fortes[:5]],
+    # destaques: só a estação de maior valor de cada município, para a lista não repetir o mesmo município
+    top, vistos = [], set()
+    for mm, n, mun in fortes:
+        k = chave(mun) if mun else "est:" + n
+        if k in vistos:
+            continue
+        vistos.add(k)
+        top.append([n, mun, mm])
+    return {"limiar": LIMIAR_CHUVA, "n_est": len(rec), "n_acima": len(fortes), "n_mun_acima": len(vistos), "por_mun": pm,
+            "top": top[:5],
             "max": max(rec)[0] if rec else None,
             "ini": ini.isoformat() + "T09:00", "fim": fim.isoformat() + "T09:00",
             "rede": "estações pluviométricas do SEIA/INEMA"}
