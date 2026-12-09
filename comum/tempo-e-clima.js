@@ -513,7 +513,8 @@
         c.push(C.top.length
           ? card(EST, "Chuva medida · 24 h", nb(C.top[0][2], 1) + " mm", "em " + esc(C.top[0][1] || C.top[0][0]) + " (estação " + esc(C.top[0][0]) + "), " + per + "." +
             (C.top.length > 1 ? " Depois: " + C.top.slice(1, 3).map(function (t) { return esc(t[1] || t[0]) + " " + nb(t[2], 1) + " mm"; }).join(", ") + "." : "") +
-            " " + C.n_acima + " de " + C.n_est + " estações do SEIA com " + nb(C.limiar) + " mm ou mais.")
+            " " + C.n_acima + " de " + C.n_est + " estações do SEIA com " + nb(C.limiar) + " mm ou mais" +
+            (C.n_mun_acima ? ", em " + C.n_mun_acima + " município" + (C.n_mun_acima > 1 ? "s" : "") : "") + ".")
           : card(EST, "Chuva medida · 24 h", "Sem chuva significativa", "nas estações do SEIA " + per + ": nenhuma das " + C.n_est + " estações registrou " + nb(C.limiar) + " mm ou mais" +
             (C.max ? " (maior valor: " + nb(C.max, 1) + " mm)." : ".")));
       } else c.push(indisp(EST, "Chuva medida · 24 h"));
