@@ -71,7 +71,10 @@ def chave(s):
 
 HOJE = AGORA.date().isoformat()
 AMANHA = (AGORA.date() + datetime.timedelta(days=1)).isoformat()
-DIAS = [HOJE, AMANHA]
+# três dias: se o resumo atrasar (o agendamento do GitHub às vezes pula horas), o "amanhã" da página
+# continua existindo no dia seguinte, porque a página procura as datas pelo calendário e não pela posição
+DIAS = [HOJE, AMANHA, (AGORA.date() + datetime.timedelta(days=2)).isoformat()]
+ND = len(DIAS)
 
 # ------------------------------------------------------------------ alertas automáticos (mesmos critérios de alertas/painel.js)
 VARS = {   # campo, limiares, sobe
@@ -151,7 +154,7 @@ def alertas():
                         best, val, kb = n, v, k
                 if best:
                     lista.append((best, val, nome, kb))
-                    por_mun.setdefault(chave(nome), [{}, {}])[di][tid] = best
+                    por_mun.setdefault(chave(nome), [{} for _ in DIAS])[di][tid] = best
             lista.sort(key=lambda t: (-t[0], -(t[1] or 0) if tid != "umidade" else (t[1] or 0)))
             cont = [0, 0, 0, 0]
             for t in lista:
@@ -181,7 +184,7 @@ def fogo():
             n = {2: 1, 3: 2, 4: 3}.get(int(c), 0)      # Alto = atenção, Muito alto = alerta, Extremo = alerta máximo
             if n:
                 lista.append((n, int(c), nome))
-                por_mun.setdefault(chave(nome), [{}, {}])[di]["fogo"] = n
+                por_mun.setdefault(chave(nome), [{} for _ in DIAS])[di]["fogo"] = n
         lista.sort(key=lambda t: -t[1])
         cont = [0, 0, 0, 0]
         for n, _, _ in lista:
@@ -375,7 +378,7 @@ def mar():
         mares = [[(ini + datetime.timedelta(hours=e[0])).strftime("%Y-%m-%dT%H:%M"), round(e[1], 1), e[2]]
                  for e in c["mares"] if h0 - 1 <= e[0] <= h0 + 30]
         dias = []
-        for d in range(2):
+        for d in range(ND):
             a = int((datetime.datetime.combine(AGORA.date() + datetime.timedelta(days=d), datetime.time()) - ini).total_seconds() // 3600)
             vals = [x for x in c["hs"][max(0, a):max(0, a + 24)] if x is not None]
             dias.append(round(max(vals) / 100, 1) if vals else None)
@@ -507,11 +510,11 @@ def main():
     if prev:
         for k, (nome, ll, dias) in sorted(prev["mun"].items(), key=lambda t: t[1][0]):
             lin = [nome, [round(ll[0], 3), round(ll[1], 3)] if ll else None]
-            for di in range(2):
+            for di in range(ND):
                 tipos = {}
                 for fonte in (al, fg):
                     if fonte:
-                        tipos.update(fonte["por_mun"].get(k, [{}, {}])[di])
+                        tipos.update(fonte["por_mun"].get(k, [{}] * ND)[di])
                 d = dias[di]
                 lin.append(None if d is None else d[:6] + [max(tipos.values()) if tipos else 0, tipos] + d[6:7])
             mun.append(lin)
