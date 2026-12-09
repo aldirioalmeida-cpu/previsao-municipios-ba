@@ -4,9 +4,14 @@ name: Resumo da pagina inicial
 # alertas automáticos, risco de fogo, focos das últimas 24 h, chuva da rede telemétrica, rios, seca e clima)
 # num arquivo pequeno (inicio/resumo.json, ~50 kB) publicado no ramo dados-inicio. Não baixa nada de fora do repositório:
 # lê o que os outros robôs já publicaram.
+# O agendamento do GitHub às vezes pula horas seguidas (em 08–09/12/2026 ficou 12 h sem rodar), por isso o resumo
+# também roda sempre que a previsão termina; a previsão é disparada de hora em hora pelo Apps Script.
 on:
   schedule:
     - cron: "52 * * * *"
+  workflow_run:
+    workflows: ["Atualizar previsão"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
