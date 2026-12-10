@@ -99,13 +99,14 @@
 
   // ------------------------------------------------------------------ situações (mesma lógica do boletim da Sala de Situação)
   var SIT = {
-    // c: cor no mapa e no painel (paleta única do guia de estilo: atenção amarelo, alerta laranja, emergência vermelho);
+    // c: cor no mapa e no painel, nas cores do boletim da Sala de Situação (emergência roxo, alerta rosa, atenção azul,
+    // normal verde-claro, estiagem laranja), as mesmas das linhas das cotas nos gráficos;
     // f: célula da tabela do Word (cores oficiais do boletim da Sala de Situação); b: texto da legenda do boletim
-    emergencia: { c: "#d7191c", f: "7030A0", r: "Acima da cota de emergência", k: "Emergência", b: "Acima da cota de emergência para inundação*" },
-    alerta: { c: "#ff8c00", f: "FF33CC", r: "Acima da cota de alerta", k: "Alerta", b: "Acima da cota de alerta para inundação*" },
-    atencao: { c: "#ffd400", f: "00B0F0", r: "Acima da cota de atenção", k: "Atenção", b: "Acima da cota de atenção para inundação*" },
-    normal: { c: "#2e7d32", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
-    seca: { c: "#8c510a", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
+    emergencia: { c: "#7030a0", f: "7030A0", r: "Acima da cota de emergência", k: "Emergência", b: "Acima da cota de emergência para inundação*" },
+    alerta: { c: "#ff33cc", f: "FF33CC", r: "Acima da cota de alerta", k: "Alerta", b: "Acima da cota de alerta para inundação*" },
+    atencao: { c: "#00b0f0", f: "00B0F0", r: "Acima da cota de atenção", k: "Atenção", b: "Acima da cota de atenção para inundação*" },
+    normal: { c: "#92d050", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
+    seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
     semref: { c: "#90a4ae", f: "FFFFFF", r: "Sem cota de referência", k: "Sem referência", b: "Sem dado de referência" },
     semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
   };
@@ -263,7 +264,7 @@
     }
     return NULO;
   }
-  var POTC = { cheia: ["#f59e0b", "Potencial de cheia", "\u2191"], estiagem: ["#a16207", "Potencial de estiagem", "\u2193"] };
+  var POTC = { cheia: ["#0b4f8a", "Potencial de cheia", "\u2191"], estiagem: ["#a16207", "Potencial de estiagem", "\u2193"] };
   function calcPot() {
     var alvo = EST.filter(function (e) { return REF[e.c] && (e.sit === "normal" || e.sit === "atencao"); });
     return Promise.all(alvo.map(function (e) { return serie(e.c).then(function (sr) { var x = e._v || e, p = potencial(x, sr, REF[e.c], x.ref); x.pot = p && p.tipo ? p : null; }).catch(function () { /* sem série */ }); }))
@@ -804,7 +805,7 @@
       "<h3>" + esc(e.n) + "</h3><div class='ir-meta'>" + esc([e.rio, e.mun].filter(Boolean).join(" · ")) + " · código " + e.c +
       " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
       (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
-      "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : "") + "'>" + s.r + "</span>" +
+      "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : e.sit === "emergencia" || e.sit === "semref" ? "" : "color:#1a1a1a") + "'>" + s.r + "</span>" +
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
       "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4' aria-label='Últimas 96 horas'>96 h</button><button type='button' data-c='7' aria-label='7 dias'>7 d</button><button type='button' data-c='15' aria-label='15 dias'>15 d</button><button type='button' data-c='30' aria-label='30 dias'>30 d</button><button type='button' data-c='0' aria-label='Escolher as datas'>Datas…</button></span>" +
@@ -1599,7 +1600,7 @@
       var esq = ["emergencia", "alerta", "atencao", "semdado"], dir = ["normal", "seca", "semref", null];
       var legRows = [new D.TableRow({ children: [cel("SITUAÇÃO DO NÍVEL DOS RIOS", { b: true, sz: 24, span: 4, fundo: "DBE5F1", bordas: contorno(true, false, true, true), margens: { top: 70, bottom: 70, left: 60, right: 60 } })] })];
       esq.forEach(function (k, i) { legRows.push(new D.TableRow({ children: legCel(k, 0, false).concat(legCel(dir[i], 1, false)) })); });
-      legRows.push(new D.TableRow({ children: [cel("(*) As cotas acima não estão definidas para todas as estações. Anel âmbar no painel e coluna \u201cPotencial\u201d: estação perto de atingir a cota de atenção/alerta ou de estiagem.", { al: A.LEFT, sz: 16, span: 4, bordas: contorno(false, true, true, true), cor: "404040", margens: { top: 40, bottom: 60, left: 120, right: 60 } })] }));
+      legRows.push(new D.TableRow({ children: [cel("(*) As cotas acima não estão definidas para todas as estações. Anel colorido no painel e coluna \u201cPotencial\u201d: estação perto de atingir a cota de atenção/alerta ou de estiagem.", { al: A.LEFT, sz: 16, span: 4, bordas: contorno(false, true, true, true), cor: "404040", margens: { top: 40, bottom: 60, left: 120, right: 60 } })] }));
       filhos.push(new D.Table({ rows: legRows, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: LW }));
 
       // ---- uma tabela e um quadro de gráficos por RPGA
