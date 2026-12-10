@@ -110,8 +110,9 @@
     semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
   };
   var ORD = ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"];
-  // linhas das cotas nos gráficos, nas cores do boletim
-  var REFC = [["estiagem", "Estiagem", "#8c510a"], ["atencao", "Atenção", "#d4a900"], ["alerta", "Alerta", "#ff8c00"], ["emergencia", "Emergência", "#d7191c"]];
+  // linhas das cotas nos gráficos, nas cores oficiais do boletim da Sala de Situação (as mesmas das células da tabela do Word;
+  // não usar a paleta do mapa: alerta laranja e atenção amarela ficam parecidos demais nas linhas tracejadas)
+  var REFC = [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]];
   var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
   var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
