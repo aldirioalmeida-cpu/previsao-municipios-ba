@@ -16,7 +16,9 @@
   var DOCX = "https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";
   var RAIZ = document.getElementById("inema-rios");
   // boletins em Word só na área de uso interno (página com senha, que define INEMA_RIOS_INTERNO antes de carregar este arquivo)
+  // (ou quem entrou na página "Uso interno": chave "inema-interno" no sessionStorage, que vale até fechar a aba)
   var INTERNO = !!window.INEMA_RIOS_INTERNO;
+  try { if (sessionStorage.getItem("inema-interno") === "ok") { INTERNO = true; sessionStorage.setItem("inema-rios-boletim", "ok"); } } catch (er) { /* ignora */ }
   if (!RAIZ) return;
 
   // ------------------------------------------------------------------ estilos
