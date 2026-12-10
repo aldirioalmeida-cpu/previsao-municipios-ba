@@ -62,6 +62,52 @@ def hora(s):
     return dt.datetime.strptime(s[:16], "%Y-%m-%d %H:%M")
 
 
+FILTRO = 2   # versão do critério de seleção (mudar força a renovação do cadastro)
+URL_TELE = "https://telemetriaws1.ana.gov.br/ServiceANA.asmx/ListaEstacoesTelemetricas?statusEstacoes=&origem="
+
+
+def tipo_estacao(nome):
+    """classificação pelo nome (padrão da ANA/INEMA): rio | montante | jusante | reservatorio
+    montante: rio acima de açude/barragem (água que chega ao reservatório);
+    jusante: rio abaixo de açude/barragem (reflete a liberação do reservatório);
+    reservatorio: régua no próprio lago (nível do açude/barragem)."""
+    n = re.sub(r"\s+", " ", (nome or "").upper())
+    if re.search(r"\b(MONTANTE|MONT)\b", n):
+        return "montante"
+    if re.search(r"\b(JUSANTE|JUS)\b", n):
+        return "jusante"
+    if re.match(r"\s*(A[ÇC]UDE|BARRAGEM|RESERVAT[ÓO]RIO|LAGO|REPRESA)\b", n) or re.search(r"\b(BARRAMENTO|RESERVAT[ÓO]RIO)\b", n):
+        return "reservatorio"
+    return "rio"
+
+
+def de_rio(t):
+    """estação da lista pública da telemetria que mede nível de água superficial (exclui poços)"""
+    return t.get("origem") != "Poços"
+
+
+def lista_telemetria():
+    """lista pública das estações telemétricas da ANA na Bahia, em qualquer situação -> {código: dados}"""
+    import urllib.request, xml.etree.ElementTree as ET
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL_TELE, headers={"User-Agent": "painel-rios"}), timeout=180) as r:
+            raiz = ET.fromstring(r.read())
+    except Exception as ex:  # noqa
+        log(f"lista pública da telemetria indisponível ({ex}); usa a anterior"); return None
+    out = {}
+    for tb in raiz.iter():
+        if not tb.tag.endswith("Table"):
+            continue
+        d = {ch.tag.split("}")[-1]: (ch.text or "").strip() for ch in tb}
+        if not d.get("Municipio-UF", "").endswith("-BA") or not d.get("CodEstacao"):
+            continue
+        out[d["CodEstacao"]] = {"n": d.get("NomeEstacao", ""), "rio": d.get("NomeRio"), "mun": d.get("Municipio-UF", "")[:-3],
+                                "la": num(d.get("Latitude")), "lo": num(d.get("Longitude")), "op": ((d.get("Operadora") or "").split(" - ") + [""])[1][:40] or None,
+                                "origem": d.get("Origem"), "status": d.get("StatusEstacao")}
+    log(f"lista pública da telemetria: {len(out)} estações na Bahia")
+    return out
+
+
 def cadastro(x):
     return {"c": str(x["codigoestacao"]), "n": (x.get("Estacao_Nome") or "").strip().title(),
             "rio": (x.get("Rio_Nome") or "").strip().title() or None, "mun": (x.get("Municipio_Nome") or "").strip().title() or None,
@@ -95,7 +141,7 @@ def junta(serie, regs, agora):
         if not (0 <= j < n) or t > agora + dt.timedelta(hours=1):
             continue
         c, v, p = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada")), num(r.get("Chuva_Adotada"))
-        if c is not None and -500 < c < 5000:          # descarta códigos de erro (9999 etc.)
+        if cota_valida(c):
             lidos.append((t, j, c, v))
         if p is not None and 0 <= p <= LIM_CHUVA_15:    # acima disso é fisicamente implausível em 15 min
             soma.setdefault(j, {})[t] = p
@@ -119,6 +165,14 @@ def junta(serie, regs, agora):
 
 
 LIM_CHUVA_15 = 60      # mm em 15 min
+
+
+def cota_valida(c):
+    """descarta códigos de erro (9999, 99999 etc.). Réguas de rio ficam abaixo de 5000 cm; as de açude da rede
+    Açudes do Semiárido vêm em altitude da água (ex.: 49316 cm = 493,16 m), por isso o limite vai a 150000 cm."""
+    return c is not None and -500 < c < 150000 and c not in (9998, 9999, 99998, 99999)
+
+
 LIM_PICO = 50          # cm entre leituras vizinhas (até 1 h) para considerar pico isolado
 
 
@@ -232,7 +286,7 @@ def mensal(P, EST, series, api, agora, t_ini, carga=False):
                 if not 0 <= j < n:
                     continue
                 cv, vv, pv = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada")), num(r.get("Chuva_Adotada"))
-                if cv is not None and -500 < cv < 5000:
+                if cota_valida(cv):
                     lidos.append((t, j, cv, vv))
                 if pv is not None and 0 <= pv <= LIM_CHUVA_15:
                     soma.setdefault(j, {})[t] = pv
@@ -361,22 +415,34 @@ def main():
     # estações com cotas de referência (boletim da Sala de Situação) entram sempre, mesmo fora do filtro
     REF = sorted(carrega(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cotas_referencia.json"), {}).get("estacoes", {}))
     inv = carrega(os.path.join(P, "inventario.json"), None)
-    if not inv or inv.get("em", "") < (agora - dt.timedelta(days=7)).isoformat() or inv.get("ref") != REF:
+    if not inv or inv.get("em", "") < (agora - dt.timedelta(days=7)).isoformat() or inv.get("ref") != REF or inv.get("filtro") != FILTRO:
         bruto = api.get("HidroInventarioEstacoes/v1", {"Unidade Federativa": "BA"})
-        sel = [x for x in bruto if num(x.get("Latitude")) is not None and (
-               str(x.get("codigoestacao")) in REF or (x.get("Tipo_Estacao") == "Fluviometrica" and str(x.get("Tipo_Estacao_Telemetrica")) == "1"
-               and str(x.get("Operando")) == "1"))]
-        vistos, unicos = set(), []
-        for x in sel:
-            if str(x["codigoestacao"]) not in vistos:
-                vistos.add(str(x["codigoestacao"])); unicos.append(x)
-        sel = unicos
+        # lista pública da telemetria da ANA (todas as situações: muitas marcadas como desativadas ou em manutenção
+        # seguem transmitindo). Se falhar, usa a da semana anterior.
+        tele = lista_telemetria() or inv and inv.get("tele") or {}
+        principais, extras, vistos = [], [], set()
+        for x in bruto:
+            c = str(x.get("codigoestacao"))
+            if c in vistos or num(x.get("Latitude")) is None:
+                continue
+            fluv = x.get("Tipo_Estacao") == "Fluviometrica"
+            if c in REF or (fluv and str(x.get("Tipo_Estacao_Telemetrica")) == "1" and str(x.get("Operando")) == "1"):
+                vistos.add(c); principais.append(cadastro(x))
+            elif ((fluv and str(x.get("Tipo_Estacao_Telemetrica")) == "1") or (c in tele and de_rio(tele[c]))):
+                vistos.add(c); e = cadastro(x); e["extra"] = True; extras.append(e)
+        # estações da telemetria que nem constam do inventário da ANA na Bahia: cadastro mínimo da lista pública
+        for c, t in tele.items():
+            if c not in vistos and de_rio(t) and t.get("la") is not None:
+                vistos.add(c); extras.append({"c": c, "n": t["n"].title(), "rio": (t.get("rio") or "").title() or None,
+                                              "mun": (t.get("mun") or "").title() or None, "sub": None, "bac": None, "la": t["la"], "lo": t["lo"],
+                                              "area": None, "op": t.get("op"), "resp": None, "alt": None, "conv": False, "extra": True})
         faltam = [c for c in REF if c not in vistos]
         if faltam:
             log("estações com cota de referência que não estão no inventário da ANA na Bahia:", ", ".join(faltam))
-        inv = {"em": agora.isoformat(timespec="minutes"), "ref": REF, "est": [cadastro(x) for x in sel]}
+        inv = {"em": agora.isoformat(timespec="minutes"), "ref": REF, "filtro": FILTRO, "tele": tele, "est": principais + extras}
         salva(os.path.join(P, "inventario.json"), inv)
-        log(f"cadastro renovado: {len(inv['est'])} estações fluviométricas telemétricas em operação")
+        log(f"cadastro renovado: {len(principais)} estações fluviométricas telemétricas em operação e {len(extras)} outras "
+            "(desativadas/em manutenção no cadastro ou só na lista da telemetria), que entram no painel se tiverem dado")
     EST = inv["est"]
 
     # telemetria
@@ -414,6 +480,8 @@ def main():
                 except Exception as e:  # noqa
                     log(f"  repetição falhou ({e})")
     log(f"telemetria (24 h): {novos} registros")
+    # daqui em diante (série de 30 dias, mensal, histórico) só as estações extras que têm algum dado
+    EST = [e for e in EST if not e.get("extra") or any(v is not None for v in (series.get(e["c"]) or {}).get("cota") or [])]
 
     # 2) completa os 30 dias aos poucos, em janelas de 2 dias, das estações com a série incompleta
     lim = (agora - dt.timedelta(days=DIAS - 1)).date()
@@ -543,7 +611,7 @@ def main():
                 except Exception:  # noqa
                     continue
                 cv, vv = num(r.get("Cota_Adotada")), num(r.get("Vazao_Adotada"))
-                if cv is not None and -500 < cv < 5000:
+                if cota_valida(cv):
                     lidos.append((t, 0, cv, vv))
             dc, dv = {}, {}
             for t, _j, cv, vv in sem_picos(lidos):
@@ -618,10 +686,19 @@ def main():
         log(f"situação por data: falhou ({ex})")
 
     # resumo
-    linhas, ultimo = [], None
+    linhas, ultimo, n_extra = [], None, 0
     for e in EST:
         r = dict(e)
         s = series.get(e["c"])
+        if r.pop("extra", False):
+            # desativada/em manutenção no cadastro: só entra se tiver cota nos últimos 30 dias
+            if not s or not any(v is not None for v in s.get("cota") or []):
+                continue
+            n_extra += 1
+        r["tipo"] = tipo_estacao(r.get("n"))
+        rede = (inv.get("tele") or {}).get(e["c"], {}).get("origem")
+        if rede:
+            r["rede"] = rede
         if s:
             r.update(resumo(s))
         h = carrega(os.path.join(P, "hist", e["c"] + ".json"), {})
@@ -638,7 +715,7 @@ def main():
                  "n_estacoes": len(linhas), "n_recentes": len(rec), "n_com_historico": sum(1 for r in linhas if r.get("ref")),
                  "fonte": "ANA — Hidro Webservice (estações telemétricas; dados brutos, sem consistência)"})
     salva(os.path.join(P, "info.json"), INFO)
-    log(f"OK: {len(linhas)} estações, {len(rec)} com medição nas últimas 6 h, última medição {ultimo}")
+    log(f"OK: {len(linhas)} estações ({n_extra} delas fora de operação no cadastro, mas com dado), {len(rec)} com medição nas últimas 6 h, última medição {ultimo}")
 
 
 if __name__ == "__main__":

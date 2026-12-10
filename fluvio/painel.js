@@ -117,7 +117,7 @@
   var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
-  var S = { cor: "sit", q: "", rio: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
+  var S = { cor: "sit", q: "", rio: "", tipo: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
   try { (JSON.parse(localStorage.getItem("inema-rios-marcadas") || "[]") || []).forEach(function (c) { S.marc[c] = 1; }); } catch (e) { /* ignora */ }
   var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = false, mascLy = null, lminF = null;
@@ -323,8 +323,8 @@
 
   // ------------------------------------------------------------------ estrutura da página
   function monta() {
-    var rios = {}, rpgas = {};
-    EST.forEach(function (e) { if (e.rio) rios[e.rio] = 1; if (e.rpga) rpgas[e.rpga] = 1; });
+    var rios = {}, rpgas = {}, redes = {};
+    EST.forEach(function (e) { if (e.rio) rios[e.rio] = 1; if (e.rpga) rpgas[e.rpga] = 1; if (e.rede) redes[e.rede] = (redes[e.rede] || 0) + 1; });
     var ops = function (o) { return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }).map(function (r) { return "<option>" + esc(r) + "</option>"; }).join(""); };
     RAIZ.innerHTML =
       "<div class='ir-top'><div><h2>Rios da Bahia — nível, chuva e vazão</h2>" +
@@ -337,6 +337,9 @@
       (CAMS.subbacias && CAMS.subbacias.f.length ? "<optgroup label='Sub-bacias'>" + CAMS.subbacias.f.map(function (f) { return "<option value='sb:" + esc(f.n) + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>" : "") +
       "</select><label class='ir-ck' id='ir-mascl' hidden title='Esmaecer o mapa fora da área escolhida'><input type='checkbox' id='ir-masc' checked>Destacar a área</label>" +
       "<select id='ir-rio' aria-label='Filtrar por rio'><option value=''>Todos os rios</option>" + ops(rios) + "</select>" +
+      "<select id='ir-tipo' aria-label='Filtrar por tipo de estação'><option value=''>Todos os tipos de estação</option><optgroup label='Tipo'>" +
+      Object.keys(TIPOS).filter(function (k) { return EST.some(function (e) { return tipoDe(e) === k; }); }).map(function (k) { return "<option value='" + k + "'>" + TIPOS[k] + " (" + EST.filter(function (e) { return tipoDe(e) === k; }).length + ")</option>"; }).join("") + "</optgroup>" +
+      (Object.keys(redes).length ? "<optgroup label='Rede de monitoramento'>" + Object.keys(redes).sort().map(function (r) { return "<option value='rede:" + esc(r) + "'>" + esc(NREDE[r] || r) + " (" + redes[r] + ")</option>"; }).join("") + "</optgroup>" : "") + "</select>" +
       "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button></span>" +
       "<span class='ir-lab'>Situação em</span><span class='ir-dt'><button type='button' class='ir-btn' id='ir-dtm' aria-label='Dia anterior' title='Dia anterior'>‹</button>" +
       "<input type='date' id='ir-dt' aria-label='Ver a situação em outra data (média do dia)'><button type='button' class='ir-btn' id='ir-dtp' aria-label='Dia seguinte' title='Dia seguinte'>›</button>" +
@@ -363,6 +366,7 @@
     q2.oninput = function () { S.q = this.value; q1.value = this.value; atualiza(); };
     RAIZ.querySelector("#ir-so").onchange = function () { S.soMarc = this.checked; atualiza(); };
     RAIZ.querySelector("#ir-rio").onchange = function () { S.rio = this.value; atualiza(true); };
+    RAIZ.querySelector("#ir-tipo").onchange = function () { S.tipo = this.value; atualiza(true); };
     RAIZ.querySelector("#ir-rpga").onchange = function () { S.rpga = this.value; atualiza(true); mascara(true); };
     RAIZ.querySelector("#ir-masc").onchange = function () { S.masc = this.checked; mascara(true); };
     seg("#ir-cor", "cor", function () { pinta(); legenda(); });
@@ -477,11 +481,21 @@
       (mx ? "<span>maior subida " + (DATA ? "no dia" : "em 24 h") + ": <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
       "<span><b>" + comRef + "</b> com cotas de referência</span>";
   }
+  // tipo de estação (gravado pelo robô; para dados antigos, deduzido do nome como no robô)
+  var TIPOS = { rio: "Rio", montante: "Rio a montante de açude/barragem", jusante: "Rio a jusante de açude/barragem", reservatorio: "Nível de açude/reservatório" };
+  function tipoDe(e) {
+    if (e.tipo) return e.tipo;
+    var n = String(e.n || "").toUpperCase();
+    return /\b(MONTANTE|MONT)\b/.test(n) ? "montante" : /\b(JUSANTE|JUS)\b/.test(n) ? "jusante"
+      : /^\s*(AÇUDE|ACUDE|BARRAGEM|RESERVATÓRIO|RESERVATORIO|LAGO|REPRESA)\b/.test(n) || /\b(BARRAMENTO|RESERVATÓRIO)\b/.test(n) ? "reservatorio" : "rio";
+  }
+  var NREDE = { "RHN": "Hidrometeorológica Nacional", "Açudes Semiárido": "Açudes do Semiárido", "Setor Elétrico": "Setor Elétrico", "CotaOnline": "Cota Online", "Setores Regulados": "Setores Regulados" };
   function visiveis() {
     var q = semAc(S.q.trim());
     return EST.filter(function (e) {
       if (S.soMarc && !S.marc[e.c]) return false;
       if (S.rio && e.rio !== S.rio) return false;
+      if (S.tipo && (S.tipo.slice(0, 5) === "rede:" ? e.rede !== S.tipo.slice(5) : tipoDe(e) !== S.tipo)) return false;
       if (S.rpga && (S.rpga.slice(0, 3) === "sb:" ? (e.sbs || []).indexOf(S.rpga.slice(3)) < 0 : e.rpga !== S.rpga)) return false;
       if (S.sit && (S.sit.slice(0, 4) === "pot:" ? !(e.pot && e.pot.tipo === S.sit.slice(4)) : e.sit !== S.sit)) return false;
       if (!q) return true;
@@ -788,7 +802,8 @@
     var refs = REFC.filter(function (x) { return r[x[0]] != null; });
     RAIZ.querySelector("#ir-ficha").innerHTML =
       "<h3>" + esc(e.n) + "</h3><div class='ir-meta'>" + esc([e.rio, e.mun].filter(Boolean).join(" · ")) + " · código " + e.c +
-      (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
+      " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
+      (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : "") + "'>" + s.r + "</span>" +
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
