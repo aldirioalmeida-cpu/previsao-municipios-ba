@@ -39,6 +39,11 @@
     "#inema-rios .ir-ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;padding:10px;background:var(--fd);border:1px solid var(--ln);border-radius:var(--r)}" +
     "#inema-rios .ir-ctl input,#inema-rios .ir-ctl select,#inema-rios .ir-modal input,#inema-rios .ir-modal select,#inema-rios .ir-modal textarea{font:inherit;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 10px;min-height:38px;background:#fff;color:var(--tx)}" +
     "#inema-rios .ir-ctl input[type=search]{flex:1 1 220px;min-width:0}#inema-rios .ir-ctl select{max-width:260px;min-width:0;text-overflow:ellipsis}#inema-rios .ir-t td.rp{white-space:normal;min-width:180px;max-width:240px}#inema-rios .ir-sit span{font-size:.84em}" +
+    "#inema-rios .ir-multi{position:relative;max-width:300px;min-width:0}#inema-rios .ir-multi>summary{list-style:none;cursor:pointer;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 30px 6px 10px;min-height:38px;box-sizing:border-box;display:flex;align-items:center;background:#fff;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}" +
+    "#inema-rios .ir-multi>summary::-webkit-details-marker{display:none}#inema-rios .ir-multi>summary::after{content:'\\25BE';position:absolute;right:10px;color:#52606d}#inema-rios .ir-multi[open]>summary{border-color:var(--az,#0b4f8a);box-shadow:0 0 0 2px rgba(11,79,138,.15)}#inema-rios .ir-multi>summary.on{background:#e8f1fb;border-color:#0b4f8a;font-weight:600}" +
+    "#inema-rios .ir-mpop{position:absolute;z-index:1200;top:calc(100% + 4px);left:0;min-width:290px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #9aa7b4;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 10px}" +
+    "#inema-rios .ir-mpop h4{margin:6px 0 4px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em;color:#52606d}#inema-rios .ir-mpop label{display:flex;gap:8px;align-items:center;padding:5px 2px;font-size:.9em;cursor:pointer;line-height:1.25}#inema-rios .ir-mpop label input{width:18px;height:18px;min-height:0;margin:0;flex:none}#inema-rios .ir-mpop label span{color:#7b8794;margin-left:auto;padding-left:8px}" +
+    "#inema-rios .ir-mpop .ir-mnota{font-size:.78em;color:#52606d;margin:6px 0 2px}#inema-rios .ir-mpop .ir-mbt{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--ln);margin-top:6px;padding-top:8px}" +
     "#inema-rios .ir-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff;max-width:100%}" +
     "#inema-rios .ir-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap;flex:1 1 auto}#inema-rios .ir-seg button+button{border-left:1px solid #c9d2db}" +
     "#inema-rios #ir-dias{display:flex;width:100%;max-width:420px}#inema-rios #ir-dias button{flex:1 1 0;padding:6px 4px;min-width:0}" +
@@ -93,7 +98,7 @@
     "#inema-rios .leaflet-control-layers{border-radius:10px}#inema-rios .leaflet-control-layers-expanded{font-size:13px;padding:8px 12px}" +
     "@media (max-width:1100px){#inema-rios .ir-sits{grid-template-columns:repeat(4,minmax(0,1fr))}}" +
     "@media (max-width:900px){#inema-rios .ir-app{grid-template-columns:minmax(0,1fr)}#inema-rios #ir-map{height:62vh;min-height:360px}#inema-rios .ir-ficha{height:auto;max-height:none}" +
-    "#inema-rios .ir-sits{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios .ir-ctl select{max-width:none;width:100%;flex:1 1 100%}#inema-rios .ir-leg{display:none}}" +
+    "#inema-rios .ir-sits{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios .ir-ctl select,#inema-rios .ir-multi{max-width:none;width:100%;flex:1 1 100%}#inema-rios .ir-mpop{min-width:0;right:0}#inema-rios .ir-leg{display:none}}" +
     "@media (pointer:coarse){#inema-rios .leaflet-container.leaflet-touch-drag{touch-action:pan-y!important}#inema-rios .ir-t th button{min-height:44px;padding:0 6px}#inema-rios .ir-t input[type=checkbox]{width:22px;height:22px}#inema-rios .ir-t td:first-child{padding:11px}" +
     "#inema-rios .ir-mc button{width:44px;height:44px;line-height:44px}#inema-rios .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}#inema-rios .ir-nav a{padding:10px 0}}";
 
@@ -118,7 +123,7 @@
   var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
-  var S = { cor: "sit", q: "", rio: "", tipo: "", rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
+  var S = { cor: "sit", q: "", rio: "", tipos: {}, redes: {}, rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
   try { (JSON.parse(localStorage.getItem("inema-rios-marcadas") || "[]") || []).forEach(function (c) { S.marc[c] = 1; }); } catch (e) { /* ignora */ }
   var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = false, mascLy = null, lminF = null;
@@ -343,9 +348,11 @@
       (CAMS.subbacias && CAMS.subbacias.f.length ? "<optgroup label='Sub-bacias'>" + CAMS.subbacias.f.map(function (f) { return "<option value='sb:" + esc(f.n) + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>" : "") +
       "</select><label class='ir-ck' id='ir-mascl' hidden title='Esmaecer o mapa fora da área escolhida'><input type='checkbox' id='ir-masc' checked>Destacar a área</label>" +
       "<select id='ir-rio' aria-label='Filtrar por rio'><option value=''>Todos os rios</option>" + ops(rios) + "</select>" +
-      "<select id='ir-tipo' aria-label='Filtrar por tipo de estação'><option value=''>Todos os tipos de estação</option><optgroup label='Tipo'>" +
-      Object.keys(TIPOS).filter(function (k) { return EST.some(function (e) { return tipoDe(e) === k; }); }).map(function (k) { return "<option value='" + k + "'>" + TIPOS[k] + " (" + EST.filter(function (e) { return tipoDe(e) === k; }).length + ")</option>"; }).join("") + "</optgroup>" +
-      (Object.keys(redes).length ? "<optgroup label='Rede de monitoramento'>" + Object.keys(redes).sort().map(function (r) { return "<option value='rede:" + esc(r) + "'>" + esc(NREDE[r] || r) + " (" + redes[r] + ")</option>"; }).join("") + "</optgroup>" : "") + "</select>" +
+      "<details class='ir-multi' id='ir-tipo'><summary id='ir-tiposum' aria-label='Filtrar por tipo de estação e rede de monitoramento'>Todos os tipos e redes</summary><div class='ir-mpop' role='group' aria-label='Tipos de estação e redes'>" +
+      "<h4>Tipo de estação</h4>" + Object.keys(TIPOS).filter(function (k) { return EST.some(function (e) { return tipoDe(e) === k; }); }).map(function (k) { return "<label><input type='checkbox' data-g='tipos' value='" + k + "'>" + TIPOS[k] + "<span>" + EST.filter(function (e) { return tipoDe(e) === k; }).length + "</span></label>"; }).join("") +
+      (Object.keys(redes).length ? "<h4>Rede de monitoramento</h4>" + Object.keys(redes).sort().map(function (r) { return "<label><input type='checkbox' data-g='redes' value='" + esc(r) + "'>" + esc(NREDE[r] || r) + "<span>" + redes[r] + "</span></label>"; }).join("") : "") +
+      "<p class='ir-mnota'>Marque quantos quiser. Dentro de cada grupo vale qualquer um dos marcados; entre os grupos, os dois juntos.</p>" +
+      "<div class='ir-mbt'><button type='button' class='ir-btn' id='ir-tlim'>Limpar</button><button type='button' class='ir-btn pri' id='ir-tok'>Fechar</button></div></div></details>" +
       "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button></span>" +
       "<span class='ir-lab'>Situação em</span><span class='ir-dt'><button type='button' class='ir-btn' id='ir-dtm' aria-label='Dia anterior' title='Dia anterior'>‹</button>" +
       "<input type='date' id='ir-dt' aria-label='Ver a situação em outra data (média do dia)'><button type='button' class='ir-btn' id='ir-dtp' aria-label='Dia seguinte' title='Dia seguinte'>›</button>" +
@@ -372,7 +379,21 @@
     q2.oninput = function () { S.q = this.value; q1.value = this.value; atualiza(); };
     RAIZ.querySelector("#ir-so").onchange = function () { S.soMarc = this.checked; atualiza(); };
     RAIZ.querySelector("#ir-rio").onchange = function () { S.rio = this.value; atualiza(true); };
-    RAIZ.querySelector("#ir-tipo").onchange = function () { S.tipo = this.value; atualiza(true); };
+    var tdet = RAIZ.querySelector("#ir-tipo"), tsum = RAIZ.querySelector("#ir-tiposum");
+    var tResumo = function () {
+      var ts = Object.keys(S.tipos), rs = Object.keys(S.redes), nomes = ts.map(function (k) { return TIPOS[k]; }).concat(rs.map(function (r) { return NREDE[r] || r; }));
+      tsum.textContent = !nomes.length ? "Todos os tipos e redes" : nomes.length === 1 ? nomes[0] : nomes.length + " filtros: " + nomes.join(", ");
+      tsum.title = nomes.join("; "); tsum.className = nomes.length ? "on" : "";
+    };
+    tdet.addEventListener("change", function (ev) {
+      var cb = ev.target; if (!cb.getAttribute || !cb.getAttribute("data-g")) return;
+      var g = S[cb.getAttribute("data-g")]; if (cb.checked) g[cb.value] = 1; else delete g[cb.value];
+      tResumo(); atualiza(true);
+    });
+    RAIZ.querySelector("#ir-tlim").onclick = function () { S.tipos = {}; S.redes = {}; [].forEach.call(tdet.querySelectorAll("input"), function (i) { i.checked = false; }); tResumo(); atualiza(true); };
+    RAIZ.querySelector("#ir-tok").onclick = function () { tdet.open = false; };
+    document.addEventListener("click", function (ev) { if (tdet.open && !tdet.contains(ev.target)) tdet.open = false; });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && tdet.open) { tdet.open = false; tsum.focus(); } });
     RAIZ.querySelector("#ir-rpga").onchange = function () { S.rpga = this.value; atualiza(true); mascara(true); };
     RAIZ.querySelector("#ir-masc").onchange = function () { S.masc = this.checked; mascara(true); };
     seg("#ir-cor", "cor", function () { pinta(); legenda(); });
@@ -501,7 +522,8 @@
     return EST.filter(function (e) {
       if (S.soMarc && !S.marc[e.c]) return false;
       if (S.rio && e.rio !== S.rio) return false;
-      if (S.tipo && (S.tipo.slice(0, 5) === "rede:" ? e.rede !== S.tipo.slice(5) : tipoDe(e) !== S.tipo)) return false;
+      for (var k1 in S.tipos) { if (!S.tipos[tipoDe(e)]) return false; break; }        // tipos: qualquer um dos marcados
+      for (var k2 in S.redes) { if (!S.redes[e.rede]) return false; break; }            // redes: idem; tipo E rede quando há dos dois
       if (S.rpga && (S.rpga.slice(0, 3) === "sb:" ? (e.sbs || []).indexOf(S.rpga.slice(3)) < 0 : e.rpga !== S.rpga)) return false;
       if (S.sit && (S.sit.slice(0, 4) === "pot:" ? !(e.pot && e.pot.tipo === S.sit.slice(4)) : e.sit !== S.sit)) return false;
       if (!q) return true;
