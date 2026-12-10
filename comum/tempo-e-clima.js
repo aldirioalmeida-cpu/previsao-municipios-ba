@@ -30,7 +30,8 @@
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
       ["rios", "Rios: nível e vazão", "Nível e vazão nas estações, com tendência."],
       ["ficha-por-rpga", "Ficha por bacia (RPGA)", "Previsão, chuva, rios, seca, fogo e tendência em cada região hidrográfica."],
-      ["sala-de-situacao", "Sala de Situação", "Monitoramento hidrometeorológico do INEMA."]] },
+      ["sala-de-situacao", "Sala de Situação", "Monitoramento hidrometeorológico do INEMA."],
+      ["uso-interno", "Uso interno", "Ferramentas da Sala de Situação (com senha).", "interno"]] },   // "interno": só na barra, não na página inicial
     { id: "seca", nome: "Chuva, seca e campo", cor: "#a16207", ic: "M12 21V11m0 0c0-4 3-7 7-7 0 4-3 7-7 7zm0 4C12 11 9 8 5 8c0 4 3 7 7 7", perg: "Está chovendo menos que o normal? Como está a lavoura?", itens: [
       ["chuva-por-satelite", "Chuva por satélite (CHIRPS)", "Chuva observada e comparação com a média."],
       ["monitor-de-secas", "Monitor de Secas", "Situação da seca nos municípios."],
@@ -40,6 +41,7 @@
       ["tendencia-climatica", "Tendência climática", "Chance de chuva e temperatura acima ou abaixo do normal."],
       ["oceanos-el-nino", "Oceanos, El Niño e La Niña", "Temperatura do mar e influência no clima da Bahia."]] }
   ];
+  var CADEADO = "<svg viewBox='0 0 24 24' width='14' height='14' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' style='margin-right:.3rem'><rect x='5' y='11' width='14' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></svg>";
   function href(s) { return /^https?:/.test(s) ? s : RAIZ + "/" + s; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function svg(d, cor) { return "<svg viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='" + cor + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='" + d + "'/></svg>"; }
@@ -54,6 +56,7 @@
     ".tc-nav-barra .tc-nav-casa{font-weight:700}.tc-nav-barra .tc-nav-sep{color:var(--tc-txt2)}",
     ".tc-nav-barra .tc-nav-grupo{font-weight:600;color:var(--tc-txt)}",
     ".tc-nav-barra a[aria-current=page]{background:var(--tc-pri);color:#fff}",
+    ".tc-nav-barra a.tc-nav-int{margin-left:auto;color:var(--tc-txt2);font-size:.92em}.tc-nav-barra a.tc-nav-int[aria-current=page]{color:#fff}",
     "#inema-tc{font-family:var(--tc-fonte);color:var(--tc-txt);font-size:16px;line-height:1.5;max-width:1200px;margin:0 auto}",
     "#inema-tc *{box-sizing:border-box}",
     "#inema-tc .tc-hero{background:linear-gradient(135deg,#0b4f8a 0%,#0f6fa8 55%,#1593b8 100%);color:#fff;border-radius:16px;padding:1.6rem 1.6rem 1.4rem;margin:0 0 1.2rem;position:relative;overflow:hidden}",
@@ -188,7 +191,7 @@
     var h = "<a class='tc-nav-casa' href='" + RAIZ + "'>Tempo e Clima</a>";
     if (g) {
       h += "<span class='tc-nav-sep' aria-hidden='true'>›</span><span class='tc-nav-grupo'>" + esc(g.nome) + ":</span>";
-      g.itens.forEach(function (it) { if (/^https?:/.test(it[0])) return; h += "<a href='" + href(it[0]) + "'" + (it[0] === slug ? " aria-current='page'" : "") + ">" + esc(it[1]) + "</a>"; });
+      g.itens.forEach(function (it) { if (/^https?:/.test(it[0])) return; h += "<a href='" + href(it[0]) + "'" + (it[0] === slug ? " aria-current='page'" : "") + (it[3] === "interno" ? " class='tc-nav-int' title='Acesso com senha'" : "") + ">" + (it[3] === "interno" ? CADEADO : "") + esc(it[1]) + "</a>"; });
     }
     var nav = document.createElement("nav"); nav.className = "tc-nav-barra"; nav.setAttribute("aria-label", "Navegação de Tempo e Clima"); nav.innerHTML = h;
     var alvo = document.querySelector(".field--name-body, .field--name-field-body-iniciativa, article .node__content, main article, main");
@@ -262,6 +265,7 @@
     G.forEach(function (g) {
       h += "<section class='tc-g' id='" + g.id + "' style='--c:" + g.cor + "' aria-labelledby='tc-h-" + g.id + "'><h4 id='tc-h-" + g.id + "'>" + svg(g.ic, g.cor) + esc(g.nome) + "</h4><p class='p'>" + esc(g.perg) + "</p><ul>";
       g.itens.forEach(function (it) {
+        if (it[3] === "interno") return;
         var ext = /^https?:/.test(it[0]);
         h += "<li><a href='" + href(it[0]) + "'" + (ext ? " target='_blank' rel='noopener'" : "") + "><b class='" + (ext ? "tc-ext" : "") + "'>" + esc(it[1]) + "</b><span>" + esc(it[2]) + (ext ? " (site externo)" : "") + "</span></a></li>";
       });
