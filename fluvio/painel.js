@@ -264,7 +264,8 @@
     }
     return NULO;
   }
-  var POTC = { cheia: ["#0b4f8a", "Potencial de cheia", "\u2191"], estiagem: ["#a16207", "Potencial de estiagem", "\u2193"] };
+  // anel de cheia em vermelho: o azul-escuro já é a borda das estações marcadas para exportar
+  var POTC = { cheia: ["#c62828","Potencial de cheia", "\u2191"], estiagem: ["#a16207", "Potencial de estiagem", "\u2193"] };
   function calcPot() {
     var alvo = EST.filter(function (e) { return REF[e.c] && (e.sit === "normal" || e.sit === "atencao"); });
     return Promise.all(alvo.map(function (e) { return serie(e.c).then(function (sr) { var x = e._v || e, p = potencial(x, sr, REF[e.c], x.ref); x.pot = p && p.tipo ? p : null; }).catch(function () { /* sem série */ }); }))
