@@ -15,6 +15,8 @@
   var ACESSO = window.INEMA_RIOS_ACESSO || (CDN + "@main/fluvio/acesso.json");      // usuário e hash da senha do boletim
   var DOCX = "https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";
   var RAIZ = document.getElementById("inema-rios");
+  // boletins em Word só na área de uso interno (página com senha, que define INEMA_RIOS_INTERNO antes de carregar este arquivo)
+  var INTERNO = !!window.INEMA_RIOS_INTERNO;
   if (!RAIZ) return;
 
   // ------------------------------------------------------------------ estilos
@@ -42,7 +44,7 @@
     "#inema-rios .ir-multi{position:relative;max-width:300px;min-width:0}#inema-rios .ir-multi>summary{list-style:none;cursor:pointer;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 30px 6px 10px;min-height:38px;box-sizing:border-box;display:flex;align-items:center;background:#fff;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}" +
     "#inema-rios .ir-multi>summary::-webkit-details-marker{display:none}#inema-rios .ir-multi>summary::after{content:'\\25BE';position:absolute;right:10px;color:#52606d}#inema-rios .ir-multi[open]>summary{border-color:var(--az,#0b4f8a);box-shadow:0 0 0 2px rgba(11,79,138,.15)}#inema-rios .ir-multi>summary.on{background:#e8f1fb;border-color:#0b4f8a;font-weight:600}" +
     "#inema-rios .ir-mpop{position:absolute;z-index:1200;top:calc(100% + 4px);left:0;min-width:290px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #9aa7b4;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 10px}" +
-    "#inema-rios .ir-mpop h4{margin:6px 0 4px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em;color:#52606d}#inema-rios .ir-mpop label{display:flex;gap:8px;align-items:center;padding:5px 2px;font-size:.9em;cursor:pointer;line-height:1.25}#inema-rios .ir-mpop label input{width:18px;height:18px;min-height:0;margin:0;flex:none}#inema-rios .ir-mpop label span{color:#7b8794;margin-left:auto;padding-left:8px}" +
+    "#inema-rios .ir-mpop h4{margin:6px 0 4px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em;color:#52606d}#inema-rios .ir-mpop label{display:flex;gap:8px;align-items:center;padding:5px 2px;font-size:.9em;cursor:pointer;line-height:1.25}#inema-rios .ir-mpop label input{width:18px;height:18px;min-height:0;margin:0;flex:none}#inema-rios .ir-mpop label span{color:#7b8794;margin-left:auto;padding-left:8px;white-space:nowrap;flex:none}" +
     "#inema-rios .ir-mpop .ir-mnota{font-size:.78em;color:#52606d;margin:6px 0 2px}#inema-rios .ir-mpop .ir-mbt{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--ln);margin-top:6px;padding-top:8px}" +
     "#inema-rios .ir-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff;max-width:100%}" +
     "#inema-rios .ir-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap;flex:1 1 auto}#inema-rios .ir-seg button+button{border-left:1px solid #c9d2db}" +
@@ -340,7 +342,7 @@
     RAIZ.innerHTML =
       "<div class='ir-top'><div><h2>Rios da Bahia — nível, chuva e vazão</h2>" +
       "</div>" +
-      "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='ir-at' id='ir-at'></span><button type='button' class='ir-btn pri' id='ir-bexp'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-bmes'>Boletim mensal (Word)</button></div></div>" +
+      "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='ir-at' id='ir-at'></span>" + (INTERNO ? "<button type='button' class='ir-btn pri' id='ir-bexp'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-bmes'>Boletim mensal (Word)</button>" : "") + "</div></div>" +
       "<div class='ir-sits' id='ir-sits' role='group' aria-label='Situação dos rios (clique para filtrar)'></div>" +
       "<div class='ir-kpis' id='ir-kpis'></div>" +
       "<div class='ir-ctl'><input type='search' id='ir-q' placeholder='Buscar estação, rio, município ou código' aria-label='Buscar estação, rio, município ou código'>" +
@@ -363,9 +365,9 @@
       "<label class='ir-ck'><input type='checkbox' id='ir-so'>Só as marcadas</label><span class='ir-nota' id='ir-nvis'></span></div>" +
       "<div class='ir-exp'><span class='ir-cnt' id='ir-cnt'></span>" +
       "<button type='button' class='ir-btn' id='ir-mvis'>Marcar as da lista</button><button type='button' class='ir-btn' id='ir-mlim'>Desmarcar todas</button>" +
-      "<button type='button' class='ir-btn pri' id='ir-word'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-wmes'>Boletim mensal (Word)</button><span class='ir-lab'>Baixar dados:</span><button type='button' class='ir-btn' id='ir-csv'>CSV da tabela</button><button type='button' class='ir-btn' id='ir-csvs'>CSV das séries</button></div>" +
+      (INTERNO ? "<button type='button' class='ir-btn pri' id='ir-word'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-wmes'>Boletim mensal (Word)</button>" : "") + "<span class='ir-lab'>Baixar dados:</span><button type='button' class='ir-btn' id='ir-csv'>CSV da tabela</button><button type='button' class='ir-btn' id='ir-csvs'>CSV das séries</button></div>" +
       "<div class='ir-tabw'><table class='ir-t'><thead id='ir-th'></thead><tbody id='ir-tb'></tbody></table></div></div>" +
-      sobre() + modal();
+      sobre() + (INTERNO ? modal() : "");
     selo();
     situacoes(); kpis(); mapaMonta(); tabela(); fichaVazia(); contador();
     var dti = RAIZ.querySelector("#ir-dt"), h0 = hojeBA();
@@ -399,11 +401,13 @@
     seg("#ir-cor", "cor", function () { pinta(); legenda(); });
     RAIZ.querySelector("#ir-mvis").onclick = function () { visiveis().forEach(function (e) { S.marc[e.c] = 1; }); guarda(); tabela(); contador(); pinta(); };
     RAIZ.querySelector("#ir-mlim").onclick = function () { S.marc = {}; guarda(); tabela(); contador(); pinta(); if (S.sel) abre(S.sel, true); };
-    RAIZ.querySelector("#ir-word").onclick = RAIZ.querySelector("#ir-bexp").onclick = function () { abreModal("diario"); };
-    RAIZ.querySelector("#ir-wmes").onclick = RAIZ.querySelector("#ir-bmes").onclick = function () { abreModal("mensal"); };
+    if (INTERNO) {
+      RAIZ.querySelector("#ir-word").onclick = RAIZ.querySelector("#ir-bexp").onclick = function () { abreModal("diario"); };
+      RAIZ.querySelector("#ir-wmes").onclick = RAIZ.querySelector("#ir-bmes").onclick = function () { abreModal("mensal"); };
+    }
     RAIZ.querySelector("#ir-csv").onclick = csvTabela;
     RAIZ.querySelector("#ir-csvs").onclick = csvSeries;
-    ligaModal();
+    if (INTERNO) ligaModal();
     var q = new URLSearchParams(location.search).get("estacao");
     if (q && porCod(q)) abre(q);
   }
@@ -483,7 +487,7 @@
       "<p><b>Potencial de cheia / de estiagem</b> (anel colorido no ponto): aviso antecipado para as estações com cotas de referência e leitura recente (até 6 h). <b>Cheia</b>: a estação está abaixo da cota de atenção (ou, se já em atenção, abaixo da de alerta) e, nas últimas 3 horas seguidas, está a até 25% da faixa normal (cota de atenção − cota de estiagem) subindo o bastante para cruzar em até 48 h, ou a até 5% da faixa e subindo, ou choveu ao menos 30 mm em 24 h (ou 50 mm em 48 h) com o nível a até 35% da faixa e sem descer. <b>Estiagem</b>: a estação está normal, a até 10% da faixa acima da cota de estiagem e descendo (tendência das medianas diárias dos últimos 8 dias de pelo menos 0,3 cm/dia), com cruzamento estimado em até 7 dias, por dois dias seguidos. A taxa usa a mediana das inclinações (Theil-Sen), que ignora picos isolados de leitura. No histórico 2010–2026, a regra de estiagem avisou 76% dos cruzamentos com antecedência mediana de 4 dias; a de cheia avisou 82% dos que não ocorreram de um dia para o outro (cheias súbitas de rios costeiros não dão aviso na escala diária). É um indicativo, não uma previsão.</p>" +
       "<p><b>Tendência</b>: variação da cota nas últimas 6 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos). <b>Comparado ao histórico</b>: posição da cota (a mais recente, ou a média do dia escolhido) entre as cotas diárias do mesmo mês nos anos anteriores (até 30 anos, com pelo menos 5 anos de dado): muito abaixo é menor que 90% dos dias do mês no histórico; muito acima, maior que 90%. <b>Situação em</b>: escolha uma data dos últimos 12 meses para ver o mapa com a média diária da cota naquele dia; a variação passa a ser a do dia anterior para o dia escolhido.</p>" +
       "<p><b>Mapa</b>: no botão de camadas (canto superior direito) escolha o mapa de fundo (claro, satélite ou topográfico) e ligue RPGA, bacias, municípios e rios principais. Ao filtrar uma RPGA ou uma sub-bacia (no mesmo seletor), o mapa enquadra a área inteira e, com <b>Destacar a área</b> marcado, esmaece o restante do estado; no boletim, a sub-bacia filtrada aparece contornada no mapa. Os botões à esquerda centralizam o mapa na Bahia, na estação escolhida ou nas estações da lista.</p>" +
-      "<p><b>Exportar</b>: marque as estações na tabela (ou na ficha) e gere o <b>boletim diário</b> em Word, com mapa, tabela por RPGA e gráficos de nível e chuva, ou baixe os dados em CSV (abre no Excel). O <b>boletim mensal</b> monta o esqueleto do boletim do mês (tabelas de mínimas e máximas, mapas e gráficos por RPGA), com campos em amarelo para completar. O botão ⤓ no mapa baixa a imagem da vista atual. As marcações ficam guardadas neste navegador.</p></details>";
+      (INTERNO ? "<p><b>Exportar</b>: marque as estações na tabela (ou na ficha) e gere o <b>boletim diário</b> em Word, com mapa, tabela por RPGA e gráficos de nível e chuva, ou baixe os dados em CSV (abre no Excel). O <b>boletim mensal</b> monta o esqueleto do boletim do mês (tabelas de mínimas e máximas, mapas e gráficos por RPGA), com campos em amarelo para completar." : "<p><b>Baixar dados</b>: marque as estações na tabela (ou na ficha) e baixe os dados em CSV (abre no Excel).") + " O botão ⤓ no mapa baixa a imagem da vista atual. As marcações ficam guardadas neste navegador.</p></details>";
   }
 
   // ------------------------------------------------------------------ resumo
@@ -817,7 +821,7 @@
 
   // ------------------------------------------------------------------ ficha da estação
   function fichaVazia() {
-    RAIZ.querySelector("#ir-ficha").innerHTML = "<div class='ir-vazio'><b>Escolha uma estação</b><p>Clique num ponto do mapa ou numa linha da tabela para ver o nível, a chuva e as cotas de referência.</p><p>Use os quadros coloridos acima para filtrar pela situação e as caixas da tabela para marcar estações e exportar o boletim.</p></div>";
+    RAIZ.querySelector("#ir-ficha").innerHTML = "<div class='ir-vazio'><b>Escolha uma estação</b><p>Clique num ponto do mapa ou numa linha da tabela para ver o nível, a chuva e as cotas de referência.</p><p>Use os quadros coloridos acima para filtrar pela situação e as caixas da tabela para marcar estações e " + (INTERNO ? "exportar o boletim" : "baixar os dados") + ".</p></div>";
   }
   function abre(c, semMapa) {
     var e = porCod(c); if (!e) return;
