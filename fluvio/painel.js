@@ -102,7 +102,7 @@
     "#inema-rios .leaflet-control-layers{border-radius:10px}#inema-rios .leaflet-control-layers-expanded{font-size:13px;padding:8px 12px}" +
     "@media (max-width:1100px){#inema-rios .ir-sits{grid-template-columns:repeat(4,minmax(0,1fr))}}" +
     "@media (max-width:900px){#inema-rios .ir-app{grid-template-columns:minmax(0,1fr)}#inema-rios #ir-map{height:62vh;min-height:360px}#inema-rios .ir-ficha{height:auto;max-height:none}" +
-    "#inema-rios .ir-sits{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios .ir-ctl select,#inema-rios .ir-multi{max-width:none;width:100%;flex:1 1 100%}#inema-rios .ir-mpop{min-width:0;right:0}#inema-rios .ir-leg{display:none}}" +
+    "#inema-rios .ir-sits{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-rios .ir-ctl select,#inema-rios .ir-multi{max-width:none;width:100%;flex:1 1 100%}#inema-rios .ir-mpop{min-width:0;right:0}#inema-rios .leaflet-control.ir-leg{max-width:min(240px,70vw);max-height:55%;overflow:auto;font-size:12.5px}#inema-rios .ir-leg-tg{min-height:36px}}" +
     "@media (pointer:coarse){#inema-rios .leaflet-container.leaflet-touch-drag{touch-action:pan-y!important}#inema-rios .ir-t th button{min-height:44px;padding:0 6px}#inema-rios .ir-t input[type=checkbox]{width:22px;height:22px}#inema-rios .ir-t td:first-child{padding:11px}" +
     "#inema-rios .ir-mc button{width:44px;height:44px;line-height:44px}#inema-rios .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}#inema-rios .ir-nav a{padding:10px 0}}";
 
@@ -130,7 +130,7 @@
   var S = { cor: "sit", q: "", rio: "", tipos: {}, redes: {}, rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
   try { (JSON.parse(localStorage.getItem("inema-rios-marcadas") || "[]") || []).forEach(function (c) { S.marc[c] = 1; }); } catch (e) { /* ignora */ }
-  var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = false, mascLy = null, lminF = null;
+  var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = !!(window.matchMedia && matchMedia('(max-width: 720px)').matches), mascLy = null, lminF = null;
 
   // ------------------------------------------------------------------ utilidades
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
