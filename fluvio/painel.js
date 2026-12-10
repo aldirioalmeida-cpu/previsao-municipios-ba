@@ -288,7 +288,11 @@
   // para os boletins: até 3 tentativas (falhas isoladas do CDN deixavam a estação sem gráfico e sem chuva/variação na tabela)
   function serieTenta(c, n) {
     n = n || 0;
-    return serie(c).catch(function () { return n >= 2 ? null : new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return serieTenta(c, n + 1); }); });
+    return serie(c).catch(function (er) {
+      if (window.console) console.warn("série " + c + ": tentativa " + (n + 1) + " falhou (" + er.message + ")");
+      // última tentativa: o ramo de dados (sem a fixação por commit do CDN)
+      if (n >= 2) return BASE !== BASE_INFO ? json(BASE_INFO + "serie/" + c + ".json").then(function (s) { SER[c] = s; return s; }).catch(function () { return null; }) : null;
+      return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return serieTenta(c, n + 1); }); });
   }
   function porCod(c) { return EST.filter(function (e) { return e.c === c; })[0]; }
 
@@ -918,11 +922,14 @@
     var ini = Math.max(0, len - (o.dias * pdD + 1));
     var parcial = !o.periodo && i0 > ini + pdD;
     if (i0 > ini && !o.periodo) ini = Math.max(ini, Math.min(i0, len - 3 * pdD - 1));
-    var cot = s.cota.slice(ini), chu = ph === 1 ? (s.chuva || []).slice(ini) : [], n = cot.length, t0 = ms(s.t0) + ini * 36e5 * ph;
+    // o eixo termina na última hora com dado (a série vai até a hora corrente, e a ANA entrega com algum atraso:
+    // sem isso o nível "não chegava ao fim" do gráfico)
+    var fimI = len; while (!o.periodo && fimI > ini + 2 && fimI > len - 24 / ph && s.cota[fimI - 1] == null && (!s.chuva || s.chuva[fimI - 1] == null)) fimI--;
+    var cot = s.cota.slice(ini, fimI), chu = ph === 1 ? (s.chuva || []).slice(ini, fimI) : [], n = cot.length, t0 = ms(s.t0) + ini * 36e5 * ph;
     var r = REF[e.c] || {}, refs = o.refs ? REFC.filter(function (x) { return r[x[0]] != null; }) : [];
     var vals = cot.filter(function (v) { return v != null; });
     var semChuva = !chu.some(function (v) { return v != null; }), comChuva = o.chuva && !semChuva;
-    var vz = (s.vazao || []).slice(ini), vzv = vz.filter(function (v) { return v != null; }), comVaz = !!o.vazao && vzv.length > 1;
+    var vz = (s.vazao || []).slice(ini, fimI), vzv = vz.filter(function (v) { return v != null; }), comVaz = !!o.vazao && vzv.length > 1;
     // cotas fora da escala (definidas já aqui: vão numa faixa própria acima do gráfico, longe das barras de chuva)
     var dmin0 = vals.length ? Math.min.apply(null, vals) : 0, dmax0 = vals.length ? Math.max.apply(null, vals) : 0, ext0 = Math.max(dmax0 - dmin0, 40) * 2.5;
     var acima = refs.filter(function (x) { return r[x[0]] >= dmax0; }).sort(function (a, b) { return r[a[0]] - r[b[0]]; })[0],
@@ -1295,18 +1302,26 @@
     var anel = function (a) { ctx.beginPath(); a.forEach(function (q, i) { if (i) ctx.lineTo(px(q[0]), py(q[1])); else ctx.moveTo(px(q[0]), py(q[1])); }); ctx.closePath(); };
     // oceano: tudo a leste do litoral, aproximado pelo polígono da Bahia estendido até a borda direita
     anel([[-37.35, -11.45], [-36.95, -11.0], [-30, -11.0], [-30, -25], [-39.8, -25], [-39.7, -18.35], [-39.4, -12.9]]); ctx.fillStyle = "#dceefa"; ctx.fill();
-    var tons = ["#f9dbe3", "#dbe8f6", "#fdf2d9", "#e3f1dc", "#ece2f4", "#fbe7d6"];
+    var tons = ["#fcf0f3", "#eef4fb", "#fefaef", "#f2f8ef", "#f6f1fa", "#fdf4ec"];        // tons bem suaves (pedido da Sala de Situação)
     if (CAMS.limite) CAMS.limite.f.forEach(function (f) { f.g.forEach(function (a) { anel(a); ctx.fillStyle = "#ffffff"; ctx.fill(); }); });
     var cents = [];
     if (CAMS.rpga) CAMS.rpga.f.forEach(function (f) {
       var n = numRpga(f.n || ""), i = ROM.indexOf(n), maior = null, amax = 0;
       f.g.forEach(function (a) {
-        anel(a); ctx.fillStyle = tons[(i < 0 ? 0 : i) % tons.length]; ctx.fill(); ctx.strokeStyle = "#9db0c4"; ctx.lineWidth = .9; ctx.stroke();
+        anel(a); ctx.fillStyle = tons[(i < 0 ? 0 : i) % tons.length]; ctx.fill(); ctx.strokeStyle = "#b7c4d1"; ctx.lineWidth = .9; ctx.stroke();
         var ar = 0, sx = 0, sy = 0; for (var j = 0, m = a.length; j < m; j++) { var p = a[j], q = a[(j + 1) % m], c = p[0] * q[1] - q[0] * p[1]; ar += c; sx += (p[0] + q[0]) * c; sy += (p[1] + q[1]) * c; }
         if (Math.abs(ar) > amax) { amax = Math.abs(ar); maior = [sx / (3 * ar), sy / (3 * ar), a]; }
       });
       if (maior && n) cents.push([n, maior[0], maior[1], maior[2]]);
     });
+    if (CAMS.riosP) {
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      CAMS.riosP.f.forEach(function (f) {
+        var t2 = f.t || "", inter = /Intermitente/.test(t2);
+        ctx.strokeStyle = inter ? "rgba(90,150,205,.28)" : "rgba(70,140,205,.55)"; ctx.lineWidth = inter ? .5 : .8;
+        f.g.forEach(function (l) { ctx.beginPath(); l.forEach(function (q, j) { if (j) ctx.lineTo(px(q[0]), py(q[1])); else ctx.moveTo(px(q[0]), py(q[1])); }); ctx.stroke(); });
+      });
+    }
     if (CAMS.limite) CAMS.limite.f.forEach(function (f) { f.g.forEach(function (a) { anel(a); ctx.strokeStyle = "#39434d"; ctx.lineWidth = 1.8; ctx.stroke(); }); });
     if (S.rpga.slice(0, 3) === "sb:" && CAMS.subbacias) CAMS.subbacias.f.forEach(function (f) {
       if (f.n !== S.rpga.slice(3)) return;
@@ -1332,9 +1347,9 @@
     });
     // números das RPGA (romanos), em itálico serifado como no boletim, desviando dos rótulos
     cents.forEach(function (c) {
-      ctx.font = "italic 600 22px Georgia, 'Times New Roman', serif";
+      ctx.font = "italic 600 16px Georgia, 'Times New Roman', serif";
       var nw = ctx.measureText(c[0]).width, cxp = px(c[1]), cyp = py(c[2]);
-      var des = [[0, 0], [0, 26], [0, -26], [34, 0], [-34, 0], [0, 50], [0, -50]].filter(function (d) { return livre(cxp + d[0] - nw / 2, cyp + d[1] - 12, nw, 24); })[0] || [0, 0];
+      var des = [[0, 0], [0, 20], [0, -20], [26, 0], [-26, 0], [0, 40], [0, -40]].filter(function (d) { return livre(cxp + d[0] - nw / 2, cyp + d[1] - 9, nw, 18); })[0] || [0, 0];
       c[4] = [c[1] + des[0] / (cx * sc), c[2] - des[1] / sc];
     });
     cents.forEach(function (c) {
@@ -1343,7 +1358,7 @@
         xs.sort(function (a, b) { return a - b; }); var mel = 0;
         for (j = 0; j + 1 < xs.length; j += 2) if (xs[j + 1] - xs[j] > mel) { mel = xs[j + 1] - xs[j]; c[1] = (xs[j] + xs[j + 1]) / 2; }
       }
-      ctx.font = "italic 600 22px Georgia, 'Times New Roman', serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "italic 600 16px Georgia, 'Times New Roman', serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       var qx = px(c[4] ? c[4][0] : c[1]), qy = py(c[4] ? c[4][1] : c[2]);
       ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.strokeText(c[0], qx, qy);
       ctx.fillStyle = "#6b7885"; ctx.fillText(c[0], qx, qy);
@@ -1470,7 +1485,7 @@
     sel.sort(function (a, b) { return (o.rpga ? (a.rpga || "~").localeCompare(b.rpga || "~", "pt-BR") : 0) || a.c.localeCompare(b.c); });
     aviso("Carregando a biblioteca do Word e as séries…");
     var logoP = fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && window.createImageBitmap ? createImageBitmap(b) : null; }).catch(function () { return null; });
-    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), binario(CAB), Promise.all(sel.map(function (e) { return serieTenta(e.c); })), logoP, qrPng(PAINEL_URL)])
+    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), binario(CAB), Promise.all(sel.map(function (e) { return serieTenta(e.c); })), logoP, qrPng(PAINEL_URL), o.mapa ? riosP() : null])
       .then(function (r) {
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
         var cab = r[1], ss = r[2], imgs = [], qr = r[4];
@@ -1604,7 +1619,7 @@
       filhos.push(new D.Table({ rows: legRows, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: LW }));
 
       // ---- uma tabela e um quadro de gráficos por RPGA
-      var CW = [780, 1900, 900, 950, 950, 650, 650, 1250, 1050, LARG - 9080];
+      var CW = [780, 1750, 900, 900, 950, 650, 650, 1250, 1050, LARG - 8880];          // potencial/tendência um pouco mais larga
       var CM = { top: 30, bottom: 30, left: 30, right: 30 };
       var l2 = function (a, b, op) {
         op = op || {};
@@ -1621,7 +1636,7 @@
         var linhas = [faixa, cab1];
         g.it.forEach(function (x, i) {
           var e = x.e, rs = x.rs, z = i % 2 ? "F7F9FB" : undefined, ac = x.pc.ac, est = x.pc.est, temChuva = rs.ch24 != null || rs.ch96 != null;
-          var potC = x.pot ? l2(POTC[x.pot.tipo][2] + ES + POTC[x.pot.tipo][1], x.pot.motivo + (x.pot.horas != null ? " (\u2248 " + x.pot.horas + " h)" : ""), { b: true, cor: "1A1A1A" })
+          var potC = x.pot ? l2(POTC[x.pot.tipo][2] + ES + POTC[x.pot.tipo][1], x.pot.motivo.replace(/;.*$/, "") + (x.pot.horas != null ? " (\u2248 " + x.pot.horas + " h)" : ""), { b: true, cor: "1A1A1A" })
             : l2(x.td === "sobe" ? "\u25B2" + ES + "subindo" : x.td === "desce" ? "\u25BC" + ES + "descendo" : x.td === "estavel" ? "estável" : "sem dado recente", x.td === "velho" ? null : "nas últimas 6 h");
           linhas.push(new D.TableRow({ cantSplit: true, children: [
             dd(new P({ alignment: A.CENTER, keepNext: true, children: [new D.ExternalHyperlink({ link: linkEst(e.c), children: [txt(e.c, { size: 16, color: "0563C1", underline: {} })] })] }), { fundo: z }),
@@ -1640,17 +1655,20 @@
         // tabela e gráficos na mesma página: todas as linhas da tabela "mantêm com o próximo" até a 1ª linha de gráficos; pequeno espaço entre os dois
         filhos.push(new P({ keepNext: true, spacing: { before: 0, after: 100 }, children: [txt("", { size: 8 })] }));
         // gráficos dois a dois, numa grade sem bordas internas
-        var gl = [], par2 = [], nLin = Math.ceil(g.it.length / 2);
+        // linha de título que o Word repete no alto de cada página quando os gráficos da RPGA continuam na seguinte
+        var gl = [new D.TableRow({ tableHeader: true, cantSplit: true, children: [cel(new P({ alignment: A.LEFT, keepNext: true, children: [txt(g.n + " – gráficos", { bold: true, size: 20, color: "1F3864" })] }), { span: 2, fundo: "DBE5F1", bordas: todas(nada), margens: { top: 50, bottom: 50, left: 100, right: 60 } })] })],
+          par2 = [], nLin = Math.ceil(g.it.length / 2);
         var celG = function (x, span, lin, col) {
           var w = 318, h = Math.round(w * 520 / 640), base = lin === nLin - 1, k = x.k;
           var cont2 = imgs[k] ? new P({ alignment: A.CENTER, children: [new D.ImageRun({ type: "svg", data: imgs[k].svg, fallback: { type: "png", data: imgs[k].png }, transformation: { width: w, height: h },
             altText: { name: "Gráfico " + x.e.c, title: "Nível e chuva – " + x.e.n, description: "Gráfico do nível do rio e da chuva horária em " + x.e.n + ": nível atual " + (x.cota == null ? "sem dado" : nb(x.cota, 0) + " cm") + ", " + SIT[x.s1].r.toLowerCase() + (x.d96 != null ? ", variação de " + sinal(x.d96) + " cm em 96 h" : "") + "." } })] })
             : new P({ alignment: A.CENTER, children: [txt(x.e.c + " – " + x.e.n + ": série indisponível no momento.", { italics: true, size: 18, color: "52606D" })] });
-          return cel(cont2, { bordas: contorno(false, base, span || col === 0, span || col === 1), span: span ? 2 : undefined, margens: { top: 100, bottom: 100, left: 60, right: 60 } });
+          return cel(cont2, { bordas: todas(nada), span: span ? 2 : undefined, margens: { top: 100, bottom: 100, left: 60, right: 60 } });
         };
         g.it.forEach(function (x) { par2.push(x); if (par2.length === 2) { gl.push(new D.TableRow({ cantSplit: true, children: [celG(par2[0], false, gl.length, 0), celG(par2[1], false, gl.length, 1)] })); par2 = []; } });
         if (par2.length) gl.push(new D.TableRow({ cantSplit: true, children: [celG(par2[0], true, gl.length, 0)] }));
-        filhos.push(new D.Table({ rows: gl, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: [LARG / 2, LARG / 2] }));
+        filhos.push(new D.Table({ rows: gl, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: [LARG / 2, LARG / 2],
+          borders: { top: nada, bottom: nada, left: nada, right: nada, insideHorizontal: nada, insideVertical: nada } }));
       });
 
       // ---- como ler este boletim (notas técnicas) e fecho
