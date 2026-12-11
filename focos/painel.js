@@ -573,6 +573,19 @@
   // ---------- mapa
   function iniciaMapa() {
     mapa = L.map("fc-mapa", { preferCanvas: true, zoomSnap: .25, attributionControl: true }).setView([-12.6, -41.7], 6);
+    // Se o mapa nasce escondido ou estreito (outra aba aberta, página em segundo plano, layout ainda montando), o Leaflet
+    // guarda o tamanho errado: o fundo fica só numa faixa, a Bahia aparece minúscula e o zoom "some" com o mapa.
+    // Por isso acompanha o tamanho da caixa e, na primeira vez em que ela tem tamanho de verdade, enquadra a Bahia.
+    var caixa = document.getElementById("fc-mapa"), enquadrado = false;
+    var enquadra = function () {
+      var lim = camadasRef.ba || camadasRef.reg;
+      if (!lim || caixa.clientWidth < 100 || caixa.clientHeight < 100) return;
+      mapa.invalidateSize(false); mapa.fitBounds(lim.getBounds(), { padding: [10, 10] }); enquadrado = true;
+    };
+    var ajusta = function () { if (!caixa.clientWidth) return; mapa.invalidateSize(false); if (!enquadrado) enquadra(); };
+    if (window.ResizeObserver) new ResizeObserver(ajusta).observe(caixa);
+    window.addEventListener("resize", ajusta);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(ajusta, 50); });
     // mapas de fundo: claro (padrão) ou imagem de satélite (Esri World Imagery), escolhidos no botão de camadas
     var fundoClaro = L.layerGroup([
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri", crossOrigin: true }),
@@ -586,7 +599,7 @@
       var d = L.DomUtil.create("div", "leaflet-bar fc-centro");
       d.innerHTML = "<a href='#' role='button' title='Centralizar o mapa na Bahia' aria-label='Centralizar o mapa na Bahia' style='font-size:18px;line-height:30px'>⌖</a>";
       L.DomEvent.disableClickPropagation(d);
-      d.firstChild.onclick = function (e) { e.preventDefault(); mapa.fitBounds(camadasRef.ba ? camadasRef.ba.getBounds() : BA_LIM, { padding: [10, 10] }); };
+      d.firstChild.onclick = function (e) { e.preventDefault(); mapa.invalidateSize(false); mapa.fitBounds(camadasRef.ba ? camadasRef.ba.getBounds() : BA_LIM, { padding: [10, 10] }); };
       return d; } });
     new Centro().addTo(mapa);
     var contorno = fetch(CODIGO + "mapas/contorno_ba.json").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).catch(function () { return null; });
@@ -614,7 +627,7 @@
         camadas["Unidades de conservação"] = camadaUC;
       }
       L.control.layers(fundos, camadas, { collapsed: true, position: "topright" }).addTo(mapa);
-      mapa.fitBounds((camadasRef.ba || camadasRef.reg).getBounds(), { padding: [10, 10] });
+      enquadra();
     }).catch(function () {});
   }
   function controlesMapa() {
