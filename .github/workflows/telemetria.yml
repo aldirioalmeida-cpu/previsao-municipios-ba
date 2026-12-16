@@ -3,8 +3,8 @@ name: Rede telemétrica
 # Desempenho das PCDs do INEMA (GOES pelo DDS da NOAA e celulares pelo FTP do INEMA) para o painel de uso interno.
 # Roda de 3 em 3 horas e também quando o Apps Script (disparador ou botão "Atualizar agora" do painel) pedir.
 # Segredos: DDS_USUARIO, DDS_SENHA (e DDS_HOST, opcional); FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
-# O FTP do INEMA só aceita conexões do Brasil; nos servidores do GitHub a parte celular fica com aviso até
-# existir um executor no Brasil (runs-on: self-hosted).
+# O FTP do INEMA só aceita conexões do Brasil: o robô roda no servidor próprio em São Paulo (executor "self-hosted"
+# sp-seia, rótulo "seia", o mesmo do robô do SEIA), que alcança o FTP e o DDS da NOAA. Só Python padrão (sem pip).
 on:
   schedule:
     - cron: "40 */3 * * *"
@@ -19,16 +19,15 @@ concurrency:
 
 jobs:
   telemetria:
-    runs-on: ubuntu-latest
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       # histórico das rodadas anteriores (dados-telemetria) e chuva por satélite por município (dados-chuva)
       - name: Trazer os dados atuais dos ramos de dados
         run: bash comum/restaura_dados.sh dados-telemetria dados-chuva
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+
       - name: Gerar telemetria/status.json
         env:
           DDS_USUARIO: ${{ secrets.DDS_USUARIO }}
@@ -37,7 +36,7 @@ jobs:
           FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
           FTP_SENHA: ${{ secrets.FTP_SENHA }}
           FTP_HOST: ${{ secrets.FTP_HOST }}
-        run: python telemetria/gerar_telemetria.py
+        run: python3 telemetria/gerar_telemetria.py
       - name: Publicar no ramo dados-telemetria
         env:
           GH_TOKEN: ${{ github.token }}
