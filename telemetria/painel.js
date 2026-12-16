@@ -117,7 +117,7 @@
     if (D.teste) av = "<div class='it-aviso'><b>Dados de teste</b> (simulados) — só para conferir o painel.</div>" + av;
     RAIZ.innerHTML =
       "<div class='it-top'><div><h3>Desempenho da rede telemétrica</h3><div class='it-sub'>Atualizado em " + esc(hora(D.gerado_em)) +
-      " (hora da Bahia) · " + D.estacoes.length + " PCDs · atualiza sozinho a cada 15 min</div></div>" +
+      " (hora da Bahia) · " + D.estacoes.length + " PCDs · atualiza de hora em hora</div></div>" +
       "<div style='display:flex;gap:8px;flex-wrap:wrap'>" + (DISPARO ? "<button type='button' class='it-btn pri' id='it-atu'>Atualizar agora</button>" : "") +
       "<button type='button' class='it-btn' id='it-csv'>Baixar tabela (CSV)</button></div></div>" + av +
       "<div class='it-kpis' role='group' aria-label='Resumo (clique para filtrar)' id='it-kpis'></div>" +
@@ -247,5 +247,5 @@
   RAIZ.innerHTML = "<p class='it-sub'>Carregando o desempenho da rede…</p>";
   function ciclo() { return carrega().then(function (j) { D = j; monta(); detalhe(); }); }
   ciclo().catch(function (e) { RAIZ.innerHTML = "<div class='it-aviso'>Ainda não há dados da rede telemétrica (" + esc(e.message || e) + "). O robô precisa das credenciais do DDS e do FTP para a primeira rodada.</div>"; });
-  setInterval(function () { if (!document.hidden) ciclo().catch(function () { /* mantém o que está na tela */ }); }, 15 * 60 * 1000);
+  setInterval(function () { if (!document.hidden) ciclo().catch(function () { /* mantém o que está na tela */ }); }, 60 * 60 * 1000);   // o robô roda de hora em hora (~:57)
 })();
