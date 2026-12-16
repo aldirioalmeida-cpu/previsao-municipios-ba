@@ -1,0 +1,1281 @@
+{
+ "goes": [
+  {
+   "id": "B04346EE",
+   "cod": "45760000",
+   "nome": "BEBEDOURO",
+   "municipio": "Correntina",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0436ED0",
+   "cod": "46520000",
+   "nome": "Rio de pedras",
+   "municipio": "BARREIRAS",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B04039A2",
+   "cod": "46770000",
+   "nome": "FAZENDA BOM JARDIM",
+   "municipio": "Formosa do Rio Preto",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B041282E",
+   "cod": "50465000",
+   "nome": "Queimadas (CPRM)",
+   "municipio": "Queimadas  (CPRM)",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0411DB4",
+   "cod": "53130000",
+   "nome": "Itaju do colônia",
+   "municipio": "Itaju do Colônia",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B04126FC",
+   "cod": "53140000",
+   "nome": "Estiva de Baixo",
+   "municipio": "Itapé",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B04188D6",
+   "cod": "GR-FR-36",
+   "nome": "Campoerê",
+   "municipio": "Barreiras",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B041BD4C",
+   "cod": "GR-FR-37",
+   "nome": "Indianápolis",
+   "municipio": "Luís Eduardo Magalhães",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B042F79A",
+   "cod": "GR-FR-38",
+   "nome": "Alto Rio Branco",
+   "municipio": "Riachão das Neves",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B0430B36",
+   "cod": "GR-FR-39",
+   "nome": "Fazenda Eldorado",
+   "municipio": "Barreiras",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B0437DA6",
+   "cod": "GR-FR-10",
+   "nome": "Ponte BR-020 - Rio Borá",
+   "municipio": "Luís Eduardo Magalhães",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B04383F0",
+   "cod": "GR-FR-40",
+   "nome": "Fazenda Triunfo",
+   "municipio": "Formosa do Rio Preto",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B0438D22",
+   "cod": "GR-FR-11",
+   "nome": "Rio de Ondas",
+   "municipio": "Luís Eduardo Magalhães",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B0439086",
+   "cod": "GR-FR-07",
+   "nome": "Vau do Teiú",
+   "municipio": "Barreiras",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B0439E54",
+   "cod": "GR-FR-16",
+   "nome": "Fazenda São João",
+   "municipio": "São Desidério",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043A51C",
+   "cod": "GR-FR-41",
+   "nome": "Casa Real",
+   "municipio": "São Desidério",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043ABCE",
+   "cod": "GR-FR-04",
+   "nome": "Lagoa Vermelha",
+   "municipio": "Riachão das Neves",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043B66A",
+   "cod": "GR-FR-06",
+   "nome": "Sítio do Rio Branco",
+   "municipio": "Barreiras",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043B8B8",
+   "cod": "GR-FR-31",
+   "nome": "Ponte Fortaleza - Brasília (Fazenda Manhattan)",
+   "municipio": "Riachão das Neves",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043C0FA",
+   "cod": "GR-FR-42",
+   "nome": "Veredinha",
+   "municipio": "São Desidério",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043CE28",
+   "cod": "GR-FR-43",
+   "nome": "Forquilha do Rio",
+   "municipio": "Barreiras",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043D38C",
+   "cod": "GR-FR-15",
+   "nome": "Estivas",
+   "municipio": "São Desidério",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043DD5E",
+   "cod": "GR-FR-44",
+   "nome": "Ponte Perdizes",
+   "municipio": "São Desidério",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043E616",
+   "cod": "GR-FR-32",
+   "nome": "Vereda",
+   "municipio": "Formosa do Rio Preto",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B043E8C4",
+   "cod": "GR-FR-45",
+   "nome": "ESEC",
+   "municipio": "Formosa do Rio Preto",
+   "tipo": "Projeto AIBA"
+  },
+  {
+   "id": "B04002EA",
+   "cod": "CA-CL-01",
+   "nome": "Santa Luzia",
+   "municipio": "Cocos",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0432DDA",
+   "cod": "CA-FR-01",
+   "nome": "Ponte do Fortunato",
+   "municipio": "Cocos",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0400C38",
+   "cod": "CT-CL-02",
+   "nome": "Porta do Céu",
+   "municipio": "Jaborandi",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B040119C",
+   "cod": "CT-CL-03",
+   "nome": "Fazenda Morinaga",
+   "municipio": "Correntina",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0435598",
+   "cod": "CT-FR-01",
+   "nome": "Fazenda Morete",
+   "municipio": "Correntina",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0433EAC",
+   "cod": "CT-FR-03",
+   "nome": "Fazenda Nova Esperança",
+   "municipio": "Jaborandi",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B043307E",
+   "cod": "CT-FR-08",
+   "nome": "Faz. Lagoa do Casamento",
+   "municipio": "Cocos",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B043483C",
+   "cod": "CT-FR-09",
+   "nome": "Rio Arrojado",
+   "municipio": "Correntina",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0402AD4",
+   "cod": "GR-CL-03",
+   "nome": "Fazenda Barcelona",
+   "municipio": "Formosa do Rio Preto/Riachão das Neves",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0402406",
+   "cod": "GR-CL-04",
+   "nome": "Fazenda Madras",
+   "municipio": "Riachão das Neves",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0401F4E",
+   "cod": "GR-CL-05",
+   "nome": "Fazenda Decisão",
+   "municipio": "São Desidério",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B04041E0",
+   "cod": "GR-FR-03",
+   "nome": "Buritizinho",
+   "municipio": "Formosa do Rio Preto",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0436002",
+   "cod": "GR-FR-14",
+   "nome": "Ponte do Mosquito",
+   "municipio": "São Desidério",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0435B4A",
+   "cod": "GR-FR-20",
+   "nome": "Fazenda Vereda Nova",
+   "municipio": "São Desidério",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B0403770",
+   "cod": "GR-FR-23",
+   "nome": "Vale do Urso",
+   "municipio": "Luís Eduardo Magalhães",
+   "tipo": "Hidrológica Ativa (oeste)"
+  },
+  {
+   "id": "B040995A",
+   "cod": "IT-CL-02",
+   "nome": "Campo Formoso-Fazenda Mandacaru",
+   "municipio": "Campo Formoso",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040E118",
+   "cod": "IT-CL-04",
+   "nome": "Fazenda São Sebastião",
+   "municipio": "Saúde",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0410010",
+   "cod": "IT-FR-13",
+   "nome": "Fazenda Grutinha",
+   "municipio": "Pindobaçu",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B040FCBC",
+   "cod": "IT-FR-19",
+   "nome": "Fazenda Porteira",
+   "municipio": "Saúde",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B040F26E",
+   "cod": "IT-FR-21",
+   "nome": "Fazenda Alecrim",
+   "municipio": "Filadélfia",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0410EC2",
+   "cod": "IT-FR-23",
+   "nome": "Açude Ponto Novo - Barragem",
+   "municipio": "Ponto Novo",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0418604",
+   "cod": "IT-FR-24",
+   "nome": "Cipó",
+   "municipio": "Cipó",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B041E3E2",
+   "cod": "IT-PR-01",
+   "nome": "Curral Falso",
+   "municipio": "Ribeira do Pombal",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041ED30",
+   "cod": "IT-PR-02",
+   "nome": "Aribicé",
+   "municipio": "Euclides da Cunha",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041CBDC",
+   "cod": "IT-PR-05",
+   "nome": "BR116 - E. da Cunha- Quinjingue",
+   "municipio": "BR116 - E. da Cunha",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041C50E",
+   "cod": "IT-PR-06",
+   "nome": "Faz. Santo Antonio",
+   "municipio": "Faz. Santo Antonio",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0424AC6",
+   "cod": "IT-PR-10",
+   "nome": "Estação Experimental",
+   "municipio": "Nova Soure",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041D8AA",
+   "cod": "IT-PR-13",
+   "nome": "Boa Hora",
+   "municipio": "Ribeira do Amparo",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041FE46",
+   "cod": "IT-PR-15",
+   "nome": "Riacho da Onça",
+   "municipio": "Queimadas",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041AE3A",
+   "cod": "IT-PR-16",
+   "nome": "Rio do Peixe",
+   "municipio": "Queimadas",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041A0E8",
+   "cod": "IT-PR-18",
+   "nome": "Uauá- Fazenda Boa Vista",
+   "municipio": "Boa Vista",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041B39E",
+   "cod": "IT-PR-20",
+   "nome": "Cansanção",
+   "municipio": "Cansanção",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041F094",
+   "cod": "IT-PR-25",
+   "nome": "Quinjingue",
+   "municipio": "Quinjingue",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B04209CC",
+   "cod": "IT-PR-34",
+   "nome": "Itapeipu",
+   "municipio": "Jacobina",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0421468",
+   "cod": "IT-PR-36",
+   "nome": "Tombador Araujo",
+   "municipio": "Jacobina",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0419572",
+   "cod": "IT-PR-37",
+   "nome": "Senhor do Bonfim- Carrapichel",
+   "municipio": "Carrapichel",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B042DFA4",
+   "cod": "LE-CL-01",
+   "nome": "Ilhéus- CPLAC",
+   "municipio": "Ilhéus",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0428FD8",
+   "cod": "LE-CL-02",
+   "nome": "CPLAC-CEPEC",
+   "municipio": "Jussari",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B042927C",
+   "cod": "LE-CL-03",
+   "nome": "Itati",
+   "municipio": "Itororó",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0429CAE",
+   "cod": "LE-CL-04",
+   "nome": "Laticínio Almada",
+   "municipio": "Coaraci",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0416B24",
+   "cod": "LE-FR-02",
+   "nome": "Fazenda Valmonte",
+   "municipio": "Una",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B0417680",
+   "cod": "LE-PR-02",
+   "nome": "Fazenda Idaiá",
+   "municipio": "Floresta Azul",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B0437374",
+   "cod": "LE-PR-03",
+   "nome": "Parque Serra do Conduru",
+   "municipio": "Uruçuca",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B042B490",
+   "cod": "LE-PR-04",
+   "nome": "Haras Aguiar",
+   "municipio": "Buerarema",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B042D176",
+   "cod": "LE-PR-05",
+   "nome": "Fazenda Canada",
+   "municipio": "Almadina",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B0404F32",
+   "cod": "LE-PR-06",
+   "nome": "Fazenda Boa Esperança",
+   "municipio": "Firmino Alves",
+   "tipo": "Projeto Porto Sul (Ativa)"
+  },
+  {
+   "id": "B042E4EC",
+   "cod": "PG-CL-01",
+   "nome": "Mundo Novo-Ibiaporã",
+   "municipio": "Mundo Novo",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B042EA3E",
+   "cod": "PG-CL-02",
+   "nome": "Ipirá",
+   "municipio": "Ipirá",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B042F948",
+   "cod": "PG-CL-04",
+   "nome": "Souto Soares",
+   "municipio": "Souto Soares",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B040ACC0",
+   "cod": "PG-CL-05",
+   "nome": "São João do Faustino",
+   "municipio": "Iaçu",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0405C44",
+   "cod": "PG-CL-06",
+   "nome": "Centro E de Educação Profissional",
+   "municipio": "Maragogipe",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040A212",
+   "cod": "PG-CL-07",
+   "nome": "Pé de Serra-Lagoa do Curral",
+   "municipio": "Pé de Serra",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0409788",
+   "cod": "PG-CL-09",
+   "nome": "Campus IFBA",
+   "municipio": "Seabra",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040EFCA",
+   "cod": "PG-CL-10",
+   "nome": "Comunidade Lajinha",
+   "municipio": "Várzea do Poço",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B042A7E6",
+   "cod": "PG-CL-11",
+   "nome": "Baixão",
+   "municipio": "Itaetê",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B042A934",
+   "cod": "PG-CL-12",
+   "nome": "Argoim",
+   "municipio": "Rafael Jambeiro",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B041431A",
+   "cod": "PG-FR-01",
+   "nome": "BR-242",
+   "municipio": "Lençóis",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0414DC8",
+   "cod": "PG-FR-02",
+   "nome": "Santo Antônio/Porto",
+   "municipio": "Lençóis",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0413B58",
+   "cod": "PG-FR-04",
+   "nome": "Fazenda Terra Grapiúna",
+   "municipio": "Wagner",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B04165F6",
+   "cod": "PG-FR-18",
+   "nome": "Fazenda Bandeira de Melo",
+   "municipio": "Itaetê",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0415EBE",
+   "cod": "PG-FR-19",
+   "nome": "Fazenda Iguaçu",
+   "municipio": "Itaetê",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B041506C",
+   "cod": "PG-FR-20",
+   "nome": "Usina Mucugê",
+   "municipio": "Mucugê",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B041358A",
+   "cod": "PG-FR-21",
+   "nome": "Morro do  Chapéu",
+   "municipio": "Morro do  Chapéu",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B042071E",
+   "cod": "PG-PR-05",
+   "nome": "Pintadas",
+   "municipio": "Pintadas",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0421ABA",
+   "cod": "PG-PR-10",
+   "nome": "Ventura",
+   "municipio": "Morro do  Chapéu",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B04259B0",
+   "cod": "PG-PR-15",
+   "nome": "Lagoa Bonita",
+   "municipio": "Iacú",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B041D678",
+   "cod": "PG-PR-16",
+   "nome": "João Amaro",
+   "municipio": "João Amaro",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0422F20",
+   "cod": "PG-PR-20",
+   "nome": "Fazenda Cruz",
+   "municipio": "Piatã",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B04221F2",
+   "cod": "PG-PR-21",
+   "nome": "Afrânio Peixoto",
+   "municipio": "Iraquara",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0423284",
+   "cod": "PG-PR-24",
+   "nome": "Guiné",
+   "municipio": "Mucugê",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0425762",
+   "cod": "PG-PR-26",
+   "nome": "Machado Portela",
+   "municipio": "Marcionílio Souza",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0423C56",
+   "cod": "PG-PR-28",
+   "nome": "Mucugê - Apertado",
+   "municipio": "Mucugê",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B0408A2C",
+   "cod": "PM-CL-02",
+   "nome": "Escola Família Agrícola",
+   "municipio": "Macaúbas",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B04069DE",
+   "cod": "PM-CL-03",
+   "nome": "Povoado de Volta da Serra",
+   "municipio": "Paratinga",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B04084FE",
+   "cod": "PM-CL-04",
+   "nome": "EMBASA- Estação de Tratamento de Água",
+   "municipio": "Rio do Pires",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040BFB6",
+   "cod": "PM-CL-05",
+   "nome": "Campus IFBaiano",
+   "municipio": "Xique-Xique",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0424414",
+   "cod": "PM-PR-02",
+   "nome": "Zabumbão",
+   "municipio": "Paramirim",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B042C200",
+   "cod": "RN-CL-04",
+   "nome": "Colonia Japonesa",
+   "municipio": "Mata de São João",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B042CCD2",
+   "cod": "RN-CL-05",
+   "nome": "Salvador (Abaeté)",
+   "municipio": "Salvador (Abaeté)",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B04305E4",
+   "cod": "RN-CL-07",
+   "nome": "São Francisco do Conde",
+   "municipio": "São Francisco do Conde",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0431692",
+   "cod": "RN-CL-09",
+   "nome": "Lauro de Freitas",
+   "municipio": "Lauro de Freitas",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0431840",
+   "cod": "RN-CL-10",
+   "nome": "Inhambupe",
+   "municipio": "Inhambupe",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0432308",
+   "cod": "RS-CL-02",
+   "nome": "Milagres",
+   "municipio": "Milagres",
+   "tipo": "Meteorológica Campbell"
+  },
+  {
+   "id": "B0407AA8",
+   "cod": "SA-CL-01",
+   "nome": "Esctirório da Codevasf- Salitre",
+   "municipio": "Juazeiro",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040670C",
+   "cod": "SA-CL-02",
+   "nome": "ETE Embasa",
+   "municipio": "Várzea Nova",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0419BA0",
+   "cod": "SM-PR-01",
+   "nome": "Jaguarari/Santa Rosa",
+   "municipio": "Jaguarari/Santa Rosa",
+   "tipo": "Pluviométrica Campbell"
+  },
+  {
+   "id": "B042718E",
+   "cod": "UMR-BCA-001",
+   "nome": "Barragem do Aipim",
+   "municipio": "Aipim",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B04262F8",
+   "cod": "UMR-BPA-001",
+   "nome": "Barragem de Pedras Altas",
+   "municipio": "Pedras Altas",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B0426C2A",
+   "cod": "UMR-BPI-001",
+   "nome": "Barragem de Pindobaçu",
+   "municipio": "Pindobaçu",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B0427F5C",
+   "cod": "UMR-BPN-001",
+   "nome": "Barragem de Ponto Novo",
+   "municipio": "Ponto Novo",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B042810A",
+   "cod": "UMR-BSJ-001",
+   "nome": "Barragem de São José",
+   "municipio": "São José",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B040B164",
+   "cod": "UMR-JOA-001",
+   "nome": "Barragem de Joanes I",
+   "municipio": "Lauro de Freitas",
+   "tipo": "Outras (barragens)"
+  },
+  {
+   "id": "B040DA50",
+   "cod": "VJ-CL-02",
+   "nome": "Fazenda Baixa Verde- Baixa Funda",
+   "municipio": "Ibipeba",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040D482",
+   "cod": "VJ-CL-03",
+   "nome": "Faz AGROBASA- Povoado Rio Verde",
+   "municipio": "Itaguaçu da Bahia",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B040C7F4",
+   "cod": "VJ-CL-04",
+   "nome": "Fazenda Alecrim",
+   "municipio": "Sento Sé",
+   "tipo": "Meteorológica Hobeco"
+  },
+  {
+   "id": "B0417852",
+   "cod": "VJ-FR-01",
+   "nome": "Fazenda Água Quente",
+   "municipio": "Gentio do Ouro",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0411366",
+   "cod": "50429000",
+   "nome": "Açude Pedras Altas",
+   "municipio": "Capim Grosso",
+   "tipo": "Hidrológica Hexis"
+  },
+  {
+   "id": "B0405296",
+   "cod": "RN-PR-07",
+   "nome": "Inema - CAB",
+   "municipio": "Salvador",
+   "tipo": "Pluviométrica Campbell"
+  }
+ ],
+ "celular": [
+  {
+   "id": "IT-PR-03",
+   "cod": "IT-PR-03",
+   "nome": "Maria Preta",
+   "municipio": "Tucano",
+   "lat": -10.8543,
+   "lon": -38.8931,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-04",
+   "cod": "IT-PR-04",
+   "nome": "Ribeira do Pombal",
+   "municipio": "Ribeira do Pombal",
+   "lat": -10.8243,
+   "lon": -38.5455,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-08",
+   "cod": "IT-PR-08",
+   "nome": "Crisópolis",
+   "municipio": "Crisópolis",
+   "lat": -11.5121,
+   "lon": -38.1245,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-09",
+   "cod": "IT-PR-09",
+   "nome": "Laranjeira III",
+   "municipio": "Araci",
+   "lat": -11.3325,
+   "lon": -38.9673,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-11",
+   "cod": "IT-PR-11",
+   "nome": "Olindina Sede",
+   "municipio": "Olindina",
+   "lat": -11.3423,
+   "lon": -38.3185,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-12",
+   "cod": "IT-PR-12",
+   "nome": "Itapicuru",
+   "municipio": "Itapicuru",
+   "lat": -11.3195,
+   "lon": -38.2246,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-16",
+   "cod": "IT-PR-16",
+   "nome": "Pedra Vermelha",
+   "municipio": "Monte Santo",
+   "lat": -10.4531,
+   "lon": -39.5588,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-17",
+   "cod": "IT-PR-17",
+   "nome": "Santaluz",
+   "municipio": "Santaluz",
+   "lat": -11.2585,
+   "lon": -39.3876,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-21",
+   "cod": "IT-PR-21",
+   "nome": "Euclides da Cunha",
+   "municipio": "Euclides da Cunha",
+   "lat": -10.5516,
+   "lon": -38.9944,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-22",
+   "cod": "IT-PR-22",
+   "nome": "Nordestina",
+   "municipio": "Nordestina",
+   "lat": -10.8213,
+   "lon": -39.4247,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-23",
+   "cod": "IT-PR-23",
+   "nome": "Açude Monteiro",
+   "municipio": "Nordestina",
+   "lat": -10.7744,
+   "lon": -39.5589,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-28",
+   "cod": "IT-PR-28",
+   "nome": "Jaguarari",
+   "municipio": "Jaguarari",
+   "lat": -10.2643,
+   "lon": -40.2001,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-29",
+   "cod": "IT-PR-29",
+   "nome": "Mirangaba",
+   "municipio": "Mirangaba",
+   "lat": -10.9544,
+   "lon": -40.573,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VB-PR-01",
+   "cod": "VB-PR-01",
+   "nome": "Pedro Alexandre",
+   "municipio": "Pedro Alexandre",
+   "lat": -9.9882,
+   "lon": -37.8821,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-33",
+   "cod": "IT-PR-33",
+   "nome": "Gonçalo",
+   "municipio": "Caém",
+   "lat": -11.1925,
+   "lon": -40.2656,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-35",
+   "cod": "IT-PR-35",
+   "nome": "Caém",
+   "municipio": "Caém",
+   "lat": -11.0917,
+   "lon": -40.4361,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-40",
+   "cod": "IT-PR-40",
+   "nome": "Andorinha",
+   "municipio": "Andorinha",
+   "lat": -10.335,
+   "lon": -39.819,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-01",
+   "cod": "PG-PR-01",
+   "nome": "Seabra",
+   "municipio": "Seabra",
+   "lat": -12.4264,
+   "lon": -41.7688,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-02",
+   "cod": "PG-PR-02",
+   "nome": "Iraquara",
+   "municipio": "Iraquara",
+   "lat": -12.2532,
+   "lon": -41.6151,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-03",
+   "cod": "PG-PR-03",
+   "nome": "Planaltino",
+   "municipio": "Planaltino",
+   "lat": -13.2575,
+   "lon": -40.3724,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-04",
+   "cod": "PG-PR-04",
+   "nome": "Valente",
+   "municipio": "Valente",
+   "lat": -11.4,
+   "lon": -39.457,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-06",
+   "cod": "PG-PR-06",
+   "nome": "Pé de Serra",
+   "municipio": "Pé de Serra",
+   "lat": -11.8248,
+   "lon": -39.6174,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-07",
+   "cod": "PG-PR-07",
+   "nome": "Piritiba",
+   "municipio": "Piritiba",
+   "lat": -11.7368,
+   "lon": -40.5639,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-08",
+   "cod": "PG-PR-08",
+   "nome": "Baixa Grande",
+   "municipio": "Baixa Grande",
+   "lat": -11.9069,
+   "lon": -40.1822,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-09",
+   "cod": "PG-PR-09",
+   "nome": "Tapiramutá",
+   "municipio": "Tapiramutá",
+   "lat": -11.8365,
+   "lon": -40.7905,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-11",
+   "cod": "PG-PR-11",
+   "nome": "Bonito",
+   "municipio": "Bonito",
+   "lat": -11.9717,
+   "lon": -41.2623,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-12",
+   "cod": "PG-PR-12",
+   "nome": "Muritiba",
+   "municipio": "Muritiba",
+   "lat": -12.6161,
+   "lon": -39.0043,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-14",
+   "cod": "PG-PR-14",
+   "nome": "Itatim",
+   "municipio": "Itatim",
+   "lat": -12.6516,
+   "lon": -39.7619,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VJ-PR-07",
+   "cod": "VJ-PR-07",
+   "nome": "Ibititá",
+   "municipio": "Ibititá",
+   "lat": -11.5221,
+   "lon": -41.975,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-18",
+   "cod": "PG-PR-18",
+   "nome": "Ruy Barbosa",
+   "municipio": "Ruy Barbosa",
+   "lat": -12.2838,
+   "lon": -40.5122,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-19",
+   "cod": "PG-PR-19",
+   "nome": "Boninal",
+   "municipio": "Boninal",
+   "lat": -12.6745,
+   "lon": -41.8475,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-22",
+   "cod": "PG-PR-22",
+   "nome": "Wagner",
+   "municipio": "Wagner",
+   "lat": -12.287,
+   "lon": -41.1602,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-23",
+   "cod": "PG-PR-23",
+   "nome": "Utinga",
+   "municipio": "Utinga",
+   "lat": -12.0292,
+   "lon": -41.0574,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-25",
+   "cod": "PG-PR-25",
+   "nome": "Iramaia",
+   "municipio": "Iramaia",
+   "lat": -13.29,
+   "lon": -40.9601,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PG-PR-27",
+   "cod": "PG-PR-27",
+   "nome": "Cascavel",
+   "municipio": "Ibicoara",
+   "lat": -13.2843,
+   "lon": -41.4029,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PM-PR-01",
+   "cod": "PM-PR-01",
+   "nome": "Fazenda Tamboril",
+   "municipio": "Macaúbas",
+   "lat": -13.0422,
+   "lon": -42.5834,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PM-PR-09",
+   "cod": "PM-PR-09",
+   "nome": "Oliveira dos Brejinhos",
+   "municipio": "Oliveira dos Brejinho",
+   "lat": -12.3211,
+   "lon": -42.8834,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PM-PR-04",
+   "cod": "PM-PR-04",
+   "nome": "Tanque Novo",
+   "municipio": "Tanque Novo",
+   "lat": -13.5658,
+   "lon": -42.4911,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PM-PR-05",
+   "cod": "PM-PR-05",
+   "nome": "Boquira",
+   "municipio": "Boquira",
+   "lat": -12.8104,
+   "lon": -42.7185,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VJ-PR-15",
+   "cod": "VJ-PR-15",
+   "nome": "Barra do Mendes",
+   "municipio": "Barra dos Mendes",
+   "lat": -11.8067,
+   "lon": -42.0582,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-43",
+   "cod": "IT-PR-43",
+   "nome": "Aeródromo",
+   "municipio": "Campo Formoso",
+   "lat": -10.49,
+   "lon": -40.4871,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VJ-PR-14",
+   "cod": "VJ-PR-14",
+   "nome": "Ibipeba",
+   "municipio": "Ibipeba",
+   "lat": -11.6665,
+   "lon": -42.0084,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "PM-PR-07",
+   "cod": "PM-PR-07",
+   "nome": "Ipupiara",
+   "municipio": "Ipupiara",
+   "lat": -11.8189,
+   "lon": -42.6183,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VJ-PR-19",
+   "cod": "VJ-PR-19",
+   "nome": "Central",
+   "municipio": "Central",
+   "lat": -11.1354,
+   "lon": -42.0935,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "VJ-PR-24",
+   "cod": "VJ-PR-24",
+   "nome": "Lapão-Tanquinho",
+   "municipio": "Lapão",
+   "lat": -11.4016,
+   "lon": -41.894,
+   "tipo": "Pluviométrica DualBase"
+  },
+  {
+   "id": "IT-PR-42",
+   "cod": "IT-PR-42",
+   "nome": "Itiúba",
+   "municipio": "Itiúba",
+   "lat": -10.70441,
+   "lon": -39.90284,
+   "tipo": "Pluviométrica DualBase"
+  }
+ ]
+}
