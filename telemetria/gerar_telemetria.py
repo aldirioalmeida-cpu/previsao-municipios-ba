@@ -81,6 +81,9 @@ PLUVIO_CAMPOS = [("Bateria", "bateria"), ("Temperatura interna", "temp_interna")
                  ("Umidade média", "umidade"), ("Umidade máxima", "umidade"), ("Umidade mínima", "umidade")]
 
 
+BARRAS = re.compile(r"^/+$")
+
+
 def eh_nan(txt) -> bool:
     t = str(txt).replace('"', "").strip()
     return t == "" or bool(NAN_RE.match(t))
@@ -91,10 +94,12 @@ def val(txt):
     return None if eh_nan(txt) else num(txt)
 
 
-def checa(prob: dict, nome: str, tipo, txt):
+def checa(prob: dict, nome: str, tipo, txt, barra_ok=False):
     """Anota em prob[nome] = [motivo, valor] quando o sensor não tem leitura (NaN) ou sai da faixa do seu tipo.
     tipo None: sensor de formato desconhecido, só checa NaN (sem ler valor vazio como falha)."""
     t = str(txt).replace('"', "").strip()
+    if barra_ok and BARRAS.match(t):   # "//////" nas GOES: canal sem dado, não conta como falha (pedido do INEMA)
+        return
     if tipo is None:
         if t and NAN_RE.match(t):
             prob[nome] = ["nan", t, None]
@@ -117,19 +122,19 @@ def le_goes(m: dds.Mensagem, tipo: str):
     prob = {}
     if tipo in METEO and len(f) >= 7:                 # ID DDMMAAAA HHMMSS VOLT TINT UINT PRECIP ...
         for i, nome, tp in METEO_CAMPOS:
-            checa(prob, nome, tp, f[i])
+            checa(prob, nome, tp, f[i], True)
         for i in range(7, len(f)):                    # demais sensores: só NaN
-            checa(prob, f"campo {i + 1}", None, f[i])
+            checa(prob, f"campo {i + 1}", None, f[i], True)
         return val(f[3]), val(f[6]), prob
     if tipo in PLUVIO and len(f) >= 9 and len(f) % 9 == 0:
         blocos = [f[i:i + 9] for i in range(0, len(f), 9)]   # 15 min cada: VOLT TINT PRECIP TMED TMAX TMIN URMED URMAX URMIN
         for b in blocos:
             for (nome, tp), x in zip(PLUVIO_CAMPOS, b):
-                checa(prob, nome, tp, x)
+                checa(prob, nome, tp, x, True)
         ch = [val(b[2]) for b in blocos]
         return val(blocos[-1][0]), (None if any(c is None for c in ch) else round(sum(ch), 2)), prob
     for i, x in enumerate(f):                          # formato desconhecido (hidrológicas, projetos): só NaN
-        checa(prob, f"campo {i + 1}", None, x)
+        checa(prob, f"campo {i + 1}", None, x, True)
     return None, None, prob
 
 
@@ -376,6 +381,8 @@ def resumo(rede, e, reg, agora):
             continue
         for nome, x in v[5].items():
             motivo, valor = x[0], x[1]
+            if rede == "goes" and isinstance(valor, str) and BARRAS.match(valor):
+                continue                               # registros antigos com "//////" (agora ignorado)
             s = sens.setdefault((nome, motivo), {"sensor": nome, "motivo": motivo, "tipo": x[2] if len(x) > 2 else None,
                                                  "horas7": 0})
             s["horas7"] += 1
