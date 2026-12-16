@@ -228,25 +228,56 @@ def tipo_por_nome(nome: str):
     return None
 
 
+# Tabela "TABELA" das DualBase (Campbell CR300/CR350), registro de 10 min, conferida em 16/12/2026 (IT-PR-04):
+# TIMESTAMP, [RECORD], código, e depois os campos abaixo, na ordem. Os arquivos atuais vêm sem cabeçalho e sem RECORD;
+# quando o RECORD aparece (2º campo numérico), tudo anda uma posição.
+CEL_CAMPOS = [  # (nome no cabeçalho TOA5, nome no painel, tipo de sensor: faixa em limites.json; None = texto, não checa)
+    ("Tensao_Bateria_Min", "Bateria", "bateria"),
+    ("TemperaturaInterna_Avg", "Temperatura interna", "temp_interna"),
+    ("UmidadeInterna_Avg", "Umidade interna", "umidade"),
+    ("TemperaturadoAr", "Temperatura do ar", "temp_ar"),
+    ("TemperaturadoAr_Max", "Temperatura do ar (máx.)", "temp_ar"),
+    ("TemperaturadoAr_Min", "Temperatura do ar (mín.)", "temp_ar"),
+    ("UmidadedoAr", "Umidade do ar", "umidade"),
+    ("UmidadedoAr_Max", "Umidade do ar (máx.)", "umidade"),
+    ("UmidadedoAr_Min", "Umidade do ar (mín.)", "umidade"),
+    ("PLU_chuvaInst_mm_Tot", "Chuva", "chuva"),
+    ("Sensor_PortaACU", "Porta do abrigo", "porta"),
+    ("CorrenteMED_Avg", "Corrente", "corrente"),
+    ("SerialNumber", "Nº de série", None),
+    ("IPAtual", "IP", None),
+    ("OperadoraCelular", "Operadora", None),
+    ("QualidadeSinal", "Qualidade do sinal", None),
+    ("VersaoPrograma", "Versão do programa", None),
+]
+CEL_POR_NOME = {norm(c[0]): c for c in CEL_CAMPOS}
+
+
 def le_celular(r: list, nomes):
-    """(tensão, chuva, problemas) de uma linha da tabela DualBase. Com cabeçalho, acha os sensores pelo nome;
-    sem ele, usa as posições conhecidas (2 = bateria, 11 = chuva)."""
-    prob = {}
+    """(tensão, chuva, qualidade do sinal, problemas) de uma linha da tabela DualBase.
+    Com cabeçalho, acha cada campo pelo nome; sem ele, pela posição (CEL_CAMPOS)."""
+    prob, achados = {}, {}
     if nomes and len(nomes) == len(r):
-        volt = chuva = None
-        for i in range(2, len(r)):                     # 0 = TIMESTAMP, 1 = RECORD
-            tp = tipo_por_nome(nomes[i])
-            checa(prob, nomes[i], tp, r[i])
-            if tp == "bateria" and volt is None:
-                volt = val(r[i])
-            if tp == "chuva" and chuva is None:
-                chuva = val(r[i])
-        return volt, chuva, prob
-    pos = {2: ("Bateria", "bateria"), 11: ("Chuva", "chuva")}
-    for i in range(2, len(r)):
-        nome, tp = pos.get(i, (f"campo {i + 1}", None))
-        checa(prob, nome, tp, r[i])
-    return (val(r[2]) if len(r) > 2 else None), (val(r[11]) if len(r) > 11 else None), prob
+        for i, nome in enumerate(nomes):
+            k = norm(nome.split(".")[-1]).rstrip("_")
+            c = CEL_POR_NOME.get(k)
+            if c:
+                achados[c[0]] = r[i]
+            elif i >= 2 and not re.search(r"record|codigo|timestamp", nome, re.I):   # coluna nova: tenta pelo nome
+                tp = tipo_por_nome(nome)
+                checa(prob, nome, tp, r[i])
+    else:
+        ini = 3 if len(r) > 2 and num(r[1]) is not None else 2   # TIMESTAMP, [RECORD], código
+        for j, c in enumerate(CEL_CAMPOS):
+            if ini + j < len(r):
+                achados[c[0]] = r[ini + j]
+        for i in range(ini + len(CEL_CAMPOS), len(r)):              # campos além do conhecido: só NaN
+            checa(prob, f"campo {i + 1}", None, r[i])
+    for chave, nome, tp in CEL_CAMPOS:
+        if tp and chave in achados:
+            checa(prob, nome, tp, achados[chave])
+    sinal = str(achados.get("QualidadeSinal", "")).replace('"', "").strip() or None
+    return val(achados.get("Tensao_Bateria_Min", "")), val(achados.get("PLU_chuvaInst_mm_Tot", "")), sinal, prob
 
 
 def busca_celular(h, est, erros):
@@ -314,14 +345,15 @@ def busca_celular(h, est, erros):
                         quando = dt.datetime.strptime(r[0].strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
                     except (ValueError, IndexError):
                         continue
-                    volt, chuva, prob = le_celular(r, cab)
+                    volt, chuva, sinal, prob = le_celular(r, cab)
                     s = slot(quando)
                     v = reg.get(s)
                     if v is None or s not in tocados:  # primeira leitura desta hora nesta rodada: refaz a hora
-                        reg[s] = [1, 1, None, volt, chuva, prob or None]
+                        reg[s] = [1, 1, sinal, volt, chuva, prob or None]
                         tocados.add(s)
                     else:                              # várias leituras (10 em 10 min) na mesma hora: soma a chuva
                         v[0] += 1
+                        v[2] = sinal or v[2]           # qualidade do sinal: vale a do último registro que a trouxe
                         v[3] = volt if volt is not None else v[3]
                         v[4] = None if (v[4] is None or chuva is None) else round(v[4] + chuva, 2)
                         if prob:
@@ -378,7 +410,7 @@ def resumo(rede, e, reg, agora):
     lim7, lim24 = slot(agora - dt.timedelta(days=7)), slot(agora - dt.timedelta(hours=24))
     ruins7 = sum(1 for t, v in reg.items() if t >= lim7 and not v[1])
     volts = [(t, v[3]) for t, v in sorted(reg.items()) if v[3] is not None and 5 < v[3] < 20]
-    sinais = [v[2] for t, v in sorted(reg.items()) if v[2] is not None]
+    sinais = [(t, v[2]) for t, v in sorted(reg.items()) if v[2] not in (None, "")]   # GOES: dBm; celular: qualidade
 
     # sensores sem leitura (NaN) ou fora da faixa nos últimos 7 dias: um item por sensor e motivo
     sens = {}
@@ -449,7 +481,8 @@ def resumo(rede, e, reg, agora):
         "ultima": ult_dt.isoformat().replace("+00:00", "Z") if ult_dt else None,
         "atraso_h": round(atraso, 1) if atraso is not None else None, "intervalo_h": iv,
         "pct24": pct(24) if ult else 0, "pct7": pct(24 * 7) if ult else 0, "pct30": pct(24 * 30) if ult else 0,
-        "ruins7": ruins7, "sinal": sinais[-1] if sinais else None,
+        "ruins7": ruins7, "sinal": sinais[-1][1] if sinais else None,
+        "sinal_em": dt.datetime.strptime(sinais[-1][0], "%Y%m%d%H").replace(tzinfo=UTC).isoformat().replace("+00:00", "Z") if sinais else None,
         "volt": volts[-1][1] if volts else None,
         "volt_min7": min((x for t, x in volts if t >= lim7), default=None),
         "volt_min48": min((x for t, x in volts if t >= slot(agora - dt.timedelta(hours=48))), default=None),

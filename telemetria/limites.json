@@ -6,6 +6,8 @@
     "temp_interna": {"nome": "Temperatura interna", "min": -5, "max": 65, "un": "°C"},
     "temp_ar": {"nome": "Temperatura do ar", "min": 0, "max": 45, "un": "°C"},
     "umidade": {"nome": "Umidade", "min": 0, "max": 100, "un": "%"},
-    "chuva": {"nome": "Chuva", "min": 0, "max": 80, "un": "mm"}
+    "chuva": {"nome": "Chuva", "min": 0, "max": 80, "un": "mm"},
+    "porta": {"nome": "Porta do abrigo (aberta)", "min": 0, "max": 600, "un": "s"},
+    "corrente": {"nome": "Corrente", "min": 0, "max": 1000, "un": "mA"}
   }
 }

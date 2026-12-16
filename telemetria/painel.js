@@ -138,17 +138,33 @@
         if (!d) d = (b.atraso_h == null ? 1e9 : b.atraso_h) - (a.atraso_h == null ? 1e9 : a.atraso_h);
         return d * S.dir;
       }
+      if (S.ord === "sinal") {       // GOES (dBm) e celulares (qualidade) em grupos separados; vazios no fim
+        var ga = a.sinal == null ? 2 : a.rede === "goes" ? 0 : 1, gb = b.sinal == null ? 2 : b.rede === "goes" ? 0 : 1;
+        if (ga !== gb) return ga - gb;
+        if (ga === 2) return 0;
+        return (ga ? QSINAL(a.sinal) - QSINAL(b.sinal) : a.sinal - b.sinal) * S.dir;
+      }
       var x = a[S.ord], y = b[S.ord];
       if (x == null) return 1; if (y == null) return -1;
       return (typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y) * S.dir;
     });
   }
 
+  // qualidade do sinal celular (comandos AT do modem), da pior para a melhor
+  var QS = ["sem sinal", "fraco", "regular", "bom", "excelente"];
+  function QSINAL(s) { return QS.indexOf(String(s || "").toLowerCase()); }
+  function sinalHTML(e) {
+    if (e.sinal == null) return "–";
+    if (e.rede === "goes") return esc(String(e.sinal));
+    var q = QSINAL(e.sinal), cls = q < 0 ? "" : q <= 1 ? " class='p-al'" : q === 2 ? " class='p-av'" : " class='p-ok'";
+    return "<span" + cls + " title='Qualidade do sinal no último registro que a informou" + (e.sinal_em ? " (" + esc(hora(e.sinal_em)) + ")" : "") + "'>" + esc(e.sinal) + "</span>";
+  }
+
   // colunas: [chave de ordenação, rótulo curto, rótulo completo (celular e leitor de tela), numérica]
   var COLS = [
     ["nome", "Estação", "Estação"], ["tipo", "Rede / tipo", "Rede / tipo"], ["grav", "Situação", "Situação"],
     ["pct24", "24 h", "Transmissões 24 h", 1], ["pct7", "7 dias", "Transmissões 7 dias", 1], ["pct30", "30 dias", "Transmissões 30 dias", 1],
-    ["sinal", "Sinal GOES (dBm)", "Sinal GOES (dBm)", 1], ["volt", "Bateria (V)", "Bateria (V)", 1],
+    ["sinal", "Sinal", "Sinal (GOES: dBm; celular: qualidade)", 1], ["volt", "Bateria (V)", "Bateria (V)", 1],
     ["chuva24", "24 h", "Chuva 24 h (mm)", 1], ["chuva7", "7 dias", "Chuva 7 dias (mm)", 1], ["chuva30", "30 dias", "Chuva 30 dias (mm)", 1],
     ["n_sensor", "Sensores (24 h)", "Sensores (24 h)"]
   ];
@@ -184,7 +200,7 @@
       "<details class='it-nota'><summary>Como ler este painel</summary><ul>" +
       "<li><b>Ordem:</b> primeiro as estações sem transmissão, depois as atrasadas e as que pedem atenção (bateria, sensor ou menos de 80% em 7 dias). Clique no nome de uma coluna para ordenar por ela.</li>" +
       "<li><b>Transmissões:</b> % das horas (ou do intervalo da PCD, quando ela transmite de 3 em 3 h, por exemplo) com ao menos uma mensagem boa.</li>" +
-      "<li><b>Sinal GOES:</b> força do sinal (dBm) da última mensagem; as celulares não informam.</li>" +
+      "<li><b>Sinal:</b> nas GOES, força do sinal (dBm) da última mensagem; nas celulares, a qualidade (Sem sinal, Fraco, Regular, Bom, Excelente) do último registro que a trouxe. No programa novo das celulares ela é medida uma vez por dia (00:35 UTC).</li>" +
       "<li><b>Bateria:</b> em destaque a última medição; embaixo, “mín. 48 h”, a menor tensão das últimas 48 h. ▼ = abaixo de " + n1(BAIXA()) + " V.</li>" +
       "<li><b>Sensores (últimas 24 h):</b> <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita (" + faixas() + "). Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. Ficam em telemetria/limites.json.</li>" +
       "<li><b>Chuva:</b> soma das leituras da própria estação (mm); leituras negativas ou acima do limite por hora ficam fora da soma e aparecem em Sensores.</li>" +
@@ -236,7 +252,7 @@
       "<td" + L(2) + "><span><span class='it-st p-" + s.k + "'><i style='background:" + COR[s.k] + "' aria-hidden='true'>" + s.i + "</i>" + s.t + "</span><br><span class='it-cod'>" +
       hora(e.ultima) + (e.ultima ? " · " + ha(e.atraso_h) : "") + "</span></span></td>" +
       [3, 4, 5].map(function (i) { var v = e[COLS[i][0]]; return "<td class='n " + (e.ultima ? pctCls(v) : "") + "'" + L(i) + ">" + (e.ultima ? (v < 80 ? "▼ " : "") + v + "%" : "–") + "</td>"; }).join("") +
-      "<td class='n'" + L(6) + ">" + (e.sinal == null ? "–" : e.sinal) + "</td>" +
+      "<td class='n'" + L(6) + ">" + sinalHTML(e) + "</td>" +
       "<td class='n'" + L(7) + "><span><span" + (e.volt != null && e.volt < BAIXA() ? " class='p-al'" : "") + " title='Última medição'><b>" + (e.volt != null && e.volt < BAIXA() ? "▼ " : "") + n1(e.volt) + "</b>" +
       (e.volt != null && e.volt < BAIXA() ? "<span class='it-sr'> (baixa)</span>" : "") + "</span>" +
       (e.volt_min48 != null ? "<br><span class='" + (e.volt_min48 < BAIXA() ? "p-al" : "it-cod") + "' title='Menor tensão nas últimas 48 h'>mín. 48 h: " + (e.volt_min48 < BAIXA() ? "▼ " : "") + n1(e.volt_min48) + "</span>" : "") + "</span></td>" +
@@ -412,7 +428,7 @@
   }
 
   function csv() {
-    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal_dbm", "bateria_v", "bateria_min48h_v", "bateria_min7_v", "chuva24_mm", "chuva7_mm", "chuva30_mm", "sensores_24h", "alertas"];
+    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal", "bateria_v", "bateria_min48h_v", "bateria_min7_v", "chuva24_mm", "chuva7_mm", "chuva30_mm", "sensores_24h", "alertas"];
     var linhas = filtradas().map(function (e) {
       return [e.rede, e.id, e.cod, e.nome, e.municipio, e.tipo, situ(e).t, hora(e.ultima), e.atraso_h, e.pct24, e.pct7, e.pct30, e.sinal, e.volt, e.volt_min48, e.volt_min7, e.chuva24, e.chuva7, e.chuva30, (e.sensores || []).filter(function (x) { return x.agora; }).map(faixa).join(" | "), e.alertas.join(" | ")]
         .map(function (v) { v = v == null ? "" : typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";");
