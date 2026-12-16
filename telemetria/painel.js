@@ -102,7 +102,7 @@
 
   var COLS = [
     ["nome", "Estação"], ["tipo", "Rede / tipo"], ["atraso_h", "Última transmissão"], ["pct24", "24 h"], ["pct7", "7 dias"], ["pct30", "30 dias"],
-    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["volt_min48", "Menor em 48 h"], ["n_sensor", "Sensores"]
+    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["volt_min48", "Menor em 48 h"], ["chuva24", "Chuva 24 h"], ["chuva7", "7 dias"], ["chuva30", "30 dias"], ["n_sensor", "Sensores"]
   ];
 
   function monta() {
@@ -125,7 +125,7 @@
       "<p class='it-nota'>Transmissões: % das horas (ou do intervalo da PCD, quando ela transmite de 3 em 3 h, por exemplo) com ao menos uma mensagem boa. " +
       "Sinal: força do sinal GOES (dBm) da última mensagem. Bateria baixa: abaixo de " + n1(BAIXA()) + " V agora ou em algum momento nas últimas 48 h (coluna Menor em 48 h). " +
       "Sensores (últimas 24 h): <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita — " + faixas() +
-      ". Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. As faixas ficam em telemetria/limites.json.</p>";
+      ". Chuva: soma das leituras da própria estação (mm), sem comparação com satélite. Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. As faixas ficam em telemetria/limites.json.</p>";
     var $ = function (id) { return RAIZ.querySelector("#" + id); };
     $("it-rede").onchange = function () { S.rede = this.value; tabela(); };
     $("it-tipo").onchange = function () { S.tipo = this.value; tabela(); };
@@ -168,8 +168,9 @@
         "<td class='n'>" + (e.sinal == null ? "–" : e.sinal + " dBm") + "</td>" +
         "<td class='n" + (e.volt != null && e.volt < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt) + "</td>" +
         "<td class='n" + (e.volt_min48 != null && e.volt_min48 < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt_min48) + "</td>" +
+        ["chuva24", "chuva7", "chuva30"].map(function (c) { return "<td class='n'>" + (e.mede_chuva ? n1(e[c]) : "<span class='it-cod'>não mede</span>") + "</td>"; }).join("") +
         "<td>" + (ag.length ? "<span class='p-al'>" + ag.map(function (x) { return esc(faixa(x)); }).join("<br>") + "</span>" : (e.ultima ? "<span class='p-ok'>ok</span>" : "–")) + "</td></tr>";
-    }).join("") || "<tr><td colspan='10'>Nenhuma estação com esses filtros.</td></tr>";
+    }).join("") || "<tr><td colspan='13'>Nenhuma estação com esses filtros.</td></tr>";
     Array.prototype.forEach.call(RAIZ.querySelectorAll("#it-corpo tr[data-id]"), function (tr) {
       tr.onclick = function () { S.sel = tr.getAttribute("data-id"); tabela(); detalhe(); };
     });
@@ -210,9 +211,9 @@
   }
 
   function csv() {
-    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal_dbm", "bateria_v", "bateria_min48h_v", "bateria_min7_v", "sensores_24h", "alertas"];
+    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal_dbm", "bateria_v", "bateria_min48h_v", "bateria_min7_v", "chuva24_mm", "chuva7_mm", "chuva30_mm", "sensores_24h", "alertas"];
     var linhas = filtradas().map(function (e) {
-      return [e.rede, e.id, e.cod, e.nome, e.municipio, e.tipo, situ(e).t, hora(e.ultima), e.atraso_h, e.pct24, e.pct7, e.pct30, e.sinal, e.volt, e.volt_min48, e.volt_min7, (e.sensores || []).filter(function (x) { return x.agora; }).map(faixa).join(" | "), e.alertas.join(" | ")]
+      return [e.rede, e.id, e.cod, e.nome, e.municipio, e.tipo, situ(e).t, hora(e.ultima), e.atraso_h, e.pct24, e.pct7, e.pct30, e.sinal, e.volt, e.volt_min48, e.volt_min7, e.chuva24, e.chuva7, e.chuva30, (e.sensores || []).filter(function (x) { return x.agora; }).map(faixa).join(" | "), e.alertas.join(" | ")]
         .map(function (v) { v = v == null ? "" : typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";");
     });
     var b = new Blob(["﻿" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });

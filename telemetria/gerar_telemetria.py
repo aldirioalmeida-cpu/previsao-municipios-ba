@@ -7,7 +7,7 @@ Segredos (variáveis de ambiente, nunca no código): DDS_USUARIO, DDS_SENHA, DDS
 FTP_USUARIO, FTP_SENHA, FTP_HOST (opcional). Sem eles a parte correspondente só testa se o servidor responde.
 O FTP do INEMA só aceita conexões do Brasil: o workflow roda no servidor próprio em São Paulo (sp-seia).
 Sensores: faixas aceitas por tipo em telemetria/limites.json (NaN e valores fora da faixa viram alerta).
-A chuva continua guardada no histórico (para a futura área de precipitação), mas não entra no status.json.
+Chuva: só a soma das leituras da estação (24 h, 7 e 30 dias), sem comparação com satélite.
 """
 from __future__ import annotations
 
@@ -359,6 +359,11 @@ def resumo(rede, e, reg, agora):
         esp = max(1, h // iv)
         return round(min(100, 100 * rec / esp))
 
+    def soma_chuva(h):                                 # soma simples das leituras da própria estação
+        lim = slot(agora - dt.timedelta(hours=h))
+        xs = [v[4] for t, v in reg.items() if t >= lim and v[1] and v[4] is not None]
+        return round(sum(xs), 1) if xs else None
+
     lim7, lim24 = slot(agora - dt.timedelta(days=7)), slot(agora - dt.timedelta(hours=24))
     ruins7 = sum(1 for t, v in reg.items() if t >= lim7 and not v[1])
     volts = [(t, v[3]) for t, v in sorted(reg.items()) if v[3] is not None and 5 < v[3] < 20]
@@ -430,6 +435,8 @@ def resumo(rede, e, reg, agora):
         "volt": volts[-1][1] if volts else None,
         "volt_min7": min((x for t, x in volts if t >= lim7), default=None),
         "volt_min48": min((x for t, x in volts if t >= slot(agora - dt.timedelta(hours=48))), default=None),
+        "mede_chuva": any(v[4] is not None for v in reg.values()),
+        "chuva24": soma_chuva(24), "chuva7": soma_chuva(24 * 7), "chuva30": soma_chuva(24 * 30),
         "sensores": sensores, "n_sensor": len(nan) + len(fora), "alertas": alertas, "serie": serie,
     }
 
