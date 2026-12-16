@@ -107,9 +107,26 @@ def val(txt):
     return None if eh_nan(txt) else num(txt)
 
 
+# temperatura e umidade (e o ponto de orvalho, calculado delas) vêm da mesma sonda: um alerta só por sonda
+SONDAS = [(re.compile(r"^(Temperatura|Umidade) interna"), "Sensor de temperatura e umidade interna"),
+          (re.compile(r"^(Temperatura|Umidade)( do ar| média| máxima| mínima)|^Ponto de orvalho"), "Sensor de temperatura e umidade do ar"),
+          (re.compile(r"^(Temperatura|Umidade) do solo"), "Sensor de solo (temperatura e umidade, 10/30/50 cm)")]
+
+
 def checa(prob: dict, nome: str, tipo, txt, barra_ok=False):
     """Anota em prob[nome] = [motivo, valor] quando o sensor não tem leitura (NaN) ou sai da faixa do seu tipo.
-    tipo None: sensor de formato desconhecido, só checa NaN (sem ler valor vazio como falha)."""
+    tipo None: sensor de formato desconhecido, só checa NaN (sem ler valor vazio como falha).
+    Leituras da mesma sonda (SONDAS) viram um item só; NaN tem prioridade sobre fora da faixa."""
+    for rx, sonda in SONDAS:
+        if rx.search(nome):
+            nome = sonda
+            break
+    if nome in prob:
+        sub = {}
+        checa(sub, "x", tipo, txt, barra_ok)
+        if sub and sub["x"][0] == "nan" and prob[nome][0] != "nan":
+            prob[nome] = sub["x"]
+        return
     t = str(txt).replace('"', "").strip()
     if barra_ok and BARRAS.match(t):   # "//////" nas GOES: canal sem dado, não conta como falha (pedido do INEMA)
         return
