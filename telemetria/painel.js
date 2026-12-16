@@ -54,7 +54,7 @@
     P + ".it-det{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;background:#fff;position:sticky;left:0;font-size:1.06em}" +
     P + "tr.it-detrow>td{padding:6px;background:#f4f7fa!important;position:static!important;max-width:none!important;min-width:0!important;box-shadow:none!important}" +
     P + ".it-dettop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}" +
-    P + ".it-graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:8px}" + P + ".it-graf>div{max-width:480px}" +
+    P + ".it-graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:8px}" + P + ".it-graf>div{max-width:480px}" + P + ".it-hh{margin-top:14px;max-width:940px}" + P + ".it-hh h4{margin:0 0 4px;font-size:.88em;color:var(--tx2);font-weight:600}" +
     P + ".it-graf h4{margin:0 0 4px;font-size:.88em;color:var(--tx2);font-weight:600}" + P + "svg{width:100%;height:auto;display:block}" +
     P + ".it-leg{font-size:.78em;color:var(--tx2);margin-top:2px}" + P + ".it-leg i{display:inline-block;width:18px;border-top:2px dashed var(--al);vertical-align:middle;margin-right:4px}" +
     P + ".it-det table th{position:static;cursor:default}" +
@@ -328,6 +328,61 @@
     return s + (o.limTxt ? "<div class='it-leg'><i></i>" + o.limTxt + "</div>" : "");
   }
 
+  // bateria hora a hora (últimas 72 h): marcas em 00h, 06h, 12h e 18h (hora da Bahia), noite sombreada (18h–06h),
+  // linha interrompida onde não houve leitura e traços vermelhos embaixo nas horas sem transmissão
+  function graficoHoras(e) {
+    var vs = e.serie.volt_h, tx = e.serie.tx_h || "", n = vs.length, iv = e.intervalo_h || 1;
+    var ok = vs.filter(function (v) { return v != null; });
+    if (!ok.length && tx.indexOf("1") < 0) return "<p class='it-cod'>Sem transmissões nas últimas " + n + " h.</p>";
+    var lo = Math.min.apply(null, ok.concat([BAIXA()])), hi = Math.max.apply(null, ok.concat([BAIXA() + 0.5]));
+    var mn = Math.floor((lo - 0.3) * 2) / 2, mx = Math.ceil((hi + 0.3) * 2) / 2;
+    var raiz = document.getElementById("inema-telemetria");                                    // largura real: texto legível no celular
+    var W = Math.max(300, Math.min(900, (raiz && raiz.clientWidth ? raiz.clientWidth : 640) - 40)), H = W < 500 ? 110 : 130, E = 34, T = 6, B = 34, bw = (W - E - 12) / n, t0 = new Date(D.horas_ini).getTime();
+    var x = function (i) { return E + i * bw + bw / 2; }, y = function (v) { return T + H * (1 - (Math.min(Math.max(v, mn), mx) - mn) / (mx - mn)); };
+    var hl = function (i) { return (new Date(t0 + i * 36e5).getUTCHours() + 21) % 24; };        // hora da Bahia (UTC−3)
+    var dl = function (i) { var d = new Date(t0 + i * 36e5 - 3 * 36e5); return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2); };
+    var s = "", noite = -1;
+    for (var i = 0; i <= n; i++) {                                                             // faixas de noite
+      var nt = i < n && (hl(i) >= 18 || hl(i) < 6);
+      if (nt && noite < 0) noite = i;
+      if (!nt && noite >= 0) { s += "<rect x='" + (E + noite * bw) + "' y='" + T + "' width='" + ((i - noite) * bw) + "' height='" + H + "' fill='#eef1f5'/>"; noite = -1; }
+    }
+    for (i = 0; i < n; i++) {                                                                  // grade e rótulos de hora
+      var h = hl(i);
+      if (h % 6) continue;
+      s += "<line x1='" + (E + i * bw) + "' x2='" + (E + i * bw) + "' y1='" + T + "' y2='" + (T + H + 4) + "' stroke='" + (h ? "#d5dce3" : "#8d99a6") + "'" + (h ? " stroke-dasharray='2 2'" : "") + "/>" +
+        "<text x='" + (E + i * bw) + "' y='" + (T + H + 15) + "' font-size='10' fill='#52606d' text-anchor='middle'" + (h ? "" : " font-weight='700'") + ">" + ("0" + h).slice(-2) + "h</text>" +
+        (h ? "" : "<text x='" + (E + i * bw) + "' y='" + (T + H + 28) + "' font-size='10' fill='#17212b' text-anchor='middle' font-weight='700'>" + dl(i) + "</text>");
+    }
+    s += "<line x1='" + E + "' x2='" + (W - 12) + "' y1='" + (T + H) + "' y2='" + (T + H) + "' stroke='#c3ccd5'/>" +
+      "<text x='" + (E - 4) + "' y='" + (T + 4) + "' font-size='10' fill='#52606d' text-anchor='end'>" + n1(mx) + "</text>" +
+      "<text x='" + (E - 4) + "' y='" + (T + H) + "' font-size='10' fill='#52606d' text-anchor='end'>" + n1(mn) + "</text>" +
+      "<line x1='" + E + "' x2='" + (W - 12) + "' y1='" + y(BAIXA()) + "' y2='" + y(BAIXA()) + "' stroke='#b3261e' stroke-width='1.5' stroke-dasharray='5 3'/>" +
+      "<text x='" + (E - 4) + "' y='" + (y(BAIXA()) + 3) + "' font-size='10' fill='#b3261e' text-anchor='end'>" + n1(BAIXA()) + "</text>";
+    var falta = 0;
+    for (i = 0; i < n; i++) {                                                                  // horas sem transmissão (respeita o intervalo da PCD)
+      if (tx.charAt(i) === "1") continue;
+      var perto = false;
+      for (var k = Math.max(0, i - iv + 1); k <= Math.min(n - 1, i + iv - 1); k++) if (tx.charAt(k) === "1") { perto = true; break; }
+      if (perto) continue;
+      falta++;
+      s += "<rect x='" + (E + i * bw) + "' y='" + (T + H - 5) + "' width='" + Math.max(1, bw - 0.5) + "' height='5' fill='#b3261e'><title>" + dl(i) + " " + ("0" + hl(i)).slice(-2) + "h: sem transmissão</title></rect>";
+    }
+    var seg = "", pts = "";
+    vs.forEach(function (v, i) {
+      if (v == null) { if (seg.split(" ").length > 2) pts += "<polyline points='" + seg + "' fill='none' stroke='#3d4b5c' stroke-width='1.6'/>"; seg = ""; return; }
+      seg += x(i) + "," + y(v) + " ";
+      pts += "<circle cx='" + x(i) + "' cy='" + y(v) + "' r='2.2' fill='" + (v < BAIXA() ? "#b3261e" : "#3d4b5c") + "'><title>" + dl(i) + " " + ("0" + hl(i)).slice(-2) + "h: " + n1(v) + " V</title></circle>";
+    });
+    if (seg.split(" ").length > 2) pts += "<polyline points='" + seg + "' fill='none' stroke='#3d4b5c' stroke-width='1.6'/>";
+    var lo2 = ok.length ? Math.min.apply(null, ok) : null, ilo = lo2 == null ? -1 : vs.indexOf(lo2);
+    var resumo = "Bateria hora a hora nas últimas " + n + " h: " + (ok.length ? "mínimo " + n1(lo2) + " V em " + dl(ilo) + " às " + ("0" + hl(ilo)).slice(-2) + "h, último " + n1(ok[ok.length - 1]) + " V" : "sem leitura de tensão") +
+      (falta ? "; " + falta + " h sem transmissão" : "; transmissões sem falhas") + ".";
+    return "<svg viewBox='0 0 " + W + " " + (T + H + B) + "' role='img' aria-label='" + esc(resumo) + "'>" + s + pts + "</svg>" +
+      "<div class='it-leg'><i></i>bateria baixa: abaixo de " + n1(BAIXA()) + " V · <span style='display:inline-block;width:12px;height:6px;background:#eef1f5;border:1px solid #d5dce3;vertical-align:middle'></span> noite (18h–06h) · " +
+      "<span style='display:inline-block;width:12px;height:5px;background:#b3261e;vertical-align:middle'></span> sem transmissão" + (falta ? " (" + falta + " h)" : "") + " · eixo não começa em zero</div>";
+  }
+
   function detalheHTML(e) {
     var vs = e.serie.volt.filter(function (v) { return v != null; }), int = function (v) { return String(Math.round(v)); };
     var hs = e.serie.sensor.filter(function (v) { return v != null; });
@@ -342,7 +397,9 @@
       "<button type='button' class='it-btn' id='it-fecha'>Fechar ×</button></div>" +
       "<div class='it-graf'><div><h4>Transmissões por dia (%)</h4>" + grafico({ vals: e.serie.tx, dias: D.dias, min: 0, max: 100, cor: "#0b4f8a", un: "%", fmt: int, lim: 80, limTxt: "meta: 80% das transmissões", titulo: "Transmissões por dia" }) + "</div>" +
       "<div><h4>Horas com sensor sem leitura ou fora do padrão</h4>" + grafico({ vals: e.serie.sensor, dias: D.dias, min: 0, max: Math.max(4, Math.ceil(Math.max.apply(null, hs.concat([0])))), cor: "#8a5a00", un: " h", fmt: int, titulo: "Horas com problema de sensor" }) + "</div>" +
-      "<div><h4>Bateria: menor tensão do dia (V)</h4>" + gv + "</div></div>" + sensoresTab(e) + "</div>";
+      "<div><h4>Bateria: menor tensão do dia (V)</h4>" + gv + "</div></div>" +
+      (e.serie.volt_h && D.horas_ini ? "<div class='it-hh'><h4>Bateria hora a hora (V) e transmissões — últimas " + e.serie.volt_h.length + " h, hora da Bahia</h4>" + graficoHoras(e) + "</div>" : "") +
+      sensoresTab(e) + "</div>";
   }
 
   function sensoresTab(e) {

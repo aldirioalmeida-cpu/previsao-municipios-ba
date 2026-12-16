@@ -47,6 +47,9 @@ def norm(s):
     return re.sub(r"[^A-Z0-9]", "", s)
 
 
+HORAS_H = 72          # janela da série hora a hora (bateria e transmissões) no detalhe da estação
+
+
 def slot(t: dt.datetime) -> str:
     return t.astimezone(UTC).strftime("%Y%m%d%H")
 
@@ -414,6 +417,11 @@ def resumo(rede, e, reg, agora):
     serie = {"tx": [min(100, round(100 * por_dia[d.isoformat()][0] / esp_dia)) for d in dias],
              "volt": [por_dia[d.isoformat()][1] for d in dias],
              "sensor": [por_dia[d.isoformat()][2] for d in dias]}
+    # série hora a hora das últimas HORAS_H horas (para ver o ciclo da bateria e quando a transmissão falha):
+    # volt_h = tensão de cada hora (None se não veio); tx_h = "1"/"0" por hora (mensagem boa ou não)
+    hs = [slot(agora - dt.timedelta(hours=k)) for k in range(HORAS_H - 1, -1, -1)]
+    serie["volt_h"] = [(lambda v: v[3] if v and v[1] and v[3] is not None and 5 < v[3] < 20 else None)(reg.get(t)) for t in hs]
+    serie["tx_h"] = "".join("1" if reg.get(t) and reg[t][1] else "0" for t in hs)
 
     alertas = []
     if ult_dt is None:
@@ -464,7 +472,9 @@ def main():
     est = [resumo("goes", e, h["goes"].get(e["id"], {}), agora) for e in EST["goes"]]
     est += [resumo("celular", e, h["celular"].get(e["id"], {}), agora) for e in EST["celular"]]
     dias = [(agora.astimezone(FUSO).date() - dt.timedelta(days=k)).isoformat() for k in range(29, -1, -1)]
+    ini_h = dt.datetime.strptime(slot(agora - dt.timedelta(hours=HORAS_H - 1)), "%Y%m%d%H").replace(tzinfo=UTC)
     doc = {"gerado_em": agora.astimezone(FUSO).isoformat(timespec="minutes"), "dias": dias, "erros": erros,
+           "horas_ini": ini_h.isoformat().replace("+00:00", "Z"), "horas_n": HORAS_H,
            "atualizado_ate": h["ate"], "limites": LIM, "estacoes": est}
     with open(SAIDA, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
