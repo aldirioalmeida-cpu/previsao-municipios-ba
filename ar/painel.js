@@ -261,11 +261,46 @@
   function iniciaMapa() {
     var el = document.getElementById("ar-map");
     if (!window.L) { el.innerHTML = "<p style='padding:12px'>O mapa não carregou; as mesmas informações estão na lista.</p>"; return; }
-    mapa = L.map(el, { zoomSnap: .25, minZoom: 8, maxZoom: 14, scrollWheelZoom: false });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Mapa base © Esri" }).addTo(mapa);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "shadowPane", opacity: .85 }).addTo(mapa);
+    mapa = L.map(el, { zoomSnap: .25, minZoom: 6, maxZoom: 17, scrollWheelZoom: false });
+    mapa.on("focus", function () { mapa.scrollWheelZoom.enable(); });
+    mapa.on("mouseout blur", function () { mapa.scrollWheelZoom.disable(); });
+    // mapas de fundo e camadas (botão no canto superior direito)
+    var esri = function (s, o) { return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}", L.extend({ crossOrigin: true }, o || {})); };
+    var fundos = {
+      "Mapa claro": L.layerGroup([esri("Canvas/World_Light_Gray_Base", { maxZoom: 16, attribution: "Mapa base © Esri" }), esri("Canvas/World_Light_Gray_Reference", { maxZoom: 16, pane: "shadowPane", opacity: .85 })]),
+      "Satélite": L.layerGroup([esri("World_Imagery", { maxZoom: 18, attribution: "Imagem © Esri, Maxar, Earthstar Geographics" }), esri("Reference/World_Boundaries_and_Places", { maxZoom: 18, pane: "shadowPane", opacity: .9 })]),
+      "Relevo": L.layerGroup([esri("Elevation/World_Hillshade", { maxZoom: 16, attribution: "Relevo © Esri" }), esri("Canvas/World_Light_Gray_Reference", { maxZoom: 16, pane: "shadowPane", opacity: .9 })]),
+      "Topográfico": esri("World_Topo_Map", { maxZoom: 18, attribution: "Mapa © Esri" })
+    };
+    fundos["Mapa claro"].addTo(mapa);
+    mapa.createPane("arMun"); mapa.getPane("arMun").style.zIndex = 420; mapa.getPane("arMun").style.pointerEvents = "none";
+    var mun = L.geoJSON(null, { pane: "arMun", style: { color: "#7a5c2e", weight: 1.1, opacity: .85, fill: false }, interactive: false }), munOk = false;
+    var vias = esri("Reference/World_Transportation", { maxZoom: 18, pane: "shadowPane", opacity: .8 });
+    var ventoCam = L.layerGroup();   // só um interruptor: as setas fazem parte do ícone de cada estação
+    if (S.vento !== false) ventoCam.addTo(mapa);
+    mapa.on("overlayadd overlayremove", function (ev) {
+      if (ev.layer === ventoCam) { S.vento = ev.type === "overlayadd"; atualiza(); return; }
+      if (ev.layer !== mun || ev.type !== "overlayadd" || munOk) return;
+      munOk = true;
+      (window.INEMA && INEMA.municipiosGeo ? INEMA.municipiosGeo() : fetch(CDN + "@main/extremos/municipios_ba.geojson").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }))
+        .then(function (gj) { mun.addData(gj); })
+        .catch(function () { munOk = false; mapa.removeLayer(mun); alert("Não foi possível carregar os limites dos municípios. Tente de novo."); });
+    });
+    L.control.layers(fundos, { "Setas de vento (modelo)": ventoCam, "Limites dos municípios": mun, "Rodovias": vias }, { collapsed: true, position: "topright" }).addTo(mapa);
     var ativas = D.estacoes.filter(ativa);       // paradas há mais de 3 dias ficam só na lista
-    mapa.fitBounds(L.latLngBounds((ativas.length ? ativas : D.estacoes).map(function (e) { return [e.lat, e.lon]; })).pad(.12));
+    var lim = L.latLngBounds((ativas.length ? ativas : D.estacoes).map(function (e) { return [e.lat, e.lon]; })).pad(.12);
+    var enquadra = function () { mapa.invalidateSize(false); mapa.fitBounds(lim); };
+    enquadra();
+    // botão para voltar a enquadrar as estações (abaixo do + e −)
+    var Centro = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar");
+      d.innerHTML = "<a href='#' role='button' title='Centralizar o mapa nas estações' aria-label='Centralizar o mapa nas estações' style='font-size:18px;line-height:30px'>⌖</a>";
+      L.DomEvent.disableClickPropagation(d);
+      d.firstChild.onclick = function (ev) { ev.preventDefault(); enquadra(); };
+      return d; } });
+    new Centro().addTo(mapa);
+    // clique fora das estações: desmarca a estação escolhida
+    mapa.on("click", function () { if (!S.sid) return; S.sid = null; atualiza(); detalhe(); var a = document.getElementById("ar-anun"); if (a) a.textContent = "Nenhuma estação marcada"; });
     ativas.forEach(function (e) {
       var m = L.marker([e.lat, e.lon], { icon: L.divIcon({ className: "", html: "", iconSize: [32, 32], iconAnchor: [16, 16] }), keyboard: true, alt: e.nome }).addTo(mapa);
       m.on("click", function () { abreEst(e.id); });
@@ -305,7 +340,7 @@
       var c = cor(iq), sg = sinal(e.id, pp, t, iq), w = (VE[e.id] || {})[t], sel = e.id === S.sid;
       if (marcas[e.id]) {
         var r = sel ? 15 : 13;
-        var svg = "<svg viewBox='0 0 64 64' width='64' height='64' aria-hidden='true'>" + seta(w ? w[0] : null, w ? w[1] : null, r) +
+        var svg = "<svg viewBox='0 0 64 64' width='64' height='64' aria-hidden='true'>" + (S.vento === false ? "" : seta(w ? w[0] : null, w ? w[1] : null, r)) +
           "<circle cx='32' cy='32' r='" + r + "' fill='" + (mede ? c.c : "#fff") + "' stroke='" + (sel ? "#0b4f8a" : "#1d2733") + "' stroke-width='" + (sel ? 3.5 : 2) + "'" + (mede && iq != null && sg.s !== "?" ? "" : " stroke-dasharray='3 2'") + (mede ? "" : " opacity='.75'") + "/>" +
           "<text x='32' y='36' text-anchor='middle' font-size='11' font-weight='700' fill='" + (mede ? c.t : "#52606d") + "'>" + (iq == null ? (mede ? "–" : "") : Math.round(iq)) + "</text>" +
           (sg.s ? "<circle cx='" + (32 + r - 1) + "' cy='" + (32 - r + 1) + "' r='7' fill='#fff' stroke='#1d2733' stroke-width='1.5'/><text x='" + (32 + r - 1) + "' y='" + (32 - r + 4.5) + "' text-anchor='middle' font-size='10' font-weight='700' fill='#1d2733'>" + sg.s + "</text>" : "") + "</svg>";
@@ -340,7 +375,14 @@
 
   // ---------- detalhe e histórico ----------
   function detalhe() {
-    var e = EST[S.sid]; if (!e) return;
+    var e = EST[S.sid];
+    if (!e) {   // nenhuma estação marcada (clique fora das estações no mapa)
+      var op0 = "<option value=''>— escolha —</option>" + D.estacoes.map(function (x) { return "<option value='" + x.id + "'>" + esc(x.nome + " — " + x.municipio) + "</option>"; }).join("");
+      document.getElementById("ar-det").innerHTML = "<h3 id='ar-dtit' tabindex='-1'>Histórico</h3><p class='ar-cod' style='font-size:.95em'>Clique numa estação no mapa ou na lista, ou escolha aqui, para ver o histórico e exportar os dados.</p>" +
+        "<div class='ar-ctl'><label>Estação <select id='ar-dse'>" + op0 + "</select></label></div>";
+      document.getElementById("ar-dse").onchange = function () { if (this.value) abreEst(this.value); };
+      return;
+    }
     if (!S.dpol || e.poluentes.indexOf(S.dpol) < 0) S.dpol = (e.pior && e.pior.pol) || e.poluentes[0];
     var el = document.getElementById("ar-det");
     var opE = D.estacoes.map(function (x) { return "<option value='" + x.id + "'" + (x.id === S.sid ? " selected" : "") + ">" + esc(x.nome + " — " + x.municipio) + "</option>"; }).join("");
