@@ -1,0 +1,507 @@
+/* INEMA · Tempo e Clima — Mapas dos modelos (ECMWF × GFS × ICON).
+   Duas abas:
+     Curto prazo  0 a 72 h: Bahia e vizinhança de 3 em 3 h (chuva 3/6/12 h, índices de instabilidade, umidade, rajada)
+                  e América do Sul de 6 em 6 h (850, 500 e 200 hPa). Barra de tempo, animação, situações prontas,
+                  atalhos de teclado e estado no endereço (#...) para compartilhar.   -> mapas/gerar_curto.py
+     Dia a dia    5 dias, chuva acumulada 5/10/15 dias, consenso e incerteza.        -> mapas/gerar_mapas.py
+   Os mapas são PNG publicados no ramo "mapas"; os índices (info.json, curto.json) vêm pelo jsDelivr.
+   Uso no site:  <div id="inema-mod"></div><script src="…/modelos/painel.js"></script>              */
+(function () {
+  var raiz = document.getElementById("inema-mod");
+  if (!raiz) return;
+  var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
+  var URL_DADOS = window.INEMA_MOD_DADOS || "https://cdn.jsdelivr.net/gh/" + REPO + "@mapas/";
+  var URL_IMG = window.INEMA_MOD_IMG || "https://raw.githubusercontent.com/" + REPO + "/mapas/";
+  var MODELOS = [["ecmwf", "ECMWF"], ["gfs", "GFS"], ["icon", "ICON"]];
+  var DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  var css = [
+    "#inema-mod{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--vd:#2e6b4f;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1400px;margin:0 auto}",
+    "#inema-mod *{box-sizing:border-box}",
+    "#inema-mod h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}",
+    "#inema-mod .im-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.875rem;margin:0 0 .8rem}",
+    "#inema-mod .im-nav a{color:var(--az)}",
+    "#inema-mod .im-meta{color:var(--tx2);font-size:.875rem;margin-bottom:.6rem}",
+    "#inema-mod .im-meta b{color:var(--tx)}",
+    "#inema-mod .im-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}",
+    "#inema-mod .im-status.err{background:#fdecea;color:#8a1c12}",
+    "#inema-mod .im-aviso{padding:.5rem .8rem;border-radius:6px;background:#fff4e5;color:#7a4b00;font-size:.875rem;margin:.4rem 0}",
+    "#inema-mod .im-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .25rem}",
+    "#inema-mod .im-bts{display:flex;flex-wrap:wrap;gap:.35rem}",
+    "#inema-mod button{font:inherit}",
+    "#inema-mod .im-bts button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.42rem .8rem;min-height:34px;border-radius:999px;cursor:pointer;font-size:.9rem}",
+    "#inema-mod .im-bts button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}",
+    "#inema-mod .im-bts.vis button[aria-pressed=true]{background:var(--vd);border-color:var(--vd)}",
+    "#inema-mod .im-bts.sit button{border-radius:6px}",
+    "#inema-mod .im-bts.sit button[aria-pressed=true]{background:#5b2c83;border-color:#5b2c83}",
+    "#inema-mod button:focus-visible,#inema-mod select:focus-visible,#inema-mod input:focus-visible,#inema-mod a:focus-visible{outline:3px solid #ffd400;outline-offset:2px;box-shadow:0 0 0 5px #1d2733}",
+    "#inema-mod .im-abas{display:flex;gap:.25rem;border-bottom:2px solid var(--ln);margin:.6rem 0 .4rem}",
+    "#inema-mod .im-abas button{border:0;background:none;padding:.55rem 1rem;min-height:40px;font-size:1rem;font-weight:600;color:var(--tx2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}",
+    "#inema-mod .im-abas button[aria-selected=true]{color:var(--az);border-bottom-color:var(--az)}",
+    "#inema-mod .im-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.2rem 1.2rem;align-items:end}",
+    "#inema-mod select{font:inherit;font-size:.95rem;padding:.4rem .5rem;min-height:36px;border:1px solid #9aa7b4;border-radius:6px;background:#fff;color:var(--tx);width:100%}",
+    "#inema-mod .im-tempo{position:sticky;top:0;z-index:5;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:.5rem .7rem;margin:.8rem 0 .2rem;display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.06)}",
+    "#inema-mod .im-tempo input[type=range]{flex:1 1 260px;min-width:180px;accent-color:var(--az);height:32px}",
+    "#inema-mod .im-tempo .im-hora{font-weight:600;min-width:15.5rem;font-size:.95rem}",
+    "#inema-mod .im-tempo .im-hora span{display:block;font-weight:400;font-size:.8rem;color:var(--tx2)}",
+    "#inema-mod .im-pq{border:1px solid var(--ln);background:#fff;border-radius:6px;min-width:36px;min-height:36px;cursor:pointer;font-size:1rem;color:var(--tx)}",
+    "#inema-mod .im-pq:disabled{opacity:.35;cursor:default}",
+    "#inema-mod .im-play{border:1px solid var(--vd);background:#fff;color:var(--vd);padding:.42rem .9rem;min-height:36px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:600}",
+    "#inema-mod .im-play[aria-pressed=true]{background:var(--vd);color:#fff}",
+    "#inema-mod .im-play:disabled{opacity:.4;cursor:default}",
+    "#inema-mod .im-tempo select{width:auto;min-height:36px;font-size:.875rem}",
+    "#inema-mod .im-grade{display:grid;gap:.8rem;margin-top:.8rem}",
+    "#inema-mod .im-grade.c3{grid-template-columns:repeat(3,minmax(0,1fr))}",
+    "#inema-mod .im-grade.c1{grid-template-columns:minmax(0,1fr);max-width:920px}",
+    "#inema-mod .im-grade.c2{grid-template-columns:repeat(2,minmax(0,1fr))}",
+    "#inema-mod .im-grade.c5{grid-template-columns:repeat(3,minmax(0,1fr))}",
+    "#inema-mod figure{margin:0;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:#fff}",
+    "#inema-mod figcaption{padding:.4rem .7rem;font-size:.875rem;font-weight:600;background:#f3f6f9;border-bottom:1px solid var(--ln);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#inema-mod figcaption span{display:block;font-weight:400;font-size:.8rem;color:var(--tx2);overflow:hidden;text-overflow:ellipsis}",
+    "#inema-mod figure a{display:block}",
+    "#inema-mod figure img{display:block;width:100%;height:auto}",
+    "#inema-mod .im-falta{padding:3rem 1rem;text-align:center;color:var(--tx2);font-size:.9rem}",
+    "#inema-mod .im-nota{color:var(--tx2);font-size:.875rem;margin-top:.8rem}",
+    "#inema-mod .im-linha{display:flex;flex-wrap:wrap;gap:.35rem .8rem;align-items:center}",
+    "#inema-mod .im-expl{font-size:.875rem;color:var(--tx2);margin:.6rem 0 0;padding:.5rem .8rem;background:#f3f6f9;border-radius:6px}",
+    "#inema-mod .im-sitexp{font-size:.875rem;color:#3d2a52;background:#f4eff9;border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 0}",
+    "#inema-mod details.im-atalhos{margin-top:.8rem;font-size:.875rem;color:var(--tx2)}",
+    "#inema-mod details.im-atalhos summary{cursor:pointer;font-weight:600;color:var(--az);min-height:32px;display:inline-flex;align-items:center}",
+    "#inema-mod kbd{font:inherit;font-size:.8rem;border:1px solid #b9c3cd;border-bottom-width:2px;border-radius:4px;padding:0 .3rem;background:#f7f9fb;color:var(--tx)}",
+    "#inema-mod .im-copiar{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:.35rem .7rem;min-height:34px;cursor:pointer;font-size:.875rem;color:var(--az)}",
+    "@media (max-width:1000px){#inema-mod .im-grade.c3,#inema-mod .im-grade.c5,#inema-mod .im-grade.c2{grid-template-columns:minmax(0,1fr)}}",
+    "@media (max-width:760px){#inema-mod .im-tempo{position:static}#inema-mod .im-tempo .im-hora{min-width:0;flex:1 1 100%}}"
+  ].join("\n");
+  var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+
+  raiz.innerHTML =
+    "<h2>Mapas dos modelos</h2>" +
+    "<div class='im-nav'><b>Meteorologia:</b><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a>" +
+    "<a href='/inema/meteorologia/satelite'>Satélite</a></div>" +
+    "<div class='im-meta' id='im-meta'></div>" +
+    "<div class='im-status' id='im-status'>Buscando os mapas…</div>" +
+    "<div id='im-conteudo' hidden>" +
+      "<div id='im-avisos'></div>" +
+      "<div class='im-abas' role='tablist' aria-label='Escala da previsão'>" +
+        "<button type='button' role='tab' id='im-aba-curto' aria-controls='im-curto' aria-selected='true'>Curto prazo · 0 a 72 h</button>" +
+        "<button type='button' role='tab' id='im-aba-dia' aria-controls='im-dia' aria-selected='false'>Dia a dia · 5 dias</button>" +
+      "</div>" +
+      "<section id='im-curto' role='tabpanel' aria-labelledby='im-aba-curto'></section>" +
+      "<section id='im-dia' role='tabpanel' aria-labelledby='im-aba-dia' hidden></section>" +
+    "</div>";
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rodada(r) { if (!r) return "–"; var m = r.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/); return m ? m[3] + "/" + m[2] + " " + m[4] + " UTC" : r; }
+  function dataRod(r) { var m = r && r.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4])) : null; }
+  function pad(n) { return ("0" + n).slice(-2); }
+  function botoes(id, itens, atual, attr) {
+    $(id).innerHTML = itens.map(function (it) {
+      return "<button type='button' data-" + attr + "='" + esc(it[0]) + "' aria-pressed='" + (String(it[0]) === String(atual)) + "'" +
+        (it[2] ? " title='" + esc(it[2]) + "'" : "") + ">" + esc(it[1]) + "</button>";
+    }).join("");
+  }
+  function caixa(cap, url, alt) {
+    return "<figure>" + (cap || "") + "<a href='" + url + "' target='_blank' rel='noopener' title='" + esc(alt) + " — abrir em tamanho cheio'>" +
+      "<img alt='" + esc(alt) + "' src='" + url + "' " +
+      "onerror=\"this.parentNode.outerHTML='<div class=&quot;im-falta&quot;>Mapa indisponível.</div>'\"></a></figure>";
+  }
+
+  var aba = "curto", info = null, curto = null;
+
+  // ====================================================================== CURTO PRAZO
+  var C = { r: "ne", v: "chuva3", h: 3, m: "todos", sit: "" };
+  var GRUPOS_NE = ["Chuva", "Convecção", "Umidade e temperatura", "Vento"];
+  var VARS_AS = [["pnmm850", "Pressão e vento em 850 hPa"], ["sl850", "Linhas de corrente e convergência em 850 hPa"],
+                 ["z500", "500 hPa: geopotencial e vorticidade"], ["j200", "200 hPa: jato e divergência"],
+                 ["pw", "Água precipitável + vento em 850 hPa"], ["chuva6", "Chuva em 6 h + pressão"]];
+  var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", cape: "CAPE", cin: "CIN (só GFS)",
+                   li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", cis: "Cisalhamento 10 m–500 hPa",
+                   pw: "Água precipitável", ur850: "Umidade em 850 hPa", ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
+                   t2: "Temperatura a 2 m", rajada: "Rajada a 10 m" };
+  var FALTA = { cin: "Este modelo não publica a CIN nos dados abertos; ela está disponível só no GFS." };
+  // Situações de previsão: trocam recorte, variável e horário de uma vez. hora = hora UTC preferida (null = mantém)
+  var SITS = [
+    ["conv", "Convecção", { r: "ne", v: "cape", hora: 18 }, "CAPE com vento em 850 hPa na tarde (15h). Veja também LI, K, Total Totals, CIN e cisalhamento com ↑ ↓."],
+    ["chuva", "Chuva", { r: "ne", v: "chuva3", hora: null }, "Chuva em 3 h. Troque para 6 ou 12 h na lista de variáveis."],
+    ["sin", "Sistemas sinóticos", { r: "as", v: "sl850", hora: 12 }, "Linhas de corrente e convergência em 850 hPa (ZCAS, ondas de leste). Veja 500 hPa (cavados, VCAN) e 200 hPa (jato, divergência)."],
+    ["vento", "Vento e frentes", { r: "as", v: "pnmm850", hora: 12 }, "Pressão ao nível do mar e vento em 850 hPa: frentes frias, alta subtropical e alísios. Na Bahia, veja a rajada."],
+    ["umid", "Umidade disponível", { r: "ne", v: "pw", hora: 18 }, "Água precipitável com vento em 850 hPa: onde há umidade para chuva volumosa."],
+    ["seco", "Ar seco e queimadas", { r: "ne", v: "ur2", hora: 18 }, "Umidade relativa a 2 m na tarde (15h). Valores abaixo de 30 % favorecem incêndios."],
+    ["calor", "Calor", { r: "ne", v: "t2", hora: 18 }, "Temperatura a 2 m na tarde (15h), com vento a 10 m."]
+  ];
+
+  function lerHash() {
+    var q = {}; (location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var kv = p.split("="); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ""); });
+    if (q.aba === "dia") aba = "dia";
+    if (q.r === "ne" || q.r === "as") C.r = q.r;
+    if (q.v) C.v = q.v;
+    if (q.h && !isNaN(+q.h)) C.h = +q.h;
+    if (q.m) C.m = q.m;
+  }
+  function gravaHash() {
+    var h = aba === "dia" ? "aba=dia" : "r=" + C.r + "&v=" + C.v + "&h=" + C.h + "&m=" + C.m;
+    try { history.replaceState(null, "", location.pathname + location.search + "#" + h); } catch (e) {}
+  }
+
+  function modsCurto() { return MODELOS.filter(function (m) { return curto && curto.modelos[m[0]]; }); }
+  function rodRef() { var ms = modsCurto(); return ms.length ? curto.modelos[(curto.modelos.ecmwf ? "ecmwf" : ms[0][0])].rodada : null; }
+  function passoRec() { return C.r === "as" ? 6 : 3; }
+  function horasDisp() {   // passos com mapa da variável em algum modelo
+    var s = {};
+    modsCurto().forEach(function (m) { ((curto.modelos[m[0]].mapas[C.r] || {})[C.v] || []).forEach(function (h) { s[h] = 1; }); });
+    return Object.keys(s).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function varsRec() {
+    var s = {};
+    modsCurto().forEach(function (m) { Object.keys(curto.modelos[m[0]].mapas[C.r] || {}).forEach(function (v) { s[v] = 1; }); });
+    return s;
+  }
+  function horaTxt(h) {
+    var r = dataRod(rodRef()); if (!r) return "+" + h + " h";
+    var v = new Date(r.getTime() + h * 36e5), l = new Date(v.getTime() - 3 * 36e5);
+    return { loc: DSEM[l.getUTCDay()] + " " + pad(l.getUTCDate()) + "/" + pad(l.getUTCMonth() + 1) + " " + pad(l.getUTCHours()) + "h",
+             utc: pad(v.getUTCHours()) + " UTC" };
+  }
+  function horaPara(utc) {   // primeiro passo (≥ 3 h) com hora UTC = utc
+    var r = dataRod(rodRef()), hs = horasDisp();
+    if (!r || utc === null) return null;
+    for (var i = 0; i < hs.length; i++) if (hs[i] >= 3 && (r.getUTCHours() + hs[i]) % 24 === utc) return hs[i];
+    return null;
+  }
+  function ajustaHora() {
+    var hs = horasDisp();
+    if (!hs.length) return;
+    if (hs.indexOf(C.h) < 0) {   // vai para o passo disponível mais próximo
+      var melhor = hs[0];
+      hs.forEach(function (h) { if (Math.abs(h - C.h) < Math.abs(melhor - C.h)) melhor = h; });
+      C.h = melhor;
+    }
+  }
+
+  function montaCurto() {
+    $("im-curto").innerHTML =
+      "<div class='im-rot'>Situação de previsão</div><div class='im-bts sit' id='im-sits'></div>" +
+      "<p class='im-sitexp' id='im-sitexp' hidden></p>" +
+      "<div class='im-ctl'>" +
+        "<div><div class='im-rot'>Recorte</div><div class='im-bts' id='im-rec'></div></div>" +
+        "<div><div class='im-rot'><label for='im-var'>Variável</label></div><select id='im-var'></select></div>" +
+        "<div><div class='im-rot'>Modelos</div><div class='im-bts vis' id='im-mods'></div></div>" +
+      "</div>" +
+      "<div class='im-tempo' role='group' aria-label='Horário da previsão'>" +
+        "<button type='button' class='im-pq' id='im-ant' aria-label='Horário anterior' title='Anterior (←)'>◀</button>" +
+        "<input type='range' id='im-slider' min='0' max='0' step='1' value='0' aria-label='Horário da previsão'>" +
+        "<button type='button' class='im-pq' id='im-prox' aria-label='Próximo horário' title='Próximo (→)'>▶</button>" +
+        "<div class='im-hora' id='im-hora' aria-live='polite'></div>" +
+        "<button type='button' class='im-play' id='im-cplay' aria-pressed='false' title='Animar (barra de espaço)'>▶ Animar</button>" +
+        "<label class='im-nota' style='margin:0'>Velocidade <select id='im-vel'><option value='1400'>lenta</option><option value='800' selected>média</option><option value='450'>rápida</option></select></label>" +
+      "</div>" +
+      "<div class='im-grade' id='im-cgrade'></div>" +
+      "<div class='im-linha' style='margin-top:.6rem'><button type='button' class='im-copiar' id='im-copiar'>Copiar link desta tela</button><span class='im-nota' id='im-copiado' style='margin:0'></span></div>" +
+      "<details class='im-atalhos'><summary>Atalhos de teclado</summary><p>" +
+        "<kbd>←</kbd> <kbd>→</kbd> horário anterior/próximo · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> 24 horas · " +
+        "<kbd>↑</kbd> <kbd>↓</kbd> variável anterior/próxima · <kbd>espaço</kbd> animar · <kbd>1</kbd> ECMWF · <kbd>2</kbd> GFS · <kbd>3</kbd> ICON · " +
+        "<kbd>0</kbd> os três lado a lado · <kbd>R</kbd> troca o recorte · <kbd>P</kbd> próxima situação</p></details>" +
+      "<p class='im-nota'>Bahia e vizinhança: de 3 em 3 horas, até 72 h; o entorno aparece mais claro para destacar a Bahia. América do Sul: de 6 em 6 horas. " +
+      "Horários na hora da Bahia (UTC−3). Chuva em 3, 6 e 12 h: acumulado que termina no horário escolhido. " +
+      "LI calculado com a parcela de superfície (2 m) até 500 hPa; K e Total Totals com 850, 700 e 500 hPa; cisalhamento entre o vento a 10 m e em 500 hPa (≈ 0–6 km). " +
+      "O ECMWF publica a CAPE mais instável (MUCAPE), o GFS a CAPE de superfície e o ICON a CAPE de camada de mistura: compare tendências, não só valores. " +
+      "Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
+    botoes("im-sits", SITS.map(function (s) { return [s[0], s[1], s[3]]; }), C.sit, "s");
+    $("im-sits").onclick = function (e) { var b = e.target.closest("button"); if (b) aplicaSit(b.getAttribute("data-s")); };
+    $("im-rec").onclick = function (e) { var b = e.target.closest("button"); if (b) trocaRec(b.getAttribute("data-r")); };
+    $("im-var").onchange = function () { C.v = this.value; C.sit = ""; ajustaHora(); desenhaCurto(); };
+    $("im-mods").onclick = function (e) { var b = e.target.closest("button"); if (b) { C.m = b.getAttribute("data-m"); desenhaCurto(); } };
+    $("im-slider").oninput = function () { var hs = horasDisp(); C.h = hs[+this.value]; paraCurto(); desenhaCurto(); };
+    $("im-ant").onclick = function () { paraCurto(); passo(-1); };
+    $("im-prox").onclick = function () { paraCurto(); passo(1); };
+    $("im-cplay").onclick = function () { if (animC) paraCurto(); else animaCurto(); };
+    $("im-vel").onchange = function () { if (animC) { paraCurto(); animaCurto(); } };
+    $("im-copiar").onclick = function () {
+      gravaHash();
+      var ok = function () { $("im-copiado").textContent = "Link copiado."; setTimeout(function () { $("im-copiado").textContent = ""; }, 2500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(ok, function () { $("im-copiado").textContent = location.href; });
+      else $("im-copiado").textContent = location.href;
+    };
+  }
+
+  function aplicaSit(id) {
+    var s = SITS.filter(function (x) { return x[0] === id; })[0]; if (!s) return;
+    paraCurto();
+    C.sit = id; C.r = s[2].r; C.v = s[2].v;
+    var h = horaPara(s[2].hora); if (h !== null) C.h = h;
+    ajustaHora(); desenhaCurto();
+  }
+  function trocaRec(r) {
+    if (r === C.r) return;
+    C.r = r; C.sit = "";
+    if (!varsRec()[C.v]) C.v = r === "as" ? "pnmm850" : "chuva3";
+    if (C.h % passoRec()) C.h -= C.h % passoRec();
+    ajustaHora(); desenhaCurto();
+  }
+  function passo(n) {
+    var hs = horasDisp(), i = hs.indexOf(C.h);
+    if (i < 0) return;
+    i = Math.max(0, Math.min(hs.length - 1, i + n));
+    C.h = hs[i]; desenhaCurto();
+  }
+  function listaVars() {
+    var vs = varsRec(), h = "";
+    if (C.r === "as") {
+      h = VARS_AS.filter(function (v) { return vs[v[0]]; }).map(function (v) { return "<option value='" + v[0] + "'>" + esc(v[1]) + "</option>"; }).join("");
+    } else {
+      GRUPOS_NE.forEach(function (g) {
+        var ops = Object.keys(NOMES_NE).filter(function (k) { return vs[k] && curto.variaveis[k] && curto.variaveis[k].grupo === g; });
+        if (ops.length) h += "<optgroup label='" + esc(g) + "'>" + ops.map(function (k) { return "<option value='" + k + "'>" + esc(NOMES_NE[k]) + "</option>"; }).join("") + "</optgroup>";
+      });
+    }
+    return h;
+  }
+  function ordemVars() { var o = []; Array.prototype.forEach.call($("im-var").options, function (x) { o.push(x.value); }); return o; }
+
+  function arqCurto(m, h) { return m + "_" + C.r + "_" + C.v + "_" + ("00" + h).slice(-3) + ".png"; }
+  function urlCurto(m, h) { return URL_IMG + arqCurto(m, h) + "?v=" + encodeURIComponent(curto.gerado_em || ""); }
+  function figCurto(m, nome) {
+    var x = curto.modelos[m], tem = x && ((x.mapas[C.r] || {})[C.v] || []).indexOf(C.h) >= 0;
+    if (!x) return "<figure><figcaption>" + esc(nome) + "</figcaption><div class='im-falta'>" + esc(nome) + " indisponível nesta atualização" + (curto.erros[m] ? " (" + esc(curto.erros[m]) + ")" : "") + ".</div></figure>";
+    if (!tem) {
+      var temVar = ((x.mapas[C.r] || {})[C.v] || []).length > 0;
+      return "<figure><figcaption>" + esc(nome) + "<span>rodada " + esc(rodada(x.rodada)) + "</span></figcaption><div class='im-falta'>" +
+        (!temVar ? esc(FALTA[C.v] || "Esta variável não está disponível para o " + nome + ".") : "Sem mapa neste horário (" + (C.h === 0 ? "a hora 0 não tem chuva nem rajada" : "+" + C.h + " h") + ").") + "</div></figure>";
+    }
+    return caixa("", urlCurto(m, C.h), nome + " · " + (C.r === "as" ? VARS_AS.filter(function (v) { return v[0] === C.v; })[0][1] : NOMES_NE[C.v]) + " · +" + C.h + " h");
+  }
+
+  function desenhaCurto() {
+    if (!curto) return;
+    botoes("im-sits", SITS.map(function (s) { return [s[0], s[1], s[3]]; }), C.sit, "s");
+    var sx = SITS.filter(function (s) { return s[0] === C.sit; })[0];
+    $("im-sitexp").hidden = !sx; if (sx) $("im-sitexp").textContent = sx[3];
+    botoes("im-rec", [["ne", "Bahia e vizinhança"], ["as", "América do Sul"]], C.r, "r");
+    var vs = varsRec(); if (!vs[C.v]) { var o0 = Object.keys(vs); C.v = C.r === "as" ? (vs.pnmm850 ? "pnmm850" : o0[0]) : (vs.chuva3 ? "chuva3" : o0[0]); }
+    $("im-var").innerHTML = listaVars(); $("im-var").value = C.v;
+    botoes("im-mods", [["todos", "Os três lado a lado"]].concat(MODELOS), C.m, "m");
+    ajustaHora();
+    var hs = horasDisp(), i = hs.indexOf(C.h);
+    $("im-slider").max = Math.max(0, hs.length - 1); $("im-slider").value = Math.max(0, i);
+    $("im-ant").disabled = i <= 0; $("im-prox").disabled = i >= hs.length - 1;
+    var t = horaTxt(C.h);
+    $("im-hora").innerHTML = (typeof t === "string" ? esc(t) : esc(t.loc) + " <span>" + esc(t.utc) + " · +" + C.h + " h da rodada " + esc(rodada(rodRef())) + "</span>");
+    $("im-slider").setAttribute("aria-valuetext", typeof t === "string" ? t : t.loc + ", mais " + C.h + " horas");
+    var g = $("im-cgrade"), h = "";
+    if (!hs.length) { g.className = "im-grade c1"; g.innerHTML = "<div class='im-falta'>Esta variável não foi gerada nesta atualização.</div>"; gravaHash(); return; }
+    if (C.m === "todos") { g.className = "im-grade c3"; MODELOS.forEach(function (m) { h += figCurto(m[0], m[1]); }); }
+    else { g.className = "im-grade c1"; var mm = MODELOS.filter(function (m) { return m[0] === C.m; })[0] || MODELOS[0]; h = figCurto(mm[0], mm[1]); }
+    g.innerHTML = h;
+    gravaHash();
+  }
+
+  var animC = null;
+  function paraCurto() { if (animC) { clearInterval(animC); animC = null; } var b = $("im-cplay"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Animar"; } }
+  function animaCurto() {
+    var hs = horasDisp(); if (hs.length < 2) return;
+    var ms = C.m === "todos" ? MODELOS.map(function (m) { return m[0]; }) : [C.m];
+    hs.forEach(function (h) { ms.forEach(function (m) { if (curto.modelos[m]) { var im = new Image(); im.src = urlCurto(m, h); } }); });
+    var b = $("im-cplay"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
+    animC = setInterval(function () {
+      var hs2 = horasDisp(), i = hs2.indexOf(C.h);
+      C.h = hs2[(i + 1) % hs2.length]; desenhaCurto();
+    }, +$("im-vel").value || 800);
+  }
+
+  // ====================================================================== DIA A DIA (painel anterior)
+  var VARS = [["chuva", "Chuva"], ["chuva5", "Chuva 5 dias"], ["chuva10", "Chuva 10 dias"], ["chuva15", "Chuva 15 dias"],
+              ["tmax", "Temp. máxima"], ["tmin", "Temp. mínima"], ["urmin", "Umidade mínima"],
+              ["vento", "Vento a 10 m"], ["pnmm850", "Pressão + 850 hPa"], ["v200", "200 hPa"]];
+  var ACUM = { chuva5: 5, chuva10: 10, chuva15: 15 };
+  var CONSENSO = { chuva: 1, tmax: 1, chuva5: 1 };
+  var SINOTICAS = { pnmm850: 1, v200: 1 };
+  var dias = [], sel = { v: "chuva", d: 0, vis: "comparar" };
+  try { var gd = JSON.parse(localStorage.getItem("inemaModelos") || "{}"); if (gd.v) sel.v = gd.v; if (gd.vis) sel.vis = gd.vis; } catch (e) {}
+  function rotDia(iso) { var p = iso.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]); return DSEM[d.getDay()] + " " + p[2] + "/" + p[1]; }
+  function img(arq) { return URL_IMG + arq + "?v=" + encodeURIComponent(info.gerado_em || ""); }
+  function guarda() { try { localStorage.setItem("inemaModelos", JSON.stringify({ v: sel.v, vis: sel.vis })); } catch (e) {} }
+  function rotK(k) { return k === "an" ? "Análise" : rotDia(dias[k]); }
+  function caixaDia(cap, arq, alt) { return caixa("", img(arq), alt); }
+  function periodoAc(a) {
+    if (!a) return "";
+    var de = a.de.slice(8, 10) + "/" + a.de.slice(5, 7), h = +a.ate.slice(11, 13), d = new Date(a.ate.slice(0, 10) + "T12:00");
+    if (h === 0) d.setDate(d.getDate() - 1);
+    return de + " a " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + (h === 0 ? " 24h" : " " + pad(h) + "h");
+  }
+  function figura(modelo, nomeMod, k, legenda, v) {
+    v = v || sel.v;
+    var ok = info.modelos[modelo], n = ACUM[v];
+    var arq = modelo + "_" + v + (n ? "" : (k === "an" ? "_an" : "_d" + k)) + ".png";
+    var ac = n && ok && ok.acumulados ? ok.acumulados[String(n)] : null;
+    var cap = "<figcaption>" + esc(legenda) + "<span>" + (ok ? (ac ? esc(periodoAc(ac)) + " · " : "") + "rodada " + esc(rodada(ok.rodada)) : "") + "</span></figcaption>";
+    if (!ok) return "<figure>" + cap + "<div class='im-falta'>" + esc(nomeMod) + " indisponível nesta atualização.</div></figure>";
+    if (n && !ac)
+      return "<figure>" + cap + "<div class='im-falta'>" + (modelo === "icon" && n > 7 ? "O ICON vai só até 7 dias (180 h): não há acumulado de " + n + " dias." : "Acumulado de " + n + " dias indisponível nesta atualização.") + "</div></figure>";
+    if (k === "an" && !n && (!SINOTICAS[v] || ok.analise === false))
+      return "<figure>" + cap + "<div class='im-falta'>A análise (hora 0) está disponível para <b>Pressão + 850 hPa</b> e <b>200 hPa</b>. " +
+        "As variáveis da Bahia (chuva, máxima, mínima, umidade e vento) são totais/extremos do dia e só existem como previsão.</div></figure>";
+    return caixaDia(cap, arq, nomeMod + " " + legenda);
+  }
+  function consenso() {
+    var c = info.consenso, h = "";
+    if (!c) return "<div class='im-falta'>O consenso entre os modelos ainda não foi gerado nesta atualização.</div>";
+    var nomes = c.modelos.map(function (m) { return m.toUpperCase(); }).join(", ");
+    if (!CONSENSO[sel.v]) return "<div class='im-falta'>O consenso está disponível para <b>Chuva</b>, <b>Chuva 5 dias</b> e <b>Temp. máxima</b>.</div>";
+    if (sel.v === "chuva5") {
+      if (!c.chuva5) return "<div class='im-falta'>Consenso da chuva de 5 dias indisponível nesta atualização.</div>";
+      return caixaDia("", "media_chuva5.png", "Média chuva 5 dias") + caixaDia("", "dif_chuva5.png", "Diferença chuva 5 dias");
+    }
+    var k = sel.d === "an" ? -1 : c.dias.indexOf(dias[sel.d]);
+    if (k < 0) return "<div class='im-falta'>Escolha um dia de previsão (o consenso não existe para a análise).</div>";
+    var rv = sel.v === "chuva" ? "chuva no dia" : "temperatura máxima";
+    h += caixaDia("", "media_" + sel.v + "_d" + k + ".png", "Média " + rv + " (" + nomes + ")");
+    h += caixaDia("", "dif_" + sel.v + "_d" + k + ".png", "Diferença " + rv);
+    return h;
+  }
+  function montaDia() {
+    $("im-dia").innerHTML =
+      "<div class='im-rot'>Variável</div><div class='im-bts' id='im-vars'></div>" +
+      "<div class='im-rot'>Dia</div><div class='im-linha'><div class='im-bts' id='im-dias'></div>" +
+      "<button type='button' class='im-play' id='im-play' aria-pressed='false' title='Passa os dias automaticamente'>▶ Animar</button></div>" +
+      "<div class='im-rot'>Visualização</div><div class='im-bts vis' id='im-vis'></div>" +
+      "<div class='im-grade' id='im-grade'></div>" +
+      "<p class='im-nota'>Dica: use as setas ← → do teclado para trocar o dia. Clique num mapa para abrir em tamanho cheio. " +
+      "Dia = 00h às 24h no horário da Bahia. Máxima, mínima, umidade e vento são calculados com as saídas de 3 em 3 horas. " +
+      "Chuva de 5, 10 e 15 dias: acumulado a partir das 00h do 1º dia completo da rodada; o ICON vai só até 7 dias e o ECMWF, após 144 h, tem saídas de 6 em 6 h (o fim exato aparece no título). " +
+      "Pressão/850 hPa e 200 hPa são para as 12 UTC (09h) de cada dia; a Análise é a hora 0 da rodada (condição inicial de cada modelo). Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
+    if (!info.consenso && sel.vis === "consenso") sel.vis = "comparar";
+    $("im-vars").onclick = function (e) { var b = e.target.closest("button"); if (b) { sel.v = b.getAttribute("data-v"); guarda(); desenhaDia(); } };
+    $("im-dias").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      paraDia();
+      var d = b.getAttribute("data-d"); sel.d = d === "an" ? "an" : +d;
+      if (sel.d === "an" && !SINOTICAS[sel.v]) sel.v = "pnmm850";
+      if (ACUM[sel.v]) sel.v = "chuva";
+      if (sel.vis !== "comparar" && sel.vis !== "consenso") sel.vis = "comparar";
+      desenhaDia();
+    };
+    $("im-vis").onclick = function (e) { var b = e.target.closest("button"); if (b) { paraDia(); sel.vis = b.getAttribute("data-vis"); guarda(); desenhaDia(); } };
+    $("im-play").onclick = function () { if (animD) paraDia(); else animaDia(); };
+  }
+  function desenhaDia() {
+    if (!info) return;
+    var n = ACUM[sel.v];
+    botoes("im-vars", VARS, sel.v, "v");
+    botoes("im-dias", [["an", "Análise (hora 0)"]].concat(dias.map(function (d, k) { return [k, rotDia(d)]; })), sel.d, "d");
+    var vis = [["comparar", "Comparar ECMWF × GFS × ICON"]].concat(info.consenso ? [["consenso", "Consenso e incerteza"]] : [])
+      .concat(MODELOS.map(function (m) { return [m[0], m[1] + ": todos os dias"]; }));
+    botoes("im-vis", vis, sel.vis, "vis");
+    var g = $("im-grade"), h = "", usaDia = !n && (sel.vis === "comparar" || sel.vis === "consenso");
+    $("im-dias").style.opacity = usaDia ? "1" : ".45";
+    $("im-play").disabled = !usaDia;
+    if (!usaDia) paraDia();
+    if (sel.vis === "consenso") {
+      g.className = "im-grade c2"; h = consenso();
+      h += "<p class='im-expl' style='grid-column:1/-1'>À esquerda, a média dos modelos. À direita, a diferença entre o maior e o menor valor previsto em cada ponto: " +
+        "onde ela é pequena, os modelos concordam e a previsão é mais confiável; onde é grande, a previsão é incerta e vale acompanhar as próximas rodadas.</p>";
+    } else if (sel.vis === "comparar") {
+      g.className = "im-grade c3";
+      MODELOS.forEach(function (m) { h += figura(m[0], m[1], sel.d, m[1] + " · " + (n ? "chuva em " + n + " dias" : rotK(sel.d))); });
+    } else {
+      g.className = "im-grade c5";
+      var nm = MODELOS.filter(function (m) { return m[0] === sel.vis; })[0][1];
+      if (n) [5, 10, 15].forEach(function (x) { h += figura(sel.vis, nm, 0, nm + " · chuva em " + x + " dias", "chuva" + x); });
+      else {
+        if (SINOTICAS[sel.v]) h += figura(sel.vis, nm, "an", nm + " · Análise");
+        dias.forEach(function (d, k) { h += figura(sel.vis, nm, k, nm + " · " + rotDia(d)); });
+      }
+    }
+    g.innerHTML = h;
+  }
+  var animD = null;
+  function paraDia() { if (animD) { clearInterval(animD); animD = null; } var b = $("im-play"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Animar"; } }
+  function animaDia() {
+    if (sel.d === "an") sel.d = 0;
+    dias.forEach(function (d, k) {
+      var arqs = sel.vis === "consenso" ? (info.consenso && info.consenso.dias.indexOf(d) >= 0 ? ["media_" + sel.v + "_d" + info.consenso.dias.indexOf(d), "dif_" + sel.v + "_d" + info.consenso.dias.indexOf(d)] : [])
+        : MODELOS.map(function (m) { return m[0] + "_" + sel.v + "_d" + k; });
+      arqs.forEach(function (a) { var im = new Image(); im.src = img(a + ".png"); });
+    });
+    var b = $("im-play"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
+    animD = setInterval(function () { sel.d = (typeof sel.d === "number" ? sel.d + 1 : 0) % dias.length; desenhaDia(); $("im-play").setAttribute("aria-pressed", "true"); $("im-play").textContent = "❚❚ Pausar"; }, 1500);
+  }
+
+  // ====================================================================== abas, teclado e carga
+  function mostraAba(a) {
+    if (a === "curto" && !curto) a = "dia";
+    if (a === "dia" && !info) a = "curto";
+    aba = a;
+    $("im-aba-curto").setAttribute("aria-selected", String(a === "curto")); $("im-aba-dia").setAttribute("aria-selected", String(a === "dia"));
+    $("im-aba-curto").tabIndex = a === "curto" ? 0 : -1; $("im-aba-dia").tabIndex = a === "dia" ? 0 : -1;
+    $("im-curto").hidden = a !== "curto"; $("im-dia").hidden = a !== "dia";
+    paraCurto(); paraDia();
+    if (a === "curto") desenhaCurto(); else { desenhaDia(); gravaHash(); }
+  }
+  $("im-aba-curto").onclick = function () { mostraAba("curto"); };
+  $("im-aba-dia").onclick = function () { mostraAba("dia"); };
+  document.querySelector("#inema-mod .im-abas").addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); mostraAba(aba === "curto" ? "dia" : "curto"); $(aba === "curto" ? "im-aba-curto" : "im-aba-dia").focus(); }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var t = e.target || {}, tag = t.tagName || "";
+    if (e.ctrlKey || e.altKey || e.metaKey || /TEXTAREA|SELECT/.test(tag) || (tag === "INPUT" && t.type !== "range") || t.isContentEditable) return;
+    if ($("im-conteudo").hidden) return;
+    if (aba === "dia") {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      paraDia();
+      var ordem = (SINOTICAS[sel.v] ? ["an"] : []).concat(dias.map(function (d, k) { return k; }));
+      var i = ordem.indexOf(sel.d);
+      if (e.key === "ArrowRight" && i < ordem.length - 1) { sel.d = ordem[i + 1]; desenhaDia(); }
+      if (e.key === "ArrowLeft" && i > 0) { sel.d = ordem[i - 1]; desenhaDia(); }
+      return;
+    }
+    if (!curto) return;
+    var k = e.key, feito = true;
+    if (t.type === "range" && (k === "ArrowRight" || k === "ArrowLeft" || k === "ArrowUp" || k === "ArrowDown") && !e.shiftKey) return;   // o próprio controle trata
+    if (k === "ArrowRight" || k === "ArrowLeft") { paraCurto(); passo((k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 24 / passoRec() : 1)); }
+    else if (k === "ArrowUp" || k === "ArrowDown") {
+      var o = ordemVars(), i2 = o.indexOf(C.v);
+      if (i2 >= 0) { C.v = o[Math.max(0, Math.min(o.length - 1, i2 + (k === "ArrowDown" ? 1 : -1)))]; C.sit = ""; desenhaCurto(); }
+    }
+    else if (k === " " || k === "Spacebar") { if (/BUTTON|A/.test(tag)) return; if (animC) paraCurto(); else animaCurto(); }
+    else if (k === "1" || k === "2" || k === "3") { C.m = MODELOS[+k - 1][0]; desenhaCurto(); }
+    else if (k === "0") { C.m = "todos"; desenhaCurto(); }
+    else if (k === "r" || k === "R") trocaRec(C.r === "ne" ? "as" : "ne");
+    else if (k === "p" || k === "P") { var j = SITS.map(function (s) { return s[0]; }).indexOf(C.sit); aplicaSit(SITS[(j + 1) % SITS.length][0]); }
+    else feito = false;
+    if (feito) e.preventDefault();
+  });
+
+  function json(arq) {
+    return fetch(URL_DADOS + arq + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  lerHash();
+  Promise.all([json("info.json").catch(function () { return null; }), json("curto.json").catch(function () { return null; })]).then(function (res) {
+    info = res[0]; curto = res[1];
+    if (info && !Object.keys(info.modelos || {}).length) info = null;
+    if (curto && !Object.keys(curto.modelos || {}).length) curto = null;
+    if (!info && !curto) throw new Error("nenhum mapa nesta atualização");
+    var meta = [], av = "";
+    var ger = (curto && curto.gerado_em) || (info && info.gerado_em), g = ger ? new Date(ger) : null;
+    meta.push("Mapas gerados em <b>" + (g ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") + "</b>");
+    var fonte = curto || info;
+    MODELOS.forEach(function (m) { var x = fonte.modelos[m[0]] || (info && info.modelos[m[0]]); meta.push(m[1] + ": <b>" + (x ? esc(rodada(x.rodada)) : "indisponível") + "</b>"); });
+    $("im-meta").innerHTML = meta.join(" · ");
+    if (g && (Date.now() - g) / 36e5 > 14) av += "<div class='im-aviso'>Atenção: estes mapas têm mais de " + Math.floor((Date.now() - g) / 36e5) + " horas. O robô pode ter falhado — confira a aba Actions do repositório.</div>";
+    if (info) Object.keys(info.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Dia a dia: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(info.erros[m]) + ").</div>"; });
+    if (curto) Object.keys(curto.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Curto prazo: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(curto.erros[m]) + ").</div>"; });
+    if (!curto) av += "<div class='im-aviso'>Os mapas de curto prazo (0 a 72 h) ainda não foram gerados; aparecem na próxima rodada dos modelos.</div>";
+    $("im-avisos").innerHTML = av;
+    if (info) { dias = (info.modelos.ecmwf || info.modelos[Object.keys(info.modelos)[0]]).dias; montaDia(); }
+    else $("im-aba-dia").disabled = true;
+    if (curto) montaCurto(); else $("im-aba-curto").disabled = true;
+    $("im-status").hidden = true; $("im-conteudo").hidden = false;
+    mostraAba(aba);
+    window.addEventListener("hashchange", function () { lerHash(); C.sit = ""; mostraAba(aba); });   // link colado na mesma página
+  }).catch(function (e) {
+    var s = $("im-status"); s.className = "im-status err";
+    s.textContent = "Não foi possível carregar os mapas (" + e.message + "). Tente recarregar a página.";
+  });
+})();
