@@ -2,8 +2,8 @@
 Extremos previstos por município da Bahia, calculados direto da grade dos modelos (sem Open-Meteo).
 
 Para cada município (malha oficial do IBGE 2024) e cada dia local (00h–24h, horário da Bahia):
-  max    maior temperatura máxima (°C) entre os pixels que tocam o município
-  min    menor temperatura mínima (°C) entre os pixels que tocam o município
+  max    temperatura máxima (°C) atingida em pelo menos 10% da área do município (ver POR_AREA)
+  min    temperatura mínima (°C) atingida em pelo menos 10% da área do município
   mm     maior chuva acumulada no dia (mm) entre os pixels
   raj    maior rajada (km/h) entre os pixels
   urmin  menor umidade relativa (%) entre os pixels
@@ -382,6 +382,26 @@ REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 
          "mm6": ("max", 1),                       # maior chuva em 6 h no dia (painel de alertas)
          "trov": ("max", 0), "cape": ("max", 0), "cp6": ("max", 1),   # potencial de tempestade (só ECMWF)
          "ic": ("max", 0)}                        # maior índice de calor do dia (só ECMWF)
+# Temperatura, umidade e índice de calor: o valor representa o pior caso DENTRO do município, sem pixels de borda.
+# Só entram pixels com pelo menos 25% da área no município (9 dos 36 pontos da subgrade 6×6; se nenhum chega a isso,
+# o de maior área) e vale o valor atingido em pelo menos 10% da área do município (percentil 90 ponderado pela área
+# para máx./índice de calor; percentil 10 para mín./umidade). Decidido em 16/12/2026 depois de comparar com o
+# "qualquer pixel que toca": cortou 10–20% dos alertas de temperatura, quase todos de pixels de serra ou de borda
+# (ex.: Morro do Chapéu 39,6 → 36,9 °C). Chuva, rajada, vento e tempestade continuam com o maior pixel que toca.
+POR_AREA = {"max", "min", "urmin", "ic"}
+AREA_MIN = 9          # pontos da subgrade (de 36) dentro do município
+FRACAO = 0.10         # fração da área do município
+
+
+def pior_na_area(px, w, op):
+    m = w >= AREA_MIN
+    if not m.any():
+        m = w == w.max()
+    v, w = px[m], np.where(w[m] > 0, w[m], 1e-6)
+    o = np.argsort(v)
+    v, w = v[o], w[o]
+    acum = np.cumsum(w) / w.sum()
+    return float(v[min(np.searchsorted(acum, 1 - FRACAO if op == "max" else FRACAO), len(v) - 1)])
 
 
 def por_municipio(dias, cob):
@@ -394,10 +414,13 @@ def por_municipio(dias, cob):
             vals = []
             for d in dias:
                 px = d[var][iy, ix]
-                px = px[np.isfinite(px)]
-                if not len(px):
+                ok = np.isfinite(px)
+                if not ok.any():
                     vals.append(None); continue
-                x = float(px.max() if op == "max" else px.min())
+                if var in POR_AREA:
+                    x = pior_na_area(px[ok], w[ok], op)
+                else:
+                    x = float(px[ok].max() if op == "max" else px[ok].min())
                 vals.append(round(x, casas) if casas else int(round(x)))
             m[var] = vals
         # chuva média no município: média dos pixels ponderada pela área do município em cada pixel
@@ -419,7 +442,7 @@ def main():
     datas, ini = dias_locais(agora)
     cob = cobertura()
     res = {"gerado_em": dt.datetime.now(FUSO).strftime("%Y-%m-%dT%H:%M-03:00"), "datas": [d.isoformat() for d in datas],
-           "metodo": "Maior (máx., chuva, rajada, vento) ou menor (mín., umidade) valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
+           "metodo": "Temperaturas máx./mín., umidade mín. e índice de calor: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva, rajada e vento: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
            "modelos": {}, "erros": {}}
     for nome, rotulo, func, disp in (
             ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: existe(ec_url(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
