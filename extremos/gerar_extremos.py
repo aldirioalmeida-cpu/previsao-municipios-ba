@@ -387,8 +387,8 @@ REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 
 # o de maior área) e vale o valor atingido em pelo menos 10% da área do município (percentil 90 ponderado pela área
 # para máx./índice de calor; percentil 10 para mín./umidade). Decidido em 16/12/2026 depois de comparar com o
 # "qualquer pixel que toca": cortou 10–20% dos alertas de temperatura, quase todos de pixels de serra ou de borda
-# (ex.: Morro do Chapéu 39,6 → 36,9 °C). Chuva, rajada, vento e tempestade continuam com o maior pixel que toca.
-POR_AREA = {"max", "min", "urmin", "ic"}
+# (ex.: Morro do Chapéu 39,6 → 36,9 °C). Chuva e tempestade continuam com o maior pixel que toca.
+POR_AREA = {"max", "min", "urmin", "ic", "raj", "v"}   # rajada e vento médio incluídos em 16/12/2026
 AREA_MIN = 9          # pontos da subgrade (de 36) dentro do município
 FRACAO = 0.10         # fração da área do município
 
@@ -442,7 +442,7 @@ def main():
     datas, ini = dias_locais(agora)
     cob = cobertura()
     res = {"gerado_em": dt.datetime.now(FUSO).strftime("%Y-%m-%dT%H:%M-03:00"), "datas": [d.isoformat() for d in datas],
-           "metodo": "Temperaturas máx./mín., umidade mín. e índice de calor: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva, rajada e vento: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
+           "metodo": "Temperaturas máx./mín., umidade mín., índice de calor, rajada e vento: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
            "modelos": {}, "erros": {}}
     for nome, rotulo, func, disp in (
             ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: existe(ec_url(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
