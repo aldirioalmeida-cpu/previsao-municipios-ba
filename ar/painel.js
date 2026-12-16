@@ -126,11 +126,6 @@
     if (pol === "CO" || (c !== "Moderada")) return 2;
     return 1;
   }
-  // subida brusca num índice de média de 24 h ou 8 h (sinal de dado a conferir)
-  function brusca(sid, pol, t) {
-    var hp = (HI[sid] || {})[pol] || {}, v = hp[t], a = hp[tAdd(t, -3)];
-    return v != null && a != null && D.faixas[pol] && D.faixas[pol].media !== "1 h" && v - a > 50;
-  }
   function un(pol) { return (D.faixas[pol] || {}).un || ""; }
   function cdec(pol) { return pol === "CO" ? 1 : 0; }
 
@@ -208,7 +203,6 @@
       "<li>O MonitorAr informa só o índice. A <b>concentração</b> mostrada é <b>estimada</b> a partir do índice (interpolação linear em cada faixa do IQAr), referida à média que a norma prevê para o índice (1 h, 8 h ou 24 h); o MonitorAr não detalha como calcula a média a cada hora.</li>" +
       "<li><b>Sinalização:</b> ▲ “acima do valor recomendado pela OMS” quando o índice passa de 40 (fim da faixa Boa, igual ao Padrão Final da CONAMA 506/2024 e à diretriz da OMS de 2021); ! “acima do padrão vigente” quando passa de 80 (etapa PI-2 da CONAMA 506/2024, em vigor desde 2025; para o CO, que já está no Padrão Final, acima de 40). " +
       "São <b>valores indicativos</b>: a ultrapassagem formal de um padrão depende de dado validado e de média representativa. Este painel não declara episódios críticos (Atenção, Alerta, Emergência), que cabem ao órgão ambiental.</li>" +
-      "<li>Uma subida brusca num índice de média de 24 h ou 8 h é sinalizada como possível falha de medição, até a validação dos dados.</li>" +
       "<li><b>Vento:</b> a seta indica, aproximadamente, para onde o ar se desloca; o tamanho cresce com a velocidade; um anel tracejado indica calmaria. Direção e velocidade vêm de modelo (Open-Meteo, grade de alguns quilômetros) no ponto de cada estação e podem diferir do vento local (brisa da Baía, calmaria e inversão noturna). " +
       "A velocidade medida pela estação, quando existe, aparece no detalhe, em km/h; a velocidade do modelo também é mostrada em km/h.</li>" +
       "<li>Os dados são <b>preliminares</b> (ainda não validados) e podem mudar. O histórico começa em " + esc(tTxt(primeiraHora())) + " e cresce a cada hora.</li>" +
@@ -223,38 +217,34 @@
       Object.keys(e.atual || {}).forEach(function (p) {
         var a = e.atual[p]; if (!a.t || tDif(a.t, HORAS[HORAS.length - 1]) > 6) return;
         var nv = nivel(p, a.iqar); if (!nv) return;
-        var br = brusca(e.id, p, a.t);
-        it.push({ e: e, p: p, a: a, nv: nv, br: br, g: br ? 0.5 : nv });     // valor atípico: fica em amarelo, depois dos alertas
+        it.push({ e: e, p: p, a: a, nv: nv });
       });
     });
-    it.sort(function (x, y) { return y.g - x.g || y.a.iqar - x.a.iqar; });
+    it.sort(function (x, y) { return y.nv - x.nv || y.a.iqar - x.a.iqar; });
     var nRec = D.estacoes.filter(function (e) { return Object.keys(e.atual || {}).some(function (p) { var a = e.atual[p]; return a.t && tDif(a.t, HORAS[HORAS.length - 1]) <= 6; }); }).length;
     if (!it.length) { el.innerHTML = "<div class='ar-al ok'><span class='ic' aria-hidden='true'>✓</span><div><b>Nenhuma sinalização nas " + nRec + " estações com dados recentes</b> (dos poluentes que cada uma mede): todos dentro do valor recomendado pela OMS.</div></div>"; return; }
     el.innerHTML = it.slice(0, 6).map(function (x) {
       var l = D.limites[x.p], c = conc(x.p, x.a.iqar), med = D.faixas[x.p].media;
-      var txt = x.br ? "valor atípico, aguardando validação"
-        : x.nv === 2 ? "acima do nível do padrão vigente (CONAMA 506/2024, " + l.etapa + ": " + nf(l.padrao, cdec(x.p)) + " " + un(x.p) + " em " + med + ")"
+      var txt = x.nv === 2 ? "acima do nível do padrão vigente (CONAMA 506/2024, " + l.etapa + ": " + nf(l.padrao, cdec(x.p)) + " " + un(x.p) + " em " + med + ")"
         : "acima do valor recomendado pela OMS (" + nf(l.oms, cdec(x.p)) + " " + un(x.p) + " em " + med + ")";
-      return "<div class='ar-al " + (x.nv === 2 && !x.br ? "" : "av") + "'><span class='ic' aria-hidden='true'>" + (x.br ? "?" : x.nv === 2 ? "!" : "▲") + "</span><div><b>" + esc(x.e.nome) + " (" + esc(x.e.municipio) + "): " + LONGO[x.p] + " — " + txt + "</b>" +
+      return "<div class='ar-al " + (x.nv === 2 ? "" : "av") + "'><span class='ic' aria-hidden='true'>" + (x.nv === 2 ? "!" : "▲") + "</span><div><b>" + esc(x.e.nome) + " (" + esc(x.e.municipio) + "): " + LONGO[x.p] + " — " + txt + "</b>" +
         "<small>Valor indicativo e preliminar · IQAr " + nf(x.a.iqar, 0) + " (" + esc(x.a.classe) + ") · aprox. " + (x.a.iqar >= 400 ? "≥ " : "") + nf(c, cdec(x.p)) + " " + un(x.p) + " · " + tTxt(x.a.t) +
-        (x.br ? " · o índice subiu mais de 50 pontos em 3 h, o que não é compatível com uma média de " + med + "; pode ser falha de medição" : "") +
         " · <button type='button' class='ar-lnk' data-sid='" + x.e.id + "' data-p='" + x.p + "'>ver histórico</button></small>" +
-        (x.nv === 2 && !x.br ? "<small style='display:block'>" + esc(SAUDE[x.a.classe] || "") + "</small>" : "") + "</div></div>";
+        (x.nv === 2 ? "<small style='display:block'>" + esc(SAUDE[x.a.classe] || "") + "</small>" : "") + "</div></div>";
     }).join("") + (it.length > 6 ? "<p class='ar-cod'>e mais " + (it.length - 6) + " sinalizações na lista abaixo.</p>" : "");
     el.querySelectorAll("button[data-sid]").forEach(function (b) { b.onclick = function () { S.sid = b.getAttribute("data-sid"); S.dpol = b.getAttribute("data-p"); detalhe(); atualiza(); rola(document.getElementById("ar-det")); }; });
     el.querySelectorAll(".ar-al").forEach(function (d) { d.addEventListener("click", function (ev) { if (ev.target.closest("button")) return; d.classList.toggle("aberto"); }); });
   }
 
-  // símbolo único da sinalização (mapa, lista, tabela, tooltip): ▲ acima da OMS; ! acima do padrão vigente; ? valor a confirmar
+  // símbolo único da sinalização (mapa, lista, tabela, tooltip): ▲ acima da OMS; ! acima do padrão vigente
   function sinal(sid, pol, t, iq) {
-    if (pol && brusca(sid, pol, t)) return { s: "?", t: "valor a confirmar (subida muito rápida; pode ser falha de medição)" };
     var nv = pol ? nivel(pol, iq) : 0;
     return nv === 2 ? { s: "!", t: "acima do nível do padrão vigente" } : nv === 1 ? { s: "▲", t: "acima do valor recomendado pela OMS" } : { s: "", t: "" };
   }
   function legenda() {
     document.getElementById("ar-leg").innerHTML = Object.keys(CL).map(function (k) { return "<span><i style='background:" + CL[k].c + "'></i>" + k + "</span>"; }).join("") +
       "<span><i style='background:#fff;border-style:dashed'></i>não mede</span><span>→ vento (para onde o ar se desloca; modelo)</span>" +
-      "<span>▲ acima da OMS (índice &gt; 40)</span><span>! acima do padrão vigente (índice &gt; 80)</span><span>? valor a confirmar</span>";
+      "<span>▲ acima da OMS (índice &gt; 40)</span><span>! acima do padrão vigente (índice &gt; 80)</span>";
   }
 
   function abreEst(id) { S.sid = id; if (S.pol !== "pior") S.dpol = S.pol; atualiza(); detalhe(); var a = document.getElementById("ar-anun"); if (a) a.textContent = "Histórico aberto: " + EST[id].nome + ", " + EST[id].municipio; }
@@ -344,7 +334,7 @@
       if (marcas[e.id]) {
         var r = sel ? 15 : 13;
         var svg = "<svg viewBox='0 0 64 64' width='64' height='64' aria-hidden='true'>" + (S.vento === false ? "" : seta(w ? w[0] : null, w ? w[1] : null, r)) +
-          "<circle cx='32' cy='32' r='" + r + "' fill='" + (mede ? c.c : "#fff") + "' stroke='" + (sel ? "#0b4f8a" : "#1d2733") + "' stroke-width='" + (sel ? 3.5 : 2) + "'" + (mede && iq != null && sg.s !== "?" ? "" : " stroke-dasharray='3 2'") + (mede ? "" : " opacity='.75'") + "/>" +
+          "<circle cx='32' cy='32' r='" + r + "' fill='" + (mede ? c.c : "#fff") + "' stroke='" + (sel ? "#0b4f8a" : "#1d2733") + "' stroke-width='" + (sel ? 3.5 : 2) + "'" + (mede && iq != null ? "" : " stroke-dasharray='3 2'") + (mede ? "" : " opacity='.75'") + "/>" +
           "<text x='32' y='36' text-anchor='middle' font-size='11' font-weight='700' fill='" + (mede ? c.t : "#52606d") + "'>" + (iq == null ? (mede ? "–" : "") : Math.round(iq)) + "</text>" +
           (sg.s ? "<circle cx='" + (32 + r - 1) + "' cy='" + (32 - r + 1) + "' r='7' fill='#fff' stroke='#1d2733' stroke-width='1.5'/><text x='" + (32 + r - 1) + "' y='" + (32 - r + 4.5) + "' text-anchor='middle' font-size='10' font-weight='700' fill='#1d2733'>" + sg.s + "</text>" : "") + "</svg>";
         marcas[e.id].setIcon(L.divIcon({ className: "", html: "<div class='ar-mk'>" + svg + "</div>", iconSize: [32, 32], iconAnchor: [16, 16] }));
@@ -404,7 +394,7 @@
       "<div><span>Vento (modelo, " + esc(tTxt(w && w.t)) + ")</span><b>" + (w ? "de " + dirTxt(w.dir) + " (" + w.dir + "°) · " + kmh(w.vel) : "–") + "</b></div>" +
       (m ? "<div><span>Medido na estação (" + esc(tTxt(m.t)) + ")</span><b>" + [m.temp != null ? nf(m.temp, 0) + " °C" : null, m.ur != null ? nf(m.ur, 0) + "% UR" : null, m.vel != null ? "vento " + nf(m.vel, 0) + " km/h" : null, m.chuva != null ? "chuva " + nf(m.chuva, 1) + " mm" : null].filter(Boolean).join(" · ") + "</b></div>" : "") +
       "</div>" +
-      (a.classe && !brusca(e.id, S.dpol, a.t) ? "<div class='ar-saude' style='--c:" + c.c + ";--f:" + c.f + "'><b>" + esc(a.classe) + ":</b> " + esc(SAUDE[a.classe] || "") + "</div>" : "") +
+      (a.classe ? "<div class='ar-saude' style='--c:" + c.c + ";--f:" + c.f + "'><b>" + esc(a.classe) + ":</b> " + esc(SAUDE[a.classe] || "") + "</div>" : "") +
       "<div class='ar-graf' id='ar-graf'></div>" +
       "<div class='ar-exp'><b>Exportar (CSV):</b><button type='button' class='ar-btn' id='ar-exp-est'>Esta estação, todos os poluentes</button><button type='button' class='ar-btn' id='ar-exp-tod'>Todas as estações</button>" +
       "<span class='ar-cod' id='ar-exp-per'>no período escolhido acima</span></div>";
@@ -514,7 +504,7 @@
   function exporta(ids) {
     garanteHist().then(function () {
       var hs = janela(), lin = [["data_hora_bahia", "estacao", "municipio", "latitude", "longitude", "poluente", "iqar", "classe", "concentracao_estimada", "unidade", "media_do_indice",
-        "indice_acima_nivel_padrao_vigente", "indice_acima_oms", "valor_atipico", "vento_direcao_graus_modelo", "vento_velocidade_kmh_modelo", "temperatura_c_estacao", "umidade_pct_estacao", "chuva_mm_estacao", "vento_velocidade_kmh_estacao", "fonte"]];
+        "indice_acima_nivel_padrao_vigente", "indice_acima_oms", "vento_direcao_graus_modelo", "vento_velocidade_kmh_modelo", "temperatura_c_estacao", "umidade_pct_estacao", "chuva_mm_estacao", "vento_velocidade_kmh_estacao", "fonte"]];
       ids.forEach(function (sid) {
         var e = EST[sid]; if (!e) return;
         hs.forEach(function (t) {
@@ -523,7 +513,7 @@
             var iq = ((HI[sid] || {})[p] || {})[t]; if (iq == null) return;
             var c = conc(p, iq), nv = nivel(p, iq);
             lin.push([t.replace("T", " ") + ":00", e.nome, e.municipio, e.lat, e.lon, p, iq, classe(iq), c == null ? "" : +c.toFixed(p === "CO" ? 2 : 1), un(p), D.faixas[p].media,
-              nv === 2 ? "sim" : "não", nv >= 1 ? "sim" : "não", brusca(sid, p, t) ? "sim" : "não", w ? w[0] : "", w ? +(w[1] * 3.6).toFixed(1) : "", m && m[0] != null ? m[0] : "", m && m[1] != null ? m[1] : "", m && m[2] != null ? m[2] : "", m && m[3] != null ? m[3] : "", "MonitorAr/MMA (rede CETREL/INEMA), dados preliminares; vento: Open-Meteo (modelo)"]);
+              nv === 2 ? "sim" : "não", nv >= 1 ? "sim" : "não", w ? w[0] : "", w ? +(w[1] * 3.6).toFixed(1) : "", m && m[0] != null ? m[0] : "", m && m[1] != null ? m[1] : "", m && m[2] != null ? m[2] : "", m && m[3] != null ? m[3] : "", "MonitorAr/MMA (rede CETREL/INEMA), dados preliminares; vento: Open-Meteo (modelo)"]);
           });
         });
       });
