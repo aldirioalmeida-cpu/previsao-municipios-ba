@@ -71,6 +71,17 @@
     "#inema-mod details.im-atalhos summary{cursor:pointer;font-weight:600;color:var(--az);min-height:32px;display:inline-flex;align-items:center}",
     "#inema-mod kbd{font:inherit;font-size:.8rem;border:1px solid #b9c3cd;border-bottom-width:2px;border-radius:4px;padding:0 .3rem;background:#f7f9fb;color:var(--tx)}",
     "#inema-mod .im-copiar{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:.35rem .7rem;min-height:34px;cursor:pointer;font-size:.875rem;color:var(--az)}",
+    "#inema-mod .im-ctit{font-size:1.05rem;margin:.9rem 0 0;color:var(--tx)}",
+    "#inema-mod .im-ctit span{display:block;font-size:.875rem;font-weight:400;color:var(--tx2);margin-top:.1rem}",
+    "#inema-mod .im-leg{margin:.7rem 0 0;max-width:920px}",
+    "#inema-mod .im-leg-bar{display:flex;height:16px;border:1px solid #8a96a3;border-radius:3px;overflow:hidden}",
+    "#inema-mod .im-leg-bar i{flex:1 1 0;display:block}",
+    "#inema-mod .im-leg-bar i.ab{clip-path:polygon(100% 0,100% 100%,0 50%);flex-basis:0;max-width:16px}",
+    "#inema-mod .im-leg-bar i.ac{clip-path:polygon(0 0,0 100%,100% 50%);max-width:16px}",
+    "#inema-mod .im-leg-num{position:relative;height:1.1rem;font-size:.75rem;color:var(--tx);margin:.1rem 0 0}",
+    "#inema-mod .im-leg-num span{position:absolute;transform:translateX(-50%);white-space:nowrap}",
+    "#inema-mod .im-leg-txt{font-size:.85rem;color:var(--tx2);margin:.2rem 0 0}",
+    "@media (max-width:760px){#inema-mod .im-curto-ctl .im-bts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-mod .im-curto-ctl .im-bts button{flex:0 0 auto}#inema-mod .im-curto-ctl .im-rot{margin:.35rem 0 .15rem}#inema-mod .im-curto-ctl .im-ctl{gap:0 .8rem}#inema-mod .im-sitexp{display:none}#inema-mod .im-leg-num .im-impar{display:none}}",
     "@media (max-width:1000px){#inema-mod .im-grade.c3,#inema-mod .im-grade.c5,#inema-mod .im-grade.c2{grid-template-columns:minmax(0,1fr)}}",
     "@media (max-width:760px){#inema-mod .im-tempo{padding:.35rem .5rem;gap:.25rem .5rem;margin:.6rem -.25rem .2rem}#inema-mod .im-tempo .im-hora{min-width:0;flex:1 1 100%;order:-1;font-size:.9rem}#inema-mod .im-tempo .im-hora span{display:inline;margin-left:.4rem}#inema-mod .im-tempo label.im-nota{display:none}#inema-mod .im-tempo input[type=range]{min-width:0;flex:1 1 120px}}"
   ].join("\n");
@@ -116,12 +127,13 @@
   var aba = "curto", info = null, curto = null;
 
   // ====================================================================== CURTO PRAZO
-  var C = { r: "ne", v: "chuva3", h: 3, m: "todos", sit: "" }, hashH = false;
+  // no celular, um modelo por vez (os três empilhados ocupavam 3 telas)
+  var C = { r: "ne", v: "chuva3", h: 3, m: window.innerWidth < 760 ? "ecmwf" : "todos", sit: "" }, hashH = false;
   var GRUPOS_NE = ["Chuva", "Convecção", "Umidade e temperatura", "Vento"];
   var VARS_AS = [["pnmm850", "Pressão e vento em 850 hPa"], ["sl850", "Linhas de corrente e convergência em 850 hPa"],
                  ["z500", "500 hPa: geopotencial e vorticidade"], ["j200", "200 hPa: jato e divergência"],
                  ["pw", "Água precipitável + vento em 850 hPa"], ["chuva6", "Chuva em 6 h + pressão"]];
-  var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", cape: "CAPE", cin: "CIN (só GFS)",
+  var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", chuva24: "Chuva em 24 h (9h a 9h)", cape: "CAPE", cin: "CIN (só GFS)",
                    li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", cis: "Cisalhamento 10 m–500 hPa",
                    pw: "Água precipitável", ur850: "Umidade em 850 hPa", ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
                    t2: "Temperatura a 2 m", rajada: "Rajada a 10 m" };
@@ -151,11 +163,16 @@
   }
 
   function modsCurto() { return MODELOS.filter(function (m) { return curto && curto.modelos[m[0]]; }); }
-  function rodRef() { var ms = modsCurto(); return ms.length ? curto.modelos[(curto.modelos.ecmwf ? "ecmwf" : ms[0][0])].rodada : null; }
+  // cada modelo vem na sua rodada mais nova; a referência do horário é a rodada mais nova entre eles
+  function rodRef() { var r = null; modsCurto().forEach(function (m) { var x = curto.modelos[m[0]].rodada; if (!r || x > r) r = x; }); return r; }
+  function desloc(m) {   // horas a somar ao passo da referência para achar o mesmo horário na rodada deste modelo
+    var a = dataRod(rodRef()), b = curto.modelos[m] && dataRod(curto.modelos[m].rodada);
+    return a && b ? Math.round((a - b) / 36e5) : 0;
+  }
   function passoRec() { return C.r === "as" ? 6 : 3; }
   function horasDisp() {   // passos com mapa da variável em algum modelo
     var s = {};
-    modsCurto().forEach(function (m) { ((curto.modelos[m[0]].mapas[C.r] || {})[C.v] || []).forEach(function (h) { s[h] = 1; }); });
+    modsCurto().forEach(function (m) { var d = desloc(m[0]); ((curto.modelos[m[0]].mapas[C.r] || {})[C.v] || []).forEach(function (h) { if (h - d >= 0) s[h - d] = 1; }); });
     return Object.keys(s).map(Number).sort(function (a, b) { return a - b; });
   }
   function varsRec() {
@@ -194,13 +211,14 @@
 
   function montaCurto() {
     $("im-curto").innerHTML =
+      "<div class='im-curto-ctl'>" +
       "<div class='im-rot'>Situação de previsão</div><div class='im-bts sit' id='im-sits'></div>" +
       "<p class='im-sitexp' id='im-sitexp' hidden></p>" +
       "<div class='im-ctl'>" +
         "<div><div class='im-rot'>Recorte</div><div class='im-bts' id='im-rec'></div></div>" +
         "<div><div class='im-rot'><label for='im-var'>Variável</label></div><select id='im-var'></select></div>" +
         "<div><div class='im-rot'>Modelos</div><div class='im-bts vis' id='im-mods'></div></div>" +
-      "</div>" +
+      "</div></div>" +
       "<div class='im-tempo' role='group' aria-label='Horário da previsão'>" +
         "<button type='button' class='im-pq' id='im-ant' aria-label='Horário anterior' title='Anterior (←)'>◀</button>" +
         "<input type='range' id='im-slider' min='0' max='0' step='1' value='0' aria-label='Horário da previsão'>" +
@@ -209,6 +227,8 @@
         "<button type='button' class='im-play' id='im-cplay' aria-pressed='false' title='Animar (barra de espaço)'>▶ Animar</button>" +
         "<label class='im-nota' style='margin:0'>Velocidade <select id='im-vel'><option value='1400'>lenta</option><option value='800' selected>média</option><option value='450'>rápida</option></select></label>" +
       "</div>" +
+      "<h3 class='im-ctit' id='im-ctit'></h3>" +
+      "<div class='im-leg' id='im-cleg'></div>" +
       "<div class='im-grade' id='im-cgrade'></div>" +
       "<div class='im-linha' style='margin-top:.6rem'><button type='button' class='im-copiar' id='im-copiar'>Copiar link desta tela</button><span class='im-nota' id='im-copiado' style='margin:0'></span></div>" +
       "<details class='im-atalhos'><summary>Atalhos de teclado</summary><p>Valem quando o foco está no painel (clique num botão ou num mapa antes). " +
@@ -216,7 +236,9 @@
         "<kbd>↑</kbd> <kbd>↓</kbd> variável anterior/próxima · <kbd>espaço</kbd> animar · <kbd>1</kbd> ECMWF · <kbd>2</kbd> GFS · <kbd>3</kbd> ICON · " +
         "<kbd>0</kbd> os três lado a lado · <kbd>R</kbd> troca o recorte · <kbd>P</kbd> próxima situação</p></details>" +
       "<p class='im-nota'>Bahia e vizinhança: de 3 em 3 horas, até 72 h; o entorno aparece mais claro para destacar a Bahia. América do Sul: de 6 em 6 horas. " +
-      "Horários na hora da Bahia (UTC−3). Chuva em 3, 6 e 12 h: acumulado que termina no horário escolhido. " +
+      "Horários na hora da Bahia (UTC−3). Chuva em 3, 6 e 12 h: acumulado que termina no horário escolhido; chuva em 24 h: de 12 a 12 UTC (9h a 9h, o dia pluviométrico). " +
+      "Cada modelo mostra a sua rodada mais nova; os mapas lado a lado são sempre do mesmo horário (o \"+ h\" de cada um pode diferir). " +
+      "Nos mapas de 850 hPa fica sem cor onde o terreno está acima desse nível (Andes e pontos altos da Chapada Diamantina). " +
       "LI calculado com a parcela de superfície (2 m) até 500 hPa; K e Total Totals com 850, 700 e 500 hPa; cisalhamento entre o vento a 10 m e em 500 hPa (≈ 0–6 km). " +
       "O ECMWF publica a CAPE mais instável (MUCAPE), o GFS a CAPE de superfície e o ICON a CAPE de camada de mistura: compare tendências, não só valores. " +
       "Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
@@ -275,14 +297,44 @@
   function arqCurto(m, h) { return m + "_" + C.r + "_" + C.v + "_" + ("00" + h).slice(-3) + ".png"; }
   function urlCurto(m, h) { return URL_IMG + arqCurto(m, h) + "?v=" + encodeURIComponent(curto.gerado_em || ""); }
   function figCurto(m, nome) {
-    var x = curto.modelos[m], tem = x && ((x.mapas[C.r] || {})[C.v] || []).indexOf(C.h) >= 0;
+    var x = curto.modelos[m], hm = C.h + desloc(m), tem = x && ((x.mapas[C.r] || {})[C.v] || []).indexOf(hm) >= 0;
     if (!x) return "<figure><figcaption>" + esc(nome) + "</figcaption><div class='im-falta'>" + esc(nome) + " indisponível nesta atualização" + (curto.erros[m] ? " (" + esc(curto.erros[m]) + ")" : "") + ".</div></figure>";
     if (!tem) {
       var temVar = ((x.mapas[C.r] || {})[C.v] || []).length > 0;
       return "<figure><figcaption>" + esc(nome) + "<span>rodada " + esc(rodada(x.rodada)) + "</span></figcaption><div class='im-falta'>" +
-        (!temVar ? esc(FALTA[C.v] || "Esta variável não está disponível para o " + nome + ".") : "Sem mapa neste horário (" + (C.h === 0 ? "a hora 0 não tem chuva nem rajada" : "+" + C.h + " h") + ").") + "</div></figure>";
+        (!temVar ? esc(FALTA[C.v] || "Esta variável não está disponível para o " + nome + ".") : "Sem mapa neste horário (" + (hm === 0 ? "a hora 0 não tem chuva nem rajada" : "+" + hm + " h da rodada " + esc(rodada(x.rodada))) + ").") + "</div></figure>";
     }
-    return caixa("", urlCurto(m, C.h), nome + " · " + (C.r === "as" ? VARS_AS.filter(function (v) { return v[0] === C.v; })[0][1] : NOMES_NE[C.v]) + " · +" + C.h + " h");
+    return caixa("<figcaption>" + esc(nome) + "<span>rodada " + esc(rodada(x.rodada)) + " · +" + hm + " h</span></figcaption>", urlCurto(m, hm),
+      nome + " · " + nomeVar() + " · " + (typeof horaTxt(C.h) === "string" ? "" : horaTxt(C.h).loc) + " · +" + hm + " h da rodada " + rodada(x.rodada));
+  }
+  function nomeVar() { return C.r === "as" ? (VARS_AS.filter(function (v) { return v[0] === C.v; })[0] || [0, C.v])[1] : (NOMES_NE[C.v] || C.v); }
+  function legCurto() {   // escala de cores em HTML (o robô manda limites e cores no curto.json desde 16/12/2026)
+    var L = (C.r === "as" && curto.variaveis_as && curto.variaveis_as[C.v]) || (curto.variaveis || {})[C.v];
+    if (!L || !L.cores) return "";
+    var seg = [], ab = L.abaixo ? 1 : 0, tot = L.cores.length + ab + (L.acima ? 1 : 0);
+    if (L.abaixo) seg.push("<i class='ab' style='background:" + L.abaixo + "'></i>");
+    L.cores.forEach(function (c) { seg.push("<i style='background:" + c + "'></i>"); });
+    if (L.acima) seg.push("<i class='ac' style='background:" + L.acima + "'></i>");
+    var muitos = L.niveis.length > 11;
+    var num = L.niveis.map(function (v, i) {
+      return "<span" + (muitos && i % 2 ? " class='im-impar'" : "") + " style='left:" + ((i + ab) / tot * 100).toFixed(2) + "%'>" + String(v).replace(".", ",") + "</span>";
+    }).join("");
+    return "<div class='im-leg-bar' role='img' aria-label='Escala de cores: " + esc(L.rot) + ", de " + L.niveis[0] + " a " + L.niveis[L.niveis.length - 1] + "'>" + seg.join("") + "</div>" +
+      "<div class='im-leg-num' aria-hidden='true'>" + num + "</div>" +
+      "<p class='im-leg-txt'>" + esc(L.rot) + (L.barbelas || (C.r === "as" && C.v === "pw") ? " · barbelas: vento em nós (meia pena = 5, pena = 10, flâmula = 50)" : "") +
+      (L.mascara850 || (C.r === "as" && /850/.test(C.v)) ? " · sem cor onde o terreno fica acima de 850 hPa" : "") + "</p>";
+  }
+  function titCurto() {
+    var t = horaTxt(C.h), L = (curto.variaveis || {})[C.v] || {}, jan = L.janela, s = "";
+    if (typeof t !== "string") {
+      s = esc(t.loc) + " (" + esc(t.utc) + ")";
+      if (jan) {
+        var r = dataRod(rodRef()), fim = new Date(r.getTime() + (C.h - 3) * 36e5), ini = new Date(fim.getTime() - jan * 36e5);
+        var dd = function (d) { return DSEM[d.getUTCDay()] + " " + pad(d.getUTCDate()) + "/" + pad(d.getUTCMonth() + 1); };
+        s = "Chuva acumulada das " + pad(ini.getUTCHours()) + "h" + (dd(ini) !== dd(fim) ? " de " + dd(ini) : "") + " às " + pad(fim.getUTCHours()) + "h de " + dd(fim) + " (hora da Bahia)";
+      }
+    }
+    return esc(nomeVar()) + "<span>" + s + "</span>";
   }
 
   function desenhaCurto() {
@@ -303,6 +355,7 @@
     $("im-hora").innerHTML = (typeof t === "string" ? esc(t) : esc(t.loc) + " <span>" + esc(t.utc) + " · +" + C.h + " h da rodada " + esc(rodada(rodRef())) + "</span>");
     $("im-slider").setAttribute("aria-valuetext", typeof t === "string" ? t : t.loc + ", mais " + C.h + " horas");
     var g = $("im-cgrade"), h = "";
+    $("im-ctit").innerHTML = titCurto(); $("im-cleg").innerHTML = legCurto();
     if (!hs.length) { g.className = "im-grade c1"; g.innerHTML = "<div class='im-falta'>Esta variável não foi gerada nesta atualização.</div>"; gravaHash(); return; }
     if (C.m === "todos") { g.className = "im-grade c3"; MODELOS.forEach(function (m) { h += figCurto(m[0], m[1]); }); }
     else { g.className = "im-grade c1"; var mm = MODELOS.filter(function (m) { return m[0] === C.m; })[0] || MODELOS[0]; h = figCurto(mm[0], mm[1]); }
@@ -315,7 +368,7 @@
   function animaCurto() {
     var hs = horasDisp(); if (hs.length < 2) return;
     var ms = C.m === "todos" ? MODELOS.map(function (m) { return m[0]; }) : [C.m];
-    hs.forEach(function (h) { ms.forEach(function (m) { if (curto.modelos[m]) { var im = new Image(); im.src = urlCurto(m, h); } }); });
+    hs.forEach(function (h) { ms.forEach(function (m) { if (curto.modelos[m]) { var im = new Image(); im.src = urlCurto(m, h + desloc(m)); } }); });
     var b = $("im-cplay"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
     animC = setInterval(function () {
       var hs2 = horasDisp(), i = hs2.indexOf(C.h);
@@ -343,10 +396,13 @@
     if (h === 0) d.setDate(d.getDate() - 1);
     return de + " a " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + (h === 0 ? " 24h" : " " + pad(h) + "h");
   }
-  function figura(modelo, nomeMod, k, legenda, v) {
+  // cada modelo pode estar numa rodada diferente (a mais nova de cada um): o dia é casado pela DATA, não pela posição
+  function kDo(ok, k) { return typeof k === "number" && ok && ok.dias ? ok.dias.indexOf(dias[k]) : k; }
+  function figura(modelo, nomeMod, k, legenda, v, kProprio) {
     v = v || sel.v;
-    var ok = info.modelos[modelo], n = ACUM[v];
-    var arq = modelo + "_" + v + (n ? "" : (k === "an" ? "_an" : "_d" + k)) + ".png";
+    var ok = info.modelos[modelo], n = ACUM[v], kk = kProprio != null ? kProprio : kDo(ok, k);
+    if (ok && !n && kk === -1) return "<figure><figcaption>" + esc(legenda) + "<span>rodada " + esc(rodada(ok.rodada)) + "</span></figcaption><div class='im-falta'>" + esc(nomeMod) + ": este dia não está na rodada " + esc(rodada(ok.rodada)) + ".</div></figure>";
+    var arq = modelo + "_" + v + (n ? "" : (kk === "an" ? "_an" : "_d" + kk)) + ".png";
     var ac = n && ok && ok.acumulados ? ok.acumulados[String(n)] : null;
     var cap = "<figcaption>" + esc(legenda) + "<span>" + (ok ? (ac ? esc(periodoAc(ac)) + " · " : "") + "rodada " + esc(rodada(ok.rodada)) : "") + "</span></figcaption>";
     if (!ok) return "<figure>" + cap + "<div class='im-falta'>" + esc(nomeMod) + " indisponível nesta atualização.</div></figure>";
@@ -423,7 +479,7 @@
       if (n) [5, 10, 15].forEach(function (x) { h += figura(sel.vis, nm, 0, nm + " · chuva em " + x + " dias", "chuva" + x); });
       else {
         if (SINOTICAS[sel.v]) h += figura(sel.vis, nm, "an", nm + " · Análise");
-        dias.forEach(function (d, k) { h += figura(sel.vis, nm, k, nm + " · " + rotDia(d)); });
+        ((info.modelos[sel.vis] || {}).dias || dias).forEach(function (d, k) { h += figura(sel.vis, nm, k, nm + " · " + rotDia(d), null, k); });
       }
     }
     g.innerHTML = h;
@@ -434,7 +490,7 @@
     if (sel.d === "an") sel.d = 0;
     dias.forEach(function (d, k) {
       var arqs = sel.vis === "consenso" ? (info.consenso && info.consenso.dias.indexOf(d) >= 0 ? ["media_" + sel.v + "_d" + info.consenso.dias.indexOf(d), "dif_" + sel.v + "_d" + info.consenso.dias.indexOf(d)] : [])
-        : MODELOS.map(function (m) { return m[0] + "_" + sel.v + "_d" + k; });
+        : MODELOS.map(function (m) { return m[0] + "_" + sel.v + "_d" + kDo(info.modelos[m[0]], k); });
       arqs.forEach(function (a) { var im = new Image(); im.src = img(a + ".png"); });
     });
     var b = $("im-play"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
