@@ -262,7 +262,9 @@
     var el = document.getElementById("ar-map");
     if (!window.L) { el.innerHTML = "<p style='padding:12px'>O mapa não carregou; as mesmas informações estão na lista.</p>"; return; }
     mapa = L.map(el, { zoomSnap: .25, minZoom: 6, maxZoom: 17, scrollWheelZoom: false });
-    mapa.on("focus", function () { mapa.scrollWheelZoom.enable(); });
+    // rodinha do mouse: liga depois de um clique (ou toque) em qualquer ponto do mapa, desliga ao sair; assim a página rola normalmente
+    var ligaRoda = function () { mapa.scrollWheelZoom.enable(); };
+    mapa.on("focus", ligaRoda); el.addEventListener("mousedown", ligaRoda, true); el.addEventListener("touchstart", ligaRoda, { passive: true, capture: true });
     mapa.on("mouseout blur", function () { mapa.scrollWheelZoom.disable(); });
     // mapas de fundo e camadas (botão no canto superior direito)
     var esri = function (s, o) { return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}", L.extend({ crossOrigin: true }, o || {})); };
