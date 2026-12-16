@@ -136,13 +136,31 @@ jobs:
           git commit -q -m "Mapas $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mapas
 
+      - name: Publicar os índices no ramo pequeno mapas-dados
+        # O ramo "mapas" passa de 100 MB e o jsDelivr pode recusar pacotes acima de 50 MB;
+        # o painel lê info.json e curto.json daqui (e do "mapas" como reserva). As figuras seguem no raw do "mapas".
+        run: |
+          mkdir -p indices
+          cp saida/info.json indices/
+          if [ -f saida/curto.json ]; then cp saida/curto.json indices/; fi
+          cd indices
+          git init -q
+          git checkout -q -b mapas-dados
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Índices dos mapas $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mapas-dados
+
       - name: Limpar cache do jsDelivr
         # Duas limpezas: logo após publicar o jsDelivr ainda pode apontar para a versão anterior do ramo
         # e guardá-la de novo; a segunda, 2 min depois, garante a versão nova.
         run: |
           for espera in 15 120; do
             sleep $espera
-            for f in info.json curto.json; do
-              curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@mapas/$f" || echo "purge de $f falhou; o jsDelivr atualiza sozinho em até 12 h."
+            for ramo in mapas-dados mapas; do
+              for f in info.json curto.json; do
+                curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@$ramo/$f" || echo "purge de $ramo/$f falhou; o jsDelivr atualiza sozinho em até 12 h."
+              done
             done
           done
