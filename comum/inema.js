@@ -16,7 +16,7 @@
   var COR = {
     pri: "#0b4f8a", pri2: "#083b68", priClaro: "#e8f0f8",
     txt: "#1d2733", txt2: "#5b6773", borda: "#d7dee6", fundo: "#f5f7fa", branco: "#ffffff",
-    foco: "#ffbf47",
+    foco: "#0b2f55",
     // níveis — os mesmos em todos os painéis (mapa, legenda, cartões)
     ok: "#2e7d32", atencao: "#ffd400", alerta: "#ff8c00", perigo: "#d7191c", semdado: "#eef2f5",
     // texto legível sobre cada nível
@@ -41,7 +41,8 @@
       ";--inema-ok:" + COR.ok + ";--inema-atencao:" + COR.atencao + ";--inema-alerta:" + COR.alerta + ";--inema-perigo:" + COR.perigo +
       ";--inema-semdado:" + COR.semdado + ";--inema-r1:6px;--inema-r2:12px}",
     // acessibilidade: foco visível só no teclado; alvos de toque
-    em(":focus-visible") + "{outline:3px solid var(--inema-foco)!important;outline-offset:2px;border-radius:4px}",
+    // anel escuro com halo branco: visível tanto sobre fundo branco quanto sobre faixas coloridas (o âmbar sozinho dava 1,6:1 no branco)
+    em(":focus-visible") + "{outline:3px solid var(--inema-foco)!important;outline-offset:2px;box-shadow:0 0 0 5px #fff!important;border-radius:4px}",
     em("button:not(.leaflet-control *)") + "," + em("select") + "," + em("input:not([type=checkbox]):not([type=radio]):not([type=range])") + "{min-height:32px}",
     em("input[type=checkbox]") + "," + em("input[type=radio]") + "{width:18px;height:18px;accent-color:var(--inema-pri)}",
     em(".inema-sr") + ",.inema-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}",
@@ -250,7 +251,8 @@
       var g = mapas[m];
       if (g.getAttribute("aria-label") || g.getAttribute("aria-labelledby") || g.closest("button") || g.getAttribute("aria-hidden") === "true") continue;
       var bb = g.getBoundingClientRect(); if (bb.width < 160 || bb.height < 120) continue;   // ícones e minigráficos
-      var caixa = g.closest("section, figure, [class*=cx], [class*=box], [class*=sec]") || R, tit = caixa.querySelector("h3, h2, figcaption");
+      // o cartão mais próximo dá o nome do gráfico (sem "card", todos os gráficos do Focos ficavam com o título do painel)
+      var caixa = g.closest("section, figure, [class*=card], [class*=cx], [class*=box], [class*=sec]") || R, tit = caixa.querySelector("h3, h2, figcaption");
       var nome = tit ? tit.textContent.trim().slice(0, 140) : (R.querySelector("h2") || {}).textContent || "Painel";
       var leaf = g.classList.contains("leaflet-container");
       g.setAttribute("role", leaf ? "region" : "img");

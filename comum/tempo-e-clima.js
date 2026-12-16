@@ -15,7 +15,7 @@
   // ---------- estrutura da área (fonte única para a página inicial e a barra) ----------
   var G = [
     { id: "previsao", nome: "Previsão", cor: "#0b4f8a", ic: "M12 3v2M5.6 5.6l1.4 1.4M3 12h2m11-7a5 5 0 0 0-9.9 1A4.5 4.5 0 0 0 7 15h10a4 4 0 0 0 0-8h-.3", perg: "Vai chover? Vai fazer calor? Como estará o mar?", itens: [
-      ["previsao-por-municipio", "Previsão por município", "Os próximos 7 dias em cada um dos 417 municípios."],
+      ["previsao-por-municipio", "Previsão por município", "Hoje e os próximos 5 dias em cada um dos 417 municípios."],
       ["boletim-de-previsao", "Boletim de previsão do tempo", "Boletim diário dos meteorologistas do INEMA."],
       ["mapas-dos-modelos", "Mapas dos modelos", "ECMWF, GFS e ICON lado a lado, dia a dia."],
       ["radiacao-ultravioleta", "Radiação ultravioleta", "Índice UV e cuidados com o sol."],
@@ -192,11 +192,28 @@
     var h = "<a class='tc-nav-casa' href='" + RAIZ + "'>Tempo e Clima</a>";
     if (g) {
       h += "<span class='tc-nav-sep' aria-hidden='true'>›</span><span class='tc-nav-grupo'>" + esc(g.nome) + ":</span>";
-      g.itens.forEach(function (it) { if (/^https?:/.test(it[0])) return; h += "<a href='" + href(it[0]) + "'" + (it[0] === slug ? " aria-current='page'" : "") + (it[3] === "interno" ? " class='tc-nav-int' title='Acesso com senha'" : "") + ">" + (it[3] === "interno" ? CADEADO : "") + esc(it[1]) + "</a>"; });
+      g.itens.forEach(function (it) { if (/^https?:/.test(it[0])) return; if (it[3] === "interno" && it[0] !== slug) return; h += "<a href='" + href(it[0]) + "'" + (it[0] === slug ? " aria-current='page'" : "") + (it[3] === "interno" ? " class='tc-nav-int' title='Acesso com senha'" : "") + ">" + (it[3] === "interno" ? CADEADO : "") + esc(it[1]) + "</a>"; });
     }
     var nav = document.createElement("nav"); nav.className = "tc-nav-barra"; nav.setAttribute("aria-label", "Navegação de Tempo e Clima"); nav.innerHTML = h;
     var alvo = document.querySelector(".field--name-body, .field--name-field-body-iniciativa, article .node__content, main article, main");
     if (alvo) alvo.insertBefore(nav, alvo.firstChild);
+    if (slug === "boletim-de-previsao") altBoletim();
+  }
+
+  // Boletim de previsão: a equipe sobe as figuras todo dia e o texto alternativo fica com o nome do arquivo
+  // ("Figura de Previsão 16122026", "temperaturas"). Aqui ele passa a dizer o que a figura mostra.
+  function altBoletim() {
+    var tit = document.querySelector("main article h1, main article h2, main article h3");
+    var dia = tit && (tit.textContent.match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0];
+    var sufixo = dia ? " para " + dia : "";
+    var imgs = document.querySelectorAll("main article img");
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i], a = (im.getAttribute("alt") || "").trim(), arq = decodeURIComponent((im.getAttribute("src") || "").split("/").pop() || "");
+      var pareceArquivo = !a || /^figura de previs/i.test(a) || /^temperatura/i.test(a) || /\d{6,8}/.test(a) || a.replace(/\.\w+$/, "") === arq.replace(/\.\w+$/, "");
+      if (!pareceArquivo) continue;
+      if (/temperatura|previsaum/i.test(a + " " + arq)) im.setAttribute("alt", "Tabela das temperaturas mínimas e máximas previstas nas cidades da Bahia" + sufixo + ".");
+      else im.setAttribute("alt", "Mapa da previsão do tempo nas regiões da Bahia" + sufixo + ".");
+    }
   }
 
   // ---------- página inicial ----------
@@ -252,7 +269,7 @@
     h += "<p class='tc-geo-l'><button type='button' class='tc-geo' hidden>Usar minha localização</button><span class='tc-msg' role='status'></span></p>";
     h += "<div id='tc-meu'></div>";
     // atalhos para os painéis mais procurados, logo abaixo da previsão (no celular, a lista completa fica 4 telas abaixo)
-    h += "<nav aria-label='Atalhos'><ul class='tc-atalhos'>" + [["previsao-por-municipio", "Previsão 7 dias"], ["alertas", "Alertas"], ["chuva-nas-estacoes", "Chuva"], ["rios", "Rios"],
+    h += "<nav aria-label='Atalhos'><ul class='tc-atalhos'>" + [["previsao-por-municipio", "Previsão 6 dias"], ["alertas", "Alertas"], ["chuva-nas-estacoes", "Chuva"], ["rios", "Rios"],
       ["monitor-de-secas", "Seca"], ["ondas-e-mares", "Mar"], ["/inema/boletins", "Boletins"]].map(function (a) { return "<li><a href='" + (a[0].charAt(0) === "/" ? a[0] : RAIZ + "/" + a[0]) + "'>" + a[1] + "</a></li>"; }).join("") + "</ul></nav></div>";
     h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><div><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
       "<p class='tc-sub-al'>Calculados por computador a partir da previsão — não são avisos oficiais. Avisos do INEMA: <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação ›</a></p></div>" +
@@ -410,11 +427,11 @@
       var sub = ORIG === "geo" ? "perto de você" : ORIG === "padrao" ? "exemplo" : "";
       // previsão velha: o resumo é refeito toda hora, mas a rodada da previsão pode ter parado
       var i0 = iDia(0), i1 = iDia(1), ip = idadeH(R.previsao_em), aviso = "";
-      if (i0 < 0 && i1 < 0) aviso = "Previsão desatualizada: abra a previsão de 7 dias.";
+      if (i0 < 0 && i1 < 0) aviso = "Previsão desatualizada: abra a previsão de 6 dias.";
       else if (ip > 30 && ip < 1e8) aviso = "Previsão de " + dm(R.previsao_em) + " às " + hm(R.previsao_em) + ": a atualização automática está atrasada.";
       c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu' data-n='" + esc(m[0]) + "'>📍 " + esc(m[0]) + (sub ? " <small>(" + sub + ")</small>" : "") + "</h3>" +
         "<span class='tc-meu-a'>" + (GEO && ORIG !== "geo" ? "<button type='button' class='tc-meu-geo'>Minha localização</button>" : "") +
-        "<a href='" + u + "'>7 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
+        "<a href='" + u + "'>6 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
         "<div class='tc-mp'>" + diaCard(i0 >= 0 ? m[2 + i0] : null, "Hoje", hojeBA()) + diaCard(i1 >= 0 ? m[2 + i1] : null, "Amanhã", hojeBA(1)) + "</div>" +
         (aviso ? "<span class='tc-aviso'>" + aviso + "</span>" : "") + local(m) + "</section>";
       c.querySelector(".tc-trocar").addEventListener("click", function () { inp.value = ""; inp.focus(); });
