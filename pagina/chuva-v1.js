@@ -270,7 +270,7 @@
   if (JANELAS.indexOf(S.rj) < 0) S.rj = 30;
 
   // ---------- dados ----------
-  var M, D, GEO, Y0, M0, N, ENT = {}, MUNS = [], TERR = [], REGS = [], PATHS = {}, NOMES_R = [], NOMES_T = [], L = -1, DIAS = [];
+  var M, D, GEO, Y0, M0, N, NFINAL, ENT = {}, MUNS = [], TERR = [], REGS = [], PATHS = {}, NOMES_R = [], NOMES_T = [], L = -1, DIAS = [];
   Promise.all([
     dadosJ("dados-chuva", "chuva/mensal.json"),
     dadosJ("dados-chuva", "chuva/diario.json").catch(function () { return null; }),
@@ -308,6 +308,15 @@
   function prepara(men, dia, geo, focos) {
     M = men; D = dia; GEO = geo;
     var p = men.inicio.split("-"); Y0 = +p[0]; M0 = +p[1] - 1; N = men.v[0].length;
+    // Meses já completos no CHIRPS diário preliminar entram na série mensal (antes o mapa parava no último mês FINAL,
+    // que sai só na 3ª semana do mês seguinte). Ficam marcados como preliminares a partir de NFINAL.
+    NFINAL = N;
+    var resto = [];
+    (men.parciais || []).forEach(function (pp) {
+      if (pp.completo && !resto.length && pp.mes === ym(N)) { men.v.forEach(function (s, i) { s.push(pp.v[i]); }); N++; }
+      else resto.push(pp);
+    });
+    men.parciais = resto;
     var meta = {};
     if (focos) {
       NOMES_R = focos.regioes || []; NOMES_T = focos.territorios || [];
@@ -576,7 +585,8 @@
       : "Chuva observada nos 417 municípios · últimos " + S.rj + " dias até " + (L >= 0 ? dBR(DIAS[L]) : "–");
     var av = "";
     if (S.modo === "r" && L >= 0 && D.tipo.slice(Math.max(0, L - S.rj + 1), L + 1).indexOf("p") >= 0) av += "<div class='ic-aviso'>Os dias a partir de " + dBR(DIAS[D.tipo.indexOf("p")]) + " são <b>preliminares</b> (CHIRPS preliminar) e podem ser revistos quando sair a versão final.</div>";
-    if (S.modo === "m" && par) av += "";
+    if (S.modo === "m" && S.fim >= NFINAL) av += "<div class='ic-aviso'>" + (N - NFINAL === 1 ? MESL[ymDe(NFINAL).m].charAt(0).toUpperCase() + MESL[ymDe(NFINAL).m].slice(1) + " de " + ymDe(NFINAL).y + " é <b>preliminar</b>" : "Os meses a partir de " + rotMes(NFINAL) + " são <b>preliminares</b>") +
+      ": soma do CHIRPS diário preliminar. O CHIRPS final do mês sai na 3ª semana do mês seguinte e pode mudar um pouco os valores.</div>";
     RAIZ.querySelector("#ic-avisos").innerHTML = av;
     var tit = S.modo === "m" ? VARS_M[S.v].nome + " — " + rotPer(S.fim, S.k) : VARS_R[S.rv].nome + " — últimos " + S.rj + " dias";
     RAIZ.querySelector("#ic-tmapa").textContent = tit + (S.grp === "t" ? " · por território" : S.grp === "r" ? " · por região" : "");

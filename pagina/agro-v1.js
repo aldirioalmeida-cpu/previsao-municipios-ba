@@ -167,7 +167,10 @@
   var DSEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   function dt(iso) { return new Date(iso + "T12:00:00"); }
   var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  function rotDia(iso, i) { var d = dt(iso); return (i === 0 ? "Hoje" : DSEM[d.getDay()]) + " " + d.getDate(); }
+  // "Hoje" pela data da Bahia, não pela 1ª posição do arquivo: depois da meia-noite, até o robô rodar, o 1º dia já é ontem.
+  var HOJE = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+  function ehHoje(iso) { return iso === HOJE; }
+  function rotDia(iso, i) { var d = dt(iso); return (iso === HOJE ? "Hoje" : iso < HOJE ? "Ontem" : DSEM[d.getDay()]) + " " + d.getDate(); }
   function dataBR(iso) { var d = dt(iso); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
   function media(a) { var s = 0, n = 0; a.forEach(function (x) { if (x != null && !isNaN(x)) { s += x; n++; } }); return n ? s / n : null; }
   function soma(a) { var s = 0, n = 0; a.forEach(function (x) { if (x != null) { s += x; n++; } }); return n ? s : null; }
@@ -270,6 +273,7 @@
 
   function prepara(agro, geo, focos, ext) {
     A = agro; EXT = ext;
+    if (S.d === 0 && A.datas && A.datas.indexOf(HOJE) > 0) S.d = A.datas.indexOf(HOJE);   // abre no dia de hoje
     var reg = {};
     if (focos) { REGIOES = focos.regioes; focos.municipios.forEach(function (m) { reg[norm(m.n)] = m.r; }); }
     Object.keys(agro.municipios).forEach(function (nome) {
@@ -505,7 +509,7 @@
     RAIZ.querySelectorAll("#ia-gd [data-d]").forEach(function (b) { var d = b.getAttribute("data-d"); b.classList.toggle("on", String(S.d) === d); });
     var usaMod = S.v === "chuva" || S.v === "bal";
     RAIZ.querySelectorAll("#ia-gm [data-m]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-m") === S.mod); b.disabled = !usaMod; });
-    var quando = sem ? "próximos 7 dias" : (S.d === 0 ? "hoje" : rotDia(A.datas[S.d], S.d).replace(/ \d+$/, "") + ", " + dataBR(A.datas[S.d]));
+    var quando = sem ? "próximos 7 dias" : (ehHoje(A.datas[S.d]) ? "hoje" : rotDia(A.datas[S.d], S.d).replace(/ \d+$/, "") + ", " + dataBR(A.datas[S.d]));
     var modTxt = usaMod && S.mod !== "om" ? " · " + S.mod.toUpperCase() + " (média no município)" : "";
     if (CATEG[S.v]) quando = "próximos 7 dias";
     var gz = RAIZ.querySelector("#ia-gz"); gz.hidden = S.v !== "zarc";
@@ -543,7 +547,7 @@
   }
 
   function kpis() {
-    var d = S.d === "s" ? null : S.d, rot = d == null ? "nos 7 dias" : d === 0 ? "hoje" : "em " + dataBR(A.datas[d]);
+    var d = S.d === "s" ? null : S.d, rot = d == null ? "nos 7 dias" : ehHoje(A.datas[d]) ? "hoje" : "em " + dataBR(A.datas[d]);
     var dd = d == null ? 0 : d;
     var cls = [0, 0, 0, 0], tot = 0;
     LISTA.forEach(function (m) { var c = m.d.man[dd]; if (c != null) { cls[c]++; tot++; } });
