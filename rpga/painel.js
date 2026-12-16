@@ -30,10 +30,10 @@
     { id: "seca", nome: "Seca agora",
       cl: function (f) { if (!f.seca) return null; var p = f.seca, k = 0; for (var i = 1; i < 6; i++) if (p[i] >= 20) k = i; return k; },
       cores: SECA_COR, nomes: SECA_NOME, nota: "Pior classe do Monitor de Secas que cobre ao menos 20% da área." },
-    { id: "chuva", nome: "Chuva do último mês",
+    { id: "chuva", nome: "Chuva do último mês fechado",
       cl: function (f) { var a = f.chuva && f.chuva.anom; return a == null ? null : a <= -50 ? 0 : a <= -20 ? 1 : a < 20 ? 2 : a < 50 ? 3 : 4; },
       cores: ["#8c510a", "#d8b365", "#f2efe6", "#5ab4ac", "#01665e"],
-      nomes: ["50% ou mais abaixo", "20 a 50% abaixo", "perto da normal", "20 a 50% acima", "50% ou mais acima"], nota: "Comparação com a normal 1991–2020 do mesmo mês (CHIRPS)." },
+      nomes: ["50% ou mais abaixo", "20 a 50% abaixo", "perto da normal", "20 a 50% acima", "50% ou mais acima"], nota: "Comparação com a normal 1991–2020 do mesmo mês (CHIRPS). O CHIRPS final sai com cerca de 6 semanas de atraso." },
     { id: "rios", nome: "Rios",
       cl: function (f) { var r = f.rios; if (!r || !r.n) return null; var c = r.classes || {}, b = (c.abaixo || 0) + (c.muito_abaixo || 0), t = 0; for (var k in c) t += c[k]; if (!t) return null; var q = b / t; return q < .25 ? 0 : q < .5 ? 1 : q < .75 ? 2 : 3; },
       cores: [COR.ok, COR.atencao, COR.alerta, COR.perigo],
@@ -171,7 +171,7 @@
       : card("Previsão · 7 dias", "–", "sem municípios com previsão nesta RPGA", "previsao-por-municipio");
     // chuva observada
     var c = f.chuva;
-    h += c ? card("Chuva em " + mesBR(F.chuva.mes) + (F.chuva.preliminar ? " (preliminar)" : ""), num(c.mm) + " mm",
+    h += c ? card("Chuva em " + mesBR(F.chuva.mes) + (F.chuva.preliminar ? " (preliminar)" : " · último mês fechado"), num(c.mm) + " mm",
       "normal: " + num(c.normal) + " mm · " + (c.anom == null ? "" : chip(IND[1].cores[IND[1].cl(f)], (c.anom > 0 ? "+" : "") + c.anom + "%")), "chuva-por-satelite")
       : card("Chuva do último mês", "–", "sem dado", "chuva-por-satelite");
     // rios
