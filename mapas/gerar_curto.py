@@ -41,9 +41,11 @@ LON0, LON1, LAT0, LAT1 = -82.0, -20.0, -45.0, 10.0
 LONS = np.round(np.arange(LON0, LON1 + 0.001, 0.25), 2)
 LATS = np.round(np.arange(LAT0, LAT1 + 0.001, 0.25), 2)
 GLON, GLAT = np.meshgrid(LONS, LATS)
+# Desde 16/12/2026 a figura traz só o mapa: título, horário e legenda de cores ficam no painel (HTML), legíveis no celular.
+# fig = tamanho só do mapa (a proporção segue a do recorte); dens = densidade das linhas de corrente.
 REC = {
-    "ne": dict(ext=(-50.0, -33.5, -21.5, -6.5), passo=3, sub=1, fig=(7.4, 7.9)),
-    "as": dict(ext=(-82.0, -20.0, -45.0, 10.0), passo=6, sub=2, fig=(8.2, 8.4)),
+    "ne": dict(ext=(-50.0, -33.5, -21.5, -6.5), passo=3, sub=1, fig=(7.4, 7.0), dens=1.3),
+    "as": dict(ext=(-82.0, -20.0, -45.0, 10.0), passo=6, sub=2, fig=(8.2, 7.7), dens=1.25),
 }
 DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
@@ -329,10 +331,31 @@ def div_vort(u, v):
     return (dudx + dvdy) * 1e5, (dvdx - dudy) * 1e5
 
 
-def campos(F, p):
-    """Produtos de um passo. Devolve {(recorte, variável): dict(c=campo, ...camadas extras)}."""
+def mascara_850(F, p):
+    """Onde a superfície está acima de 850 hPa (pressão à superfície < 850 hPa: Andes, Planalto Boliviano e os
+    pontos mais altos da Chapada Diamantina), os modelos extrapolam os campos de 850 hPa para baixo do terreno.
+    Esses pontos viram NaN e aparecem sem cor nos mapas de 850 hPa."""
+    ps = F.get(("ps", p))
+    if ps is None:
+        return F
+    abaixo = ps < 850.0
+    if not abaixo.any():
+        return F
+    G = dict(F)
+    for n in ("u850", "v850", "t850", "rh850"):
+        if (n, p) in G:
+            G[(n, p)] = np.where(abaixo, np.nan, G[(n, p)]).astype(np.float32)
+    return G
+
+
+def campos(F, p, hora0=0):
+    """Produtos de um passo. Devolve {(recorte, variável): dict(c=campo, ...camadas extras)}.
+    hora0 = hora UTC da rodada (para a chuva de 24 h, que fecha às 12 UTC = 9h da Bahia, como o dia pluviométrico)."""
+    F = mascara_850(F, p)
     g = lambda n, q=p: F.get((n, q))
     P = {}
+    if p >= 24 and (hora0 + p) % 24 == 12 and g("tp") is not None and g("tp", p - 24) is not None:
+        P[("ne", "chuva24")] = dict(c=np.maximum(g("tp") - g("tp", p - 24), 0))
     # ---- chuva
     for h, nome in ((3, "chuva3"), (6, "chuva6"), (12, "chuva12")):
         if p >= h and p % h == 0 and g("tp") is not None and g("tp", p - h) is not None:
@@ -392,9 +415,13 @@ VAR = {
     "chuva3": dict(rot="Chuva em 3 h (mm)", grupo="Chuva", niveis=[0.5, 1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100], cores=CHUVA_CORES),
     "chuva6": dict(rot="Chuva em 6 h (mm)", grupo="Chuva", niveis=[0.5, 1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100], cores=CHUVA_CORES),
     "chuva12": dict(rot="Chuva em 12 h (mm)", grupo="Chuva", niveis=[1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100, 150], cores=CHUVA_CORES),
+    "chuva24": dict(rot="Chuva em 24 h, de 12 a 12 UTC (9h a 9h da Bahia) (mm)", grupo="Chuva",
+                    niveis=[1, 2, 5, 10, 20, 30, 40, 50, 70, 100, 150, 200], cores=CHUVA_CORES),
     "cape": dict(rot="CAPE (J/kg) · vento em 850 hPa", grupo="Convecção", niveis=[100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000], cmap="YlOrRd"),
     "cin": dict(rot="CIN (J/kg) — inibição da convecção", grupo="Convecção", niveis=[-500, -300, -200, -100, -50, -25, -10], cmap="Blues_r", ext="min"),
-    "li": dict(rot="Índice de levantamento LI (°C) — negativo = instável", grupo="Convecção", niveis=[-8, -6, -4, -2, 0, 2, 4, 6, 8], cmap="RdBu", ext="both"),
+    "li": dict(rot="Índice de levantamento LI (°C) — negativo = instável; branco = neutro (−1 a 1)", grupo="Convecção",
+               niveis=[-8, -6, -4, -2, -1, 1, 2, 4, 6, 8], cores=["#67001f", "#b2182b", "#d6604d", "#f4a582", "#fddbc7", "#ffffff",
+                                                                 "#d1e5f0", "#92c5de", "#4393c3", "#2166ac", "#053061"], ext="both"),
     "k": dict(rot="Índice K (°C)", grupo="Convecção", niveis=[20, 24, 28, 30, 32, 34, 36, 38, 40, 42], cmap="YlOrRd"),
     "tt": dict(rot="Total Totals (°C)", grupo="Convecção", niveis=[40, 42, 44, 46, 48, 50, 52, 54, 56], cmap="YlOrRd"),
     "cis": dict(rot="Cisalhamento 10 m–500 hPa (≈0–6 km, m/s)", grupo="Convecção", niveis=[5, 10, 15, 20, 25, 30, 35, 40], cmap="PuRd"),
@@ -402,10 +429,11 @@ VAR = {
     "ur850": dict(rot="Umidade relativa em 850 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
     "ur700": dict(rot="Umidade relativa em 700 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
     "ur2": dict(rot="Umidade relativa a 2 m (%)", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
-    "t2": dict(rot="Temperatura a 2 m (°C) · vento a 10 m", grupo="Umidade e temperatura", niveis=list(range(10, 41, 2)), cmap="turbo", ext="both"),
+    "t2": dict(rot="Temperatura a 2 m (°C) · vento a 10 m", grupo="Umidade e temperatura", niveis=list(range(10, 41, 2)) + [42, 44], cmap="turbo", ext="both"),
     "rajada": dict(rot="Rajada a 10 m (km/h)", grupo="Vento", niveis=[20, 30, 40, 50, 60, 70, 80, 90, 100], cmap="YlOrRd"),
     # recorte América do Sul
-    "pnmm850": dict(rot="Pressão ao nível do mar (hPa) · vento em 850 hPa (m/s)", grupo="Sinótico", niveis=list(range(0, 26, 2)), cmap="YlGnBu"),
+    "pnmm850": dict(rot="Velocidade do vento em 850 hPa (m/s) · linhas vermelhas: pressão ao nível do mar (hPa) · setas: direção do vento",
+                    grupo="Sinótico", niveis=list(range(0, 26, 2)), cmap="YlGnBu"),
     "sl850": dict(rot="Linhas de corrente e divergência em 850 hPa (10⁻⁵ s⁻¹) — verde = convergência", grupo="Sinótico",
                   niveis=[-6, -4, -3, -2, -1, 1, 2, 3, 4, 6], cores=["#00441b", "#1b7837", "#5aae61", "#a6dba0", "#d9f0d3", "#ffffff",
                                                                      "#f6e8c3", "#dfc27d", "#bf812d", "#8c510a", "#543005"], ext="both"),
@@ -416,7 +444,11 @@ VAR = {
                  niveis=[30, 40, 50, 60, 70, 80], cmap="PuRd"),
 }
 VAR_AS = {"pw": VAR["pw"], "chuva6": dict(VAR["chuva6"], rot="Chuva em 6 h (mm) · pressão ao nível do mar (hPa)")}
-BRANCO_NEUTRO = {"sl850", "z500"}          # faixa central (−1 a 1) fica sem cor
+BRANCO_NEUTRO = {"sl850", "z500", "li"}    # faixa central (−1 a 1) fica sem cor
+BARBELAS = {"cape", "cis", "pw", "ur850", "ur700", "t2", "z500"}   # mapas com barbelas de vento (nós)
+BARBELAS_AS = {"pw", "z500"}
+JANELA = {"chuva3": 3, "chuva6": 6, "chuva12": 12, "chuva24": 24}   # chuva acumulada nas N horas que terminam no horário do mapa
+MASC850 = {"pnmm850", "sl850", "ur850", "k", "tt"}      # usam 850 hPa: sem cor onde o terreno fica acima desse nível
 
 
 def estilo(rec, var):
@@ -485,7 +517,7 @@ class Mapa:
         r = REC[rec]; x0, x1, y0, y1 = r["ext"]
         self.ext = r["ext"]
         self.fig = plt.figure(figsize=r["fig"], dpi=110)
-        ax = self.fig.add_axes([0.025, 0.125, 0.95, 0.795])
+        ax = self.fig.add_axes([0.005, 0.005, 0.99, 0.99])
         self.ax = ax
         ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
         ax.set_aspect(1 / np.cos(np.radians((y0 + y1) / 2)))
@@ -514,10 +546,12 @@ class Mapa:
             ax.plot(lo, la, "o", ms=2.6, color="#111", zorder=9)
             ax.text(lo + 0.12 * (1 if rec == "ne" else 3), la + 0.1, nome, fontsize=6.3, color="#111", zorder=9,
                     bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.55))
-        self.cax = self.fig.add_axes([0.07, 0.075, 0.86, 0.02])
-        self.t1 = self.fig.text(0.025, 0.968, "", fontsize=10.5, fontweight="bold", va="top")
-        self.t2 = self.fig.text(0.025, 0.937, "", fontsize=8.3, color="#333", va="top")
-        self.fig.text(0.975, 0.012, "INEMA · ECMWF Open Data (CC-BY-4.0), NOAA GFS, DWD ICON", fontsize=6, color="#777", ha="right")
+        # rótulo mínimo dentro da imagem (para quem abre o PNG sozinho): modelo, variável e horário, num canto
+        self.t1 = ax.text(0.008, 0.992, "", transform=ax.transAxes, fontsize=6.8, va="top", ha="left", zorder=12,
+                          bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#999", lw=0.4, alpha=0.85))
+        ax.text(0.992, 0.006, "INEMA · ECMWF Open Data (CC-BY-4.0), NOAA GFS, DWD ICON", transform=ax.transAxes,
+                fontsize=5.5, color="#555", ha="right", va="bottom", zorder=12,
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.6))
         sub = r["sub"]
         x = (LONS >= x0 - 1) & (LONS <= x1 + 1); y = (LATS >= y0 - 1) & (LATS <= y1 + 1)
         self.ix = np.where(x)[0][::sub]; self.iy = np.where(y)[0][::sub]
@@ -557,8 +591,8 @@ class Mapa:
             # que não está no desenho. Remover sp.arrows não apagava nada e as setas de todas as horas anteriores
             # ficavam acumuladas na figura reaproveitada (triângulos "parados" que não mudavam com o horário).
             antes = set(map(id, ax.patches))
-            sp = ax.streamplot(self.lons, self.lats, np.nan_to_num(u), np.nan_to_num(v), density=2.0, color="#333",
-                               linewidth=0.55, arrowsize=0.7, zorder=7)
+            sp = ax.streamplot(self.lons, self.lats, np.nan_to_num(u), np.nan_to_num(v), density=REC[self.rec]["dens"], color="#333",
+                               linewidth=0.6, arrowsize=1.0, zorder=7)
             din += [sp.lines] + [p for p in ax.patches if id(p) not in antes]
         if P.get("vec") is not None and P["vec"][0] is not None:
             k = 6 if self.rec == "ne" else 4
@@ -567,14 +601,7 @@ class Mapa:
             b = ax.barbs(lo, la, u * 1.9438, v * 1.9438, length=4.6, linewidth=0.5, color="#222", zorder=8,
                          flip_barb=la < 0, sizes=dict(emptybarb=0.0))
             din.append(b)
-        # cada colorbar embrulha o posicionador do eixo (setas de "extend"); sem zerar, a escala encolhe a cada mapa
-        self.cax.cla()
-        self.cax.set_axes_locator(None)
-        self.cax.set_position([0.07, 0.075, 0.86, 0.02])
-        cb = self.fig.colorbar(cs, cax=self.cax, orientation="horizontal", ticks=est["niveis"])
-        cb.set_label(est["rot"] + (" · barbelas em nós" if P.get("vec") is not None and P["vec"][0] is not None else ""), fontsize=8.3)
-        cb.ax.tick_params(labelsize=7.5)
-        self.t1.set_text(t1); self.t2.set_text(t2)
+        self.t1.set_text(t1)
         self.fig.canvas.draw()
         img = Image.fromarray(np.asarray(self.fig.canvas.buffer_rgba())[..., :3])
         img.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(arq, optimize=False)
@@ -583,6 +610,22 @@ class Mapa:
                 a.remove()
             except Exception:  # noqa
                 pass
+
+
+CURTO = {"chuva3": "chuva 3 h", "chuva6": "chuva 6 h", "chuva12": "chuva 12 h", "chuva24": "chuva 24 h (12–12 UTC)", "cape": "CAPE",
+         "cin": "CIN", "li": "LI", "k": "índice K", "tt": "Total Totals", "cis": "cisalhamento", "pw": "água precipitável",
+         "ur850": "UR 850 hPa", "ur700": "UR 700 hPa", "ur2": "UR 2 m", "t2": "temperatura 2 m", "rajada": "rajada",
+         "pnmm850": "pressão e vento 850 hPa", "sl850": "corrente e divergência 850 hPa", "z500": "500 hPa", "j200": "200 hPa"}
+
+
+def legenda(est):
+    """Escala de cores para o painel desenhar a legenda em HTML: limites, cor de cada faixa e as setas de extensão."""
+    cm, nrm, ext = norma(est)
+    hexa = lambda c: "#%02x%02x%02x" % tuple(int(round(x * 255)) for x in c[:3])
+    faixas = [hexa(cm(i)) for i in range(cm.N)]
+    return {"rot": est["rot"], "niveis": est["niveis"], "cores": faixas,
+            "abaixo": hexa(cm.get_under()) if ext in ("both", "min") else None,
+            "acima": hexa(cm.get_over()) if ext in ("both", "max") else None}
 
 
 def rotulo_hora(ciclo, p):
@@ -600,14 +643,16 @@ def disponivel(modelo, c, h):
     return existe(icon_url(c, "T_2M", h)) and existe(icon_url(c, "CLAT", 0))
 
 
-def escolhe_ciclo(h):
+def escolhe_ciclo(h, modelo):
+    """Rodada mais nova (00Z ou 12Z) deste modelo com as h horas prontas. Até 16/12/2026 esperava uma rodada comum
+    aos três modelos: quando um atrasava (em geral o ICON), os outros dois ficavam publicados numa rodada velha."""
     agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     base = agora.replace(hour=12 if agora.hour >= 12 else 0)
     for i in range(4):
         c = base - dt.timedelta(hours=12 * i)
-        if all(disponivel(m, c, h) for m in NOMES):
+        if disponivel(modelo, c, h):
             return c
-    raise RuntimeError("nenhuma rodada comum com " + str(h) + " h disponível")
+    raise RuntimeError(f"{modelo}: nenhuma rodada com {h} h disponível")
 
 
 def gerar(modelo, ciclo, horas, saida):
@@ -622,13 +667,14 @@ def gerar(modelo, ciclo, horas, saida):
     feitos = {"ne": {}, "as": {}}
     t0 = time.time()
     for p in passos:
-        for (rec, var), P in campos(F, p).items():
+        for (rec, var), P in campos(F, p, ciclo.hour).items():
             if p % REC[rec]["passo"]:
                 continue
             arq = f"{modelo}_{rec}_{var}_{p:03d}.png"
             try:
-                mapas[rec].desenha(var, P, f"{NOMES[modelo]} · {estilo(rec, var)['rot']}",
-                                   f"{rotulo_hora(ciclo, p)} · {rod}", os.path.join(saida, arq))
+                v = ciclo + dt.timedelta(hours=p); loc = v - dt.timedelta(hours=3)
+                mapas[rec].desenha(var, P, f"{NOMES[modelo].split(' ')[0]} · {CURTO.get(var, var)} · {loc:%d/%m %H}h (BA) · +{p} h · {rod}",
+                                   "", os.path.join(saida, arq))
                 feitos[rec].setdefault(var, []).append(p)
             except Exception as e:  # noqa
                 log(f"falhou {arq}: {type(e).__name__}: {e}")
@@ -640,7 +686,11 @@ def gerar(modelo, ciclo, horas, saida):
 def juntar(saida):
     J = {"gerado_em": dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
          "modelos": {}, "erros": {},
-         "variaveis": {k: {"rot": v["rot"], "grupo": v["grupo"]} for k, v in VAR.items()},
+         # legenda de cores de cada variável (o painel desenha em HTML); "as" = variante do recorte América do Sul
+         "variaveis": {k: dict(legenda(v), grupo=v["grupo"], janela=JANELA.get(k), barbelas=k in BARBELAS, mascara850=k in MASC850)
+                       for k, v in VAR.items()},
+         "variaveis_as": {k: dict(legenda(v), grupo=v["grupo"], janela=JANELA.get(k), barbelas=k in BARBELAS_AS)
+                          for k, v in VAR_AS.items()},
          "recortes": {"ne": {"nome": "Bahia e vizinhança", "passo": 3}, "as": {"nome": "América do Sul", "passo": 6}}}
     for m in NOMES:
         arq = os.path.join(saida, f"curto_{m}.json")
@@ -670,7 +720,7 @@ def main():
         return juntar(a.saida)
     res = {"modelo": a.modelo}
     try:
-        ciclo = dt.datetime.strptime(a.ciclo, "%Y-%m-%dT%HZ") if a.ciclo else escolhe_ciclo(a.horas)
+        ciclo = dt.datetime.strptime(a.ciclo, "%Y-%m-%dT%HZ") if a.ciclo else escolhe_ciclo(a.horas, a.modelo)
         res = gerar(a.modelo, ciclo, a.horas, a.saida)
     except Exception as e:  # noqa
         traceback.print_exc()

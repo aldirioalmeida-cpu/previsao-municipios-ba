@@ -682,9 +682,9 @@ def main():
     comuns = [c for c in cands if all(c in disp[m] for m in disp)]
     escolha = {}
     for m in disp:
-        if comuns:
-            escolha[m] = comuns[0]          # mesma rodada para os 3: comparação justa
-        elif disp[m]:
+        # Desde 16/12/2026 cada modelo usa a sua rodada mais nova. Antes esperava a rodada comum aos três: quando um
+        # atrasava (em geral o ICON), os outros ficavam publicados numa rodada velha. O painel casa os dias pela data.
+        if disp[m]:
             escolha[m] = disp[m][0]
     info = {"gerado_em": dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
             "rodada_comum": comuns[0].strftime("%Y-%m-%dT%HZ") if comuns else None,

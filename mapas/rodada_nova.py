@@ -47,39 +47,44 @@ def disponivel(modelo, c):
             existe(f"{base}/CLAT/r/{r}/s/PT000H00M.grib2"))
 
 
-def publicada():
-    try:
-        url = f"https://raw.githubusercontent.com/{REPO}/mapas/info.json"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-            return json.load(r).get("rodada_comum")
-    except Exception as e:
-        log("info.json publicado não lido:", e)
-        return None
+def publicadas():
+    """Rodada publicada de cada modelo (info.json do dia a dia e curto.json do curto prazo: vale a mais velha)."""
+    pub = {}
+    for arq in ("info.json", "curto.json"):
+        try:
+            url = f"https://raw.githubusercontent.com/{REPO}/mapas/{arq}"
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                for m, x in (json.load(r).get("modelos") or {}).items():
+                    if x.get("rodada") and (m not in pub or x["rodada"] < pub[m]):
+                        pub[m] = x["rodada"]
+        except Exception as e:
+            log(arq, "publicado não lido:", e)
+    return pub
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--publicada")
     a = ap.parse_args()
-    pub = a.publicada or publicada()
-    pub_dt = dt.datetime.strptime(pub, "%Y-%m-%dT%HZ") if pub else None
-
+    # Desde 16/12/2026: roda quando QUALQUER modelo tem rodada mais nova que a publicada dele (antes esperava os três).
+    # Não fixa a rodada: cada trabalho escolhe a mais nova do seu modelo.
+    pub = publicadas()
+    if a.publicada:
+        pub = {m: a.publicada for m in ("ecmwf", "gfs", "icon")}
     agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     base = agora.replace(hour=12 if agora.hour >= 12 else 0)
-    nova = None
-    for i in range(3):                               # só rodadas mais novas que a publicada interessam
-        c = base - dt.timedelta(hours=12 * i)
-        if pub_dt and c <= pub_dt:
-            break
-        ok = {m: disponivel(m, c) for m in ("ecmwf", "gfs", "icon")}
-        log(f"rodada {c:%d/%m %HZ}:", ", ".join(f"{m} {'ok' if v else 'ainda não'}" for m, v in ok.items()))
-        if all(ok.values()):
-            nova = c
-            break
-    log("publicada:", pub or "nenhuma", "| nova completa:", nova.strftime("%Y-%m-%dT%HZ") if nova else "não")
-    print("rodar=" + ("true" if nova else "false"))
-    if nova:
-        print("rodada=" + nova.strftime("%Y-%m-%dT%HZ"))
+    novos = []
+    for m in ("ecmwf", "gfs", "icon"):
+        p = dt.datetime.strptime(pub[m], "%Y-%m-%dT%HZ") if pub.get(m) else None
+        for i in range(3):
+            c = base - dt.timedelta(hours=12 * i)
+            if p and c <= p:
+                break
+            if disponivel(m, c):
+                novos.append(f"{m} {c:%d/%m %HZ}")
+                break
+    log("publicadas:", pub or "nenhuma", "| novas:", novos or "nenhuma")
+    print("rodar=" + ("true" if novos else "false"))
 
 
 if __name__ == "__main__":
