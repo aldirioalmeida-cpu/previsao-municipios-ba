@@ -33,7 +33,8 @@ DIAS = 35                      # histórico guardado
 UTC = dt.timezone.utc
 FUSO = dt.timezone(dt.timedelta(hours=-3))
 METEO = {"Meteorológica Hobeco", "Meteorológica Campbell"}
-PLUVIO = {"Pluviométrica Campbell"}
+# pluviométricas da Ativa (Porto Sul, código LE-PR-xx): mesma ordem da Campbell, em blocos de 10 min
+PLUVIO = {"Pluviométrica Campbell", "Pluviométrica Ativa (Porto Sul)"}
 FTP_PASTA = "/FTPCONSULTA/PCD-PLU"
 FTP_LIMITE_S = int(os.environ.get("FTP_LIMITE_S", "1200"))   # tempo máximo lendo o FTP por rodada
 

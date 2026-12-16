@@ -202,7 +202,7 @@
       "<li><b>Transmissões:</b> % das horas (ou do intervalo da PCD, quando ela transmite de 3 em 3 h, por exemplo) com ao menos uma mensagem boa.</li>" +
       "<li><b>Sinal:</b> nas GOES, força do sinal (dBm) da última mensagem; nas celulares, a qualidade (Sem sinal, Fraco, Regular, Bom, Excelente) do último registro que a trouxe. No programa novo das celulares ela é medida uma vez por dia (00:35 UTC).</li>" +
       "<li><b>Bateria:</b> em destaque a última medição; embaixo, “mín. 48 h”, a menor tensão das últimas 48 h. ▼ = abaixo de " + n1(BAIXA()) + " V.</li>" +
-      "<li><b>Sensores (últimas 24 h):</b> <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita (" + faixas() + "). Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. Ficam em telemetria/limites.json.</li>" +
+      "<li><b>Sensores (últimas 24 h):</b> <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita (" + faixas() + "). Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e da Ativa (Porto Sul) e celulares; nas hidrológicas só NaN. Temperatura, umidade e orvalho da mesma sonda contam como um sensor só (o mesmo para o solo). Ficam em telemetria/limites.json.</li>" +
       "<li><b>Chuva:</b> soma das leituras da própria estação (mm); leituras negativas ou acima do limite por hora ficam fora da soma e aparecem em Sensores.</li>" +
       "<li>Clique numa estação (ou Tab até o nome e Enter) para ver os gráficos dos últimos 30 dias.</li></ul></details>";
     var $ = function (id) { return RAIZ.querySelector("#" + id); };
