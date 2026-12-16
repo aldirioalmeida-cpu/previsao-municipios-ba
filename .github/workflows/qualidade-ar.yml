@@ -1,0 +1,37 @@
+name: Qualidade do ar
+
+# Qualidade do ar da rede CETREL/INEMA (RMS e Polo de Camaçari) para o painel de qualidade do ar.
+# Lê o IQAr horário do MonitorAr/MMA (só as últimas ~24 h ficam lá) e o vento do Open-Meteo, e acumula o histórico
+# em ar/historico.json no ramo dados-ar. Roda de hora em hora pelo Apps Script "Disparador robôs INEMA" (HH:27);
+# o cron do GitHub abaixo fica só de reserva (a concorrência evita rodar dobrado).
+# Roda no servidor próprio em São Paulo (executor "self-hosted" sp-seia, rótulo "seia"), porque servidores do governo
+# podem recusar conexões de fora do Brasil. Leva poucos segundos. Só Python padrão (sem pip).
+on:
+  schedule:
+    - cron: "27 */2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qualidade-ar
+  cancel-in-progress: false
+
+jobs:
+  ar:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # histórico das rodadas anteriores
+      - name: Trazer os dados atuais do ramo de dados
+        run: bash comum/restaura_dados.sh dados-ar
+
+      - name: Gerar ar/status.json
+        run: python3 ar/gerar_ar.py
+      - name: Publicar no ramo dados-ar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-ar ar/status.json ar/historico.json
