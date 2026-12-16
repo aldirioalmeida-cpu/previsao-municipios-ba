@@ -1,7 +1,9 @@
 name: Rede telemétrica
 
 # Desempenho das PCDs do INEMA (GOES pelo DDS da NOAA e celulares pelo FTP do INEMA) para o painel de uso interno.
-# Roda de 3 em 3 horas e também quando o Apps Script (disparador ou botão "Atualizar agora" do painel) pedir.
+# Roda de hora em hora pelo Apps Script "Disparador robôs INEMA" (horários HH:45 UTC, no disparo de ~:57, depois que o
+# robô do SEIA, que divide o servidor, já terminou) e quando o botão "Atualizar agora" do painel pedir.
+# O cron do GitHub abaixo não chegou a disparar nenhuma vez; fica só de reserva (a concorrência evita rodar dobrado).
 # Segredos: DDS_USUARIO, DDS_SENHA (e DDS_HOST, opcional); FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
 # O FTP do INEMA só aceita conexões do Brasil: o robô roda no servidor próprio em São Paulo (executor "self-hosted"
 # sp-seia, rótulo "seia", o mesmo do robô do SEIA), que alcança o FTP e o DDS da NOAA. Só Python padrão (sem pip).
