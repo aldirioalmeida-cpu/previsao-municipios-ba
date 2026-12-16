@@ -553,9 +553,13 @@ class Mapa:
             din.append(cl)
         if P.get("sl") is not None:
             u, v = self.corta(P["sl"][0]), self.corta(P["sl"][1])
+            # o streamplot põe cada ponta de seta no eixo como um patch próprio; sp.arrows é só uma cópia agrupada,
+            # que não está no desenho. Remover sp.arrows não apagava nada e as setas de todas as horas anteriores
+            # ficavam acumuladas na figura reaproveitada (triângulos "parados" que não mudavam com o horário).
+            antes = set(map(id, ax.patches))
             sp = ax.streamplot(self.lons, self.lats, np.nan_to_num(u), np.nan_to_num(v), density=2.0, color="#333",
                                linewidth=0.55, arrowsize=0.7, zorder=7)
-            din += [sp.lines, sp.arrows]
+            din += [sp.lines] + [p for p in ax.patches if id(p) not in antes]
         if P.get("vec") is not None and P["vec"][0] is not None:
             k = 6 if self.rec == "ne" else 4
             u, v = self.corta(P["vec"][0])[::k, ::k], self.corta(P["vec"][1])[::k, ::k]
