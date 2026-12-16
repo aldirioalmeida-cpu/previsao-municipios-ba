@@ -3,8 +3,8 @@ Gera iuv.json com a previsão do Índice Ultravioleta (IUV) máximo diário, 5 d
 para os 417 municípios da Bahia (dados/municipios_ba.csv).
 
 Fonte: CAMS - Copernicus Atmosphere Monitoring Service (via Open-Meteo Air Quality API)
-  - "cc": IUV de céu claro (sem nuvens)  -> referência do INEMA/OMS
-  - "cn": IUV com nuvens previstas
+  - "cc": IUV de céu claro (sem nuvens)  -> máximo possível se o céu abrir
+  - "cn": IUV com nuvens previstas      -> valor principal, também gravado no "uv" do previsao.json
 
 Uso:  python gerar_iuv.py            (grava iuv.json na pasta do script)
 Só usa a biblioteca padrão do Python (3.8+).
@@ -103,6 +103,34 @@ def main():
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, ARQ_SAIDA)
     print(f"OK: {ARQ_SAIDA} ({os.path.getsize(ARQ_SAIDA) // 1024} KB, {datas[0]} a {datas[-1]})")
+    unifica_previsao(datas, saida)
+
+
+def unifica_previsao(datas, saida):
+    """Um só UV no site: a Previsão por município e a página inicial passam a mostrar o mesmo IUV do painel de UV
+    (CAMS com as nuvens previstas, "cn"). Nos dias além dos 5 do CAMS fica o "melhor modelo" do Open-Meteo."""
+    arq = os.path.join(PASTA, "previsao.json")
+    if not os.path.exists(arq):
+        return
+    with open(arq, encoding="utf-8") as f:
+        prev = json.load(f)
+    pd = prev.get("datas") or []
+    trocados = 0
+    for nome, m in prev.get("municipios", {}).items():
+        c = saida.get(nome)
+        if not c:
+            continue
+        uv = list(m.get("uv") or [None] * len(pd))
+        for i, d in enumerate(pd):
+            if d in datas and c["cn"][datas.index(d)] is not None:
+                uv[i] = c["cn"][datas.index(d)]; trocados += 1
+        m["uv"] = uv
+    prev["modelo_uv"] = "CAMS (Copernicus), com as nuvens previstas, nos 5 primeiros dias; depois, melhor modelo do Open-Meteo"
+    tmp = arq + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(prev, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, arq)
+    print(f"previsao.json: UV do CAMS (com nuvens) em {trocados} municípios-dia")
 
 
 if __name__ == "__main__":
