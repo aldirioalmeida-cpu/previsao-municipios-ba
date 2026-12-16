@@ -203,8 +203,8 @@
   // Boletim de previsão: a equipe sobe as figuras todo dia e o texto alternativo fica com o nome do arquivo
   // ("Figura de Previsão 16122026", "temperaturas"). Aqui ele passa a dizer o que a figura mostra.
   function altBoletim() {
-    var tit = document.querySelector("main article h1, main article h2, main article h3");
-    var dia = tit && (tit.textContent.match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0];
+    var dia = null, tits = document.querySelectorAll("main h1, main h2, main h3, main h4");   // o título com a data ("PREVISÃO DO TEMPO PARA O DIA 16/12/2026")
+    for (var k = 0; k < tits.length && !dia; k++) dia = (tits[k].textContent.match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0];
     var sufixo = dia ? " para " + dia : "";
     var imgs = document.querySelectorAll("main article img");
     for (var i = 0; i < imgs.length; i++) {
