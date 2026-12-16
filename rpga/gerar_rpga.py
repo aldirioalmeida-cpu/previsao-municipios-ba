@@ -133,8 +133,10 @@ def prevista():
 def chuva():
     c = ler("chuva/mensal.json")
     a0, m0 = map(int, c["inicio"].split("-"))
-    par = (c.get("parciais") or [None])[-1]
-    if par and par.get("completo"):
+    # último mês COMPLETO: o final do CHIRPS ou, mais novo, o mês somado do diário preliminar. Antes olhava só o último
+    # parcial; como ele é quase sempre o mês corrente (incompleto), caía no último final (2 meses atrás).
+    par = next((p for p in reversed(c.get("parciais") or []) if p.get("completo")), None)
+    if par:
         mes, val = par["mes"], par["v"]
     else:
         mes, val = c["fim"], [s[-1] for s in c["v"]]
