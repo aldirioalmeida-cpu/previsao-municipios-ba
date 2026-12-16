@@ -68,14 +68,20 @@
   var COR = { ok: "#2e7d32", av: "#c58a00", al: "#b3261e" };
   function pctCls(p) { return p >= 90 ? "p-ok" : p >= 80 ? "p-av" : "p-al"; }
 
+  function BAIXA() { return (D && D.limites && D.limites.bateria_baixa_v) || 11.8; }
+  function faixa(s) {   // texto curto do problema de um sensor: "Temperatura interna: 78,4 °C (acima de 65)"
+    var fx = ((D.limites && D.limites.faixas) || {})[s.tipo] || null;
+    if (s.motivo === "nan") return s.sensor + ": sem leitura (" + s.valor + ")";
+    return s.sensor + ": " + n1(s.valor) + (fx ? " " + fx.un + (s.motivo === "alto" ? " (acima de " + fx.max + ")" : " (abaixo de " + fx.min + ")") : (s.motivo === "alto" ? " (alto)" : " (baixo)"));
+  }
   var D, S = { rede: "", tipo: "", busca: "", kpi: "", ord: "atraso_h", dir: -1, sel: null };
   var KPIS = [
     { id: "", nome: "Estações", c: "#0b4f8a", f: function () { return true; } },
     { id: "ar", nome: "No ar (transmitindo em dia)", c: COR.ok, f: function (e) { return e.ultima && e.atraso_h <= 3 * e.intervalo_h; } },
     { id: "sem", nome: "Atrasadas ou sem transmissão", c: COR.al, f: function (e) { return !e.ultima || e.atraso_h > 3 * e.intervalo_h; } },
     { id: "pct", nome: "Menos de 80% em 7 dias", c: COR.av, f: function (e) { return e.ultima && e.pct7 < 80; } },
-    { id: "bat", nome: "Bateria baixa (< 11,8 V)", c: COR.av, f: function (e) { return e.volt != null && e.volt < 11.8; } },
-    { id: "plu", nome: "Pluviômetro suspeito", c: COR.av, f: function (e) { return !!e.suspeita; } }
+    { id: "bat", nome: "Bateria baixa", c: COR.av, f: function (e) { return (e.volt != null && e.volt < BAIXA()) || (e.volt_min48 != null && e.volt_min48 < BAIXA()); } },
+    { id: "sen", nome: "Sensor sem leitura ou fora do padrão", c: COR.av, f: function (e) { return e.n_sensor > 0; } }
   ];
 
   function filtradas() {
@@ -96,7 +102,7 @@
 
   var COLS = [
     ["nome", "Estação"], ["tipo", "Rede / tipo"], ["atraso_h", "Última transmissão"], ["pct24", "24 h"], ["pct7", "7 dias"], ["pct30", "30 dias"],
-    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["chuva24", "Chuva 24 h"], ["chuva7", "7 dias"], ["chuva30", "30 dias"], ["ultima_chuva", "Última chuva"]
+    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["volt_min48", "Menor em 48 h"], ["n_sensor", "Sensores"]
   ];
 
   function monta() {
@@ -117,8 +123,9 @@
       "<div class='it-tab'><table><thead><tr>" + COLS.map(function (c) { return "<th scope='col' data-c='" + c[0] + "' tabindex='0'>" + c[1] + "</th>"; }).join("") + "</tr></thead><tbody id='it-corpo'></tbody></table></div>" +
       "<div id='it-det'></div>" +
       "<p class='it-nota'>Transmissões: % das horas (ou do intervalo da PCD, quando ela transmite de 3 em 3 h, por exemplo) com ao menos uma mensagem boa. " +
-      "Sinal: força do sinal GOES (dBm) da última mensagem. Chuva: soma das leituras da estação (só nos formatos conhecidos: meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares DualBase). " +
-      "Pluviômetro suspeito: a estação transmitiu normalmente nos 15 dias até " + esc(D.chirps_ate || "–") + " e registrou menos de 10% da chuva estimada por satélite (CHIRPS) para o município, com ao menos 20 mm no satélite — pode ser entupimento.</p>";
+      "Sinal: força do sinal GOES (dBm) da última mensagem. Bateria baixa: abaixo de " + n1(BAIXA()) + " V agora ou em algum momento nas últimas 48 h (coluna Menor em 48 h). " +
+      "Sensores (últimas 24 h): <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita — " + faixas() +
+      ". Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. As faixas ficam em telemetria/limites.json.</p>";
     var $ = function (id) { return RAIZ.querySelector("#" + id); };
     $("it-rede").onchange = function () { S.rede = this.value; tabela(); };
     $("it-tipo").onchange = function () { S.tipo = this.value; tabela(); };
@@ -131,6 +138,11 @@
     });
     $("it-rede").value = S.rede; $("it-tipo").value = S.tipo; $("it-busca").value = S.busca;
     tabela();
+  }
+
+  function faixas() {
+    var L = (D.limites && D.limites.faixas) || {};
+    return Object.keys(L).map(function (k) { return esc(L[k].nome) + " " + L[k].min + " a " + L[k].max + " " + esc(L[k].un); }).join("; ");
   }
 
   function tabela() {
@@ -146,7 +158,7 @@
       th.setAttribute("aria-sort", th.getAttribute("data-c") === S.ord ? (S.dir > 0 ? "ascending" : "descending") : "none");
     });
     RAIZ.querySelector("#it-corpo").innerHTML = L.map(function (e) {
-      var s = situ(e), ch = e.mede_chuva;
+      var s = situ(e), ag = (e.sensores || []).filter(function (x) { return x.agora; });
       return "<tr data-id='" + esc(e.id) + "'" + (S.sel === e.id ? " class='sel'" : "") + ">" +
         "<td><b>" + esc(e.nome) + "</b><br><span class='it-cod'>" + esc(e.municipio) + " · " + esc(e.cod || e.id) + "</span>" +
         (e.alertas.length ? "<br><span class='it-al'>" + e.alertas.map(esc).join(" · ") + "</span>" : "") + "</td>" +
@@ -154,10 +166,10 @@
         "<td><span class='it-st p-" + s.k + "'><i style='background:" + COR[s.k] + "' aria-hidden='true'>" + s.i + "</i>" + s.t + "</span><br><span class='it-cod'>" + hora(e.ultima) + " " + ha(e.atraso_h) + "</span></td>" +
         ["pct24", "pct7", "pct30"].map(function (c) { return "<td class='n " + (e.ultima ? pctCls(e[c]) : "") + "'>" + (e.ultima ? e[c] + "%" : "–") + "</td>"; }).join("") +
         "<td class='n'>" + (e.sinal == null ? "–" : e.sinal + " dBm") + "</td>" +
-        "<td class='n" + (e.volt != null && e.volt < 11.8 ? " p-al" : "") + "'>" + n1(e.volt) + "</td>" +
-        ["chuva24", "chuva7", "chuva30"].map(function (c) { return "<td class='n'>" + (ch ? n1(e[c]) : "<span class='it-cod'>não mede</span>") + "</td>"; }).join("") +
-        "<td class='n'>" + (ch ? hora(e.ultima_chuva) : "–") + "</td></tr>";
-    }).join("") || "<tr><td colspan='12'>Nenhuma estação com esses filtros.</td></tr>";
+        "<td class='n" + (e.volt != null && e.volt < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt) + "</td>" +
+        "<td class='n" + (e.volt_min48 != null && e.volt_min48 < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt_min48) + "</td>" +
+        "<td>" + (ag.length ? "<span class='p-al'>" + ag.map(function (x) { return esc(faixa(x)); }).join("<br>") + "</span>" : (e.ultima ? "<span class='p-ok'>ok</span>" : "–")) + "</td></tr>";
+    }).join("") || "<tr><td colspan='10'>Nenhuma estação com esses filtros.</td></tr>";
     Array.prototype.forEach.call(RAIZ.querySelectorAll("#it-corpo tr[data-id]"), function (tr) {
       tr.onclick = function () { S.sel = tr.getAttribute("data-id"); tabela(); detalhe(); };
     });
@@ -181,17 +193,26 @@
     var vs = e.serie.volt.filter(function (v) { return v != null; });
     box.innerHTML = "<div class='it-det'><h3>" + esc(e.nome) + " <span class='it-cod'>· " + esc(e.municipio) + " · " + esc(e.cod || "") + " · " + esc(e.id) + "</span></h3>" +
       "<div class='it-sub'>" + esc(e.tipo || "") + " · transmite de " + e.intervalo_h + " em " + e.intervalo_h + " h · mensagens com erro em 7 dias: " + e.ruins7 +
-      (e.suspeita ? " · <b class='p-al'>satélite: " + e.suspeita.satelite_mm + " mm, estação: " + n1(e.suspeita.estacao_mm) + " mm em 15 dias</b>" : "") + "</div>" +
+"</div>" +
       "<div class='it-graf'><div><h4>Transmissões por dia (%)</h4>" + barras(e.serie.tx, 100, "#0b4f8a", "%", D.dias, 80) + "</div>" +
-      "<div><h4>Chuva por dia (mm)</h4>" + (e.mede_chuva ? barras(e.serie.chuva, null, "#2a7ab8", " mm", D.dias) : "<p class='it-cod'>Formato de mensagem sem chuva conhecida.</p>") + "</div>" +
-      "<div><h4>Bateria: menor tensão do dia (V)</h4>" + (vs.length ? barras(e.serie.volt.map(function (v) { return v == null ? null : Math.max(0, v - 10); }), Math.max.apply(null, vs) - 10 + 0.3, "#5f6b7a", " V acima de 10 V", D.dias, 1.8) : "<p class='it-cod'>Sem leitura de tensão.</p>") + "</div></div></div>";
+      "<div><h4>Horas com sensor sem leitura ou fora do padrão</h4>" + barras(e.serie.sensor, null, "#c58a00", " h", D.dias) + "</div>" +
+      "<div><h4>Bateria: menor tensão do dia (V)</h4>" + (vs.length ? barras(e.serie.volt.map(function (v) { return v == null ? null : Math.max(0, v - 10); }), Math.max.apply(null, vs) - 10 + 0.3, "#5f6b7a", " V acima de 10 V", D.dias, BAIXA() - 10) : "<p class='it-cod'>Sem leitura de tensão.</p>") + "</div></div>" + sensoresTab(e) + "</div>";
     box.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
+  function sensoresTab(e) {
+    var L = e.sensores || [];
+    if (!L.length) return "<p class='it-nota'>Nenhum sensor sem leitura ou fora do padrão nos últimos 7 dias.</p>";
+    return "<h4 style='margin:12px 0 4px;font-size:.88em;color:#52606d'>Sensores com problema nos últimos 7 dias</h4><div class='it-tab'><table><thead><tr><th>Sensor</th><th>Problema</th><th>Último valor</th><th>Horas em 7 dias</th><th>Última vez</th></tr></thead><tbody>" +
+      L.map(function (s) {
+        return "<tr><td>" + esc(s.sensor) + "</td><td class='" + (s.agora ? "p-al" : "it-cod") + "'>" + (s.motivo === "nan" ? "sem leitura" : s.motivo === "alto" ? "acima da faixa" : "abaixo da faixa") + (s.agora ? "" : " (já normalizou)") + "</td><td class='n'>" + esc(typeof s.valor === "number" ? n1(s.valor) : s.valor) + "</td><td class='n'>" + s.horas7 + "</td><td class='n'>" + hora(s.ultimo) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+
   function csv() {
-    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal_dbm", "bateria_v", "chuva24", "chuva7", "chuva30", "alertas"];
+    var cab = ["rede", "id", "codigo", "estacao", "municipio", "tipo", "situacao", "ultima_transmissao_bahia", "atraso_h", "pct24", "pct7", "pct30", "sinal_dbm", "bateria_v", "bateria_min48h_v", "bateria_min7_v", "sensores_24h", "alertas"];
     var linhas = filtradas().map(function (e) {
-      return [e.rede, e.id, e.cod, e.nome, e.municipio, e.tipo, situ(e).t, hora(e.ultima), e.atraso_h, e.pct24, e.pct7, e.pct30, e.sinal, e.volt, e.chuva24, e.chuva7, e.chuva30, e.alertas.join(" | ")]
+      return [e.rede, e.id, e.cod, e.nome, e.municipio, e.tipo, situ(e).t, hora(e.ultima), e.atraso_h, e.pct24, e.pct7, e.pct30, e.sinal, e.volt, e.volt_min48, e.volt_min7, (e.sensores || []).filter(function (x) { return x.agora; }).map(faixa).join(" | "), e.alertas.join(" | ")]
         .map(function (v) { v = v == null ? "" : typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";");
     });
     var b = new Blob(["﻿" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });

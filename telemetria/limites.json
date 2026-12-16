@@ -1,0 +1,11 @@
+{
+  "_leia": "Faixas aceitas para cada tipo de sensor. Valor fora da faixa vira alerta 'fora do padrão'; NaN/-9999/vazio vira 'sem leitura'. Edite aqui e o robô usa na próxima rodada.",
+  "bateria_baixa_v": 11.8,
+  "faixas": {
+    "bateria": {"nome": "Bateria", "min": 9, "max": 16, "un": "V"},
+    "temp_interna": {"nome": "Temperatura interna", "min": -5, "max": 65, "un": "°C"},
+    "temp_ar": {"nome": "Temperatura do ar", "min": 0, "max": 45, "un": "°C"},
+    "umidade": {"nome": "Umidade", "min": 0, "max": 100, "un": "%"},
+    "chuva": {"nome": "Chuva", "min": 0, "max": 80, "un": "mm"}
+  }
+}

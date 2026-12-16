@@ -5,8 +5,9 @@ Guarda um histórico por hora (telemetria/historico.json, ramo dados-telemetria)
 
 Segredos (variáveis de ambiente, nunca no código): DDS_USUARIO, DDS_SENHA, DDS_HOST (opcional);
 FTP_USUARIO, FTP_SENHA, FTP_HOST (opcional). Sem eles a parte correspondente só testa se o servidor responde.
-O FTP do INEMA só aceita conexões do Brasil: nos servidores do GitHub (EUA) a parte celular falha com aviso;
-para ela, rode este script numa máquina no Brasil (ver README).
+O FTP do INEMA só aceita conexões do Brasil: o workflow roda no servidor próprio em São Paulo (sp-seia).
+Sensores: faixas aceitas por tipo em telemetria/limites.json (NaN e valores fora da faixa viram alerta).
+A chuva continua guardada no histórico (para a futura área de precipitação), mas não entra no status.json.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ FUSO = dt.timezone(dt.timedelta(hours=-3))
 METEO = {"Meteorológica Hobeco", "Meteorológica Campbell"}
 PLUVIO = {"Pluviométrica Campbell"}
 FTP_PASTA = "/FTPCONSULTA/PCD-PLU"
+FTP_LIMITE_S = int(os.environ.get("FTP_LIMITE_S", "1200"))   # tempo máximo lendo o FTP por rodada
 
 
 def log(*a):
@@ -63,16 +65,72 @@ def campos(txt: str) -> list[str]:
     return [c for c in (txt.split(";") if ";" in txt else txt.split()) if c != ""]
 
 
+# ---------------- qualidade dos sensores (faixas em telemetria/limites.json) ----------------
+with open(os.path.join(AQUI, "limites.json"), encoding="utf-8") as _f:
+    LIM = json.load(_f)
+FAIXAS = LIM["faixas"]
+NAN_RE = re.compile(r"^[-+]?(NAN|INF|INFINITY)$|^-?9{4,6}(\.0+)?$|^[/*?]+$", re.I)
+# nomes de colunas (tabelas Campbell dos celulares) -> tipo de sensor
+NOME_SENSOR = [(re.compile(r"batt|volt|bat_", re.I), "bateria"), (re.compile(r"ptemp|panel|_int|interna", re.I), "temp_interna"),
+               (re.compile(r"airt|temp|_tc|tar", re.I), "temp_ar"), (re.compile(r"(^|_)rh|umid|ur_", re.I), "umidade"),
+               (re.compile(r"rain|prec|chuva|pluv", re.I), "chuva")]
+METEO_CAMPOS = [(3, "Bateria", "bateria"), (4, "Temperatura interna", "temp_interna"), (5, "Umidade interna", "umidade"),
+                (6, "Chuva", "chuva")]
+PLUVIO_CAMPOS = [("Bateria", "bateria"), ("Temperatura interna", "temp_interna"), ("Chuva", "chuva"),
+                 ("Temperatura média", "temp_ar"), ("Temperatura máxima", "temp_ar"), ("Temperatura mínima", "temp_ar"),
+                 ("Umidade média", "umidade"), ("Umidade máxima", "umidade"), ("Umidade mínima", "umidade")]
+
+
+def eh_nan(txt) -> bool:
+    t = str(txt).replace('"', "").strip()
+    return t == "" or bool(NAN_RE.match(t))
+
+
+def val(txt):
+    """Número da leitura, ou None se for NaN/-9999/vazio."""
+    return None if eh_nan(txt) else num(txt)
+
+
+def checa(prob: dict, nome: str, tipo, txt):
+    """Anota em prob[nome] = [motivo, valor] quando o sensor não tem leitura (NaN) ou sai da faixa do seu tipo.
+    tipo None: sensor de formato desconhecido, só checa NaN (sem ler valor vazio como falha)."""
+    t = str(txt).replace('"', "").strip()
+    if tipo is None:
+        if t and NAN_RE.match(t):
+            prob[nome] = ["nan", t, None]
+        return
+    if eh_nan(t):
+        prob[nome] = ["nan", t or "vazio", tipo]
+        return
+    v, fx = num(t), FAIXAS.get(tipo)
+    if v is None or not fx:
+        return
+    if v > fx["max"]:
+        prob[nome] = ["alto", v, tipo]
+    elif v < fx["min"]:
+        prob[nome] = ["baixo", v, tipo]
+
+
 def le_goes(m: dds.Mensagem, tipo: str):
-    """(tensão V, chuva mm) de uma mensagem; None onde o formato não é conhecido."""
+    """(tensão V, chuva mm, problemas) de uma mensagem; None onde o formato não é conhecido."""
     f = campos(m.dados.decode("ascii", "replace"))
-    if tipo in METEO and len(f) >= 7:
-        return num(f[3]), num(f[6])                  # ID DDMMAAAA HHMMSS VOLT TINT UINT PRECIP ...
+    prob = {}
+    if tipo in METEO and len(f) >= 7:                 # ID DDMMAAAA HHMMSS VOLT TINT UINT PRECIP ...
+        for i, nome, tp in METEO_CAMPOS:
+            checa(prob, nome, tp, f[i])
+        for i in range(7, len(f)):                    # demais sensores: só NaN
+            checa(prob, f"campo {i + 1}", None, f[i])
+        return val(f[3]), val(f[6]), prob
     if tipo in PLUVIO and len(f) >= 9 and len(f) % 9 == 0:
-        blocos = [f[i:i + 9] for i in range(0, len(f), 9)]   # 15 min cada: VOLT TINT PRECIP ...
-        ch = [num(b[2]) for b in blocos]
-        return num(blocos[-1][0]), (None if any(c is None for c in ch) else round(sum(ch), 2))
-    return None, None
+        blocos = [f[i:i + 9] for i in range(0, len(f), 9)]   # 15 min cada: VOLT TINT PRECIP TMED TMAX TMIN URMED URMAX URMIN
+        for b in blocos:
+            for (nome, tp), x in zip(PLUVIO_CAMPOS, b):
+                checa(prob, nome, tp, x)
+        ch = [val(b[2]) for b in blocos]
+        return val(blocos[-1][0]), (None if any(c is None for c in ch) else round(sum(ch), 2)), prob
+    for i, x in enumerate(f):                          # formato desconhecido (hidrológicas, projetos): só NaN
+        checa(prob, f"campo {i + 1}", None, x)
+    return None, None, prob
 
 
 # ---------------- histórico ----------------
@@ -91,16 +149,17 @@ def poda(h):
             h[rede][k] = {t: v for t, v in s.items() if t >= lim}
 
 
-def junta(reg: dict, t: str, bom: bool, sinal, volt, chuva):
-    """Um registro por hora: [nº de mensagens, boa (0/1), sinal, tensão, chuva]. Mensagens repetidas na mesma hora
-    (retransmissões, duplicadas) não somam chuva de novo: vale a primeira boa."""
+def junta(reg: dict, t: str, bom: bool, sinal, volt, chuva, prob):
+    """Um registro por hora: [nº de mensagens, boa (0/1), sinal, tensão, chuva, problemas dos sensores].
+    Mensagens repetidas na mesma hora (retransmissões, duplicadas): vale a primeira boa. A chuva fica guardada no
+    histórico para a futura área de precipitação; este painel não a mostra."""
     v = reg.get(t)
     if v is None:
-        reg[t] = [1, int(bom), sinal, volt, chuva]
+        reg[t] = [1, int(bom), sinal, volt, chuva, prob or None]
         return
     v[0] += 1
     if bom and not v[1]:
-        reg[t] = [v[0], 1, sinal, volt, chuva]
+        reg[t] = [v[0], 1, sinal, volt, chuva, prob or None]
 
 
 # ---------------- GOES / DDS ----------------
@@ -141,8 +200,8 @@ def busca_goes(h, est, erros):
         for m in msgs:
             if m.endereco not in tipos:
                 continue
-            volt, chuva = le_goes(m, tipos[m.endereco])
-            junta(h["goes"].setdefault(m.endereco, {}), slot(m.hora), m.falha in "G?", m.sinal, volt, chuva)
+            volt, chuva, prob = le_goes(m, tipos[m.endereco])
+            junta(h["goes"].setdefault(m.endereco, {}), slot(m.hora), m.falha in "G?", m.sinal, volt, chuva, prob)
         total += len(msgs)
         log(f"  lote {i // 20 + 1}: {len(msgs)} mensagens")
     log(f"GOES: {total} mensagens")
@@ -152,6 +211,34 @@ def busca_goes(h, est, erros):
 
 # ---------------- celulares / FTP ----------------
 ARQ_RE = re.compile(r"_TABELA_(\d{10})\.txt$", re.I)
+
+
+def tipo_por_nome(nome: str):
+    for rx, tp in NOME_SENSOR:
+        if rx.search(nome):
+            return tp
+    return None
+
+
+def le_celular(r: list, nomes):
+    """(tensão, chuva, problemas) de uma linha da tabela DualBase. Com cabeçalho, acha os sensores pelo nome;
+    sem ele, usa as posições conhecidas (2 = bateria, 11 = chuva)."""
+    prob = {}
+    if nomes and len(nomes) == len(r):
+        volt = chuva = None
+        for i in range(2, len(r)):                     # 0 = TIMESTAMP, 1 = RECORD
+            tp = tipo_por_nome(nomes[i])
+            checa(prob, nomes[i], tp, r[i])
+            if tp == "bateria" and volt is None:
+                volt = val(r[i])
+            if tp == "chuva" and chuva is None:
+                chuva = val(r[i])
+        return volt, chuva, prob
+    pos = {2: ("Bateria", "bateria"), 11: ("Chuva", "chuva")}
+    for i in range(2, len(r)):
+        nome, tp = pos.get(i, (f"campo {i + 1}", None))
+        checa(prob, nome, tp, r[i])
+    return (val(r[2]) if len(r) > 2 else None), (val(r[11]) if len(r) > 11 else None), prob
 
 
 def busca_celular(h, est, erros):
@@ -173,52 +260,72 @@ def busca_celular(h, est, erros):
         ftp.set_pasv(True)
         pastas = {norm(p.rsplit("/", 1)[-1]): p for p in ftp.nlst(FTP_PASTA)}
         agora = dt.datetime.now(UTC)
-        ult = h["ate"].get("celular")
-        desde = (dt.datetime.strptime(ult, "%Y%m%d%H").replace(tzinfo=UTC) - dt.timedelta(hours=3)) if ult \
-            else agora - dt.timedelta(days=30)
-        lidos = 0
-        for e in est:
+        ini = (agora - dt.timedelta(days=30)).strftime("%y%m%d%H%M")
+        marca = h.setdefault("ate_cel", {})          # último arquivo lido de cada estação (AAMMDDHHmm do nome)
+        t0, lidos, feitas, faltam = time.time(), 0, 0, []
+        # as estações mais atrasadas primeiro; cada rodada tem um limite de tempo e a próxima continua de onde parou
+        for e in sorted(est, key=lambda x: marca.get(x["id"], "")):
             pasta = pastas.get(norm(e["id"]))
             if not pasta:
                 continue
+            if time.time() - t0 > FTP_LIMITE_S:
+                faltam.append(e["id"])
+                continue
             reg = h["celular"].setdefault(e["id"], {})
             try:
-                nomes = ftp.nlst(pasta)
+                arqs = ftp.nlst(pasta)
             except ftplib.all_errors:
                 continue
-            for n in sorted(nomes):
+            desde = max(ini, marca.get(e["id"], ""))
+            tocados = set()                            # horas já refeitas nesta rodada (reler um arquivo não soma de novo)
+            for n in sorted(arqs, key=lambda x: (ARQ_RE.search(x) or [None, ""])[1]):
                 m = ARQ_RE.search(n)
-                if not m:
+                if not m or m.group(1) < desde:        # relê o último arquivo lido (pode ter crescido)
                     continue
-                # o nome traz AAMMDDHHmm (pode estar em hora local); margem de 4 h para não perder arquivo
-                t = dt.datetime.strptime(m.group(1), "%y%m%d%H%M").replace(tzinfo=UTC)
-                if t < desde - dt.timedelta(hours=4):
-                    continue
+                if time.time() - t0 > FTP_LIMITE_S:
+                    faltam.append(e["id"])
+                    break
                 buf = io.BytesIO()
-                for tent in range(3):            # o arquivo da hora corrente pode estar sendo gravado
+                for tent in range(3):                  # o arquivo da hora corrente pode estar sendo gravado
                     try:
                         ftp.retrbinary(f"RETR {n if '/' in n else pasta + '/' + n}", buf.write)
                         break
                     except ftplib.error_perm:
                         buf = io.BytesIO(); time.sleep(1.5)
                 lidos += 1
+                cab = None                             # cabeçalho da tabela Campbell (linha que começa por TIMESTAMP)
                 for linha in buf.getvalue().decode("latin-1").splitlines():
                     try:
                         r = next(csv.reader([linha]))
-                        quando = dt.datetime.strptime(r[0].strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
-                    except (StopIteration, ValueError, IndexError):
+                    except StopIteration:
                         continue
-                    volt, chuva = (num(r[2]) if len(r) > 2 else None), (num(r[11]) if len(r) > 11 else None)
+                    if r and r[0].strip().upper() == "TIMESTAMP":
+                        cab = [c.strip() for c in r]
+                        continue
+                    try:
+                        quando = dt.datetime.strptime(r[0].strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+                    except (ValueError, IndexError):
+                        continue
+                    volt, chuva, prob = le_celular(r, cab)
                     s = slot(quando)
                     v = reg.get(s)
-                    if v is None:
-                        reg[s] = [1, 1, None, volt, chuva]
-                    else:                          # várias leituras (10 em 10 min) na mesma hora: soma a chuva
+                    if v is None or s not in tocados:  # primeira leitura desta hora nesta rodada: refaz a hora
+                        reg[s] = [1, 1, None, volt, chuva, prob or None]
+                        tocados.add(s)
+                    else:                              # várias leituras (10 em 10 min) na mesma hora: soma a chuva
                         v[0] += 1
                         v[3] = volt if volt is not None else v[3]
                         v[4] = None if (v[4] is None or chuva is None) else round(v[4] + chuva, 2)
-        h["ate"]["celular"] = slot(agora)
-        log(f"celular: {lidos} arquivos lidos")
+                        if prob:
+                            v[5] = {**(v[5] or {}), **prob}
+                marca[e["id"]] = m.group(1)
+            feitas += 1
+        log(f"celular: {lidos} arquivos de {feitas} estações em {time.time() - t0:.0f} s; faltaram {len(faltam)}")
+        if faltam:
+            erros["celular"] = (f"leitura do FTP em andamento: {len(faltam)} estações ainda sem o histórico completo "
+                                "(o robô continua na próxima rodada)")
+        else:
+            h["ate"]["celular"] = slot(agora)
     except Exception as e:  # noqa
         erros["celular"] = f"FTP: {type(e).__name__}: {e}"[:300]
     finally:
@@ -229,18 +336,6 @@ def busca_celular(h, est, erros):
 
 
 # ---------------- indicadores ----------------
-def chirps_por_municipio():
-    """Chuva diária do CHIRPS por município (dados-chuva/chuva/diario.json), para comparar com os pluviômetros."""
-    try:
-        with open(os.path.join(RAIZ, "chuva", "diario.json"), encoding="utf-8") as f:
-            d = json.load(f)
-    except (OSError, ValueError):
-        return None
-    d0 = dt.date.fromisoformat(d["inicio"])
-    datas = [(d0 + dt.timedelta(days=j)).isoformat() for j in range(len(d["tipo"]))]
-    return {"datas": datas, "mun": {norm(n): d["v"][i] for i, n in enumerate(d["mun"])}}
-
-
 def intervalo(horas_ok: list[str]) -> int:
     """Intervalo de transmissão (h) mais comum entre as horas com mensagem boa."""
     ts = sorted(dt.datetime.strptime(t, "%Y%m%d%H") for t in horas_ok)
@@ -251,7 +346,7 @@ def intervalo(horas_ok: list[str]) -> int:
     return max(set(gaps), key=gaps.count)
 
 
-def resumo(rede, e, reg, agora, ch):
+def resumo(rede, e, reg, agora):
     horas = sorted(t for t, v in reg.items() if v[1])
     iv = intervalo(horas[-24 * 7:]) if horas else 1
     ult = horas[-1] if horas else None
@@ -264,32 +359,46 @@ def resumo(rede, e, reg, agora, ch):
         esp = max(1, h // iv)
         return round(min(100, 100 * rec / esp))
 
-    def soma_chuva(h):
-        lim = slot(agora - dt.timedelta(hours=h))
-        xs = [v[4] for t, v in reg.items() if t >= lim and v[1] and v[4] is not None]
-        return round(sum(xs), 1) if xs else None
-
-    ruins7 = sum(1 for t, v in reg.items() if t >= slot(agora - dt.timedelta(days=7)) and not v[1])
+    lim7, lim24 = slot(agora - dt.timedelta(days=7)), slot(agora - dt.timedelta(hours=24))
+    ruins7 = sum(1 for t, v in reg.items() if t >= lim7 and not v[1])
     volts = [(t, v[3]) for t, v in sorted(reg.items()) if v[3] is not None and 5 < v[3] < 20]
     sinais = [v[2] for t, v in sorted(reg.items()) if v[2] is not None]
-    chuva_hs = [t for t, v in reg.items() if v[1] and (v[4] or 0) > 0]
-    # série diária (hora da Bahia) dos últimos 30 dias
+
+    # sensores sem leitura (NaN) ou fora da faixa nos últimos 7 dias: um item por sensor e motivo
+    sens = {}
+    for t, v in sorted(reg.items()):
+        if t < lim7 or not v[1] or len(v) < 6 or not v[5]:
+            continue
+        for nome, x in v[5].items():
+            motivo, valor = x[0], x[1]
+            s = sens.setdefault((nome, motivo), {"sensor": nome, "motivo": motivo, "tipo": x[2] if len(x) > 2 else None,
+                                                 "horas7": 0})
+            s["horas7"] += 1
+            s["valor"], s["ultimo"] = valor, t
+    sensores = []
+    for s in sens.values():
+        s["agora"] = s["ultimo"] >= lim24
+        s["ultimo"] = dt.datetime.strptime(s["ultimo"], "%Y%m%d%H").replace(tzinfo=UTC).isoformat().replace("+00:00", "Z")
+        sensores.append(s)
+    sensores.sort(key=lambda s: (not s["agora"], -s["horas7"]))
+
+    # série diária (hora da Bahia) dos últimos 30 dias: transmissões, menor tensão, horas com sensor com problema
     dias = [(agora.astimezone(FUSO).date() - dt.timedelta(days=k)) for k in range(29, -1, -1)]
-    por_dia = {d.isoformat(): [0, None, None] for d in dias}       # [horas com msg boa, chuva, tensão mínima]
+    por_dia = {d.isoformat(): [0, None, 0] for d in dias}
     for t, v in reg.items():
         d = dt.datetime.strptime(t, "%Y%m%d%H").replace(tzinfo=UTC).astimezone(FUSO).date().isoformat()
         if d not in por_dia or not v[1]:
             continue
         p = por_dia[d]
         p[0] += 1
-        if v[4] is not None:
-            p[1] = round((p[1] or 0) + v[4], 1)
         if v[3] is not None and 5 < v[3] < 20:
-            p[2] = v[3] if p[2] is None else min(p[2], v[3])
+            p[1] = v[3] if p[1] is None else min(p[1], v[3])
+        if len(v) > 5 and v[5]:
+            p[2] += 1
     esp_dia = 24 // iv
     serie = {"tx": [min(100, round(100 * por_dia[d.isoformat()][0] / esp_dia)) for d in dias],
-             "chuva": [por_dia[d.isoformat()][1] for d in dias],
-             "volt": [por_dia[d.isoformat()][2] for d in dias]}
+             "volt": [por_dia[d.isoformat()][1] for d in dias],
+             "sensor": [por_dia[d.isoformat()][2] for d in dias]}
 
     alertas = []
     if ult_dt is None:
@@ -300,28 +409,17 @@ def resumo(rede, e, reg, agora, ch):
         alertas.append("transmissão atrasada")
     if ult_dt is not None and pct(24 * 7) < 80:
         alertas.append("menos de 80% das transmissões em 7 dias")
-    if volts and volts[-1][1] < 11.8:
+    lim48 = slot(agora - dt.timedelta(hours=48))
+    if volts and volts[-1][1] < LIM["bateria_baixa_v"]:
         alertas.append("bateria baixa")
-    # pluviômetro suspeito: CHIRPS do município com bastante chuva nos 15 dias e a estação transmitindo sem registrar chuva
-    suspeita = None
-    tem_chuva = any(v[4] is not None for v in reg.values())
-    if ch and tem_chuva:
-        serie_m = ch["mun"].get(norm(e["municipio"]))
-        if serie_m:
-            fim = dt.date.fromisoformat(ch["datas"][-1])
-            jan = [(fim - dt.timedelta(days=k)).isoformat() for k in range(15)]
-            sat = sum((serie_m[ch["datas"].index(d)] or 0) for d in jan if d in ch["datas"])
-            est_mm, cobertas = 0.0, 0
-            for d in jan:
-                for hh in range(24):
-                    t = (dt.datetime.fromisoformat(d) + dt.timedelta(hours=hh + 3)).strftime("%Y%m%d%H")
-                    v = reg.get(t)
-                    if v and v[1]:
-                        cobertas += 1
-                        est_mm += v[4] or 0
-            if cobertas >= 0.8 * 15 * 24 / iv and sat >= 20 and est_mm < 0.1 * sat:
-                suspeita = {"satelite_mm": round(sat), "estacao_mm": round(est_mm, 1), "ate": ch["datas"][-1]}
-                alertas.append("pluviômetro suspeito (satélite viu chuva, estação não)")
+    elif any(x < LIM["bateria_baixa_v"] for t, x in volts if t >= lim48):
+        alertas.append("bateria baixou nas últimas 48 h")
+    nan = sorted({s["sensor"] for s in sensores if s["agora"] and s["motivo"] == "nan"})
+    fora = sorted({s["sensor"] for s in sensores if s["agora"] and s["motivo"] != "nan"})
+    if nan:
+        alertas.append("sem leitura (NaN): " + ", ".join(nan))
+    if fora:
+        alertas.append("fora do padrão: " + ", ".join(fora))
     return {
         "rede": rede, "id": e["id"], "cod": e.get("cod"), "nome": e["nome"], "municipio": e["municipio"],
         "tipo": e.get("tipo"), "lat": e.get("lat"), "lon": e.get("lon"),
@@ -329,13 +427,11 @@ def resumo(rede, e, reg, agora, ch):
         "atraso_h": round(atraso, 1) if atraso is not None else None, "intervalo_h": iv,
         "pct24": pct(24) if ult else 0, "pct7": pct(24 * 7) if ult else 0, "pct30": pct(24 * 30) if ult else 0,
         "ruins7": ruins7, "sinal": sinais[-1] if sinais else None,
-        "volt": volts[-1][1] if volts else None, "volt_min7": min((x for t, x in volts if t >= slot(agora - dt.timedelta(days=7))), default=None),
-        "mede_chuva": tem_chuva, "chuva24": soma_chuva(24), "chuva7": soma_chuva(24 * 7), "chuva30": soma_chuva(24 * 30),
-        "ultima_chuva": (dt.datetime.strptime(max(chuva_hs), "%Y%m%d%H").replace(tzinfo=UTC).isoformat().replace("+00:00", "Z")
-                         if chuva_hs else None),
-        "suspeita": suspeita, "alertas": alertas, "serie": serie,
+        "volt": volts[-1][1] if volts else None,
+        "volt_min7": min((x for t, x in volts if t >= lim7), default=None),
+        "volt_min48": min((x for t, x in volts if t >= slot(agora - dt.timedelta(hours=48))), default=None),
+        "sensores": sensores, "n_sensor": len(nan) + len(fora), "alertas": alertas, "serie": serie,
     }
-
 
 def main():
     with open(os.path.join(AQUI, "estacoes.json"), encoding="utf-8") as f:
@@ -348,12 +444,11 @@ def main():
     with open(HIST, "w", encoding="utf-8") as f:
         json.dump(h, f, separators=(",", ":"))
     agora = dt.datetime.now(UTC)
-    ch = chirps_por_municipio()
-    est = [resumo("goes", e, h["goes"].get(e["id"], {}), agora, ch) for e in EST["goes"]]
-    est += [resumo("celular", e, h["celular"].get(e["id"], {}), agora, ch) for e in EST["celular"]]
+    est = [resumo("goes", e, h["goes"].get(e["id"], {}), agora) for e in EST["goes"]]
+    est += [resumo("celular", e, h["celular"].get(e["id"], {}), agora) for e in EST["celular"]]
     dias = [(agora.astimezone(FUSO).date() - dt.timedelta(days=k)).isoformat() for k in range(29, -1, -1)]
     doc = {"gerado_em": agora.astimezone(FUSO).isoformat(timespec="minutes"), "dias": dias, "erros": erros,
-           "atualizado_ate": h["ate"], "chirps_ate": ch["datas"][-1] if ch else None, "estacoes": est}
+           "atualizado_ate": h["ate"], "limites": LIM, "estacoes": est}
     with open(SAIDA, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     log("OK", {"estacoes": len(est), "com_alerta": sum(1 for e in est if e["alertas"]), "erros": erros})
