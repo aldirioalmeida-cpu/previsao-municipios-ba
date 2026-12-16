@@ -26,7 +26,8 @@
     { id: "agora", nome: "Agora", cor: "#0f766e", ic: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", perg: "O que está acontecendo neste momento?", itens: [
       ["satelite-e-radar", "Satélite e radar", "Imagens em tempo quase real."],
       ["chuva-nas-estacoes", "Chuva nas estações", "Chuva medida nas estações automáticas."],
-      ["boletins-de-chuva", "Boletins de chuva", "Chuva acumulada nos municípios."]] },
+      ["boletins-de-chuva", "Boletins de chuva", "Chuva acumulada nos municípios."],
+      ["qualidade-do-ar", "Qualidade do ar", "Índice de qualidade do ar nas estações de Salvador e do Polo de Camaçari."]] },
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
       ["rios", "Rios: nível e vazão", "Nível e vazão nas estações, com tendência."],
       ["ficha-por-rpga", "Ficha por bacia (RPGA)", "Previsão, chuva, rios, seca, fogo e tendência em cada região hidrográfica."],
