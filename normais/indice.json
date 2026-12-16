@@ -1,0 +1,600 @@
+{
+ "fonte": "INMET — Normais Climatológicas do Brasil (portal.inmet.gov.br/normais; 1931-1960: clima.inmet.gov.br)",
+ "periodos": [
+  "1931-1960",
+  "1961-1990",
+  "1981-2010",
+  "1991-2020"
+ ],
+ "variaveis": [
+  {
+   "id": "tmed",
+   "g": "Temperatura",
+   "nome": "Temperatura média compensada",
+   "un": "°C",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1931-1960": 155,
+    "1961-1990": 299,
+    "1981-2010": 310,
+    "1991-2020": 146
+   }
+  },
+  {
+   "id": "tmax",
+   "g": "Temperatura",
+   "nome": "Temperatura máxima",
+   "un": "°C",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1931-1960": 155,
+    "1961-1990": 325,
+    "1981-2010": 334,
+    "1991-2020": 190
+   }
+  },
+  {
+   "id": "tmin",
+   "g": "Temperatura",
+   "nome": "Temperatura mínima",
+   "un": "°C",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1931-1960": 155,
+    "1961-1990": 332,
+    "1981-2010": 334,
+    "1991-2020": 194
+   }
+  },
+  {
+   "id": "tumid",
+   "g": "Temperatura",
+   "nome": "Temperatura média do bulbo úmido",
+   "un": "°C",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1981-2010": 315,
+    "1991-2020": 179
+   }
+  },
+  {
+   "id": "torv",
+   "g": "Temperatura",
+   "nome": "Temperatura do ponto de orvalho",
+   "un": "°C",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1981-2010": 315,
+    "1991-2020": 208
+   }
+  },
+  {
+   "id": "tx25",
+   "g": "Temperatura",
+   "nome": "Dias com máxima ≥ 25 °C",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 326,
+    "1991-2020": 129
+   }
+  },
+  {
+   "id": "tx30",
+   "g": "Temperatura",
+   "nome": "Dias com máxima ≥ 30 °C",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 326,
+    "1991-2020": 129
+   }
+  },
+  {
+   "id": "tx35",
+   "g": "Temperatura",
+   "nome": "Dias com máxima ≥ 35 °C",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 326,
+    "1991-2020": 129
+   }
+  },
+  {
+   "id": "tx40",
+   "g": "Temperatura",
+   "nome": "Dias com máxima ≥ 40 °C",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 142,
+    "1991-2020": 129
+   }
+  },
+  {
+   "id": "tn10",
+   "g": "Temperatura",
+   "nome": "Dias com mínima ≤ 10 °C",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 325,
+    "1991-2020": 141
+   }
+  },
+  {
+   "id": "prec",
+   "g": "Precipitação",
+   "nome": "Precipitação acumulada",
+   "un": "mm",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1931-1960": 154,
+    "1961-1990": 327,
+    "1981-2010": 325,
+    "1991-2020": 221
+   }
+  },
+  {
+   "id": "pdec",
+   "g": "Precipitação",
+   "nome": "Precipitação acumulada decendial",
+   "un": "mm",
+   "casas": 1,
+   "tipo": "d",
+   "regra": "s",
+   "n": {
+    "1961-1990": 293,
+    "1981-2010": 332,
+    "1991-2020": 234
+   }
+  },
+  {
+   "id": "pd1",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 1 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1961-1990": 341,
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pd5",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 5 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pd10",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 10 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pd15",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 15 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 314
+   }
+  },
+  {
+   "id": "pd35",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 35 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 314
+   }
+  },
+  {
+   "id": "pd50",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 50 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pd100",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 100 mm",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pseco",
+   "g": "Precipitação",
+   "nome": "Dias sem chuva (≤ 1 mm)",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "pdecd",
+   "g": "Precipitação",
+   "nome": "Dias com chuva ≥ 1 mm no decêndio",
+   "un": "dias",
+   "casas": 0,
+   "tipo": "d",
+   "regra": "s",
+   "n": {
+    "1961-1990": 340,
+    "1981-2010": 324,
+    "1991-2020": 211
+   }
+  },
+  {
+   "id": "ss3",
+   "g": "Precipitação",
+   "nome": "Períodos com 3 ou mais dias secos seguidos",
+   "un": "períodos",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1961-1990": 283,
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "ss5",
+   "g": "Precipitação",
+   "nome": "Períodos com 5 ou mais dias secos seguidos",
+   "un": "períodos",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1961-1990": 283,
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "ss10",
+   "g": "Precipitação",
+   "nome": "Períodos com 10 ou mais dias secos seguidos",
+   "un": "períodos",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1961-1990": 280,
+    "1981-2010": 314,
+    "1991-2020": 180
+   }
+  },
+  {
+   "id": "ur",
+   "g": "Umidade",
+   "nome": "Umidade relativa média compensada",
+   "un": "%",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1931-1960": 155,
+    "1961-1990": 317,
+    "1981-2010": 313,
+    "1991-2020": 165
+   }
+  },
+  {
+   "id": "ur12",
+   "g": "Umidade",
+   "nome": "Umidade relativa às 12 UTC (9 h)",
+   "un": "%",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 314,
+    "1981-2010": 301,
+    "1991-2020": 204
+   }
+  },
+  {
+   "id": "ur18",
+   "g": "Umidade",
+   "nome": "Umidade relativa às 18 UTC (15 h)",
+   "un": "%",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 314,
+    "1981-2010": 301,
+    "1991-2020": 183
+   }
+  },
+  {
+   "id": "ur24",
+   "g": "Umidade",
+   "nome": "Umidade relativa às 00 UTC (21 h)",
+   "un": "%",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 314,
+    "1981-2010": 301,
+    "1991-2020": 200
+   }
+  },
+  {
+   "id": "pvap",
+   "g": "Umidade",
+   "nome": "Pressão de vapor média (Tetens)",
+   "un": "hPa",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1981-2010": 315,
+    "1991-2020": 208
+   }
+  },
+  {
+   "id": "evap",
+   "g": "Evaporação",
+   "nome": "Evaporação total (Piche)",
+   "un": "mm",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1931-1960": 95,
+    "1961-1990": 208,
+    "1981-2010": 319,
+    "1991-2020": 107
+   }
+  },
+  {
+   "id": "etp",
+   "g": "Evaporação",
+   "nome": "Evapotranspiração potencial",
+   "un": "mm",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1981-2010": 310,
+    "1991-2020": 146
+   }
+  },
+  {
+   "id": "inso",
+   "g": "Radiação e nuvens",
+   "nome": "Insolação total",
+   "un": "horas",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "s",
+   "n": {
+    "1931-1960": 88,
+    "1961-1990": 253,
+    "1981-2010": 289,
+    "1991-2020": 151
+   }
+  },
+  {
+   "id": "neb",
+   "g": "Radiação e nuvens",
+   "nome": "Nebulosidade",
+   "un": "décimos (0–1)",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 327,
+    "1981-2010": 314,
+    "1991-2020": 259
+   }
+  },
+  {
+   "id": "neb12",
+   "g": "Radiação e nuvens",
+   "nome": "Nebulosidade às 12 UTC (9 h)",
+   "un": "décimos (0–1)",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 336,
+    "1981-2010": 301,
+    "1991-2020": 260
+   }
+  },
+  {
+   "id": "neb18",
+   "g": "Radiação e nuvens",
+   "nome": "Nebulosidade às 18 UTC (15 h)",
+   "un": "décimos (0–1)",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 336,
+    "1981-2010": 301,
+    "1991-2020": 259
+   }
+  },
+  {
+   "id": "neb24",
+   "g": "Radiação e nuvens",
+   "nome": "Nebulosidade às 00 UTC (21 h)",
+   "un": "décimos (0–1)",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 336,
+    "1981-2010": 301,
+    "1991-2020": 259
+   }
+  },
+  {
+   "id": "pest",
+   "g": "Pressão",
+   "nome": "Pressão atmosférica ao nível da estação",
+   "un": "hPa",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 255,
+    "1981-2010": 246,
+    "1991-2020": 147
+   }
+  },
+  {
+   "id": "pnmm",
+   "g": "Pressão",
+   "nome": "Pressão ao nível médio do mar",
+   "un": "hPa",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1981-2010": 246,
+    "1991-2020": 145
+   }
+  },
+  {
+   "id": "vel",
+   "g": "Vento",
+   "nome": "Intensidade do vento",
+   "un": "m/s",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 316,
+    "1981-2010": 266,
+    "1991-2020": 135
+   }
+  },
+  {
+   "id": "vu",
+   "g": "Vento",
+   "nome": "Componente zonal do vento (u)",
+   "un": "m/s",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 308,
+    "1981-2010": 266,
+    "1991-2020": 90
+   }
+  },
+  {
+   "id": "vv",
+   "g": "Vento",
+   "nome": "Componente meridional do vento (v)",
+   "un": "m/s",
+   "casas": 1,
+   "tipo": "m",
+   "regra": "m",
+   "n": {
+    "1961-1990": 308,
+    "1981-2010": 266,
+    "1991-2020": 133
+   }
+  },
+  {
+   "id": "dres",
+   "g": "Vento",
+   "nome": "Direção resultante do vento",
+   "un": "graus",
+   "casas": 0,
+   "tipo": "g",
+   "regra": "",
+   "n": {
+    "1961-1990": 260,
+    "1981-2010": 266,
+    "1991-2020": 90
+   }
+  },
+  {
+   "id": "dpre",
+   "g": "Vento",
+   "nome": "Direção predominante do vento",
+   "un": "",
+   "casas": 0,
+   "tipo": "c",
+   "regra": "",
+   "n": {
+    "1961-1990": 215,
+    "1981-2010": 287,
+    "1991-2020": 132
+   }
+  }
+ ],
+ "estacoes": 472
+}
