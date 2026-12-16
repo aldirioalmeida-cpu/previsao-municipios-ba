@@ -61,6 +61,25 @@
     em(".inema-erro") + "{display:block;padding:12px 16px!important;margin:8px 0;background:#fdecea!important;border:1px solid #f5b5ad!important;border-left:5px solid var(--inema-perigo)!important;border-radius:var(--inema-r1)!important;color:#7f1d14!important;font-size:15px!important}",
     em(".inema-erro button") + "{margin-left:8px}",
     "@keyframes inema-gira{to{transform:rotate(360deg)}}",
+    // ferramentas dos mapas (maximizar e ir para uma coordenada) — valem em qualquer mapa Leaflet dos painéis
+    ".inema-mf a{display:flex!important;align-items:center;justify-content:center;width:30px;height:30px;color:#1d2733!important;background:#fff;cursor:pointer}",
+    ".inema-mf a:hover{background:#f0f4f8}",
+    ".inema-mf-coord{display:flex;align-items:stretch}",
+    ".inema-mf-caixa{display:none;align-items:center;gap:4px;padding:4px 6px;background:#fff;border-left:1px solid #ccc;border-radius:0 4px 4px 0;font:14px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}",
+    ".inema-mf-coord.aberto .inema-mf-caixa{display:flex}",
+    ".inema-mf-caixa input{width:190px;min-height:28px!important;padding:2px 6px;border:1px solid #9aa7b4;border-radius:4px;font:inherit}",
+    ".inema-mf-caixa button{min-height:28px!important;padding:2px 8px;border:1px solid #0b4f8a;border-radius:4px;background:#0b4f8a;color:#fff;font:inherit;cursor:pointer}",
+    ".inema-mf-caixa button.x{background:#fff;color:#1d2733;border-color:#9aa7b4;padding:2px 7px}",
+    ".inema-mf-msg{position:absolute;left:0;top:100%;margin-top:3px;max-width:290px;padding:3px 6px;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:13px;color:#7f1d14}",
+    ".inema-mf-msg:empty{display:none}",
+    ".inema-mf-pop{font:14px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.inema-mf-pop button{margin-top:6px;padding:2px 8px;border:1px solid #9aa7b4;border-radius:4px;background:#fff;cursor:pointer;font:inherit}",
+    ".leaflet-container.inema-mf-cheia{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;z-index:100000!important}",
+    ".leaflet-container:fullscreen{width:100%!important;height:100%!important;border-radius:0!important}",
+    ".inema-mf a.ativo{background:#0b4f8a!important;color:#fff!important}",
+    ".leaflet-container.inema-mf-medindo,.leaflet-container.inema-mf-medindo .leaflet-interactive{cursor:crosshair!important}",
+    ".inema-mf-dica{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:1000;padding:4px 10px;background:rgba(255,255,255,.95);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2733;pointer-events:none;white-space:nowrap}",
+    ".inema-mf-rot{background:#fff;border:1px solid #0b4f8a;border-radius:4px;padding:1px 6px;font:600 13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0b4f8a;box-shadow:none}",
+    ".inema-mf-rot:before{display:none}",
     "@media (prefers-reduced-motion:reduce){" + em(".inema-carregando::before") + "{animation:none}}"
   ].join("\n");
 
@@ -280,8 +299,174 @@
     ob.observe(document.documentElement, { childList: true, subtree: true });
   }
 
+  // ------------------------------------------------------------------ 4. ferramentas dos mapas Leaflet
+  // Em todo mapa grande dos painéis (botões no canto superior esquerdo, abaixo dos do próprio painel):
+  //  · maximizar (tela cheia; se o navegador não deixar, ocupa a janela) · Esc sai
+  //  · ir para uma coordenada: ícone de alfinete que abre um campo recolhível; põe um marcador no ponto
+  //  · régua: clique no mapa para marcar pontos e ver a distância acumulada; duplo clique termina; Esc apaga
+  // Entram sozinhas (gancho no L.Map); um mapa pode recusar com a opção { inemaFerramentas: false }.
+  var ICO = {
+    max: "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'><path d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/></svg>",
+    min: "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'><path d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/></svg>",
+    pin: "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path d='M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z' fill='currentColor'/><circle cx='12' cy='9.5' r='2.6' fill='#fff'/></svg>",
+    regua: "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linejoin='round'><path d='M3 16.5 16.5 3 21 7.5 7.5 21z'/><path d='M7 12.5l2 2M10 9.5l1.5 1.5M13 6.5l2 2M5.5 15.5 7 17' stroke-linecap='round'/></svg>"
+  };
+  function nfx(v, c) { return Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  // aceita "-12,97, -38,50" · "-12.97 -38.5" · "12°58'30\"S 38°30'O" · "12,97 S 38,5 W" (lat, lon; se vier invertido, troca)
+  function lerCoord(s) {
+    s = String(s || "").replace(/[−–]/g, "-").replace(/’|′/g, "'").replace(/”|″|''/g, '"').replace(/º/g, "°");
+    var tok = s.match(/-?\d+(?:[.,]\d+)?\s*[°'"]?|[NSLOEW]/gi); if (!tok) return null;
+    var gs = [], cur = null, letras = /[NSLOEW]/i.test(s.replace(/[°'"\d\s.,-]/g, "") ) ;
+    tok.forEach(function (t) {
+      if (/^[NSLOEW]$/i.test(t)) { var alvo = cur || gs[gs.length - 1]; if (alvo && !alvo.h) alvo.h = t.toUpperCase(); if (cur) { gs.push(cur); cur = null; } return; }
+      var u = t.slice(-1), v = parseFloat(t.replace(/[°'"\s]/g, "").replace(",", "."));
+      if ((u === "'" || u === '"') && cur) { if (u === "'") cur.m = Math.abs(v); else cur.s = Math.abs(v); return; }
+      if (cur) gs.push(cur);
+      cur = { d: Math.abs(v), m: 0, s: 0, neg: /^-/.test(t) };
+    });
+    if (cur) gs.push(cur);
+    if (gs.length !== 2) return null;
+    var val = gs.map(function (g) { var x = g.d + g.m / 60 + g.s / 3600; return (g.neg || /[SOW]/.test(g.h || "")) ? -x : x; });
+    var lat = val[0], lon = val[1], aviso = "";
+    if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) { var tmp = lat; lat = lon; lon = tmp; }
+    if (!letras && !/-/.test(s) && lat > 0 && lon > 30) { lat = -lat; lon = -lon; aviso = "Sem sinal: considerei sul e oeste."; }
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    return { lat: lat, lon: lon, aviso: aviso };
+  }
+  function distTxt(m) { return m < 1000 ? nfx(m, 0) + " m" : nfx(m / 1000, m < 10000 ? 2 : m < 100000 ? 1 : 0) + " km"; }
+
+  function ferramentasMapa(mapa) {
+    var L = window.L; if (!L || !mapa || mapa.__inemaMf) return; mapa.__inemaMf = 1;
+    var cont = mapa.getContainer();
+    // ---- maximizar
+    var CtlMax = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar inema-mf");
+      d.innerHTML = "<a href='#' role='button' title='Maximizar o mapa' aria-label='Maximizar o mapa'>" + ICO.max + "</a>";
+      L.DomEvent.disableClickPropagation(d);
+      var a = d.firstChild;
+      function cheia() { return document.fullscreenElement === cont || cont.classList.contains("inema-mf-cheia"); }
+      function marca() { if (document.fullscreenElement === cont && cont.classList.contains("inema-mf-cheia")) { cont.classList.remove("inema-mf-cheia"); document.documentElement.style.overflow = ""; }
+        var c = cheia(); a.innerHTML = c ? ICO.min : ICO.max; a.title = c ? "Sair da tela cheia (Esc)" : "Maximizar o mapa"; a.setAttribute("aria-label", a.title); setTimeout(function () { mapa.invalidateSize(); }, 80); }
+      function sai() { if (document.fullscreenElement === cont) document.exitFullscreen(); if (cont.classList.contains("inema-mf-cheia")) { cont.classList.remove("inema-mf-cheia"); document.documentElement.style.overflow = ""; marca(); } }
+      function janela() { cont.classList.add("inema-mf-cheia"); document.documentElement.style.overflow = "hidden"; marca(); }
+      a.onclick = function (e) {
+        e.preventDefault();
+        if (cheia()) return sai();
+        // se o navegador recusar (ou sair logo em seguida, como em janelas embutidas), o mapa ocupa a janela
+        // (há janelas em que o pedido nem responde: depois de 0,7 s sem tela cheia, vale a janela)
+        if (!cont.requestFullscreen) return janela();
+        try { cont.requestFullscreen().catch(function () {}); } catch (er) { /* sem suporte */ }
+        setTimeout(function () { if (document.fullscreenElement !== cont && !cont.classList.contains("inema-mf-cheia")) janela(); }, 700);
+      };
+      document.addEventListener("fullscreenchange", marca);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && cont.classList.contains("inema-mf-cheia")) sai(); });
+      return d; } });
+    // ---- ir para coordenada (recolhível)
+    var marcador = null;
+    var CtlCoord = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar inema-mf inema-mf-coord");
+      d.style.position = "relative";
+      d.innerHTML = "<a href='#' role='button' aria-expanded='false' title='Ir para uma coordenada' aria-label='Ir para uma coordenada'>" + ICO.pin + "</a>" +
+        "<form class='inema-mf-caixa' novalidate><input type='text' inputmode='decimal' autocomplete='off' aria-label='Coordenada: latitude, longitude' placeholder='-12,97, -38,50'>" +
+        "<button type='submit'>Ir</button><button type='button' class='x' title='Fechar' aria-label='Fechar'>×</button></form><div class='inema-mf-msg' role='status'></div>";
+      L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+      var a = d.firstChild, f = d.querySelector("form"), inp = f.querySelector("input"), msg = d.querySelector(".inema-mf-msg");
+      inp.title = "Latitude e longitude em graus decimais (ex.: -12,97, -38,50) ou em graus, minutos e segundos (ex.: 12°58'S 38°30'O)";
+      function abre(sim) { d.classList.toggle("aberto", sim); a.setAttribute("aria-expanded", sim); msg.textContent = ""; if (sim) setTimeout(function () { inp.focus(); inp.select(); }, 0); }
+      a.onclick = function (e) { e.preventDefault(); abre(!d.classList.contains("aberto")); };
+      f.querySelector(".x").onclick = function () { abre(false); a.focus(); };
+      inp.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); abre(false); a.focus(); } });
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var c = lerCoord(inp.value);
+        if (!c) { msg.textContent = "Coordenada não reconhecida. Ex.: -12,97, -38,50 ou 12°58'S 38°30'O"; return; }
+        msg.textContent = c.aviso;
+        var ll = L.latLng(c.lat, c.lon), z = Math.min(Math.max(mapa.getZoom(), 12), mapa.getMaxZoom() || 18);
+        if (marcador) mapa.removeLayer(marcador);
+        marcador = L.marker(ll, { keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "", iconSize: [28, 38], iconAnchor: [14, 37], popupAnchor: [0, -34],
+          html: "<svg viewBox='0 0 24 32' width='28' height='38' aria-hidden='true'><path d='M12 31s10-10.4 10-18A10 10 0 0 0 2 13c0 7.6 10 18 10 18z' fill='#d7191c' stroke='#fff' stroke-width='1.6'/><circle cx='12' cy='12.5' r='3.6' fill='#fff'/></svg>" }) }).addTo(mapa);
+        var txt = nfx(c.lat, 5) + ", " + nfx(c.lon, 5);
+        var pop = L.DomUtil.create("div", "inema-mf-pop");
+        pop.innerHTML = "<b>Coordenada</b><br>" + txt + (c.aviso ? "<br><small>" + c.aviso + "</small>" : "") + "<br><button type='button'>Remover marcador</button>";
+        pop.querySelector("button").onclick = function () { mapa.removeLayer(marcador); marcador = null; };
+        marcador.bindPopup(pop);
+        mapa.setView(ll, z);
+        setTimeout(function () { if (marcador) marcador.openPopup(); }, 300);
+        if (!c.aviso) abre(false);
+      };
+      return d; } });
+    // ---- régua
+    var CtlRegua = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar inema-mf");
+      d.innerHTML = "<a href='#' role='button' aria-pressed='false' title='Medir distância' aria-label='Medir distância'>" + ICO.regua + "</a>";
+      L.DomEvent.disableClickPropagation(d);
+      var a = d.firstChild, ativo = false, pts = [], cam = L.layerGroup(), linha = null, guia = null, rot = null, fim = false, dica = null, desce = null;
+      function total(extra) { var t = 0, p = pts.concat(extra ? [extra] : []); for (var i = 1; i < p.length; i++) t += mapa.distance(p[i - 1], p[i]); return t; }
+      function desenha(mouse) {
+        if (!linha) linha = L.polyline([], { color: "#0b4f8a", weight: 3, interactive: false }).addTo(cam);
+        linha.setLatLngs(pts);
+        if (guia) { cam.removeLayer(guia); guia = null; }
+        if (mouse && pts.length && !fim) guia = L.polyline([pts[pts.length - 1], mouse], { color: "#0b4f8a", weight: 2, dashArray: "6 5", interactive: false }).addTo(cam);
+        var ult = mouse && !fim ? mouse : pts[pts.length - 1];
+        if (!ult) return;
+        var txt = pts.length + (mouse && !fim ? 1 : 0) < 2 ? "clique no próximo ponto" : distTxt(total(mouse && !fim ? mouse : null));
+        if (!rot) rot = L.tooltip({ permanent: true, direction: "right", offset: [10, 0], className: "inema-mf-rot", interactive: false });
+        rot.setLatLng(ult).setContent(txt); if (!mapa.hasLayer(rot)) rot.addTo(mapa);
+      }
+      function limpa() { cam.clearLayers(); linha = guia = null; if (rot) { mapa.removeLayer(rot); rot = null; } pts = []; fim = false; }
+      function fora(e) { return e.target.closest && e.target.closest(".leaflet-control, .leaflet-popup"); }
+      function clique(e) {
+        if (!ativo || fora(e)) return;
+        e.stopPropagation(); e.preventDefault();
+        if (desce && Math.abs(e.clientX - desce[0]) + Math.abs(e.clientY - desce[1]) > 6) return;   // foi arrasto do mapa
+        if (fim) limpa();
+        pts.push(mapa.mouseEventToLatLng(e));
+        cam.addLayer(L.circleMarker(pts[pts.length - 1], { radius: 4, color: "#0b4f8a", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false }));
+        desenha();
+      }
+      function duplo(e) { if (!ativo || fora(e)) return; e.stopPropagation(); e.preventDefault(); if (pts.length > 1) { pts.pop(); fim = true; cam.clearLayers(); linha = null; pts.forEach(function (p) { cam.addLayer(L.circleMarker(p, { radius: 4, color: "#0b4f8a", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false })); }); desenha(); } }
+      function anda(e) { if (ativo && pts.length && !fim) desenha(mapa.mouseEventToLatLng(e)); }
+      function baixa(e) { desce = [e.clientX, e.clientY]; }
+      function tecla(e) { if (e.key === "Escape" && ativo) { if (pts.length) limpa(); else liga(false); } }
+      var par = cont.parentNode;
+      function liga(sim) {
+        ativo = sim; a.classList.toggle("ativo", sim); a.setAttribute("aria-pressed", sim);
+        a.title = sim ? "Parar de medir (apaga a medição)" : "Medir distância"; a.setAttribute("aria-label", a.title);
+        cont.classList.toggle("inema-mf-medindo", sim);
+        if (sim) {
+          cam.addTo(mapa); mapa.doubleClickZoom.disable();
+          dica = L.DomUtil.create("div", "inema-mf-dica", cont); dica.textContent = "Clique para marcar pontos · duplo clique termina · Esc apaga";
+          // em captura, no elemento acima do mapa: chega antes do Leaflet e dos cliques dos próprios painéis
+          par.addEventListener("click", clique, true); par.addEventListener("dblclick", duplo, true);
+          par.addEventListener("mousedown", baixa, true); cont.addEventListener("mousemove", anda); document.addEventListener("keydown", tecla);
+        } else {
+          limpa(); mapa.removeLayer(cam); mapa.doubleClickZoom.enable(); if (dica) { dica.remove(); dica = null; }
+          par.removeEventListener("click", clique, true); par.removeEventListener("dblclick", duplo, true);
+          par.removeEventListener("mousedown", baixa, true); cont.removeEventListener("mousemove", anda); document.removeEventListener("keydown", tecla);
+        }
+      }
+      a.onclick = function (e) { e.preventDefault(); liga(!ativo); };
+      return d; } });
+    new CtlMax().addTo(mapa); new CtlCoord().addTo(mapa); new CtlRegua().addTo(mapa);
+  }
+  // gancho: todo L.Map criado depois que o Leaflet carregar ganha as ferramentas (os painéis carregam o Leaflet sob demanda)
+  function ganchoLeaflet() {
+    var L = window.L; if (!L || !L.Map || L.Map.__inemaMf) return; L.Map.__inemaMf = 1;
+    L.Map.addInitHook(function () {
+      var m = this, o = m.options || {};
+      if (o.inemaFerramentas === false || (o.zoomControl === false && o.attributionControl === false)) return;   // minimapas
+      var c = m.getContainer(); if (!c.closest || !c.closest("[id^='inema-']")) return;
+      setTimeout(function () { try { ferramentasMapa(m); } catch (e) { /* nunca quebra o mapa */ } }, 0);   // depois dos botões do próprio painel
+    });
+  }
+  if (window.L) ganchoLeaflet();
+  else try {
+    var _L;
+    Object.defineProperty(window, "L", { configurable: true, enumerable: true, get: function () { return _L; }, set: function (v) { _L = v; try { ganchoLeaflet(); } catch (e) {} } });
+  } catch (e) { /* navegador antigo: sem as ferramentas */ }
+
   window.INEMA = {
-    versao: "1", REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
+    versao: "1", ferramentasMapa: ferramentasMapa, lerCoord: lerCoord, REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
     esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
     baixa: baixa, csv: csv, png: png, carregando: carregando, erro: erro, cabecalho: cabecalho, aplicaGuia: passa
   };
