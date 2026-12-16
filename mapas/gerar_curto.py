@@ -557,7 +557,9 @@ class Mapa:
             b = ax.barbs(lo, la, u * 1.9438, v * 1.9438, length=4.6, linewidth=0.5, color="#222", zorder=8,
                          flip_barb=la < 0, sizes=dict(emptybarb=0.0))
             din.append(b)
-        self.cax.cla()
+        # eixo da escala novo a cada mapa: reaproveitar o mesmo faz a escala encolher a cada colorbar (setas de "extend")
+        self.cax.remove()
+        self.cax = self.fig.add_axes([0.07, 0.075, 0.86, 0.02])
         cb = self.fig.colorbar(cs, cax=self.cax, orientation="horizontal", ticks=est["niveis"])
         cb.set_label(est["rot"] + (" · barbelas em nós" if P.get("vec") is not None and P["vec"][0] is not None else ""), fontsize=8.3)
         cb.ax.tick_params(labelsize=7.5)
