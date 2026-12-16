@@ -57,12 +57,12 @@
       return '<svg viewBox="0 0 64 64" aria-hidden="true">' + c + '</svg>';
     }
     var MINI = {
-      chuva: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#2b7bd6"/></svg>',
-      umid: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="#2b7bd6" stroke-width="2"/><text x="12" y="17" font-size="8" font-weight="700" text-anchor="middle" fill="#2b7bd6">%</text></svg>',
-      vento: '<svg viewBox="0 0 24 24" fill="none" stroke="#5b7a8f" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/></svg>',
-      rajada: '<svg viewBox="0 0 24 24" fill="none" stroke="#5b7a8f" stroke-width="2" stroke-linecap="round"><path d="M3 8h13a3 3 0 1 0-3-3"/><path d="M3 13h17"/><path d="M3 18h11a3 3 0 1 1-3 3"/></svg>',
-      nascer: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0" fill="#ffc83d" stroke="#f5a623" stroke-width="2"/><path d="M2 21h20" stroke="#5b7a8f" stroke-width="2"/><path d="M12 3v5M9 6l3-3 3 3" stroke="#f5a623" stroke-width="2"/></svg>',
-      por: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0" fill="#ffb27a" stroke="#e8743b" stroke-width="2"/><path d="M2 21h20" stroke="#5b7a8f" stroke-width="2"/><path d="M12 8V3M9 5l3 3 3-3" stroke="#e8743b" stroke-width="2"/></svg>'
+      chuva: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#2b7bd6"/></svg>',
+      umid: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="#2b7bd6" stroke-width="2"/><text x="12" y="17" font-size="8" font-weight="700" text-anchor="middle" fill="#2b7bd6">%</text></svg>',
+      vento: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#5b7a8f" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 14h15a3 3 0 1 1-3 3"/><path d="M3 19h7"/></svg>',
+      rajada: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#5b7a8f" stroke-width="2" stroke-linecap="round"><path d="M3 8h13a3 3 0 1 0-3-3"/><path d="M3 13h17"/><path d="M3 18h11a3 3 0 1 1-3 3"/></svg>',
+      nascer: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0" fill="#ffc83d" stroke="#f5a623" stroke-width="2"/><path d="M2 21h20" stroke="#5b7a8f" stroke-width="2"/><path d="M12 3v5M9 6l3-3 3 3" stroke="#f5a623" stroke-width="2"/></svg>',
+      por: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M5 18a7 7 0 0 1 14 0" fill="#ffb27a" stroke="#e8743b" stroke-width="2"/><path d="M2 21h20" stroke="#5b7a8f" stroke-width="2"/><path d="M12 8V3M9 5l3 3 3-3" stroke="#e8743b" stroke-width="2"/></svg>'
     };
 
     /* ---------- Texto do tempo = nuvens (cobertura média, %) + chuva (código WMO) ---------- */
@@ -261,9 +261,9 @@
       });
       return out;
     }
-    function blocoPeriodos(ps) {
+    function blocoPeriodos(ps, rotDia) {
       if (!ps.length) return "";
-      var s = '<div class="ip-per' + (periodosAbertos ? " aberto" : "") + '"><button type="button" class="ip-per-bt" aria-expanded="' + periodosAbertos + '">' +
+      var s = '<div class="ip-per' + (periodosAbertos ? " aberto" : "") + '"><button type="button" class="ip-per-bt" aria-expanded="' + periodosAbertos + '"' + (rotDia ? ' aria-label="Previsão por período – ' + rotDia + '"' : '') + '>' +
         '<span>Por período</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
         '<div class="ip-per-lista"><div class="ip-p cab"><span></span><span></span><span>°C</span><span>mm</span></div>';
       ps.forEach(function (p) {
@@ -286,8 +286,8 @@
     $("ip-dias").addEventListener("click", function (e) { if (e.target.closest(".ip-per-bt")) alternaPeriodos(); });
 
     /* ---------- Disposição no computador: seis colunas ou lista (um dia por linha) ---------- */
-    var LAYOUTS = [["seis", "Seis colunas", '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="4" width="2.6" height="16" rx="1"/><rect x="5.2" y="4" width="2.6" height="16" rx="1"/><rect x="8.9" y="4" width="2.6" height="16" rx="1"/><rect x="12.5" y="4" width="2.6" height="16" rx="1"/><rect x="16.2" y="4" width="2.6" height="16" rx="1"/><rect x="19.9" y="4" width="2.6" height="16" rx="1"/></g></svg>'],
-                   ["lista", "Um dia por linha", '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="2" y="3" width="20" height="3" rx="1"/><rect x="2" y="7.5" width="20" height="3" rx="1"/><rect x="2" y="12" width="20" height="3" rx="1"/><rect x="2" y="16.5" width="20" height="3" rx="1"/></g></svg>']];
+    var LAYOUTS = [["seis", "Seis colunas", '<svg aria-hidden="true" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="4" width="2.6" height="16" rx="1"/><rect x="5.2" y="4" width="2.6" height="16" rx="1"/><rect x="8.9" y="4" width="2.6" height="16" rx="1"/><rect x="12.5" y="4" width="2.6" height="16" rx="1"/><rect x="16.2" y="4" width="2.6" height="16" rx="1"/><rect x="19.9" y="4" width="2.6" height="16" rx="1"/></g></svg>'],
+                   ["lista", "Um dia por linha", '<svg aria-hidden="true" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="2" y="3" width="20" height="3" rx="1"/><rect x="2" y="7.5" width="20" height="3" rx="1"/><rect x="2" y="12" width="20" height="3" rx="1"/><rect x="2" y="16.5" width="20" height="3" rx="1"/></g></svg>']];
     var layout = "seis";
     function desenhaBarra() {
       var b = $("ip-barra"); if (!b) return;
@@ -322,7 +322,7 @@
       var slots = []; dias.forEach(function (d) { d.ps.forEach(function (p) { slots.push({ d: d, p: p }); }); });
       if (slots.length < 8) { $("ip-graf").innerHTML = ""; return; }
       var cab = '<button type="button" class="ip-per-bt ip-graf-bt" aria-expanded="' + grafAberto + '"><span>Gráfico dos próximos dias</span>' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>';
       if (!grafAberto) { $("ip-graf").innerHTML = cab; return; }
       var W = Math.max(300, $("ip-graf").clientWidth - 2), H = 230, pl = 30, pr = 30, pt = 22, pb = 40, n = slots.length, sw = (W - pl - pr) / n, ph = H - pt - pb;
       var ts = slots.map(function (s) { return s.p.temp; }), t0 = Math.floor(Math.min.apply(null, ts)) - 2, t1 = Math.ceil(Math.max.apply(null, ts)) + 2;
@@ -416,7 +416,7 @@
               (m.raj ? '<small><span class="lg">rajadas de </span><span class="cu">raj. </span>' + num(m.raj[i]) + ' km/h</small>' : "") + '</b></div>' : "") +
             (m.nasc ? '<div class="ip-sol">' + MINI.nascer + (m.nasc[i] || "–") + '<span class="sep"></span>' + MINI.por + (m.por[i] || "–") + '</div>' : "") +
           '</div>' +
-          blocoPeriodos(ps) +
+          blocoPeriodos(ps, sem + ' ' + dm) +
           (m.uv ? uv(m.uv[i]) : "") +
           '</div>';
       }

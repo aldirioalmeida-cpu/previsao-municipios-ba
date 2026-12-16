@@ -214,8 +214,10 @@
     for (var i = 0; i < c.length; i++) if (c[i] >= f - 1e-9) return c[i] * e;
     return 10 * e;
   }
-  function escalaMm(k) { return [5, 15, 30, 50, 75, 110, 160, 240].map(function (b) { return bonito(b * Math.pow(k, 0.85)); }); }
-  function escalaAnom(k) { var f = Math.pow(k, 0.7); return [-100, -50, -25, -10, 10, 25, 50, 100].map(function (b) { return (b < 0 ? -1 : 1) * bonito(Math.abs(b) * f); }); }
+  // limites sempre crescentes: o arredondamento "bonito" podia juntar dois limites (legenda "100 a 100 mm")
+  function crescente(t) { for (var i = 1; i < t.length; i++) if (t[i] <= t[i - 1]) t[i] = teto(t[i - 1] * 1.001); return t; }
+  function escalaMm(k) { return crescente([5, 15, 30, 50, 75, 110, 160, 240].map(function (b) { return bonito(b * Math.pow(k, 0.85)); })); }
+  function escalaAnom(k) { var f = Math.pow(k, 0.7), pos = crescente([10, 25, 50, 100].map(function (b) { return bonito(b * f); })); return pos.slice().reverse().map(function (v) { return -v; }).concat(pos); }
   function classeSpi(v) { return ok(v) ? bin(SPI_C.thr, v) : -1; }
   function corTexto(hex) { var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16); return (r * 299 + g * 587 + b * 114) / 1000 < 140 ? "#fff" : "#1d2733"; }
 
