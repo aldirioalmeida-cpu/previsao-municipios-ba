@@ -229,7 +229,7 @@
       if (r6 != null && r6 > r && r6 * 6 >= 5 && r >= 0) r = r6;           // subida rapida (>= 5 cm em 6 h)
       var d = Math.max(0, alvo - L), rmin = Math.max(POT.CH_RMIN_CMH, POT.CH_RMIN_FRAC_DIA * F / 24);
       var c24 = soma(ch, k, 24), c48 = soma(ch, k, 48), eta = r > 0 ? d / r : null;
-      var o = { d: d, r: r, eta: eta, ok: false, mot: "" }, txt = "a " + Math.round(d) + " cm da cota de " + nomeAlvo;
+      var o = { d: d, r: r, eta: eta, ok: false, mot: "" }, txt = Math.round(k === iL ? Math.max(0, alvo - x) : d) + " cm abaixo da cota de " + nomeAlvo;
       if (d <= POT.CH_FAIXA * F && r >= rmin && eta <= POT.CH_ETA_H) { o.ok = true; o.mot = txt + ", subindo " + f1(r) + " cm/h"; }
       else if (d <= POT.CH_PERTO * F && r > 0) { o.ok = true; o.mot = txt + " e subindo"; }
       else if (d <= POT.CH_CHUVA_FAIXA * F && r >= 0) {
@@ -246,7 +246,7 @@
       var a = cheiaEm(iL);
       if (a && (entrouCheia(iL) ||                                           // entrada
           (entrouCheia(iL - h(6)) && a.d <= POT.HIST * POT.CH_FAIXA * F && a.r >= 0)))  // histerese (6 h)
-        return { tipo: "cheia", motivo: a.mot || ("a " + Math.round(a.d) + " cm da cota de " + nomeAlvo + ", sem descer"),
+        return { tipo: "cheia", motivo: a.mot || (Math.round(Math.max(0, alvo - x)) + " cm abaixo da cota de " + nomeAlvo + ", sem descer"),
                  horas: a.eta != null && a.eta <= 240 ? Math.round(a.eta) : null };
     }
 
@@ -266,7 +266,7 @@
     var b = estiagemEm(iL);
     if (b && (entrouEst(iL) ||
         (entrouEst(iL - h(48)) && b.d <= POT.HIST * POT.ES_FAIXA * F && b.s <= 0))) {  // histerese (2 dias)
-      var mot = "a " + Math.round(Math.max(0, b.d)) + " cm da cota de estiagem, " +
+      var mot = Math.round(Math.max(0, x - est)) + " cm acima da cota de estiagem, " +
                 (b.s < 0 ? "descendo " + f1(-b.s) + " cm/dia" : "sem recuperar");
       if (pctMes && pctMes[0] != null && x <= pctMes[0]) mot += "; abaixo do P10 do mês";
       return { tipo: "estiagem", motivo: mot, horas: b.eta != null && b.eta <= 30 ? Math.round(b.eta * 24) : null };
@@ -565,11 +565,12 @@
       bacias: camada("bacias", { color: "#00838f", weight: 1.3, fillColor: "#00838f", fillOpacity: .03 }, true),
       municipios: camada("municipios", { color: "#6b7785", weight: .6, fillOpacity: 0 }, true),
       rios: camadaRios(),
-      subbacias: camada("subbacias", { color: "#6a1b9a", weight: 1.8, fillColor: "#6a1b9a", fillOpacity: .04 }, true)
+      subbacias: camada("subbacias", { color: "#6a1b9a", weight: 1.8, fillColor: "#6a1b9a", fillOpacity: .04 }, true),
+      regioes: camada("regioes_hidro", function (f) { var c = /Francisco/.test(f.n) ? "#c25e00" : "#00796b"; return { color: c, weight: 2.6, fillColor: c, fillOpacity: .07 }; }, true)
     };
     sob.limite.addTo(mapa); sob.rpga.addTo(mapa);
     var lc = L.control.layers({ "Mapa claro": claro, "Satélite": sat, "Topográfico": topo },
-      { "Limite da Bahia": sob.limite, "RPGA": sob.rpga, "Bacias hidrográficas": sob.bacias, "Municípios": sob.municipios, "Rios principais": sob.rios, "Sub-bacias": sob.subbacias },
+      { "Limite da Bahia": sob.limite, "RPGA": sob.rpga, "Bacias hidrográficas": sob.bacias, "Municípios": sob.municipios, "Rios principais": sob.rios, "Sub-bacias": sob.subbacias, "Bacias do São Francisco e do Atlântico Leste": sob.regioes },
       { collapsed: false, position: "topright" }).addTo(mapa);
     // botão com ícone de camadas: um clique recolhe o painel só no ícone, outro clique abre de novo
     var lct = lc.getContainer(), ltg = L.DomUtil.create("button", "ir-lay-tg");
@@ -617,7 +618,7 @@
       (CAMS[nome] ? Promise.resolve(CAMS[nome]) : nome === "municipios" && window.INEMA ? INEMA.municipios() : json(CAM + nome + ".json")).then(function (j) {
         CAMS[nome] = j;
         j.f.forEach(function (f) {
-          var p = L.polygon(f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }), L.extend({ interactive: !!interativa, fill: !!interativa }, st));
+          var p = L.polygon(f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }), L.extend({ interactive: !!interativa, fill: !!interativa }, typeof st === "function" ? st(f) : st));
           if (interativa) p.bindTooltip(esc(f.n), { sticky: true });
           g.addLayer(p);
         });
@@ -674,6 +675,7 @@
         return new Promise(function (ok) { var im = new Image(); im.onload = function () { ctx.drawImage(im, q[0], q[1], q[2], q[3]); ok(); }; im.onerror = function () { ok(); }; im.src = u; });
       });
     }, Promise.resolve()).then(function () {
+      if (window.INEMA && INEMA.ferramentasNaImagem) INEMA.ferramentasNaImagem(ctx, box);   // marcador e régua
       var it = op.itens, lt = op.legT;
       ctx.font = fo(13); var lw = Math.max.apply(null, it.map(function (x) { return ctx.measureText(x[1]).width; }).concat([ctx.measureText(lt).width + 4 * z])) + 40 * z, lh = (24 + it.length * 18) * z;
       var lx = 10 * z, ly = H - lh - 10 * z;
@@ -1001,7 +1003,7 @@
     var y = function (v) { return pt + (yB - pt) * (1 - (v - lo) / (hi - lo)); };
     // grade pontilhada e eixo do nível
     for (var v = lo; v <= hi + 1e-6; v += st) { P.line(pe, y(v), W - pd, y(v), "#c9ced4", 1, [2, 3]); P.text(pe - 6, y(v) + fs * .35, nb(v, 0), "end", fs * .9, "#17212b"); }
-    P.vtext(fs * 1.2, (pt + yB) / 2, "Nível do Rio (cm)", fs * .92);
+    P.vtext(fs * 1.2, (pt + yB) / 2, "Nível (cm)", fs * .92);
     // marcas dos dias
     // horário de Brasília fixo (UTC−3), independentemente do fuso do navegador
     var dias = n / pdD, h0 = ph === 1 ? (new Date(t0).getUTCHours() + 21) % 24 : 0, cont = 0;
@@ -1315,6 +1317,10 @@
     ["Carnaíba", "XXII"], ["Corrente", "XXIII"], ["Carinhanha", "XXIV"], ["Verde Grande", "XXV"]];
   var ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV"];
   function numRpga(nome) { var x = RPGA_NUM.filter(function (p) { return nome.indexOf(p[0]) >= 0; })[0]; return x ? x[1] : ""; }
+  // regiões hidrográficas: RPGA I a XIV no Atlântico Leste, XV a XXV no São Francisco; a calha do São Francisco à parte
+  var BACIA_N = { sf: "Bacia do Rio São Francisco", al: "Bacias do Atlântico, Trecho Leste", ou: "Outras" };
+  function baciaDe(nome) { var i = ROM.indexOf(numRpga(nome || "")); return i < 0 ? "ou" : i >= 14 ? "sf" : "al"; }
+  function calhaSF(e) { return /^rio s[aã]o francisco$/i.test(String(e.rio || "").trim()); }
   function mapaCanvas(sel, logo) {
     var W = 1400, H = 1100, k = 1.5, cv = document.createElement("canvas"); cv.width = W * k; cv.height = H * k;
     var ctx = cv.getContext("2d"); ctx.scale(k, k);
@@ -1351,6 +1357,8 @@
         f.g.forEach(function (l) { ctx.beginPath(); l.forEach(function (q, j) { if (j) ctx.lineTo(px(q[0]), py(q[1])); else ctx.moveTo(px(q[0]), py(q[1])); }); ctx.stroke(); });
       });
     }
+    // contorno das duas regiões hidrográficas (São Francisco e Atlântico Leste), por baixo do limite do estado
+    if (CAMS.regioes_hidro) { ctx.lineJoin = "round"; CAMS.regioes_hidro.f.forEach(function (f) { f.g.forEach(function (a) { anel(a); ctx.strokeStyle = COR_BACIA(f.n, .8); ctx.lineWidth = 4.5; ctx.stroke(); }); }); }
     if (CAMS.limite) CAMS.limite.f.forEach(function (f) { f.g.forEach(function (a) { anel(a); ctx.strokeStyle = "#39434d"; ctx.lineWidth = 1.8; ctx.stroke(); }); });
     if (S.rpga.slice(0, 3) === "sb:" && CAMS.subbacias) CAMS.subbacias.f.forEach(function (f) {
       if (f.n !== S.rpga.slice(3)) return;
@@ -1428,6 +1436,15 @@
     ctx.strokeStyle = "#1f2933"; ctx.lineWidth = 1; ctx.strokeRect(sx0 + .5, sy0 + .5, 200 * kmpx, 7);
     ctx.font = "13px " + F; ctx.textAlign = "center"; ctx.fillStyle = "#1f2933";
     passos.forEach(function (km) { ctx.fillText(String(km), sx0 + km * kmpx, sy0 - 6); }); ctx.textAlign = "left"; ctx.fillText("km", sx0 + 200 * kmpx + 8, sy0 + 8);
+    // legenda das bacias (canto inferior direito do mapa, sobre o oceano)
+    if (CAMS.regioes_hidro) {
+      var bw = 330, bx = MX + MW - bw - 16, by = MY + MH - 112;
+      caixa(bx, by, bw, 96); ctx.textAlign = "left"; ctx.fillStyle = TX; ctx.font = "bold 16px " + F; ctx.fillText("REGIÕES HIDROGRÁFICAS", bx + 14, by + 24);
+      [["Bacia do Rio São Francisco", "Francisco"], ["Bacias do Atlântico, Trecho Leste", "Atl"]].forEach(function (b, i) {
+        var yy = by + 52 + i * 26; ctx.strokeStyle = COR_BACIA(b[1], .8); ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx + 14, yy - 5); ctx.lineTo(bx + 46, yy - 5); ctx.stroke();
+        ctx.fillStyle = TX; ctx.font = "16px " + F; ctx.fillText(b[0], bx + 56, yy);
+      });
+    }
 
     // ---- painel lateral: situação, lista das RPGA e créditos
     var PX = MX + MW + 18, PW = W - PX - 18, y = MY;
@@ -1461,6 +1478,7 @@
     ["Sala de Situação · DIRAM / INEMA", "Datum horizontal: SIRGAS 2000", "Base cartográfica: IBGE; RPGA: INEMA", "Estações telemétricas: ANA"].forEach(function (t, i) { if (ty + i * 19 < y + hC - 6) ctx.fillText(t, PX + PW / 2, ty + i * 19); });
     return cv;
   }
+  function COR_BACIA(n, a) { return /Francisco/.test(n) ? "rgba(194,94,0," + a + ")" : "rgba(0,121,107," + a + ")"; }
   function binario(u) {
     return fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (a) { return a ? new Uint8Array(a) : null; }).catch(function () { return null; });
   }
@@ -1514,7 +1532,7 @@
     sel.sort(function (a, b) { return (o.rpga ? (a.rpga || "~").localeCompare(b.rpga || "~", "pt-BR") : 0) || a.c.localeCompare(b.c); });
     aviso("Carregando a biblioteca do Word e as séries…");
     var logoP = fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && window.createImageBitmap ? createImageBitmap(b) : null; }).catch(function () { return null; });
-    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), binario(CAB), Promise.all(sel.map(function (e) { return serieTenta(e.c); })), logoP, qrPng(PAINEL_URL), o.mapa ? riosP() : null])
+    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), binario(CAB), Promise.all(sel.map(function (e) { return serieTenta(e.c); })), logoP, qrPng(PAINEL_URL), o.mapa ? riosP() : null, o.mapa ? camJ("regioes_hidro") : null])
       .then(function (r) {
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
         var cab = r[1], ss = r[2], imgs = [], qr = r[4];
@@ -1573,11 +1591,15 @@
       var nomeR = function (x) { return x.e.n + (x.e.rio ? " (" + x.e.rio + ")" : ""); };
       // grupos (RPGA) com as estações em ordem de gravidade
       var grupos = [], porG = {};
+      // por RPGA: primeiro a Bacia do São Francisco (a calha do rio numa tabela própria, depois as RPGA), depois as do Atlântico Leste,
+      // cada bacia na ordem decrescente da numeração das RPGA (pedido da Sala de Situação)
       R.forEach(function (x) {
-        var g = o.rpga ? (x.e.rpga ? "RPGA " + x.e.rpga.replace(/^RPGA\s+/i, "") : "Fora das RPGA mapeadas") : "Estações selecionadas";
-        if (!porG[g]) { porG[g] = { n: g, it: [], id: "rpga" + (grupos.length + 1) }; grupos.push(porG[g]); }
+        var cal = o.rpga && calhaSF(x.e);
+        var g = !o.rpga ? "Estações selecionadas" : cal ? "Calha do Rio São Francisco" : x.e.rpga ? "RPGA " + x.e.rpga.replace(/^RPGA\s+/i, "") : "Fora das RPGA mapeadas";
+        if (!porG[g]) { porG[g] = { n: g, it: [], id: "rpga" + (grupos.length + 1), bacia: !o.rpga ? null : cal ? "sf" : baciaDe(x.e.rpga), ord: cal ? 99 : ROM.indexOf(numRpga(x.e.rpga || "")) }; grupos.push(porG[g]); }
         porG[g].it.push(x);
       });
+      if (o.rpga) grupos.sort(function (a, b) { var ob = { sf: 0, al: 1, ou: 2 }; return ob[a.bacia] - ob[b.bacia] || b.ord - a.ord || a.n.localeCompare(b.n, "pt-BR"); });
       grupos.forEach(function (g) { g.it.sort(function (a, b) { return GRAV[a.s1] - GRAV[b.s1] || a.e.c.localeCompare(b.e.c); }); g.pior = g.it[0].s1; });
       var bul = function (a, b) { return new P({ bullet: { level: 0 }, spacing: { after: 50 }, children: [txt(a, { bold: true, size: 20 }), txt(b, { size: 20 })] }); };
 
@@ -1610,16 +1632,19 @@
       dest.forEach(function (d) { filhos.push(bul(d[0], d[1])); });
       // situação por RPGA, com link para a tabela de cada uma
       if (grupos.length > 1) {
-        var RW = [5200, 2600, 1100, LARG - 8900], rh = function (t2) { return cel(t2, { b: true, sz: 17, fundo: "1F3864", cor: "FFFFFF", bordas: hor, kn: true }); };
-        var rr = [new D.TableRow({ tableHeader: true, cantSplit: true, children: [rh("RPGA (clique para ir à tabela)"), rh("PIOR SITUAÇÃO"), rh("ESTAÇÕES"), rh("FORA DO NORMAL")] })];
+        var comB = !!o.rpga, RW = comB ? [1700, 4300, 2100, 1000, LARG - 9100] : [5200, 2600, 1100, LARG - 8900], rh = function (t2) { return cel(t2, { b: true, sz: 17, fundo: "1F3864", cor: "FFFFFF", bordas: hor, kn: true }); };
+        var rr = [new D.TableRow({ tableHeader: true, cantSplit: true, children: (comB ? [rh("BACIAS")] : []).concat([rh("RPGA (clique para ir à tabela)"), rh("PIOR SITUAÇÃO"), rh("ESTAÇÕES"), rh("FORA DO NORMAL")]) })];
+        var nB = {}; grupos.forEach(function (g) { nB[g.bacia] = (nB[g.bacia] || 0) + 1; });
         grupos.forEach(function (g, i) {
           var fora = g.it.filter(function (x) { return GRAV[x.s1] <= 3; }).length, z = i % 2 ? "F7F9FB" : undefined;
-          rr.push(new D.TableRow({ cantSplit: true, children: [
+          // 1ª coluna: a bacia, mesclada nas linhas das suas RPGA
+          var cb = comB && (i === 0 || grupos[i - 1].bacia !== g.bacia) ? [cel(BACIA_N[g.bacia], { b: true, sz: 18, cor: "1F3864", fundo: "DBE5F1", rows: nB[g.bacia], bordas: todas(linha("FFFFFF", 8)), margens: { top: 30, bottom: 30, left: 60, right: 60 } })] : [];
+          rr.push(new D.TableRow({ cantSplit: true, children: cb.concat([
             cel(new P({ children: [new D.InternalHyperlink({ anchor: g.id, children: [txt(g.n, { size: 18, color: "0563C1", underline: {} })] })] }), { bordas: hor, fundo: z, margens: { top: 30, bottom: 30, left: 80, right: 40 } }),
             cel(SIMB[g.pior] + ES + SIT[g.pior].k, { sz: 18, b: true, fundo: SIT[g.pior].f !== "FFFFFF" ? SIT[g.pior].f : z, cor: txtSit(g.pior), bordas: hor }),
-            cel(String(g.it.length), { sz: 18, bordas: hor, fundo: z }), cel(String(fora), { sz: 18, bordas: hor, fundo: z, b: fora > 0 })] }));
+            cel(String(g.it.length), { sz: 18, bordas: hor, fundo: z }), cel(String(fora), { sz: 18, bordas: hor, fundo: z, b: fora > 0 })]) }));
         });
-        filhos.push(new P({ keepNext: true, spacing: { before: 160, after: 60 }, children: [txt("Situação por RPGA", { bold: true, size: 22, color: "1F3864" })] }));
+        filhos.push(new P({ keepNext: true, spacing: { before: 160, after: 60 }, children: [txt("Situação", { bold: true, size: 22, color: "1F3864" })] }));
         filhos.push(new D.Table({ rows: rr, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: RW, layout: D.TableLayoutType.FIXED }));
       }
       filhos.push(esp(160));
@@ -1631,7 +1656,7 @@
       filhos.push(quadro("MONITORAMENTO DOS RIOS", ["Situação atual dos níveis dos rios nas estações deste boletim" + (mp ? ", com a localização no mapa abaixo." : ".")]));
       var mW = o.obs ? 640 : 680;                                                 // largura útil da página: 680 px
       if (mp) filhos.push(new P({ alignment: A.CENTER, spacing: { before: 120, after: 120 }, children: [new D.ImageRun({ type: "jpg", data: mp, transformation: { width: mW, height: Math.round(mW * 471 / 600) },
-        altText: { name: "Mapa", title: "Localização das estações do boletim", description: "Mapa da Bahia com as RPGA e as " + sel.length + " estações deste boletim, coloridas pela situação do nível: " + ORD.filter(function (k) { return cont[k]; }).map(function (k) { return cont[k] + " " + SIT[k].k.toLowerCase(); }).join(", ") + "." } })] }));
+        altText: { name: "Mapa", title: "Localização das estações do boletim", description: "Mapa da Bahia com as RPGA, o contorno da Bacia do Rio São Francisco e das Bacias do Atlântico, Trecho Leste, e as " + sel.length + " estações deste boletim, coloridas pela situação do nível: " + ORD.filter(function (k) { return cont[k]; }).map(function (k) { return cont[k] + " " + SIT[k].k.toLowerCase(); }).join(", ") + "." } })] }));
       // legenda da situação: bordas só no contorno do bloco (o Word usa a borda da célula, não a da tabela)
       var MOLD = linha("000000", 8);
       var contorno = function (topo, base, esq2, dir2) { return { top: topo ? MOLD : nada, bottom: base ? MOLD : nada, left: esq2 ? MOLD : nada, right: dir2 ? MOLD : nada }; };
@@ -1656,7 +1681,10 @@
         if (b) r2.push(new P({ alignment: op.al || A.CENTER, keepLines: true, keepNext: true, children: [txt(b, { size: 14, color: op.cor2 || op.cor || CINZA })] }));
         return r2;
       };
-      var dd = function (c, op) { return cel(c, L.extend({ sz: 16, margens: CM, bordas: hor, kn: true }, op || {})); };
+      // KN: "manter com o próximo" nas linhas da tabela. Em RPGA com muitas estações só nas últimas linhas: uma corrente maior que a página
+      // faz o Word empurrar a tabela inteira para a página seguinte e deixa uma página em branco
+      var KN = true;
+      var dd = function (c, op) { return cel(c, L.extend({ sz: 16, margens: CM, bordas: hor, kn: KN }, op || {})); };
       var hc = function (t2) { return cel(t2, { b: true, sz: 14, fundo: "1F3864", cor: "FFFFFF", margens: CM, kn: true, bordas: hor }); };
       var parc = function (v, nn, tot) { return v == null ? "-" : nb(v, 1) + (nn < tot * .9 ? "*" : ""); };
       grupos.forEach(function (g, gi) {
@@ -1664,6 +1692,7 @@
         var cab1 = new D.TableRow({ tableHeader: true, cantSplit: true, children: ["CÓDIGO", "ESTAÇÃO", "CHUVA 24 h / 96 h (mm)", "ÚLTIMA LEITURA", "NÍVEL ATUAL (cm)", "\u0394 24 h (cm)", "\u0394 96 h (cm)", "PRÓXIMA COTA ACIMA (cm)", "COTA DE ESTIAGEM (cm)", "POTENCIAL / TENDÊNCIA"].map(hc) });
         var linhas = [faixa, cab1];
         g.it.forEach(function (x, i) {
+          KN = g.it.length <= 12 || i >= g.it.length - 2;
           var e = x.e, rs = x.rs, z = i % 2 ? "F7F9FB" : undefined, ac = x.pc.ac, est = x.pc.est, temChuva = rs.ch24 != null || rs.ch96 != null;
           var potC = x.pot ? l2(POTC[x.pot.tipo][2] + ES + POTC[x.pot.tipo][1], x.pot.motivo.replace(/;.*$/, "") + (x.pot.horas != null ? " (\u2248 " + x.pot.horas + " h)" : ""), { b: true, cor: "1A1A1A" })
             : l2(x.td === "sobe" ? "\u25B2" + ES + "subindo" : x.td === "desce" ? "\u25BC" + ES + "descendo" : x.td === "estavel" ? "estável" : "sem dado recente", x.td === "velho" ? null : "nas últimas 6 h");
@@ -1678,8 +1707,12 @@
             dd(!est ? "\u2013" : l2(nb(est.v, 0), est.d < 0 ? "\u25BC" + ES + nb(-est.d, 0) + " cm abaixo" : nb(est.d, 0) + " cm acima", { cor2: est.d < 0 ? "C00000" : CINZA }), { fundo: z }),
             dd(potC, { fundo: x.pot ? "FDECC8" : z })] }));
         });
-        if (gi && g.it.length >= 3) filhos.push(new P({ pageBreakBefore: true, children: [] }));     // RPGA pequenas seguem na mesma página
+        var novaB = o.rpga && (gi === 0 || grupos[gi - 1].bacia !== g.bacia);
+        if (gi && (g.it.length >= 3 || novaB)) filhos.push(new P({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: [txt("", { size: 2 })] }));     // RPGA pequenas seguem na mesma página
         else filhos.push(esp(gi ? 280 : 200));
+        // faixa com o nome da bacia antes da primeira tabela de cada uma
+        if (novaB) { filhos.push(new D.Table({ width: { size: LARG, type: D.WidthType.DXA }, columnWidths: [LARG], rows: [new D.TableRow({ cantSplit: true, children: [cel(BACIA_N[g.bacia].toUpperCase(), { b: true, sz: 26, cor: "FFFFFF", fundo: "1F3864", kn: true, bordas: todas(nada), margens: { top: 70, bottom: 70, left: 120, right: 120 } })] })] }));
+          filhos.push(new P({ keepNext: true, spacing: { before: 0, after: 80 }, children: [txt("", { size: 8 })] })); }
         filhos.push(new D.Table({ rows: linhas, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: CW, layout: D.TableLayoutType.FIXED }));
         // tabela e gráficos na mesma página: todas as linhas da tabela "mantêm com o próximo" até a 1ª linha de gráficos; pequeno espaço entre os dois
         filhos.push(new P({ keepNext: true, spacing: { before: 0, after: 100 }, children: [txt("", { size: 8 })] }));
@@ -1690,7 +1723,7 @@
         var celG = function (x, span, lin, col) {
           var w = 318, h = Math.round(w * 520 / 640), base = lin === nLin - 1, k = x.k;
           var cont2 = imgs[k] ? new P({ alignment: A.CENTER, children: [new D.ImageRun({ type: "svg", data: imgs[k].svg, fallback: { type: "png", data: imgs[k].png }, transformation: { width: w, height: h },
-            altText: { name: "Gráfico " + x.e.c, title: "Nível e chuva – " + x.e.n, description: "Gráfico do nível do rio e da chuva horária em " + x.e.n + ": nível atual " + (x.cota == null ? "sem dado" : nb(x.cota, 0) + " cm") + ", " + SIT[x.s1].r.toLowerCase() + (x.d96 != null ? ", variação de " + sinal(x.d96) + " cm em 96 h" : "") + "." } })] })
+            altText: { name: "Gráfico " + x.e.c, title: "Nível e chuva – " + x.e.n, description: "Gráfico do nível e da chuva horária em " + x.e.n + ": nível atual " + (x.cota == null ? "sem dado" : nb(x.cota, 0) + " cm") + ", " + SIT[x.s1].r.toLowerCase() + (x.d96 != null ? ", variação de " + sinal(x.d96) + " cm em 96 h" : "") + "." } })] })
             : new P({ alignment: A.CENTER, children: [txt(x.e.c + " – " + x.e.n + ": série indisponível no momento.", { italics: true, size: 18, color: "52606D" })] });
           return cel(cont2, { bordas: todas(nada), span: span ? 2 : undefined, margens: { top: 100, bottom: 100, left: 60, right: 60 } });
         };
@@ -1828,6 +1861,7 @@
     L.control.scale({ imperial: false, position: "bottomright", maxWidth: 100 * z }).addTo(m);
     var anel = function (f) { return f.g.map(function (a) { return a.map(function (q) { return [q[1], q[0]]; }); }); };
     if (CAMS.rpga) CAMS.rpga.f.forEach(function (f) { L.polygon(anel(f), { interactive: false, color: "#1565c0", weight: 1.6 * z, dashArray: 6 * z + " " + 4 * z, fillColor: "#1565c0", fillOpacity: .03 }).addTo(m); });
+    if (CAMS.regioes_hidro) CAMS.regioes_hidro.f.forEach(function (f) { L.polygon(anel(f), { interactive: false, color: COR_BACIA(f.n, .8), weight: 4 * z, fill: false }).addTo(m); });
     if (CAMS.limite) CAMS.limite.f.forEach(function (f) { L.polygon(anel(f), { interactive: false, color: "#17212b", weight: 1.8 * z, fill: false }).addTo(m); });
     if (rios) {
       var r = L.canvas({ padding: .05 });
@@ -1879,7 +1913,7 @@
     if (!sel.length) return Promise.reject(new Error(o.est === "marc" ? "nenhuma estação marcada" : "nenhuma estação com cotas de referência"));
     var logoP = fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && window.createImageBitmap ? createImageBitmap(b) : null; }).catch(function () { return null; });
     aviso("Carregando as séries de " + mesN + " de " + ano + " (" + sel.length + " estações)…");
-    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, riosP(), camJ("rpga"), camJ("limite"), o.capa ? capaP() : null, qrPng(PAINEL_URL)])
+    return Promise.all([window.docx ? Promise.resolve() : carregaScript(DOCX), Promise.all(sel.map(function (e) { return serieMes(e.c, ym).catch(function () { return null; }); })), logoP, riosP(), camJ("rpga"), camJ("limite"), o.capa ? capaP() : null, qrPng(PAINEL_URL), camJ("regioes_hidro")])
       .then(function (r) {
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
         var ss = r[1], logo = r[2], rios = r[3], capa = r[6], qr = r[7];
@@ -2116,7 +2150,7 @@
         if (comD.length) {
           var gl = [new D.TableRow({ tableHeader: true, children: [cel(g.n, { b: true, sz: 20, span: 2, fundo: "DBE5F1", kn: true, bordas: horT })] })], par2 = [];
           var cg = function (x, span) {
-            var alt = ["Gráfico " + x.e.c, "Nível do rio e chuva horária em " + x.e.n + " em " + mesN + " de " + ano + ": mínima de " + nb(x.st.min, 0) + " cm em " + dm(x.st.tMin) + " e máxima de " + nb(x.st.max, 0) + " cm em " + dm(x.st.tMax) + (x.st.ch != null ? "; chuva de " + nb(x.st.ch, 1) + " mm no mês" : "") + "."];
+            var alt = ["Gráfico " + x.e.c, "Nível e chuva horária em " + x.e.n + " em " + mesN + " de " + ano + ": mínima de " + nb(x.st.min, 0) + " cm em " + dm(x.st.tMin) + " e máxima de " + nb(x.st.max, 0) + " cm em " + dm(x.st.tMax) + (x.st.ch != null ? "; chuva de " + nb(x.st.ch, 1) + " mm no mês" : "") + "."];
             return cel(img(x.png, 300, 244, x.svg, alt), { span: span ? 2 : undefined, bordas: todas(linha("D0D5DD", 4)), m: { top: 60, bottom: 60, left: 40, right: 40 } });
           };
           comD.forEach(function (x) { par2.push(x); if (par2.length === 2) { gl.push(new D.TableRow({ cantSplit: true, children: [cg(par2[0]), cg(par2[1])] })); par2 = []; } });
