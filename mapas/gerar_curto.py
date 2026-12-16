@@ -304,6 +304,15 @@ def es_hpa(T):
     return 6.112 * np.exp(17.67 * (T - 273.15) / (T - 29.65))
 
 
+def theta_e(t, rh, p=850.0):
+    """Temperatura potencial equivalente (K) a partir de T (°C) e UR (%) no nível p (hPa) — Bolton (1980), eq. 43."""
+    T = t + 273.15; Td = np.minimum(ponto_orvalho(t, rh), t) + 273.15
+    e = 6.112 * np.exp(17.67 * (Td - 273.15) / (Td - 29.65))
+    r = 1000 * 0.622 * e / (p - e)                                            # razão de mistura (g/kg)
+    Tl = 1.0 / (1.0 / (Td - 56.0) + np.log(T / Td) / 800.0) + 56.0
+    return T * (1000.0 / p) ** (0.2854 * (1 - 0.00028 * r)) * np.exp((3.376 / Tl - 0.00254) * r * (1 + 0.00081 * r))
+
+
 def li_superficie(t2, td2, ps, t500):
     """Índice de levantamento da parcela de superfície (2 m) até 500 hPa: LI = T500 do ambiente − T500 da parcela."""
     Rd, cp, Lv, eps = 287.04, 1005.7, 2.501e6, 0.622
@@ -391,6 +400,11 @@ def campos(F, p, hora0=0):
             P[("as", "pw")] = dict(c=g("pw"), vec=vento850)
     if g("rh850") is not None:
         P[("ne", "ur850")] = dict(c=g("rh850"), vec=vento850)
+        if g("t850") is not None:
+            te = theta_e(g("t850"), g("rh850"))
+            P[("ne", "te850")] = dict(c=te, vec=vento850)
+            if p % 6 == 0:
+                P[("as", "te850")] = dict(c=te, vec=vento850)
     if g("rh700") is not None:
         P[("ne", "ur700")] = dict(c=g("rh700"), vec=(g("u700"), g("v700")) if g("u700") is not None else None)
     if g("t2") is not None:
@@ -434,6 +448,8 @@ VAR = {
     "cis": dict(rot="Cisalhamento 10 m–500 hPa (≈0–6 km, m/s)", grupo="Convecção", niveis=[5, 10, 15, 20, 25, 30, 35, 40], cmap="PuRd"),
     "pw": dict(rot="Água precipitável (mm) · vento em 850 hPa", grupo="Umidade e temperatura", niveis=[10, 20, 30, 35, 40, 45, 50, 55, 60, 65, 70], cmap="YlGnBu"),
     "ur850": dict(rot="Umidade relativa em 850 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
+    "te850": dict(rot="Temperatura potencial equivalente θe em 850 hPa (K) · vento", grupo="Umidade e temperatura",
+                  niveis=list(range(300, 357, 4)), cmap="Spectral_r", ext="both"),
     "ur700": dict(rot="Umidade relativa em 700 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
     "ur2": dict(rot="Umidade relativa a 2 m (%)", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
     "t2": dict(rot="Temperatura a 2 m (°C) · vento a 10 m", grupo="Umidade e temperatura", niveis=list(range(10, 41, 2)) + [42, 44], cmap="turbo", ext="both"),
@@ -450,12 +466,12 @@ VAR = {
     "j200": dict(rot="200 hPa: jato (m/s), linhas de corrente e divergência (vermelho, 10⁻⁵ s⁻¹)", grupo="Sinótico",
                  niveis=[30, 40, 50, 60, 70, 80], cmap="PuRd"),
 }
-VAR_AS = {"pw": VAR["pw"], "chuva6": dict(VAR["chuva6"], rot="Chuva em 6 h (mm) · pressão ao nível do mar (hPa)")}
+VAR_AS = {"pw": VAR["pw"], "te850": VAR["te850"],"chuva6": dict(VAR["chuva6"], rot="Chuva em 6 h (mm) · pressão ao nível do mar (hPa)")}
 BRANCO_NEUTRO = {"sl850", "z500", "li"}    # faixa central (−1 a 1) fica sem cor
-BARBELAS = {"cape", "cis", "pw", "ur850", "ur700", "t2", "z500"}   # mapas com barbelas de vento (nós)
-BARBELAS_AS = {"pw", "z500"}
+BARBELAS = {"cape", "cis", "pw", "ur850", "te850", "ur700", "t2", "z500"}   # mapas com barbelas de vento (nós)
+BARBELAS_AS = {"pw", "te850", "z500"}
 JANELA = {"chuva3": 3, "chuva6": 6, "chuva12": 12, "chuva24": 24}   # chuva acumulada nas N horas que terminam no horário do mapa
-MASC850 = {"pnmm850", "sl850", "ur850", "k", "tt"}      # usam 850 hPa: sem cor onde o terreno fica acima desse nível
+MASC850 = {"pnmm850", "sl850", "ur850", "te850", "k", "tt"}      # usam 850 hPa: sem cor onde o terreno fica acima desse nível
 
 
 def estilo(rec, var):
@@ -621,7 +637,7 @@ class Mapa:
 
 CURTO = {"chuva3": "chuva 3 h", "chuva6": "chuva 6 h", "chuva12": "chuva 12 h", "chuva24": "chuva 24 h (12–12 UTC)", "cape": "CAPE",
          "cin": "CIN", "li": "LI", "k": "índice K", "tt": "Total Totals", "cis": "cisalhamento", "pw": "água precipitável",
-         "ur850": "UR 850 hPa", "ur700": "UR 700 hPa", "ur2": "UR 2 m", "t2": "temperatura 2 m", "rajada": "rajada",
+         "ur850": "UR 850 hPa", "te850": "θe 850 hPa", "ur700": "UR 700 hPa", "ur2": "UR 2 m", "t2": "temperatura 2 m", "rajada": "rajada",
          "pnmm850": "pressão e vento 850 hPa", "sl850": "corrente e divergência 850 hPa", "z500": "500 hPa", "j200": "200 hPa"}
 
 
