@@ -311,19 +311,33 @@
     return "https://s" + ((x + y) % 4) + ".cptec.inpe.br/goes/goes16/web_tiles/" + d + "/" + prod + "/" + h + "/" + z + "/" + x + "/" + y + ".png";
   }
   function ref(camada, z, x, y) { return "https://s" + ((x + y) % 4) + ".cptec.inpe.br/goes/goes16/web_tiles/references/" + camada + "/" + z + "/" + x + "/" + y + ".png"; }
-  function acharHora(prod, r, cb) {      // tenta 10, 20, ... 120 min atrás até achar um bloco que exista
+  // Procura a imagem mais recente: de 10 em 10 min nas últimas 2 h; depois, de 30 em 30 min até 12 h atrás,
+  // refinando de 10 em 10 quando acha. O CPTEC às vezes atrasa horas (16/12/2026: imagem das 03:10 UTC às 08:56 UTC);
+  // antes a busca parava em 2 h e o painel dizia "indisponível" mesmo com imagens no servidor.
+  function acharHora(prod, r, cb) {
     var chave = prod + r[2];
     if (horaCache[chave] && Date.now() - horaCache[chave].quando < 5 * 6e4) return cb(horaCache[chave].t);
-    var base = new Date(Math.floor(Date.now() / 6e5) * 6e5), n = 1;
+    var base = new Date(Math.floor(Date.now() / 6e5) * 6e5);
     var x = Math.floor((r[3] + r[4]) / 2), y = Math.floor((r[5] + r[6]) / 2);
+    var lista = [], i;
+    for (i = 1; i <= 12; i++) lista.push(i * 10);          // minutos atrás
+    for (i = 150; i <= 720; i += 30) lista.push(i);
+    function existe(min, sim, nao) { var im = new Image(); im.onload = sim; im.onerror = nao; im.src = bloco(prod, new Date(base.getTime() - min * 6e4), r[2], x, y); }
+    function achou(min) { var t = new Date(base.getTime() - min * 6e4); horaCache[chave] = { t: t, quando: Date.now() }; cb(t); }
+    var k = 0;
     (function tenta() {
-      if (n > 12) return cb(null);
-      var t = new Date(base.getTime() - n * 6e5), im = new Image();
-      im.onload = function () { horaCache[chave] = { t: t, quando: Date.now() }; cb(t); };
-      im.onerror = function () { n++; tenta(); };
-      im.src = bloco(prod, t, r[2], x, y);
+      if (k >= lista.length) return cb(null);
+      var min = lista[k];
+      existe(min, function () {
+        if (min <= 120) return achou(min);
+        // achou no passo de 30 min: as duas horas mais novas (min-20, min-10) ainda não foram testadas
+        existe(min - 20, function () { achou(min - 20); }, function () { existe(min - 10, function () { achou(min - 10); }, function () { achou(min); }); });
+      }, function () { k++; tenta(); });
     })();
   }
+  // atraso do satélite (ms) e deslocamento do radar: com o satélite atrasado, o radar continua mostrando a chuva atual
+  var desvioRadar = 0;
+  function atrasoTxt(ms) { var m = Math.round(ms / 6e4), h = Math.floor(m / 60); return (h ? h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"); }
   function grade(r) { return "grid-template-columns:repeat(" + (r[4] - r[3] + 1) + ",1fr);grid-template-rows:repeat(" + (r[6] - r[5] + 1) + ",1fr)"; }
   function quadro(prod, t, r, oculto, k) {
     var h = "<div class='is-quadro" + (oculto ? " oculto" : "") + "' data-k='" + k + "' style='" + grade(r) + "'>";
@@ -331,7 +345,7 @@
       h += "<div class='is-cel'>" + (sel.sat ? "<img alt='' class='base' src='" + bloco(prod, t, r[2], x, y) + "'>" : "") +
         (sel.cam.glm ? "<img alt='' class='raios' src='" + bloco("glm_density_group_pixel", t, r[2], x, y) + "' onerror=\"this.style.display='none'\">" : "") + "</div>";
     }
-    return h + (sel.rad ? radarSvg(t, r) : "") + "</div>";
+    return h + (sel.rad ? radarSvg(new Date(t.getTime() + desvioRadar), r) : "") + "</div>";
   }
   // ---------- radares meteorológicos (Nowcasting CPTEC/INPE): refletividade CAPPI 3 km, a cada 10 min
   // Cada imagem cobre um retângulo de latitude/longitude; é encaixada na projeção do satélite pelos cantos.
@@ -399,14 +413,17 @@
     $("is-area").innerHTML = "<div class='is-falta'>Procurando a imagem mais recente do CPTEC…</div>";
     acharHora(prod, r, function (t) {
       if (minha !== geracao) return;
-      if (!t) { $("is-area").innerHTML = "<div class='is-falta'>Imagens do CPTEC indisponíveis no momento. Tente a fonte NOAA.</div>"; return; }
+      if (!t) { $("is-area").innerHTML = "<div class='is-falta'>Imagens do CPTEC indisponíveis no momento (nada nas últimas 12 horas). Tente a fonte NOAA.</div>"; return; }
+      var atraso = Date.now() - t.getTime();
+      desvioRadar = atraso > 75 * 6e4 ? Math.floor((atraso - 15 * 6e4) / 6e5) * 6e5 : 0;   // radar: hora atual, menos ~15 min de processamento
+      var aviso = desvioRadar ? " · o CPTEC está com atraso de " + atrasoTxt(atraso) + " no satélite" + (sel.rad ? "; o radar mostra " + rotHora(new Date(t.getTime() + desvioRadar)).replace(/^\S+ /, "") : "") : "";
       var proporcao = "aspect-ratio:" + (r[4] - r[3] + 1) + "/" + (r[6] - r[5] + 1) + ";--ar:" + ((r[4] - r[3] + 1) / (r[6] - r[5] + 1)).toFixed(4);
       var abre = "<div class='is-mosaico" + (sel.sat ? "" : " sem-sat") + "' style='" + proporcao + "'><div class='is-zoom'>";
       var fecha = "</div>" + LOGO + ZOOM_BTS + "</div>";
       if (zoom.rec !== r[0]) { zoom.s = 1; zoom.x = 0; zoom.y = 0; zoom.rec = r[0]; }
       if (sel.m === "atual") {
         $("is-area").innerHTML = abre + quadro(prod, t, r, false, 0) + referencias(r) + fecha;
-        $("is-hora").textContent = rotHora(t);
+        $("is-hora").textContent = rotHora(t) + aviso;
         aplicaZoom();
         desenhaBase(r, minha);
         desenhaVetores(r, minha);
@@ -459,7 +476,7 @@
     a.i = (i + a.lista.length) % a.lista.length;
     a.els[a.lista[a.i]].classList.remove("oculto");
     $("is-barra").value = a.i;
-    $("is-hora").textContent = (a.i + 1) + "/" + a.lista.length + " · " + rotHora(a.quadros[a.lista[a.i]]);
+    $("is-hora").textContent = (a.i + 1) + "/" + a.lista.length + " · " + rotHora(a.quadros[a.lista[a.i]]) + (desvioRadar ? " · satélite com atraso do CPTEC; radar " + atrasoTxt(desvioRadar) + " depois" : "");
   }
   function agenda() {
     if (animTimer) clearTimeout(animTimer);
