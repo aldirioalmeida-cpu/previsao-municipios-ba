@@ -10,7 +10,9 @@
   var raiz = document.getElementById("inema-mod");
   if (!raiz) return;
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba";
-  var URL_DADOS = window.INEMA_MOD_DADOS || "https://cdn.jsdelivr.net/gh/" + REPO + "@mapas/";
+  // info.json e curto.json vêm do ramo pequeno "mapas-dados" (o ramo "mapas" passa de 100 MB com as figuras)
+  var URL_DADOS = window.INEMA_MOD_DADOS || "https://cdn.jsdelivr.net/gh/" + REPO + "@mapas-dados/";
+  var URL_RESERVA = window.INEMA_MOD_DADOS ? null : "https://cdn.jsdelivr.net/gh/" + REPO + "@mapas/";
   var URL_IMG = window.INEMA_MOD_IMG || "https://raw.githubusercontent.com/" + REPO + "/mapas/";
   var MODELOS = [["ecmwf", "ECMWF"], ["gfs", "GFS"], ["icon", "ICON"]];
   var DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -475,7 +477,11 @@
   });
 
   function json(arq) {
-    return fetch(URL_DADOS + arq + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    function ler(base) {
+      return fetch(base + arq + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }
+    // reserva: o ramo "mapas" (grande, com as figuras); o jsDelivr às vezes recusa pacotes acima de 50 MB
+    return ler(URL_DADOS).catch(function (e) { return URL_RESERVA && URL_RESERVA !== URL_DADOS ? ler(URL_RESERVA) : Promise.reject(e); });
   }
   lerHash();
   Promise.all([json("info.json").catch(function () { return null; }), json("curto.json").catch(function () { return null; })]).then(function (res) {
