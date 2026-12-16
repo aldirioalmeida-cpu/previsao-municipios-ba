@@ -1,0 +1,36 @@
+name: Normais climatológicas (dados)
+
+# Copia os dados das normais (normais/*.json e normais/v/) para o ramo pequeno "dados-normais".
+# Motivo: o main passou de 50 MB e o jsDelivr recusa às vezes arquivos de pacotes grandes
+# ("Package size exceeded the configured limit of 50 MB"). O painel lê os dados por
+# https://cdn.jsdelivr.net/gh/<repo>@<commit do dados-normais>/normais/  (window.INEMA_NORMAIS_BASE na página).
+# Roda sozinho quando os dados mudam no main; também pode ser disparado à mão.
+on:
+  push:
+    branches: [main]
+    paths: ["normais/*.json", "normais/v/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar no ramo dados-normais (substitui a versão anterior)
+        run: |
+          mkdir -p saida/normais
+          cp normais/*.json saida/normais/
+          cp -r normais/v saida/normais/v
+          cd saida
+          git init -q
+          git checkout -q -b dados-normais
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Normais climatológicas: dados de ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dados-normais
+          echo "commit do dados-normais: $(git rev-parse HEAD)"
