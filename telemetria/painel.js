@@ -22,7 +22,7 @@
     "#inema-telemetria .it-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 12px}" +
     "#inema-telemetria .it-kpi{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--ln);border-left:6px solid var(--c);border-radius:12px;padding:8px 10px;color:var(--tx)}" +
     "#inema-telemetria .it-kpi[aria-pressed=true]{background:#e8f1fb;border-color:var(--az)}" +
-    "#inema-telemetria .it-kpi b{display:block;font-size:1.45em;line-height:1.1;font-variant-numeric:tabular-nums}#inema-telemetria .it-kpi span{font-size:.8em;color:var(--tx2)}" +
+    "#inema-telemetria .it-kpi b{display:block;font-size:1.45em;line-height:1.1;font-variant-numeric:tabular-nums}#inema-telemetria .it-kpi span{font-size:.8em;color:var(--tx2)}#inema-telemetria .it-kpi small{font-size:.62em;font-weight:600;color:var(--tx2)}" +
     "#inema-telemetria .it-fil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px;font-size:.9em}" +
     "#inema-telemetria .it-fil select,#inema-telemetria .it-fil input[type=search]{font:inherit;border:1px solid #9aa7b4;border-radius:8px;padding:5px 8px;min-height:36px}" +
     "#inema-telemetria .it-tab{overflow:auto;border:1px solid var(--ln);border-radius:12px;max-height:70vh}" +
@@ -84,15 +84,19 @@
     { id: "sen", nome: "Sensor sem leitura ou fora do padrão", c: COR.av, f: function (e) { return e.n_sensor > 0; } }
   ];
 
-  function filtradas() {
-    var q = S.busca.toLowerCase(), kf = KPIS.filter(function (k) { return k.id === S.kpi; })[0];
+  // estações que passam nos filtros de rede, tipo e busca (os cards contam sobre este conjunto)
+  function base() {
+    var q = S.busca.toLowerCase();
     return D.estacoes.filter(function (e) {
       if (S.rede && e.rede !== S.rede) return false;
       if (S.tipo && e.tipo !== S.tipo) return false;
-      if (kf && !kf.f(e)) return false;
       if (q && (e.nome + " " + e.municipio + " " + e.cod + " " + e.id).toLowerCase().indexOf(q) < 0) return false;
       return true;
-    }).sort(function (a, b) {
+    });
+  }
+  function filtradas() {
+    var kf = KPIS.filter(function (k) { return k.id === S.kpi; })[0];
+    return base().filter(function (e) { return !kf || kf.f(e); }).sort(function (a, b) {
       var x = a[S.ord], y = b[S.ord];
       if (S.ord === "atraso_h") { x = x == null ? 1e9 : x; y = y == null ? 1e9 : y; }
       if (x == null) return 1; if (y == null) return -1;
@@ -127,7 +131,14 @@
       "Sensores (últimas 24 h): <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita — " + faixas() +
       ". Chuva: soma das leituras da própria estação (mm), sem comparação com satélite. Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. As faixas ficam em telemetria/limites.json.</p>";
     var $ = function (id) { return RAIZ.querySelector("#" + id); };
-    $("it-rede").onchange = function () { S.rede = this.value; tabela(); };
+    $("it-rede").onchange = function () {   // o menu de tipos mostra só os tipos da rede escolhida
+      S.rede = this.value;
+      var ts = D.estacoes.filter(function (e) { return !S.rede || e.rede === S.rede; }).map(function (e) { return e.tipo; })
+        .filter(function (t, i, a) { return t && a.indexOf(t) === i; }).sort();
+      if (S.tipo && ts.indexOf(S.tipo) < 0) S.tipo = "";
+      $("it-tipo").innerHTML = "<option value=''>Todos</option>" + ts.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("");
+      $("it-tipo").value = S.tipo; tabela();
+    };
     $("it-tipo").onchange = function () { S.tipo = this.value; tabela(); };
     $("it-busca").oninput = function () { S.busca = this.value; tabela(); };
     $("it-csv").onclick = csv;
@@ -147,9 +158,11 @@
 
   function tabela() {
     var k = RAIZ.querySelector("#it-kpis");
+    var B = base();
     k.innerHTML = KPIS.map(function (x) {
-      var n = D.estacoes.filter(function (e) { return (!S.rede || e.rede === S.rede) && x.f(e); }).length;
-      return "<button type='button' class='it-kpi' style='--c:" + x.c + "' data-k='" + x.id + "' aria-pressed='" + (S.kpi === x.id) + "'><b>" + n + "</b><span>" + x.nome + "</span></button>";
+      var n = B.filter(x.f).length, pc = B.length ? Math.round(100 * n / B.length) : 0;
+      return "<button type='button' class='it-kpi' style='--c:" + x.c + "' data-k='" + x.id + "' aria-pressed='" + (S.kpi === x.id) + "'><b>" + n +
+        (x.id ? " <small>" + pc + "%</small>" : "") + "</b><span>" + x.nome + "</span></button>";
     }).join("");
     Array.prototype.forEach.call(k.querySelectorAll("[data-k]"), function (b) { b.onclick = function () { S.kpi = b.getAttribute("data-k"); tabela(); }; });
     var L = filtradas();
