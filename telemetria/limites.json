@@ -15,6 +15,6 @@
     "direcao": {"nome": "Direção do vento", "min": 0, "max": 360, "un": "°"},
     "temp_solo": {"nome": "Temperatura do solo", "min": 5, "max": 70, "un": "°C"},
     "umid_solo": {"nome": "Umidade do solo", "min": 0, "max": 100, "un": "%"},
-    "radiacao": {"nome": "Radiação solar", "min": 0, "max": 1600, "un": "W/m²"}
+    "radiacao": {"nome": "Radiação solar", "min": 0, "max": 4500, "un": "kJ/m²"}
   }
 }
