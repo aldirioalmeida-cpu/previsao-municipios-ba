@@ -742,6 +742,7 @@
       });
     }, Promise.resolve()).then(function () {
       ctx.globalAlpha = 1;
+      if (window.INEMA && INEMA.ferramentasNaImagem) INEMA.ferramentasNaImagem(ctx, box);   // marcador e régua
       // norte
       var nx = W - 28, ny = 14;
       ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx - 9, ny + 26); ctx.lineTo(nx, ny + 20); ctx.closePath(); ctx.fillStyle = TX; ctx.fill();
