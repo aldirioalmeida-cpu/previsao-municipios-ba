@@ -88,6 +88,10 @@ def mensagens(raw):
                 break
             try:
                 k = {n: eccodes.codes_get(gid, n) for n in ("shortName", "typeOfLevel", "level", "gridType")}
+                try:
+                    k["startStep"] = int(eccodes.codes_get(gid, "startStep"))
+                except Exception:  # noqa
+                    k["startStep"] = 0
                 vals = eccodes.codes_get_values(gid)
                 if k["gridType"] == "regular_ll":
                     ni, nj = eccodes.codes_get(gid, "Ni"), eccodes.codes_get(gid, "Nj")
@@ -194,6 +198,9 @@ def gfs_passo(ciclo, p):
     out = {}
     for k, vals, la, lo in mensagens(raw):
         m = GFS_MAPA.get((k["shortName"], k["typeOfLevel"], int(k["level"])))
+        # o arquivo do GFS traz duas chuvas: o "balde" (ex. 30–33 h) e o total desde o início (0–33 h); fica só o total
+        if m and m[0] == "apcp" and k.get("startStep", 0) != 0:
+            continue
         if m:
             out[m[0]] = regular_para_alvo(vals, la, lo) * m[1] + m[2]
     return out
@@ -210,13 +217,12 @@ def modelo_gfs(ciclo, passos):
             for nome, v in d.items():
                 if nome != "apcp":
                     F[(nome, p)] = v
-    # chuva acumulada: o "balde" do GFS zera a cada 6 h (f003 = 0–3 h, f006 = 0–6 h, f009 = 6–9 h ...)
+    # chuva acumulada desde o início da rodada (mensagem 0–N h, escolhida em gfs_passo)
     F[("tp", 0)] = np.zeros(GLON.shape, np.float32)
     for p in sorted(x for x in brutos if x > 0):
         b = brutos[p].get("apcp")
-        ant = p - 3 if p % 6 == 3 else p - 6
-        if b is not None and ("tp", ant) in F:
-            F[("tp", p)] = F[("tp", ant)] + np.maximum(b, 0)
+        if b is not None:
+            F[("tp", p)] = np.maximum(b, 0)
     return F
 
 
