@@ -106,7 +106,7 @@
 
   var COLS = [
     ["nome", "Estação"], ["tipo", "Rede / tipo"], ["atraso_h", "Última transmissão"], ["pct24", "24 h"], ["pct7", "7 dias"], ["pct30", "30 dias"],
-    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["volt_min48", "Menor em 48 h"], ["chuva24", "Chuva 24 h"], ["chuva7", "7 dias"], ["chuva30", "30 dias"], ["n_sensor", "Sensores"]
+    ["sinal", "Sinal"], ["volt", "Bateria (V)"], ["chuva24", "Chuva 24 h"], ["chuva7", "7 dias"], ["chuva30", "30 dias"], ["n_sensor", "Sensores"]
   ];
 
   function monta() {
@@ -127,7 +127,7 @@
       "<div class='it-tab'><table><thead><tr>" + COLS.map(function (c) { return "<th scope='col' data-c='" + c[0] + "' tabindex='0'>" + c[1] + "</th>"; }).join("") + "</tr></thead><tbody id='it-corpo'></tbody></table></div>" +
       "<div id='it-det'></div>" +
       "<p class='it-nota'>Transmissões: % das horas (ou do intervalo da PCD, quando ela transmite de 3 em 3 h, por exemplo) com ao menos uma mensagem boa. " +
-      "Sinal: força do sinal GOES (dBm) da última mensagem. Bateria baixa: abaixo de " + n1(BAIXA()) + " V agora ou em algum momento nas últimas 48 h (coluna Menor em 48 h). " +
+      "Sinal: força do sinal GOES (dBm) da última mensagem. Bateria baixa: abaixo de " + n1(BAIXA()) + " V agora ou em algum momento nas últimas 48 h (na coluna Bateria: em destaque a última medição; embaixo, “mín. 48 h”, a menor tensão das últimas 48 h). " +
       "Sensores (últimas 24 h): <b>sem leitura</b> quando o valor vem NaN, -9999 ou vazio; <b>fora do padrão</b> quando sai da faixa aceita — " + faixas() +
       ". Chuva: soma das leituras da própria estação (mm), sem comparação com satélite. Faixas conferidas nas meteorológicas Hobeco e Campbell, pluviométricas Campbell e celulares; nos demais formatos só NaN. As faixas ficam em telemetria/limites.json.</p>";
     var $ = function (id) { return RAIZ.querySelector("#" + id); };
@@ -179,11 +179,11 @@
         "<td><span class='it-st p-" + s.k + "'><i style='background:" + COR[s.k] + "' aria-hidden='true'>" + s.i + "</i>" + s.t + "</span><br><span class='it-cod'>" + hora(e.ultima) + " " + ha(e.atraso_h) + "</span></td>" +
         ["pct24", "pct7", "pct30"].map(function (c) { return "<td class='n " + (e.ultima ? pctCls(e[c]) : "") + "'>" + (e.ultima ? e[c] + "%" : "–") + "</td>"; }).join("") +
         "<td class='n'>" + (e.sinal == null ? "–" : e.sinal + " dBm") + "</td>" +
-        "<td class='n" + (e.volt != null && e.volt < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt) + "</td>" +
-        "<td class='n" + (e.volt_min48 != null && e.volt_min48 < BAIXA() ? " p-al" : "") + "'>" + n1(e.volt_min48) + "</td>" +
+        "<td class='n'><span" + (e.volt != null && e.volt < BAIXA() ? " class='p-al'" : "") + " title='Última medição'><b>" + n1(e.volt) + "</b></span>" +
+        (e.volt_min48 != null ? "<br><span class='" + (e.volt_min48 < BAIXA() ? "p-al" : "it-cod") + "' title='Menor tensão nas últimas 48 h'>mín. 48 h: " + n1(e.volt_min48) + "</span>" : "") + "</td>" +
         ["chuva24", "chuva7", "chuva30"].map(function (c) { return "<td class='n'>" + (e.mede_chuva ? n1(e[c]) : "<span class='it-cod'>não mede</span>") + "</td>"; }).join("") +
         "<td>" + (ag.length ? "<span class='p-al'>" + ag.map(function (x) { return esc(faixa(x)); }).join("<br>") + "</span>" : (e.ultima ? "<span class='p-ok'>ok</span>" : "–")) + "</td></tr>";
-    }).join("") || "<tr><td colspan='13'>Nenhuma estação com esses filtros.</td></tr>";
+    }).join("") || "<tr><td colspan='12'>Nenhuma estação com esses filtros.</td></tr>";
     Array.prototype.forEach.call(RAIZ.querySelectorAll("#it-corpo tr[data-id]"), function (tr) {
       tr.onclick = function () { S.sel = tr.getAttribute("data-id"); tabela(); detalhe(); };
     });
