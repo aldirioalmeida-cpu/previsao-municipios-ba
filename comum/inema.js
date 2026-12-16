@@ -383,7 +383,7 @@
         msg.textContent = c.aviso;
         var ll = L.latLng(c.lat, c.lon), z = Math.min(Math.max(mapa.getZoom(), 12), mapa.getMaxZoom() || 18);
         if (marcador) mapa.removeLayer(marcador);
-        marcador = L.marker(ll, { keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "", iconSize: [28, 38], iconAnchor: [14, 37], popupAnchor: [0, -34],
+        marcador = L.marker(ll, { keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "inema-mf-alvo", iconSize: [28, 38], iconAnchor: [14, 37], popupAnchor: [0, -34],
           html: "<svg viewBox='0 0 24 32' width='28' height='38' aria-hidden='true'><path d='M12 31s10-10.4 10-18A10 10 0 0 0 2 13c0 7.6 10 18 10 18z' fill='#d7191c' stroke='#fff' stroke-width='1.6'/><circle cx='12' cy='12.5' r='3.6' fill='#fff'/></svg>" }) }).addTo(mapa);
         var txt = nfx(c.lat, 5) + ", " + nfx(c.lon, 5);
         var pop = L.DomUtil.create("div", "inema-mf-pop");
@@ -449,6 +449,30 @@
       return d; } });
     new CtlMax().addTo(mapa); new CtlCoord().addTo(mapa); new CtlRegua().addTo(mapa);
   }
+  // na imagem exportada do mapa (PNG): o marcador da coordenada e o rótulo da régua (as linhas da régua já vão no SVG do mapa).
+  // ctx já posicionado na origem do mapa; box: o elemento cujo canto é essa origem.
+  function ferramentasNaImagem(ctx, box) {
+    if (!ctx || !box) return;
+    var cr = box.getBoundingClientRect();
+    var rel = function (el) { var r = el.getBoundingClientRect(); return [r.left - cr.left, r.top - cr.top, r.width, r.height]; };
+    ctx.save();
+    Array.prototype.forEach.call(box.querySelectorAll(".inema-mf-rot"), function (el) {
+      var q = rel(el); if (!q[2]) return;
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = "#0b4f8a"; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(q[0] + .5, q[1] + .5, q[2] - 1, q[3] - 1, 4); else ctx.rect(q[0] + .5, q[1] + .5, q[2] - 1, q[3] - 1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0b4f8a"; ctx.font = "600 13px 'Segoe UI', Roboto, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(el.textContent, q[0] + q[2] / 2, q[1] + q[3] / 2 + .5);
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".inema-mf-alvo"), function (el) {
+      var q = rel(el); if (!q[2]) return;
+      ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(q[2] / 24, q[3] / 32);
+      var p = new Path2D("M12 31s10-10.4 10-18A10 10 0 0 0 2 13c0 7.6 10 18 10 18z");
+      ctx.fillStyle = "#d7191c"; ctx.fill(p); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke(p);
+      ctx.beginPath(); ctx.arc(12, 12.5, 3.6, 0, 2 * Math.PI); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
   // gancho: todo L.Map criado depois que o Leaflet carregar ganha as ferramentas (os painéis carregam o Leaflet sob demanda)
   function ganchoLeaflet() {
     var L = window.L; if (!L || !L.Map || L.Map.__inemaMf) return; L.Map.__inemaMf = 1;
@@ -466,7 +490,7 @@
   } catch (e) { /* navegador antigo: sem as ferramentas */ }
 
   window.INEMA = {
-    versao: "1", ferramentasMapa: ferramentasMapa, lerCoord: lerCoord, REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
+    versao: "1", ferramentasMapa: ferramentasMapa, ferramentasNaImagem: ferramentasNaImagem, lerCoord: lerCoord, REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
     esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
     baixa: baixa, csv: csv, png: png, carregando: carregando, erro: erro, cabecalho: cabecalho, aplicaGuia: passa
   };
