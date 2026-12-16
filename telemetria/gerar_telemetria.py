@@ -77,8 +77,18 @@ NAN_RE = re.compile(r"^[-+]?(NAN|INF|INFINITY)$|^-?9{4,6}(\.0+)?$|^[/*?]+$", re.
 NOME_SENSOR = [(re.compile(r"batt|volt|bat_", re.I), "bateria"), (re.compile(r"ptemp|panel|_int|interna", re.I), "temp_interna"),
                (re.compile(r"airt|temp|_tc|tar", re.I), "temp_ar"), (re.compile(r"(^|_)rh|umid|ur_", re.I), "umidade"),
                (re.compile(r"rain|prec|chuva|pluv", re.I), "chuva")]
+# meteorológicas Hobeco e Campbell (GOES), uma leitura por mensagem; ordem informada pelo INEMA em 16/12/2026:
+# ID DDMMAAAA HHMMSS, depois os campos abaixo (índice 0 = ID). A radiação refletida só existe em poucas estações.
 METEO_CAMPOS = [(3, "Bateria", "bateria"), (4, "Temperatura interna", "temp_interna"), (5, "Umidade interna", "umidade"),
-                (6, "Chuva", "chuva")]
+                (6, "Chuva", "chuva"),
+                (7, "Temperatura do ar", "temp_ar"), (8, "Temperatura do ar (máx.)", "temp_ar"), (9, "Temperatura do ar (mín.)", "temp_ar"),
+                (10, "Umidade do ar", "umidade"), (11, "Umidade do ar (máx.)", "umidade"), (12, "Umidade do ar (mín.)", "umidade"),
+                (13, "Ponto de orvalho", "orvalho"), (14, "Ponto de orvalho (máx.)", "orvalho"), (15, "Ponto de orvalho (mín.)", "orvalho"),
+                (16, "Pressão atmosférica", "pressao"),
+                (17, "Velocidade do vento", "vento"), (18, "Direção do vento", "direcao"), (19, "Rajada do vento", "vento"),
+                (20, "Temperatura do solo 10 cm", "temp_solo"), (21, "Temperatura do solo 30 cm", "temp_solo"), (22, "Temperatura do solo 50 cm", "temp_solo"),
+                (23, "Umidade do solo 10 cm", "umid_solo"), (24, "Umidade do solo 30 cm", "umid_solo"), (25, "Umidade do solo 50 cm", "umid_solo"),
+                (26, "Radiação solar incidente", "radiacao"), (27, "Radiação solar refletida", "radiacao")]
 PLUVIO_CAMPOS = [("Bateria", "bateria"), ("Temperatura interna", "temp_interna"), ("Chuva", "chuva"),
                  ("Temperatura média", "temp_ar"), ("Temperatura máxima", "temp_ar"), ("Temperatura mínima", "temp_ar"),
                  ("Umidade média", "umidade"), ("Umidade máxima", "umidade"), ("Umidade mínima", "umidade")]
@@ -125,8 +135,9 @@ def le_goes(m: dds.Mensagem, tipo: str):
     prob = {}
     if tipo in METEO and len(f) >= 7:                 # ID DDMMAAAA HHMMSS VOLT TINT UINT PRECIP ...
         for i, nome, tp in METEO_CAMPOS:
-            checa(prob, nome, tp, f[i], True)
-        for i in range(7, len(f)):                    # demais sensores: só NaN
+            if i < len(f):
+                checa(prob, nome, tp, f[i], True)
+        for i in range(len(METEO_CAMPOS) + 3, len(f)):  # campos além dos conhecidos: só NaN
             checa(prob, f"campo {i + 1}", None, f[i], True)
         return val(f[3]), val(f[6]), prob
     if tipo in PLUVIO and len(f) >= 9 and len(f) % 9 == 0:
