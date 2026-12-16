@@ -17,7 +17,7 @@ Uso:
   python gerar_curto.py --juntar --saida DIR        (junta os curto_<modelo>.json em curto.json)
 Saída: DIR/<modelo>_<recorte>_<variável>_<HHH>.png e DIR/curto_<modelo>.json
 """
-import argparse, datetime as dt, json, os, sys, tempfile, time, traceback, urllib.request, urllib.error, warnings
+import argparse, datetime as dt, json, os, shutil, sys, tempfile, time, traceback, urllib.request, urllib.error, warnings
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -72,11 +72,18 @@ def http_get(url, headers=None, tentativas=4, timeout=120):
 
 
 def existe(url):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=30) as r:
-            return r.status == 200
-    except Exception:
-        return False
+    # 3 tentativas: em 16/12/2026 o data.ecmwf.int falhou de passagem e o ECMWF ficou sem rodada
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=30) as r:
+                return r.status == 200
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+        except Exception:
+            pass
+        time.sleep(5 * (i + 1))
+    return False
 
 
 def mensagens(raw):
@@ -683,7 +690,25 @@ def gerar(modelo, ciclo, horas, saida):
     return {"modelo": modelo, "rodada": ciclo.strftime("%Y-%m-%dT%HZ"), "horas": horas, "mapas": feitos}
 
 
-def juntar(saida):
+def mantem_anterior(m, saida, anterior):
+    """Modelo que falhou nesta atualização: copia os mapas e a entrada da publicação anterior (pasta 'anterior', o ramo
+    mapas baixado pelo robô), para o modelo não sumir do painel. Devolve a entrada ou None."""
+    try:
+        with open(os.path.join(anterior, "curto.json"), encoding="utf-8") as f:
+            ent = json.load(f).get("modelos", {}).get(m)
+    except Exception:  # noqa
+        return None
+    if not ent:
+        return None
+    n = 0
+    for arq in os.listdir(anterior):
+        if arq.startswith(m + "_") and arq.endswith(".png"):
+            shutil.copy2(os.path.join(anterior, arq), os.path.join(saida, arq)); n += 1
+    log(f"{m}: mantida a rodada anterior {ent.get('rodada')} ({n} mapas)")
+    return ent if n else None
+
+
+def juntar(saida, anterior=None):
     J = {"gerado_em": dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
          "modelos": {}, "erros": {},
          # legenda de cores de cada variável (o painel desenha em HTML); "as" = variante do recorte América do Sul
@@ -694,14 +719,20 @@ def juntar(saida):
          "recortes": {"ne": {"nome": "Bahia e vizinhança", "passo": 3}, "as": {"nome": "América do Sul", "passo": 6}}}
     for m in NOMES:
         arq = os.path.join(saida, f"curto_{m}.json")
+        d = {}
         if not os.path.exists(arq):
-            J["erros"][m] = "não gerado nesta atualização"; continue
-        with open(arq, encoding="utf-8") as f:
-            d = json.load(f)
-        if d.get("erro"):
-            J["erros"][m] = d["erro"]
+            J["erros"][m] = "não gerado nesta atualização"
+        else:
+            with open(arq, encoding="utf-8") as f:
+                d = json.load(f)
+            if d.get("erro"):
+                J["erros"][m] = d["erro"]
         if d.get("mapas") and any(d["mapas"].values()):
             J["modelos"][m] = {k: d[k] for k in ("rodada", "horas", "mapas")}
+        elif anterior and os.path.isdir(anterior):
+            ent = mantem_anterior(m, saida, anterior)
+            if ent:
+                J["modelos"][m] = ent
     with open(os.path.join(saida, "curto.json"), "w", encoding="utf-8") as f:
         json.dump(J, f, ensure_ascii=False, separators=(",", ":"))
     log("curto.json:", list(J["modelos"]), J["erros"])
@@ -714,10 +745,11 @@ def main():
     ap.add_argument("--ciclo")
     ap.add_argument("--horas", type=int, default=72)
     ap.add_argument("--juntar", action="store_true")
+    ap.add_argument("--anterior", help="pasta com a publicação anterior (para manter um modelo que falhou)")
     a = ap.parse_args()
     os.makedirs(a.saida, exist_ok=True)
     if a.juntar:
-        return juntar(a.saida)
+        return juntar(a.saida, a.anterior)
     res = {"modelo": a.modelo}
     try:
         ciclo = dt.datetime.strptime(a.ciclo, "%Y-%m-%dT%HZ") if a.ciclo else escolhe_ciclo(a.horas, a.modelo)
