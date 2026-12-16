@@ -364,9 +364,12 @@ def resumo(rede, e, reg, agora):
         esp = max(1, h // iv)
         return round(min(100, 100 * rec / esp))
 
-    def soma_chuva(h):                                 # soma simples das leituras da própria estação
+    def chuva_ok(x):                                   # negativa ou acima do limite/hora é falha do sensor:
+        return x is not None and 0 <= x <= FAIXAS["chuva"]["max"]   # fica só na coluna Sensores, fora da soma
+
+    def soma_chuva(h):                                 # soma simples das leituras válidas da própria estação
         lim = slot(agora - dt.timedelta(hours=h))
-        xs = [v[4] for t, v in reg.items() if t >= lim and v[1] and v[4] is not None]
+        xs = [v[4] for t, v in reg.items() if t >= lim and v[1] and chuva_ok(v[4])]
         return round(sum(xs), 1) if xs else None
 
     lim7, lim24 = slot(agora - dt.timedelta(days=7)), slot(agora - dt.timedelta(hours=24))
@@ -442,7 +445,7 @@ def resumo(rede, e, reg, agora):
         "volt": volts[-1][1] if volts else None,
         "volt_min7": min((x for t, x in volts if t >= lim7), default=None),
         "volt_min48": min((x for t, x in volts if t >= slot(agora - dt.timedelta(hours=48))), default=None),
-        "mede_chuva": any(v[4] is not None for v in reg.values()),
+        "mede_chuva": any(chuva_ok(v[4]) for v in reg.values()),
         "chuva24": soma_chuva(24), "chuva7": soma_chuva(24 * 7), "chuva30": soma_chuva(24 * 30),
         "sensores": sensores, "n_sensor": len(nan) + len(fora), "alertas": alertas, "serie": serie,
     }
