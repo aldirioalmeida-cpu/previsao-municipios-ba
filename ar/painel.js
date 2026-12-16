@@ -210,7 +210,7 @@
       "São <b>valores indicativos</b>: a ultrapassagem formal de um padrão depende de dado validado e de média representativa. Este painel não declara episódios críticos (Atenção, Alerta, Emergência), que cabem ao órgão ambiental.</li>" +
       "<li>Uma subida brusca num índice de média de 24 h ou 8 h é sinalizada como possível falha de medição, até a validação dos dados.</li>" +
       "<li><b>Vento:</b> a seta indica, aproximadamente, para onde o ar se desloca; o tamanho cresce com a velocidade; um anel tracejado indica calmaria. Direção e velocidade vêm de modelo (Open-Meteo, grade de alguns quilômetros) no ponto de cada estação e podem diferir do vento local (brisa da Baía, calmaria e inversão noturna). " +
-      "A velocidade medida pela estação, quando existe, aparece no detalhe (a fonte não informa a unidade).</li>" +
+      "A velocidade medida pela estação, quando existe, aparece no detalhe, convertida para m/s (a fonte publica em km/h).</li>" +
       "<li>Os dados são <b>preliminares</b> (ainda não validados) e podem mudar. O histórico começa em " + esc(tTxt(primeiraHora())) + " e cresce a cada hora.</li>" +
       "<li>Fontes: rede de monitoramento CETREL/INEMA, via MonitorAr (Ministério do Meio Ambiente e Mudança do Clima); vento: Open-Meteo. Índice e classes: Orientação Técnica IQAr (MMA, jan/2025) e Resolução CONAMA 506/2024; efeitos à saúde: Cetesb. " +
       "Histórico anual oficial: <a href='https://dados.mma.gov.br/dataset/ar-puro-monitorar' target='_blank' rel='noopener'>dados abertos do MMA</a>.</li></ul>" +
@@ -401,7 +401,7 @@
       "<div><span>Concentração estimada (média " + esc((D.faixas[S.dpol] || {}).media || "") + ")</span><b>" + nf(a.conc, cdec(S.dpol)) + " " + esc(un(S.dpol)) + (a.acima_padrao ? " ⚠" : "") + "</b></div>" +
       "<div><span>Padrão CONAMA vigente · OMS</span><b>" + nf(l.padrao, cdec(S.dpol)) + " · " + nf(l.oms, cdec(S.dpol)) + " " + esc(un(S.dpol)) + "</b></div>" +
       "<div><span>Vento (modelo, " + esc(tTxt(w && w.t)) + ")</span><b>" + (w ? "de " + dirTxt(w.dir) + " (" + w.dir + "°) · " + nf(w.vel, 1) + " m/s" : "–") + "</b></div>" +
-      (m ? "<div><span>Medido na estação (" + esc(tTxt(m.t)) + ")</span><b>" + [m.temp != null ? nf(m.temp, 0) + " °C" : null, m.ur != null ? nf(m.ur, 0) + "% UR" : null, m.vel != null ? "vento " + nf(m.vel, 0) + " (unidade não informada)" : null, m.chuva != null ? "chuva " + nf(m.chuva, 1) + " mm" : null].filter(Boolean).join(" · ") + "</b></div>" : "") +
+      (m ? "<div><span>Medido na estação (" + esc(tTxt(m.t)) + ")</span><b>" + [m.temp != null ? nf(m.temp, 0) + " °C" : null, m.ur != null ? nf(m.ur, 0) + "% UR" : null, m.vel != null ? "vento " + nf(m.vel / 3.6, 1) + " m/s" : null, m.chuva != null ? "chuva " + nf(m.chuva, 1) + " mm" : null].filter(Boolean).join(" · ") + "</b></div>" : "") +
       "</div>" +
       (a.classe && !brusca(e.id, S.dpol, a.t) ? "<div class='ar-saude' style='--c:" + c.c + ";--f:" + c.f + "'><b>" + esc(a.classe) + ":</b> " + esc(SAUDE[a.classe] || "") + "</div>" : "") +
       "<div class='ar-graf' id='ar-graf'></div>" +
@@ -513,7 +513,7 @@
   function exporta(ids) {
     garanteHist().then(function () {
       var hs = janela(), lin = [["data_hora_bahia", "estacao", "municipio", "latitude", "longitude", "poluente", "iqar", "classe", "concentracao_estimada", "unidade", "media_do_indice",
-        "indice_acima_nivel_padrao_vigente", "indice_acima_oms", "valor_atipico", "vento_direcao_graus_modelo", "vento_velocidade_ms_modelo", "temperatura_c_estacao", "umidade_pct_estacao", "chuva_mm_estacao", "vento_estacao_unidade_nao_informada", "fonte"]];
+        "indice_acima_nivel_padrao_vigente", "indice_acima_oms", "valor_atipico", "vento_direcao_graus_modelo", "vento_velocidade_ms_modelo", "temperatura_c_estacao", "umidade_pct_estacao", "chuva_mm_estacao", "vento_velocidade_ms_estacao", "fonte"]];
       ids.forEach(function (sid) {
         var e = EST[sid]; if (!e) return;
         hs.forEach(function (t) {
@@ -522,7 +522,7 @@
             var iq = ((HI[sid] || {})[p] || {})[t]; if (iq == null) return;
             var c = conc(p, iq), nv = nivel(p, iq);
             lin.push([t.replace("T", " ") + ":00", e.nome, e.municipio, e.lat, e.lon, p, iq, classe(iq), c == null ? "" : +c.toFixed(p === "CO" ? 2 : 1), un(p), D.faixas[p].media,
-              nv === 2 ? "sim" : "não", nv >= 1 ? "sim" : "não", brusca(sid, p, t) ? "sim" : "não", w ? w[0] : "", w ? w[1] : "", m && m[0] != null ? m[0] : "", m && m[1] != null ? m[1] : "", m && m[2] != null ? m[2] : "", m && m[3] != null ? m[3] : "", "MonitorAr/MMA (rede CETREL/INEMA), dados preliminares; vento: Open-Meteo (modelo)"]);
+              nv === 2 ? "sim" : "não", nv >= 1 ? "sim" : "não", brusca(sid, p, t) ? "sim" : "não", w ? w[0] : "", w ? w[1] : "", m && m[0] != null ? m[0] : "", m && m[1] != null ? m[1] : "", m && m[2] != null ? m[2] : "", m && m[3] != null ? +(m[3] / 3.6).toFixed(1) : "", "MonitorAr/MMA (rede CETREL/INEMA), dados preliminares; vento: Open-Meteo (modelo)"]);
           });
         });
       });
