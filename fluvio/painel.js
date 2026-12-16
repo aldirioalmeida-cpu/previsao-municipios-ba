@@ -1777,11 +1777,11 @@
       });
       var nomeArq = (o.num ? (/^\d+$/.test(o.num) ? ("00" + o.num).slice(-Math.max(3, o.num.length)) : o.num.replace(/[\\/:*?"<>|]+/g, "-")) + "_" : "") + "Boletim_de_Monitoramento_Hidrometeorológico_" + dt.slice(8, 10) + "-" + dt.slice(5, 7) + "-" + dt.slice(0, 4);
       // planilha com os números do boletim (baixada junto)
-      var lc = [["codigo", "estacao", "rio", "municipio", "rpga", "situacao", "data_hora_leitura", "cota_cm", "variacao_24h_cm", "variacao_96h_cm", "chuva_24h_mm", "chuva_96h_mm", "proxima_cota", "proxima_cota_cm", "falta_cm",
+      var lc = [["codigo", "estacao", "rio", "municipio", "bacia", "rpga", "situacao", "data_hora_leitura", "cota_cm", "variacao_24h_cm", "variacao_96h_cm", "chuva_24h_mm", "chuva_96h_mm", "proxima_cota", "proxima_cota_cm", "falta_cm",
         "cota_estiagem_cm", "distancia_estiagem_cm", "potencial", "tendencia_6h", "painel"]];
       grupos.forEach(function (g) { g.it.forEach(function (x) {
         var e = x.e, rs = x.rs;
-        lc.push([e.c, e.n, e.rio, e.mun, e.rpga, SIT[x.s1].r, (rs.t || e.t || "").replace("T", " "), x.cota, x.d24, x.d96, rs.ch24, rs.ch96, x.pc.ac ? x.pc.ac.n : "", x.pc.ac ? x.pc.ac.v : null, x.pc.ac ? x.pc.ac.d : null,
+        lc.push([e.c, e.n, e.rio, e.mun, BACIA_N[calhaSF(e) ? "sf" : baciaDe(e.rpga)] + (calhaSF(e) ? " (calha)" : ""), e.rpga, SIT[x.s1].r, (rs.t || e.t || "").replace("T", " "), x.cota, x.d24, x.d96, rs.ch24, rs.ch96, x.pc.ac ? x.pc.ac.n : "", x.pc.ac ? x.pc.ac.v : null, x.pc.ac ? x.pc.ac.d : null,
           x.pc.est ? x.pc.est.v : null, x.pc.est ? x.pc.est.d : null, x.pot ? potTxt({ pot: x.pot }) : "", x.td === "velho" ? "sem dado recente" : x.td, linkEst(e.c)]);
       }); });
       return D.Packer.toBlob(doc).then(function (b) { baixa(b, nomeArq + ".docx"); setTimeout(function () { baixa(csv(lc), nomeArq + ".csv"); }, 1200); });
@@ -1918,9 +1918,15 @@
         var D = window.docx; if (!D || !D.Document) throw new Error("biblioteca do Word indisponível");
         var ss = r[1], logo = r[2], rios = r[3], capa = r[6], qr = r[7];
         var it = sel.map(function (e, k) { return { e: e, s: ss[k], st: ss[k] ? estatMes(ss[k], e.c) : { sMin: "semdado", sMax: "semdado", ch: null } }; });
-        // grupos por RPGA, na ordem dos códigos (de oeste para leste, como no boletim)
+        // grupos como no boletim diário: Bacia do São Francisco (a calha do rio numa seção própria, depois as RPGA) e Bacias do
+        // Atlântico, Trecho Leste, cada bacia na ordem decrescente da numeração das RPGA
         var grupos = [], porN = {};
-        it.forEach(function (x) { var n = x.e.rpga || "Fora das RPGA mapeadas"; if (!porN[n]) { porN[n] = { n: n, it: [] }; grupos.push(porN[n]); } porN[n].it.push(x); });
+        it.forEach(function (x) {
+          var cal = calhaSF(x.e), n = cal ? "Calha do Rio São Francisco" : x.e.rpga || "Fora das RPGA mapeadas";
+          if (!porN[n]) { porN[n] = { n: n, it: [], calha: cal, bacia: cal ? "sf" : baciaDe(x.e.rpga), ord: cal ? 99 : ROM.indexOf(numRpga(x.e.rpga || "")) }; grupos.push(porN[n]); }
+          porN[n].it.push(x);
+        });
+        grupos.sort(function (a, b) { var ob = { sf: 0, al: 1, ou: 2 }; return ob[a.bacia] - ob[b.bacia] || b.ord - a.ord || a.n.localeCompare(b.n, "pt-BR"); });
         aviso("Desenhando os gráficos do mês…");
         var tit = function (e) { return [e.c + " - " + e.n.toUpperCase(), ((e.rio || "").toUpperCase() + (e.mun ? "/" + e.mun.toUpperCase() : ""))]; };
         return Promise.all(it.map(function (x) {
@@ -1934,9 +1940,9 @@
           var ini = ym + "-01", noBol = {}; it.forEach(function (x) { noBol[x.e.c] = 1; });
           var off = mapaOff(1120, 1000, null), cad = Promise.resolve(), nG = grupos.length;
           if (o.mapas) grupos.forEach(function (g, gi) {
-            var f = CAMS.rpga && CAMS.rpga.f.filter(function (z2) { return z2.n === g.n; })[0];
+            var f = g.calha ? CAMS.regioes_hidro && CAMS.regioes_hidro.f.filter(function (z2) { return /Francisco/.test(z2.n); })[0] : CAMS.rpga && CAMS.rpga.f.filter(function (z2) { return z2.n === g.n; })[0];
             if (!f) return;
-            var fig = function (campo) { return figuraOff(off, { f: f, lst: g.it, ini: ini, todos: EST.filter(function (e) { return e.rpga === g.n && !noBol[e.c]; }), campo: campo, rot: true, logo: logo, titulo: g.n, sub: (campo === "sMin" ? "Nível mínimo mensal" : "Nível máximo mensal") + " · " + mesN + " de " + ano }).then(pngR); };
+            var fig = function (campo) { return figuraOff(off, { f: f, lst: g.it, ini: ini, todos: EST.filter(function (e) { return (g.calha ? calhaSF(e) : e.rpga === g.n && !calhaSF(e)) && !noBol[e.c]; }), campo: campo, rot: true, logo: logo, titulo: g.n, sub: (campo === "sMin" ? "Nível mínimo mensal" : "Nível máximo mensal") + " · " + mesN + " de " + ano }).then(pngR); };
             cad = cad.then(function () { aviso("Desenhando os mapas das RPGA (" + (gi + 1) + " de " + nG + ")…"); return fig("sMin"); })
               .then(function (a) { g.mapas = [a]; return fig("sMax"); }).then(function (b) { g.mapas.push(b); });
           });
@@ -2037,7 +2043,7 @@
       });
       var secas = it.filter(function (x) { return x.st.sMin === "seca"; }).sort(function (a, b) { return (b.st.dEst || 0) - (a.st.dEst || 0); });
       secas.slice(0, 8).forEach(function (x) { dst.push([SIMB.seca + ES + nomeX(x) + ": ", (x.st.dEst || 0) + (x.st.dEst === 1 ? " dia" : " dias") + " abaixo da cota de estiagem; mínima de " + nb(x.st.min, 0) + " cm em " + dm(x.st.tMin) + "."]); });
-      if (secas.length > 8) dst.push(["", "e mais " + (secas.length - 8) + " estações abaixo da cota de estiagem em algum momento do mês (ver as tabelas por RPGA)."]);
+      if (secas.length > 8) dst.push(["", "e mais " + (secas.length - 8) + " estações abaixo da cota de estiagem em algum momento do mês (ver as tabelas por bacia e RPGA)."]);
       if (!dst.length) dst.push(["", "Nenhuma estação atingiu a cota de atenção ou ficou abaixo da cota de estiagem no mês."]);
       var ch3 = it.filter(function (x) { return x.st.ch != null; }).sort(function (a, b) { return b.st.ch - a.st.ch; }).slice(0, 3);
       if (ch3.length) dst.push(["Maiores chuvas do mês: ", ch3.map(function (x) { return x.e.n + " " + nb(x.st.ch, 0) + " mm" + (x.st.parcial ? "*" : ""); }).join("; ") + (ch3.some(function (x) { return x.st.parcial; }) ? " (* parcial)." : ".")]);
@@ -2046,19 +2052,22 @@
       dst.forEach(function (d) { f.push(new P({ bullet: { level: 0 }, spacing: { after: 50 }, children: [txt(d[0], { bold: true, size: 20 }), txt(d[1], { size: 20 })] })); });
       var LNm = linha("D0D5DD", 4), horM = { top: LNm, bottom: LNm, left: nada, right: nada };
       var rhM = function (t2) { return cel(t2, { b: true, sz: 16, fundo: "1F3864", cor: "FFFFFF", bordas: horM, kn: true }); };
-      var rrM = [new D.TableRow({ tableHeader: true, cantSplit: true, children: [rhM("RPGA (clique para ir à seção)"), rhM("PIOR MÍNIMA"), rhM("PIOR MÁXIMA"), rhM("ESTAÇÕES")] })];
+      var rrM = [new D.TableRow({ tableHeader: true, cantSplit: true, children: [rhM("BACIAS"), rhM("RPGA (clique para ir à seção)"), rhM("PIOR MÍNIMA"), rhM("PIOR MÁXIMA"), rhM("ESTAÇÕES")] })];
+      var nBm = {}; grupos.forEach(function (g) { nBm[g.bacia] = (nBm[g.bacia] || 0) + 1; });
       grupos.forEach(function (g, gi) {
+        var cbM = gi === 0 || grupos[gi - 1].bacia !== g.bacia ? [new D.TableCell({ rowSpan: nBm[g.bacia], verticalAlign: D.VerticalAlign.CENTER, shading: { fill: "DBE5F1", type: D.ShadingType.CLEAR, color: "auto" },
+          borders: todas(linha("FFFFFF", 8)), margins: { top: 30, bottom: 30, left: 60, right: 60 }, children: [new P({ alignment: A.CENTER, children: [txt(BACIA_N[g.bacia], { size: 17, bold: true, color: "1F3864" })] })] })] : [];
         var pm = piorDe(g.it, "sMin"), px2 = piorDe(g.it, "sMax"), z = gi % 2 ? "F7F9FB" : undefined, nr = numRpga(g.n);
         var sc = function (k2) { return cel(SIMB[k2] + ES + (k2 === "semdado" ? "Sem dados" : SIT[k2].k), { sz: 17, b: true, fundo: SIT[k2].f !== "FFFFFF" ? SIT[k2].f : z, cor: txtSit(k2), bordas: horM }); };
-        rrM.push(new D.TableRow({ cantSplit: true, children: [cel(new P({ children: [new D.InternalHyperlink({ anchor: "rpga" + gi, children: [txt((nr ? nr + " – " : "") + g.n.replace(/^RPGA d[aeo]s?\s+/i, ""), { size: 18, color: "0563C1", underline: {} })] })] }), { bordas: horM, fundo: z, m: { top: 30, bottom: 30, left: 80, right: 40 } }),
-          sc(pm), sc(px2), cel(String(g.it.length), { sz: 17, bordas: horM, fundo: z })] }));
+        rrM.push(new D.TableRow({ cantSplit: true, children: cbM.concat([cel(new P({ children: [new D.InternalHyperlink({ anchor: "rpga" + gi, children: [txt((nr ? nr + " – " : "") + g.n.replace(/^RPGA d[aeo]s?\s+/i, ""), { size: 18, color: "0563C1", underline: {} })] })] }), { bordas: horM, fundo: z, m: { top: 30, bottom: 30, left: 80, right: 40 } }),
+          sc(pm), sc(px2), cel(String(g.it.length), { sz: 17, bordas: horM, fundo: z })]) }));
       });
-      f.push(sub2("Situação por RPGA"));
-      f.push(tabela(rrM, [5000, 1700, 1700, LARG - 8400]));
+      f.push(sub2("Situação"));
+      f.push(tabela(rrM, [1500, 3900, 1500, 1500, LARG - 8400]));
       f.push(new P({ spacing: { after: 120 }, children: [] }));
       f.push(blocoAcesso(D, qr, LARG, FONTE, "A planilha (CSV) com os números deste boletim é baixada junto com este arquivo."));
       f.push(new P({ pageBreakBefore: true, spacing: { after: 120 }, children: [txt("SUMÁRIO", { bold: true, size: 26, color: "1F3864" })] }));
-      f.push(new D.TableOfContents("Sumário", { hyperlink: true, headingStyleRange: "1-3" }));
+      f.push(new D.TableOfContents("Sumário", { hyperlink: true, headingStyleRange: "1-4" }));
       f.push(new P({ spacing: { before: 120 }, children: [txt("(Se o sumário aparecer vazio, clique nele com o botão direito e escolha \u201cAtualizar campo\u201d.)", { size: 16, italics: true, color: "7F7F7F" })] }));
       f.push(new P({ pageBreakBefore: true, children: [] }));
       // ---- 1. introdução
@@ -2088,7 +2097,7 @@
       nfig++;
       f.push(par("A rede de monitoramento de alerta adotada pela Sala de Situação é composta por estações equipadas com Plataformas de Coleta de Dados (PCD`s) que transmitem os dados de chuva e nível (cotas), via satélite a cada hora. Estas estações são operadas pela ANA/SGB (RHN), Setor Elétrico (RES. ANA/ANEEL N. 03/2010), e Inema (RHN e açudes do semiárido). Os dados estão disponibilizados nos seguintes Sistemas: HIDRO – Telemetria (https://www.snirh.gov.br/hidrotelemetria), operado pela Agência Nacional das Águas e Saneamento Básico – ANA e SEIA Monitoramento (http://monitoramento.seia.ba.gov.br/login.xhtml) operado pelo Inema. A Figura " + nfig + " apresenta as estações que compõem a rede de monitoramento dos rios no estado da Bahia, com a situação da cota máxima registrada em " + mesN + "."));
       f.push(img(mapaGeral.p, 430, Math.round(430 * mapaGeral.r)));
-      f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano));
+      f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano + (CAMS.regioes_hidro ? ", com o contorno da Bacia do Rio São Francisco (laranja) e das Bacias do Atlântico, Trecho Leste (verde)" : "")));
       f.push(h(2, "4.2 COTAS DE REFERÊNCIA"));
       ntab++;
       f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Para definição da cota de inundação foram utilizados três critérios distintos: método estatístico, com base nas permanências das vazões máximas, da série de dados existentes no Sistema Hidroweb; as cotas já definidas pelo SGB no SACE (Sistema de Alerta de Eventos Críticos) para Rio São Francisco e estudos elaborados pela Sala de Situação (Inema/Hydros). Para a cota de estiagem foi adotado o valor da cota referente à vazão de permanência de 90% da série de dados existentes no Sistema Hidroweb. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
@@ -2116,10 +2125,12 @@
       var l2m = function (a, b, op) { op = op || {}; var r2 = [new P({ alignment: A.CENTER, children: [txt(a, { size: 16, bold: !!op.b, color: op.cor })] })]; if (b) r2.push(new P({ alignment: A.CENTER, children: [txt(b, { size: 13, color: op.cor2 || op.cor || "595959" })] })); return r2; };
       grupos.forEach(function (g, gi) {
         var nr = numRpga(g.n), nomeR = g.n.replace(/^RPGA d[aeo]s?\s+/i, "");
-        f.push(new P({ heading: D.HeadingLevel.HEADING_3, pageBreakBefore: gi > 0, keepNext: true, children: [new D.Bookmark({ id: "rpga" + gi, children: [txt((nr ? nr + " - " : "") + nomeR)] })] }));
+        var novaBm = gi === 0 || grupos[gi - 1].bacia !== g.bacia;
+        if (novaBm) f.push(new P({ heading: D.HeadingLevel.HEADING_3, pageBreakBefore: gi > 0, keepNext: true, children: [txt(BACIA_N[g.bacia].toUpperCase())] }));
+        f.push(new P({ heading: D.HeadingLevel.HEADING_4, pageBreakBefore: gi > 0 && !novaBm, keepNext: true, children: [new D.Bookmark({ id: "rpga" + gi, children: [txt((nr && !g.calha ? nr + " - " : "") + nomeR)] })] }));
         var fA = nfig + 1, fB = nfig + 2, tb = ++ntab; nfig += 2;
-        f.push(par("Na " + g.n + ", " + fraseRpga(g.it, "sMin") + ". Já em relação às cotas máximas, " + fraseRpga(g.it, "sMax") + " (Figura " + fA + "). A Figura " + fB + " apresenta o comportamento das estações ao longo do mês de " + mesN + " de " + ano + " e as suas cotas de referência."));
-        f.push(amarelo("[Complementar: picos, eventos de chuva e observações sobre as estações desta RPGA.]"));
+        f.push(par((g.calha ? "Nas estações da calha do Rio São Francisco, " : "Na " + g.n + (g.bacia === "sf" ? " (fora da calha do Rio São Francisco)" : "") + ", ") + fraseRpga(g.it, "sMin") + ". Já em relação às cotas máximas, " + fraseRpga(g.it, "sMax") + " (Figura " + fA + "). A Figura " + fB + " apresenta o comportamento das estações ao longo do mês de " + mesN + " de " + ano + " e as suas cotas de referência."));
+        f.push(amarelo("[Complementar: picos, eventos de chuva e observações sobre as estações " + (g.calha ? "da calha do Rio São Francisco" : "desta RPGA") + ".]"));
         f.push(legAcima("Tabela " + tb + " - Resultados dos níveis mínimos e máximos registrados no mês de " + mesN + "/" + aa));
         var rows = [new D.TableRow({ tableHeader: true, cantSplit: true, children: ["Código", "Estação", "Rio / Município", "Emergência (cm)", "Alerta (cm)", "Atenção (cm)", "Estiagem (cm)", "Chuva no mês (mm)", "Cota mínima (cm)", "Cota máxima (cm)", "Dias abaixo da estiagem", "Dias na atenção ou acima"].map(hc) })];
         g.it.slice().sort(function (a, b) { return GMIN.indexOf(a.st.sMin) - GMIN.indexOf(b.st.sMin) || GRAV[a.st.sMax] - GRAV[b.st.sMax] || a.e.c.localeCompare(b.e.c); }).forEach(function (x, i) {
@@ -2144,7 +2155,7 @@
               ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"].map(function (k2) { return [new T({ text: k2 === "semdado" ? "○" : "●", font: FONTE, size: 22, color: k2 === "semdado" ? "3E4A56" : SIT[k2].c.slice(1).toUpperCase() }), txt(" " + CLM[k2] + "   ", { size: 16 })]; }).reduce(function (a, b) { return a.concat(b); }, [])) }),
               { span: 2, bordas: { top: nada, bottom: linha("D0D5DD", 4), left: nada, right: nada }, m: { top: 40, bottom: 60, left: 40, right: 40 } })] })], [LARG / 2, LARG / 2]));
         } else f.push(tabela([new D.TableRow({ children: [vago("Inserir mapa – Nível Mínimo Mensal"), vago("Inserir mapa – Nível Máximo Mensal")] })], [LARG / 2, LARG / 2]));
-        f.push(leg("Figura " + fA + " – Situação do nível dos rios na " + g.n + " ao longo do mês de " + mesN + " de " + ano + "."));
+        f.push(leg("Figura " + fA + " – Situação do nível " + (g.calha ? "nas estações da calha do Rio São Francisco" : "na " + g.n) + " ao longo do mês de " + mesN + " de " + ano + "."));
         // gráficos dois a dois, só das estações com medição; as demais vão numa linha de texto
         var comD = g.it.filter(function (x) { return x.png && x.st.min != null; }), semDg = g.it.filter(function (x) { return !(x.png && x.st.min != null); });
         if (comD.length) {
@@ -2158,7 +2169,7 @@
           f.push(tabela(gl, [LARG / 2, LARG / 2]));
         }
         if (semDg.length) f.push(new P({ alignment: A.CENTER, spacing: { before: 80 }, children: [txt("Sem medições de nível no mês: " + semDg.map(function (x) { return x.e.c + " – " + x.e.n; }).join("; ") + ".", { italics: true, size: 18, color: "52606D" })] }));
-        f.push(leg("Figura " + fB + " – Gráficos com o comportamento do nível dos rios na " + g.n + " ao longo do mês de " + mesN + " de " + ano + "."));
+        f.push(leg("Figura " + fB + " – Gráficos com o comportamento do nível " + (g.calha ? "nas estações da calha do Rio São Francisco" : "na " + g.n) + " ao longo do mês de " + mesN + " de " + ano + "."));
       });
       // ---- 5. monitor de secas
       nfig++;
@@ -2183,7 +2194,8 @@
           paragraphStyles: [
             { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 26, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 360, after: 160 }, keepNext: true } },
             { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true } },
-            { id: "Heading3", name: "Heading 3", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "2E74B5" }, paragraph: { spacing: { before: 120, after: 120 }, keepNext: true } }]
+            { id: "Heading3", name: "Heading 3", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 120, after: 120 }, keepNext: true } },
+            { id: "Heading4", name: "Heading 4", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONTE, size: 24, bold: true, color: "2E74B5" }, paragraph: { spacing: { before: 120, after: 120 }, keepNext: true } }]
         },
         sections: (capa ? [{
           // página da capa: a arte ocupa a folha inteira, atrás do texto, sem cabeçalho nem rodapé
@@ -2198,10 +2210,10 @@
         }])
       });
       var nomeM = ym.slice(5, 7) + " - " + ym.slice(0, 4) + " - Monitoramento Mensal";
-      var lm = [["codigo", "estacao", "rio", "municipio", "rpga", "cota_min_cm", "data_min", "situacao_min", "cota_max_cm", "data_max", "situacao_max", "dias_abaixo_estiagem", "dias_atencao_ou_acima",
+      var lm = [["codigo", "estacao", "rio", "municipio", "bacia", "rpga", "cota_min_cm", "data_min", "situacao_min", "cota_max_cm", "data_max", "situacao_max", "dias_abaixo_estiagem", "dias_atencao_ou_acima",
         "chuva_mes_mm", "chuva_parcial", "cota_estiagem_cm", "cota_atencao_cm", "cota_alerta_cm", "cota_emergencia_cm", "painel"]];
       it.forEach(function (x) { var e = x.e, rf = REF[e.c] || {};
-        lm.push([e.c, e.n, e.rio, e.mun, e.rpga, x.st.min, (x.st.tMin || "").replace("T", " "), CLM[x.st.sMin], x.st.max, (x.st.tMax || "").replace("T", " "), CLM[x.st.sMax], x.st.dEst, x.st.dAte,
+        lm.push([e.c, e.n, e.rio, e.mun, BACIA_N[calhaSF(e) ? "sf" : baciaDe(e.rpga)] + (calhaSF(e) ? " (calha)" : ""), e.rpga, x.st.min, (x.st.tMin || "").replace("T", " "), CLM[x.st.sMin], x.st.max, (x.st.tMax || "").replace("T", " "), CLM[x.st.sMax], x.st.dEst, x.st.dAte,
           x.st.ch, x.st.ch == null ? "" : x.st.parcial ? "sim" : "nao", rf.estiagem, rf.atencao, rf.alerta, rf.emergencia, linkEst(e.c)]); });
       return D.Packer.toBlob(doc).then(function (b) { baixa(b, nomeM + ".docx"); setTimeout(function () { baixa(csv(lm), nomeM + ".csv"); }, 1200); });
     }
