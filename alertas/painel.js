@@ -296,7 +296,10 @@
     [].forEach.call($("ia-vars").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === S.v); });
     $("ia-dias").innerHTML = DATAS.map(function (d, i) {
       var c = contagem(i), sem = c[4] === MUN.f.length;
-      return "<button class='ia-dia' data-d='" + i + "' aria-pressed='" + (i === S.d) + "'><div class='dt'>" + (i === 0 ? "Hoje" : i === 1 ? "Amanhã" : dataTxt(d, true).split(",")[0]) + "</div><div class='ds'>" + dataTxt(d) + "</div>" +
+      var rotDia = (i === 0 ? "Hoje" : i === 1 ? "Amanhã" : dataTxt(d, true).split(",")[0]);
+      // nome lido pelo leitor de tela: "Hoje, 15/12: 0 em alerta máximo, 65 em alerta, 172 em atenção (municípios)" (antes saía "Hoje15/12065172")
+      var lido = rotDia + ", " + dataTxt(d) + ": " + (sem ? "sem previsão" : [3, 2, 1].map(function (n) { return c[n] + " em " + NIV[n].n.replace(" (automático)", "").toLowerCase(); }).join(", ")) + " (municípios)";
+      return "<button type='button' class='ia-dia' data-d='" + i + "' aria-pressed='" + (i === S.d) + "' aria-label='" + esc(lido) + "'><div class='dt'>" + rotDia + "</div><div class='ds'>" + dataTxt(d) + "</div>" +
         "<div class='ct'>" + (sem ? "<span style='background:#eef2f5;color:#5b6773;font-weight:400'>sem previsão</span>" : [3, 2, 1].map(function (n) { return "<span title='" + NIV[n].n + "' style='background:" + NIV[n].c + ";color:" + NIV[n].t + "'>" + c[n] + "</span>"; }).join("")) + "</div></button>";
     }).join("");
     MUN.f.forEach(function (f) {
