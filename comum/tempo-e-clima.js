@@ -37,7 +37,8 @@
       ["monitor-de-secas", "Monitor de Secas", "Situação da seca nos municípios."],
       ["vegetacao", "Monitoramento da vegetação", "Saúde da vegetação por satélite."],
       ["agrometeorologia", "Agrometeorologia", "Boletim semanal, zoneamento e clima para a agricultura."]] },
-    { id: "clima", nome: "Clima: próximos meses", cor: "#6d28d9", ic: "M4 19h16M6 16l4-5 3 3 5-7", perg: "Como devem ser os próximos 1 a 3 meses?", itens: [
+    { id: "clima", nome: "Clima", cor: "#6d28d9", ic: "M4 19h16M6 16l4-5 3 3 5-7", perg: "Qual é o clima normal da minha região e o que esperar nos próximos meses?", itens: [
+      ["normais-climatologicas", "Normais climatológicas", "Médias de 30 anos do INMET (1931-1960 a 1991-2020): mapas, gráficos e planilhas."],
       ["tendencia-climatica", "Tendência climática", "Chance de chuva e temperatura acima ou abaixo do normal."],
       ["oceanos-el-nino", "Oceanos, El Niño e La Niña", "Temperatura do mar e influência no clima da Bahia."]] }
   ];
