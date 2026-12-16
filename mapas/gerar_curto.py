@@ -1,0 +1,670 @@
+"""
+Mapas de CURTO PRAZO (0 a 72 h) — ECMWF × GFS × ICON — para o previsor do INEMA.
+
+Dois recortes:
+  ne  Bahia em destaque e vizinhança (0,25°), de 3 em 3 horas:
+      chuva em 3, 6 e 12 h · CAPE · CIN (só GFS) · índice de levantamento (LI, calculado) · índice K · Total Totals ·
+      cisalhamento 10 m–500 hPa · água precipitável · UR em 850 e 700 hPa (com vento) · UR e temperatura a 2 m · rajada
+  as  América do Sul (0,5°), de 6 em 6 horas:
+      pressão + vento em 850 hPa · linhas de corrente e convergência em 850 hPa · 500 hPa (geopotencial e vorticidade) ·
+      200 hPa (jato e divergência) · água precipitável + vento em 850 hPa · chuva em 6 h
+
+Fontes abertas: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS (NOMADS) e DWD ICON (open data).
+Não usa cartopy: os contornos vêm de paises_as.json (Natural Earth), uf_br.geojson e regioes_ba.geojson.
+
+Uso:
+  python gerar_curto.py --modelo gfs|ecmwf|icon --saida DIR [--ciclo AAAA-MM-DDTHHZ] [--horas 72]
+  python gerar_curto.py --juntar --saida DIR        (junta os curto_<modelo>.json em curto.json)
+Saída: DIR/<modelo>_<recorte>_<variável>_<HHH>.png e DIR/curto_<modelo>.json
+"""
+import argparse, datetime as dt, json, os, sys, tempfile, time, traceback, urllib.request, urllib.error, warnings
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.path import Path
+from matplotlib.patches import PathPatch
+from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
+from PIL import Image
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+warnings.filterwarnings("ignore", message="Some labels were manually removed")
+UA = {"User-Agent": "inema-meteorologia-mapas/1.0 (github actions)"}
+NOMES = {"ecmwf": "ECMWF IFS 0,25°", "gfs": "GFS 0,25°", "icon": "ICON 13 km"}
+
+# Grade de trabalho (0,25°): América do Sul e Atlântico tropical; o recorte "ne" é uma janela dela
+LON0, LON1, LAT0, LAT1 = -82.0, -20.0, -45.0, 10.0
+LONS = np.round(np.arange(LON0, LON1 + 0.001, 0.25), 2)
+LATS = np.round(np.arange(LAT0, LAT1 + 0.001, 0.25), 2)
+GLON, GLAT = np.meshgrid(LONS, LATS)
+REC = {
+    "ne": dict(ext=(-50.0, -33.5, -21.5, -6.5), passo=3, sub=1, fig=(7.4, 7.9)),
+    "as": dict(ext=(-82.0, -20.0, -45.0, 10.0), passo=6, sub=2, fig=(8.2, 8.4)),
+}
+DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def http_get(url, headers=None, tentativas=4, timeout=120):
+    h = dict(UA); h.update(headers or {})
+    erro = None
+    for i in range(tentativas):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise
+            erro = e
+        except Exception as e:  # noqa
+            erro = e
+        time.sleep(4 * (i + 1))
+    raise RuntimeError(f"falhou: {url} ({erro})")
+
+
+def existe(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def mensagens(raw):
+    import eccodes          # importado aqui para o desenho poder ser testado sem o ecCodes
+    f = tempfile.TemporaryFile()
+    f.write(raw); f.seek(0)
+    try:
+        while True:
+            gid = eccodes.codes_grib_new_from_file(f)
+            if gid is None:
+                break
+            try:
+                k = {n: eccodes.codes_get(gid, n) for n in ("shortName", "typeOfLevel", "level", "gridType")}
+                vals = eccodes.codes_get_values(gid)
+                if k["gridType"] == "regular_ll":
+                    ni, nj = eccodes.codes_get(gid, "Ni"), eccodes.codes_get(gid, "Nj")
+                    lats = eccodes.codes_get_array(gid, "distinctLatitudes")
+                    lons = eccodes.codes_get_array(gid, "distinctLongitudes")
+                    vals = vals.reshape(nj, ni)
+                    miss = eccodes.codes_get(gid, "missingValue")
+                    vals = np.where(vals == miss, np.nan, vals)
+                    yield k, vals, lats, lons
+                else:
+                    yield k, vals, None, None
+            finally:
+                eccodes.codes_release(gid)
+    finally:
+        f.close()
+
+
+def regular_para_alvo(vals, lats, lons):
+    lons = np.where(lons > 180, lons - 360, lons)
+    oy = np.argsort(lats); ox = np.argsort(lons)
+    lats_s, lons_s, v = lats[oy], lons[ox], vals[np.ix_(oy, ox)]
+    iy = np.clip(np.searchsorted(lats_s, LATS - 0.01), 0, len(lats_s) - 1)
+    ix = np.clip(np.searchsorted(lons_s, LONS - 0.01), 0, len(lons_s) - 1)
+    return v[np.ix_(iy, ix)].astype(np.float32)
+
+
+# ======================================================================= MODELOS
+# Cada modelo devolve F[(nome, passo)] na grade de trabalho, com nomes e unidades padronizados:
+#   tp mm acumulado desde o início · cape J/kg · cin J/kg · pw mm · gust m/s · t2, td2 °C · ps, msl hPa
+#   u10 v10 m/s · t850 t700 t500 °C · rh850 rh700 % · u/v 850 700 500 200 m/s · z500 m
+
+# ---------------------------------------------------------------- ECMWF
+def ecmwf_url(ciclo, passo, ext):
+    d = ciclo.strftime("%Y%m%d"); h = ciclo.strftime("%H")
+    return f"https://data.ecmwf.int/forecasts/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{passo}h-oper-fc.{ext}"
+
+
+ECMWF_PEDIDOS = [  # (param, levtype, nível, nome padronizado, fator, soma)
+    ("tp", "sfc", None, "tp", 1000.0, 0), ("mucape", "sfc", None, "cape", 1, 0), ("tcwv", "sfc", None, "pw", 1, 0),
+    ("10fg", "sfc", None, "gust", 1, 0), ("2t", "sfc", None, "t2", 1, -273.15), ("2d", "sfc", None, "td2", 1, -273.15),
+    ("sp", "sfc", None, "ps", 0.01, 0), ("msl", "sfc", None, "msl", 0.01, 0), ("10u", "sfc", None, "u10", 1, 0),
+    ("10v", "sfc", None, "v10", 1, 0),
+    ("t", "pl", 850, "t850", 1, -273.15), ("t", "pl", 700, "t700", 1, -273.15), ("t", "pl", 500, "t500", 1, -273.15),
+    ("r", "pl", 850, "rh850", 1, 0), ("r", "pl", 700, "rh700", 1, 0), ("gh", "pl", 500, "z500", 1, 0),
+] + [(c, "pl", lv, f"{c}{lv}", 1, 0) for lv in (850, 700, 500, 200) for c in ("u", "v")]
+
+
+def ecmwf_passo(ciclo, p):
+    idx = http_get(ecmwf_url(ciclo, p, "index")).decode().splitlines()
+    out = {}
+    for linha in idx:
+        j = json.loads(linha)
+        for par, lt, lv, nome, fat, soma in ECMWF_PEDIDOS:
+            if j.get("param") == par and j.get("levtype") == lt and (lv is None or str(j.get("levelist")) == str(lv)):
+                a, n = int(j["_offset"]), int(j["_length"])
+                raw = http_get(ecmwf_url(ciclo, p, "grib2"), {"Range": f"bytes={a}-{a + n - 1}"})
+                for k, vals, la, lo in mensagens(raw):
+                    out[nome] = regular_para_alvo(vals, la, lo) * fat + soma
+    return out
+
+
+def modelo_ecmwf(ciclo, passos):
+    F = {}
+    with ThreadPoolExecutor(6) as ex:
+        for p, d in zip(passos, ex.map(lambda p: ecmwf_passo(ciclo, p), passos)):
+            for nome, v in d.items():
+                F[(nome, p)] = v
+    if ("tp", 0) not in F:
+        F[("tp", 0)] = np.zeros(GLON.shape, np.float32)
+    return F
+
+
+# ---------------------------------------------------------------- GFS
+def gfs_idx(ciclo, passo):
+    d = ciclo.strftime("%Y%m%d"); h = ciclo.strftime("%H")
+    return f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{passo:03d}.idx"
+
+
+GFS_VARS = ["APCP", "CAPE", "CIN", "PWAT", "GUST", "TMP", "DPT", "RH", "PRES", "UGRD", "VGRD", "PRMSL", "HGT"]
+GFS_NIVEIS = ["surface", "2_m_above_ground", "10_m_above_ground", "mean_sea_level", "850_mb", "700_mb", "500_mb",
+              "200_mb", "entire_atmosphere_%28considered_as_a_single_layer%29"]
+GFS_MAPA = {  # (shortName, typeOfLevel, nível) -> (nome, fator, soma)
+    ("tp", "surface", 0): ("apcp", 1, 0), ("cape", "surface", 0): ("cape", 1, 0), ("cin", "surface", 0): ("cin", 1, 0),
+    ("pwat", "atmosphereSingleLayer", 0): ("pw", 1, 0), ("pwat", "entireAtmosphere", 0): ("pw", 1, 0),
+    ("gust", "surface", 0): ("gust", 1, 0), ("i10fg", "surface", 0): ("gust", 1, 0),
+    ("2t", "heightAboveGround", 2): ("t2", 1, -273.15), ("2d", "heightAboveGround", 2): ("td2", 1, -273.15),
+    ("sp", "surface", 0): ("ps", 0.01, 0), ("prmsl", "meanSea", 0): ("msl", 0.01, 0),
+    ("10u", "heightAboveGround", 10): ("u10", 1, 0), ("10v", "heightAboveGround", 10): ("v10", 1, 0),
+    ("t", "isobaricInhPa", 850): ("t850", 1, -273.15), ("t", "isobaricInhPa", 700): ("t700", 1, -273.15),
+    ("t", "isobaricInhPa", 500): ("t500", 1, -273.15), ("r", "isobaricInhPa", 850): ("rh850", 1, 0),
+    ("r", "isobaricInhPa", 700): ("rh700", 1, 0), ("gh", "isobaricInhPa", 500): ("z500", 1, 0),
+}
+for _lv in (850, 700, 500, 200):
+    GFS_MAPA[("u", "isobaricInhPa", _lv)] = (f"u{_lv}", 1, 0)
+    GFS_MAPA[("v", "isobaricInhPa", _lv)] = (f"v{_lv}", 1, 0)
+
+
+def gfs_passo(ciclo, p):
+    d = ciclo.strftime("%Y%m%d"); h = ciclo.strftime("%H")
+    q = [f"dir=%2Fgfs.{d}%2F{h}%2Fatmos", f"file=gfs.t{h}z.pgrb2.0p25.f{p:03d}"]
+    q += [f"var_{v}=on" for v in GFS_VARS] + [f"lev_{n}=on" for n in GFS_NIVEIS]
+    q += ["subregion=", "toplat=11", "leftlon=277", "rightlon=341", "bottomlat=-46"]
+    raw = http_get("https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?" + "&".join(q))
+    out = {}
+    for k, vals, la, lo in mensagens(raw):
+        m = GFS_MAPA.get((k["shortName"], k["typeOfLevel"], int(k["level"])))
+        if m:
+            out[m[0]] = regular_para_alvo(vals, la, lo) * m[1] + m[2]
+    return out
+
+
+def modelo_gfs(ciclo, passos):
+    F, brutos = {}, {}
+    def um(p):
+        time.sleep(0.5)
+        return gfs_passo(ciclo, p)
+    with ThreadPoolExecutor(3) as ex:
+        for p, d in zip(passos, ex.map(um, passos)):
+            brutos[p] = d
+            for nome, v in d.items():
+                if nome != "apcp":
+                    F[(nome, p)] = v
+    # chuva acumulada: o "balde" do GFS zera a cada 6 h (f003 = 0–3 h, f006 = 0–6 h, f009 = 6–9 h ...)
+    F[("tp", 0)] = np.zeros(GLON.shape, np.float32)
+    for p in sorted(x for x in brutos if x > 0):
+        b = brutos[p].get("apcp")
+        ant = p - 3 if p % 6 == 3 else p - 6
+        if b is not None and ("tp", ant) in F:
+            F[("tp", p)] = F[("tp", ant)] + np.maximum(b, 0)
+    return F
+
+
+# ---------------------------------------------------------------- ICON
+ICON_BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p"
+
+
+def icon_url(ciclo, var, passo, nivel=None):
+    rodada = ciclo.strftime("%Y-%m-%dT%H") + "%3A00"
+    nivel_dir = f"/lvt1/100/lv1/{int(nivel) * 100}" if nivel else ""
+    return f"{ICON_BASE}/{var.upper()}{nivel_dir}/r/{rodada}/s/PT{passo:03d}H00M.grib2"
+
+
+def icon_valores(url):
+    raw = http_get(url)
+    for k, vals, la, lo in mensagens(raw):
+        return vals
+    raise RuntimeError("GRIB vazio: " + url)
+
+
+ICON_SUP = [("TOT_PREC", None, "tp", 1, 0), ("CAPE_ML", None, "cape", 1, 0), ("TQV", None, "pw", 1, 0),
+            ("VMAX_10M", None, "gust", 1, 0), ("T_2M", None, "t2", 1, -273.15), ("TD_2M", None, "td2", 1, -273.15),
+            ("PS", None, "ps", 0.01, 0), ("U_10M", None, "u10", 1, 0), ("V_10M", None, "v10", 1, 0),
+            ("T", 850, "t850", 1, -273.15), ("T", 700, "t700", 1, -273.15), ("T", 500, "t500", 1, -273.15),
+            ("RELHUM", 850, "rh850", 1, 0), ("RELHUM", 700, "rh700", 1, 0),
+            ("U", 850, "u850", 1, 0), ("V", 850, "v850", 1, 0), ("U", 700, "u700", 1, 0), ("V", 700, "v700", 1, 0),
+            ("U", 500, "u500", 1, 0), ("V", 500, "v500", 1, 0)]
+ICON_SIN = [("PMSL", None, "msl", 0.01, 0), ("U", 200, "u200", 1, 0), ("V", 200, "v200", 1, 0),
+            ("FI", 500, "z500", 1 / 9.80665, 0)]
+
+
+def modelo_icon(ciclo, passos):
+    clat = icon_valores(icon_url(ciclo, "CLAT", 0)); clon = icon_valores(icon_url(ciclo, "CLON", 0))
+    if np.nanmax(np.abs(clat)) <= 3.2:
+        clat, clon = np.degrees(clat), np.degrees(clon)
+    clon = np.where(clon > 180, clon - 360, clon)
+    sel = np.where((clon > LON0 - 1) & (clon < LON1 + 1) & (clat > LAT0 - 1) & (clat < LAT1 + 1))[0]
+    _, viz = cKDTree(np.c_[clon[sel], clat[sel]]).query(np.c_[GLON.ravel(), GLAT.ravel()], k=1)
+    mapa = sel[viz].reshape(GLON.shape)
+    tarefas = [(p,) + t for p in passos for t in ICON_SUP] + [(p,) + t for p in passos if p % 6 == 0 for t in ICON_SIN]
+    def um(t):
+        p, var, lv, nome, fat, soma = t
+        try:
+            return t, (icon_valores(icon_url(ciclo, var, p, lv))[mapa] * fat + soma).astype(np.float32)
+        except urllib.error.HTTPError:
+            return t, None
+    F = {}
+    with ThreadPoolExecutor(10) as ex:
+        for t, v in ex.map(um, tarefas):
+            if v is not None:
+                F[(t[3], t[0])] = v
+    if ("tp", 0) not in F:
+        F[("tp", 0)] = np.zeros(GLON.shape, np.float32)
+    return F
+
+
+# ======================================================================= DERIVADOS
+def ponto_orvalho(t, rh):
+    a, b = 17.625, 243.04
+    g = np.log(np.clip(rh, 1, 100) / 100.0) + a * t / (b + t)
+    return b * g / (a - g)
+
+
+def umidade_rel(t, td):
+    a, b = 17.625, 243.04
+    return np.clip(100 * np.exp(a * td / (b + td) - a * t / (b + t)), 0, 100)
+
+
+def es_hpa(T):
+    return 6.112 * np.exp(17.67 * (T - 273.15) / (T - 29.65))
+
+
+def li_superficie(t2, td2, ps, t500):
+    """Índice de levantamento da parcela de superfície (2 m) até 500 hPa: LI = T500 do ambiente − T500 da parcela."""
+    Rd, cp, Lv, eps = 287.04, 1005.7, 2.501e6, 0.622
+    T = t2 + 273.15; Td = np.minimum(td2, t2) + 273.15
+    Tl = 1.0 / (1.0 / (Td - 56.0) + np.log(T / Td) / 800.0) + 56.0          # Bolton (1980)
+    pl = ps * (Tl / T) ** (1 / 0.2854)
+    seco = pl <= 500.0
+    lp0 = np.log(np.where(seco, 600.0, pl)); lp1 = np.log(500.0); n = 24
+    dl = (lp1 - lp0) / n
+    def f(Tk, lp):
+        p = np.exp(lp); e = es_hpa(Tk); rs = eps * e / np.maximum(p - e, 1.0)
+        return (Rd * Tk + Lv * rs) / (cp + Lv * Lv * rs * eps / (Rd * Tk * Tk))
+    Tp, lp = Tl.copy(), lp0.copy()
+    for _ in range(n):                                                        # Runge-Kutta 2
+        k1 = f(Tp, lp); k2 = f(Tp + 0.5 * dl * k1, lp + 0.5 * dl)
+        Tp = Tp + dl * k2; lp = lp + dl
+    Tp = np.where(seco, T * (500.0 / ps) ** 0.2854, Tp)
+    return (t500 + 273.15) - Tp
+
+
+def suaviza(c, s=1.5):
+    c = np.where(np.isfinite(c), c, np.nanmean(c))
+    return gaussian_filter(c, s)
+
+
+def div_vort(u, v):
+    R = 6.371e6; d = np.radians(0.25)
+    u, v = suaviza(u), suaviza(v)
+    cosf = np.cos(np.radians(GLAT))
+    dudx = np.gradient(u, axis=1) / (R * cosf * d); dvdx = np.gradient(v, axis=1) / (R * cosf * d)
+    dudy = np.gradient(u * cosf, axis=0) / (R * cosf * d); dvdy = np.gradient(v * cosf, axis=0) / (R * cosf * d)
+    return (dudx + dvdy) * 1e5, (dvdx - dudy) * 1e5
+
+
+def campos(F, p):
+    """Produtos de um passo. Devolve {(recorte, variável): dict(c=campo, ...camadas extras)}."""
+    g = lambda n, q=p: F.get((n, q))
+    P = {}
+    # ---- chuva
+    for h, nome in ((3, "chuva3"), (6, "chuva6"), (12, "chuva12")):
+        if p >= h and p % h == 0 and g("tp") is not None and g("tp", p - h) is not None:
+            c = np.maximum(g("tp") - g("tp", p - h), 0)
+            P[("ne", nome)] = dict(c=c)
+            if nome == "chuva6":
+                P[("as", "chuva6")] = dict(c=c, msl=g("msl"))
+    # ---- instabilidade e umidade
+    vento850 = (g("u850"), g("v850")) if g("u850") is not None else None
+    if g("cape") is not None:
+        P[("ne", "cape")] = dict(c=np.maximum(g("cape"), 0), vec=vento850)
+    if g("cin") is not None:
+        P[("ne", "cin")] = dict(c=np.minimum(g("cin"), 0))
+    if all(g(n) is not None for n in ("t850", "t700", "t500", "rh850", "rh700")):
+        td850, td700 = ponto_orvalho(g("t850"), g("rh850")), ponto_orvalho(g("t700"), g("rh700"))
+        P[("ne", "k")] = dict(c=(g("t850") - g("t500")) + td850 - (g("t700") - td700))
+        P[("ne", "tt")] = dict(c=g("t850") + td850 - 2 * g("t500"))
+    if all(g(n) is not None for n in ("t2", "td2", "ps", "t500")):
+        P[("ne", "li")] = dict(c=li_superficie(g("t2"), g("td2"), g("ps"), g("t500")))
+    if all(g(n) is not None for n in ("u500", "v500", "u10", "v10")):
+        du, dv = g("u500") - g("u10"), g("v500") - g("v10")
+        P[("ne", "cis")] = dict(c=np.hypot(du, dv), vec=(du, dv))
+    if g("pw") is not None:
+        P[("ne", "pw")] = dict(c=g("pw"), vec=vento850)
+        if p % 6 == 0:
+            P[("as", "pw")] = dict(c=g("pw"), vec=vento850)
+    if g("rh850") is not None:
+        P[("ne", "ur850")] = dict(c=g("rh850"), vec=vento850)
+    if g("rh700") is not None:
+        P[("ne", "ur700")] = dict(c=g("rh700"), vec=(g("u700"), g("v700")) if g("u700") is not None else None)
+    if g("t2") is not None:
+        P[("ne", "t2")] = dict(c=g("t2"), vec=(g("u10"), g("v10")) if g("u10") is not None else None)
+        if g("td2") is not None:
+            P[("ne", "ur2")] = dict(c=umidade_rel(g("t2"), g("td2")))
+    if g("gust") is not None and p > 0:
+        P[("ne", "rajada")] = dict(c=g("gust") * 3.6)
+    # ---- sinóticas (América do Sul, 6 em 6 h)
+    if p % 6 == 0:
+        if g("msl") is not None and vento850:
+            P[("as", "pnmm850")] = dict(c=np.hypot(*vento850), msl=g("msl"), sl=vento850)
+            dv, _ = div_vort(*vento850)
+            P[("as", "sl850")] = dict(c=dv, sl=vento850)
+        if g("z500") is not None and g("u500") is not None:
+            _, vo = div_vort(g("u500"), g("v500"))
+            P[("as", "z500")] = dict(c=vo, z=g("z500"), vec=(g("u500"), g("v500")))
+        if g("u200") is not None:
+            dv, _ = div_vort(g("u200"), g("v200"))
+            P[("as", "j200")] = dict(c=np.hypot(g("u200"), g("v200")), sl=(g("u200"), g("v200")), div=dv)
+    return P
+
+
+# ======================================================================= ESTILOS
+CHUVA_CORES = ["#d7f0d0", "#a6dba0", "#5aae61", "#1b7837", "#4fb3d9", "#1f78b4", "#08519c",
+               "#6a51a3", "#8e44ad", "#c51b7d", "#7a0177"]
+VAR = {
+    # recorte Bahia e vizinhança
+    "chuva3": dict(rot="Chuva em 3 h (mm)", grupo="Chuva", niveis=[0.5, 1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100], cores=CHUVA_CORES),
+    "chuva6": dict(rot="Chuva em 6 h (mm)", grupo="Chuva", niveis=[0.5, 1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100], cores=CHUVA_CORES),
+    "chuva12": dict(rot="Chuva em 12 h (mm)", grupo="Chuva", niveis=[1, 2, 5, 10, 15, 20, 30, 40, 50, 70, 100, 150], cores=CHUVA_CORES),
+    "cape": dict(rot="CAPE (J/kg) · vento em 850 hPa", grupo="Convecção", niveis=[100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000], cmap="YlOrRd"),
+    "cin": dict(rot="CIN (J/kg) — inibição da convecção", grupo="Convecção", niveis=[-500, -300, -200, -100, -50, -25, -10], cmap="Blues_r", ext="min"),
+    "li": dict(rot="Índice de levantamento LI (°C) — negativo = instável", grupo="Convecção", niveis=[-8, -6, -4, -2, 0, 2, 4, 6, 8], cmap="RdBu", ext="both"),
+    "k": dict(rot="Índice K (°C)", grupo="Convecção", niveis=[20, 24, 28, 30, 32, 34, 36, 38, 40, 42], cmap="YlOrRd"),
+    "tt": dict(rot="Total Totals (°C)", grupo="Convecção", niveis=[40, 42, 44, 46, 48, 50, 52, 54, 56], cmap="YlOrRd"),
+    "cis": dict(rot="Cisalhamento 10 m–500 hPa (≈0–6 km, m/s)", grupo="Convecção", niveis=[5, 10, 15, 20, 25, 30, 35, 40], cmap="PuRd"),
+    "pw": dict(rot="Água precipitável (mm) · vento em 850 hPa", grupo="Umidade e temperatura", niveis=[10, 20, 30, 35, 40, 45, 50, 55, 60, 65, 70], cmap="YlGnBu"),
+    "ur850": dict(rot="Umidade relativa em 850 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
+    "ur700": dict(rot="Umidade relativa em 700 hPa (%) · vento", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
+    "ur2": dict(rot="Umidade relativa a 2 m (%)", grupo="Umidade e temperatura", niveis=list(range(10, 101, 10)), cmap="BrBG", ext="neither"),
+    "t2": dict(rot="Temperatura a 2 m (°C) · vento a 10 m", grupo="Umidade e temperatura", niveis=list(range(10, 41, 2)), cmap="turbo", ext="both"),
+    "rajada": dict(rot="Rajada a 10 m (km/h)", grupo="Vento", niveis=[20, 30, 40, 50, 60, 70, 80, 90, 100], cmap="YlOrRd"),
+    # recorte América do Sul
+    "pnmm850": dict(rot="Pressão ao nível do mar (hPa) · vento em 850 hPa (m/s)", grupo="Sinótico", niveis=list(range(0, 26, 2)), cmap="YlGnBu"),
+    "sl850": dict(rot="Linhas de corrente e divergência em 850 hPa (10⁻⁵ s⁻¹) — verde = convergência", grupo="Sinótico",
+                  niveis=[-6, -4, -3, -2, -1, 1, 2, 3, 4, 6], cores=["#00441b", "#1b7837", "#5aae61", "#a6dba0", "#d9f0d3", "#ffffff",
+                                                                     "#f6e8c3", "#dfc27d", "#bf812d", "#8c510a", "#543005"], ext="both"),
+    "z500": dict(rot="500 hPa: geopotencial (dam) e vorticidade relativa (10⁻⁵ s⁻¹) — azul = ciclônica", grupo="Sinótico",
+                 niveis=[-8, -6, -4, -2, -1, 1, 2, 4, 6, 8], cores=["#053061", "#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#ffffff",
+                                                                   "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#67001f"], ext="both"),
+    "j200": dict(rot="200 hPa: jato (m/s), linhas de corrente e divergência (vermelho, 10⁻⁵ s⁻¹)", grupo="Sinótico",
+                 niveis=[30, 40, 50, 60, 70, 80], cmap="PuRd"),
+}
+VAR_AS = {"pw": VAR["pw"], "chuva6": dict(VAR["chuva6"], rot="Chuva em 6 h (mm) · pressão ao nível do mar (hPa)")}
+BRANCO_NEUTRO = {"sl850", "z500"}          # faixa central (−1 a 1) fica sem cor
+
+
+def estilo(rec, var):
+    return VAR_AS.get(var, VAR[var]) if rec == "as" else VAR[var]
+
+
+def norma(est):
+    nv = est["niveis"]; ext = est.get("ext", "max")
+    if "cores" in est:
+        cores = est["cores"]
+        cm = ListedColormap(cores[1:-1] if ext == "both" else (cores[1:] if ext == "min" else cores[:len(nv) - 1]))
+        if ext in ("both", "min"):
+            cm.set_under(cores[0])
+        cm.set_over(cores[-1])
+    else:
+        base = plt.get_cmap(est["cmap"])
+        n = len(nv) - 1 + (ext in ("both", "max")) + (ext in ("both", "min"))
+        cs = [base(x) for x in np.linspace(0.08, 0.95, n)]
+        ini = 1 if ext in ("both", "min") else 0
+        cm = ListedColormap(cs[ini:ini + len(nv) - 1])
+        if ext in ("both", "min"):
+            cm.set_under(cs[0])
+        if ext in ("both", "max"):
+            cm.set_over(cs[-1])
+    return cm, BoundaryNorm(nv, cm.N), ext
+
+
+# ======================================================================= DESENHO
+def aneis_geo(geom):
+    polis = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+    return [np.array(anel) for poli in polis for anel in poli]
+
+
+def carregar_geo():
+    G = {}
+    with open(os.path.join(AQUI, "paises_as.json"), encoding="utf-8") as f:
+        G["paises"] = [np.array(a) for a in json.load(f)["aneis"]]
+    with open(os.path.join(AQUI, "uf_br.geojson"), encoding="utf-8") as f:
+        ufs = json.load(f)["features"]
+    G["ufs"] = [a for ft in ufs for a in aneis_geo(ft["geometry"])]
+    G["bahia"] = [a for ft in ufs if ft["properties"].get("nome") == "Bahia" for a in aneis_geo(ft["geometry"])]
+    with open(os.path.join(AQUI, "regioes_ba.geojson"), encoding="utf-8") as f:
+        G["regioes"] = [a for ft in json.load(f)["features"] for a in aneis_geo(ft["geometry"])]
+    return G
+
+
+CID_NE = [("Salvador", -38.50, -12.97), ("Juazeiro", -40.50, -9.41), ("Barreiras", -45.00, -12.15),
+          ("V. da Conquista", -40.84, -14.86), ("Ilhéus", -39.05, -14.79), ("B. J. da Lapa", -43.42, -13.25),
+          ("Irecê", -41.86, -11.30), ("T. de Freitas", -39.74, -17.54), ("Paulo Afonso", -38.21, -9.40),
+          ("Aracaju", -37.07, -10.91), ("Maceió", -35.74, -9.67), ("Recife", -34.88, -8.05), ("Palmas", -48.33, -10.18),
+          ("Montes Claros", -43.86, -16.73), ("Brasília", -47.88, -15.79), ("Belo Horizonte", -43.94, -19.92),
+          ("Vitória", -40.31, -20.32)]
+CID_AS = [("Salvador", -38.50, -12.97), ("Brasília", -47.88, -15.79), ("Manaus", -60.02, -3.12),
+          ("Rio de Janeiro", -43.20, -22.91), ("Porto Alegre", -51.23, -30.03), ("Recife", -34.88, -8.05)]
+
+
+def area_assinada(a):
+    return 0.5 * np.sum(a[:-1, 0] * a[1:, 1] - a[1:, 0] * a[:-1, 1])
+
+
+class Mapa:
+    """Figura de um recorte com as camadas fixas desenhadas uma só vez; cada mapa só troca o campo e os títulos."""
+
+    def __init__(self, rec, G):
+        self.rec = rec
+        r = REC[rec]; x0, x1, y0, y1 = r["ext"]
+        self.ext = r["ext"]
+        self.fig = plt.figure(figsize=r["fig"], dpi=110)
+        ax = self.fig.add_axes([0.025, 0.125, 0.95, 0.795])
+        self.ax = ax
+        ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
+        ax.set_aspect(1 / np.cos(np.radians((y0 + y1) / 2)))
+        ax.set_facecolor("#e6e8eb")
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_edgecolor("#888"); s.set_linewidth(0.6)
+        for a in G["paises"]:
+            ax.fill(a[:, 0], a[:, 1], facecolor="#f4f3ee", edgecolor="none", zorder=0)
+        if rec == "ne":   # véu claro fora da Bahia: o entorno aparece, mas a Bahia fica em destaque
+            ret = np.array([[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1], [x0 - 1, y0 - 1]])
+            verts, codes = [], []
+            for anel in [ret] + G["bahia"]:
+                anel = anel if (area_assinada(anel) > 0) == (anel is ret) else anel[::-1]
+                verts += anel.tolist(); codes += [Path.MOVETO] + [Path.LINETO] * (len(anel) - 2) + [Path.CLOSEPOLY]
+            ax.add_patch(PathPatch(Path(verts, codes), facecolor="white", edgecolor="none", alpha=0.5, zorder=4))
+            for a in G["regioes"]:
+                ax.plot(a[:, 0], a[:, 1], color="#555", lw=0.35, zorder=5)
+        for a in G["paises"]:
+            ax.plot(a[:, 0], a[:, 1], color="#444", lw=0.7, zorder=6)
+        for a in G["ufs"]:
+            ax.plot(a[:, 0], a[:, 1], color="#7a7a7a", lw=0.45, zorder=6)
+        for a in G["bahia"]:
+            ax.plot(a[:, 0], a[:, 1], color="#111", lw=1.5 if rec == "ne" else 0.9, zorder=7)
+        for nome, lo, la in (CID_NE if rec == "ne" else CID_AS):
+            ax.plot(lo, la, "o", ms=2.6, color="#111", zorder=9)
+            ax.text(lo + 0.12 * (1 if rec == "ne" else 3), la + 0.1, nome, fontsize=6.3, color="#111", zorder=9,
+                    bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.55))
+        self.cax = self.fig.add_axes([0.07, 0.075, 0.86, 0.02])
+        self.t1 = self.fig.text(0.025, 0.968, "", fontsize=10.5, fontweight="bold", va="top")
+        self.t2 = self.fig.text(0.025, 0.937, "", fontsize=8.3, color="#333", va="top")
+        self.fig.text(0.975, 0.012, "INEMA · ECMWF Open Data (CC-BY-4.0), NOAA GFS, DWD ICON", fontsize=6, color="#777", ha="right")
+        sub = r["sub"]
+        x = (LONS >= x0 - 1) & (LONS <= x1 + 1); y = (LATS >= y0 - 1) & (LATS <= y1 + 1)
+        self.ix = np.where(x)[0][::sub]; self.iy = np.where(y)[0][::sub]
+        self.lons, self.lats = LONS[self.ix], LATS[self.iy]
+
+    def corta(self, c):
+        return None if c is None else np.asarray(c)[np.ix_(self.iy, self.ix)]
+
+    def desenha(self, var, P, t1, t2, arq):
+        est = estilo(self.rec, var)
+        ax, din = self.ax, []
+        cm, nrm, ext = norma(est)
+        c = self.corta(P["c"])
+        if var in BRANCO_NEUTRO:        # faixa central (−1 a 1) sem cor: aparece o fundo
+            c = np.where(np.abs(c) < 1, np.nan, c)
+        cs = ax.contourf(self.lons, self.lats, c, levels=est["niveis"], cmap=cm, norm=nrm, extend=ext, zorder=2,
+                         alpha=0.92 if self.rec == "as" else 1)
+        din.append(cs)
+        if P.get("msl") is not None:
+            m = gaussian_filter(np.nan_to_num(self.corta(P["msl"]), nan=1013.0), 2 / REC[self.rec]["sub"] + 0.5)
+            cl = ax.contour(self.lons, self.lats, m, levels=np.arange(980, 1040, 2), colors="#b30000", linewidths=0.8, zorder=8)
+            din += list(ax.clabel(cl, fmt="%d", fontsize=6.5, inline=True)) + [cl]
+        if P.get("z") is not None:
+            z = gaussian_filter(self.corta(P["z"]) / 10.0, 1.0)
+            cl = ax.contour(self.lons, self.lats, z, levels=np.arange(540, 600, 3), colors="#222", linewidths=0.8, zorder=8)
+            din += list(ax.clabel(cl, fmt="%d", fontsize=6.5, inline=True)) + [cl]
+            if np.nanmax(z) >= 588:
+                c588 = ax.contour(self.lons, self.lats, z, levels=[588], colors="#d00", linewidths=1.6, zorder=8)
+                din.append(c588)
+        if P.get("div") is not None:
+            dvv = gaussian_filter(self.corta(P["div"]), 1.0)
+            cl = ax.contour(self.lons, self.lats, dvv, levels=[2, 4, 6], colors="#c00000", linewidths=0.9, zorder=8)
+            din.append(cl)
+        if P.get("sl") is not None:
+            u, v = self.corta(P["sl"][0]), self.corta(P["sl"][1])
+            sp = ax.streamplot(self.lons, self.lats, np.nan_to_num(u), np.nan_to_num(v), density=2.0, color="#333",
+                               linewidth=0.55, arrowsize=0.7, zorder=7)
+            din += [sp.lines, sp.arrows]
+        if P.get("vec") is not None and P["vec"][0] is not None:
+            k = 6 if self.rec == "ne" else 4
+            u, v = self.corta(P["vec"][0])[::k, ::k], self.corta(P["vec"][1])[::k, ::k]
+            lo, la = np.meshgrid(self.lons[::k], self.lats[::k])
+            b = ax.barbs(lo, la, u * 1.9438, v * 1.9438, length=4.6, linewidth=0.5, color="#222", zorder=8,
+                         flip_barb=la < 0, sizes=dict(emptybarb=0.0))
+            din.append(b)
+        self.cax.cla()
+        cb = self.fig.colorbar(cs, cax=self.cax, orientation="horizontal", ticks=est["niveis"])
+        cb.set_label(est["rot"] + (" · barbelas em nós" if P.get("vec") is not None and P["vec"][0] is not None else ""), fontsize=8.3)
+        cb.ax.tick_params(labelsize=7.5)
+        self.t1.set_text(t1); self.t2.set_text(t2)
+        self.fig.canvas.draw()
+        img = Image.fromarray(np.asarray(self.fig.canvas.buffer_rgba())[..., :3])
+        img.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(arq, optimize=False)
+        for a in din:
+            try:
+                a.remove()
+            except Exception:  # noqa
+                pass
+
+
+def rotulo_hora(ciclo, p):
+    v = ciclo + dt.timedelta(hours=p); loc = v - dt.timedelta(hours=3)
+    return f"{DIAS_SEMANA[loc.weekday()]} {loc:%d/%m} {loc:%H}h (hora da Bahia) · {v:%H} UTC · +{p} h"
+
+
+# ======================================================================= RODADA
+def disponivel(modelo, c, h):
+    d, hh = c.strftime("%Y%m%d"), c.strftime("%H")
+    if modelo == "ecmwf":
+        return existe(ecmwf_url(c, h, "index"))
+    if modelo == "gfs":
+        return existe(gfs_idx(c, h))
+    return existe(icon_url(c, "T_2M", h)) and existe(icon_url(c, "CLAT", 0))
+
+
+def escolhe_ciclo(h):
+    agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
+    base = agora.replace(hour=12 if agora.hour >= 12 else 0)
+    for i in range(4):
+        c = base - dt.timedelta(hours=12 * i)
+        if all(disponivel(m, c, h) for m in NOMES):
+            return c
+    raise RuntimeError("nenhuma rodada comum com " + str(h) + " h disponível")
+
+
+def gerar(modelo, ciclo, horas, saida):
+    G = carregar_geo()
+    passos = list(range(0, horas + 1, 3))
+    log(f"{modelo}: baixando rodada {ciclo:%d/%m %HZ}, {len(passos)} passos")
+    t0 = time.time()
+    F = {"ecmwf": modelo_ecmwf, "gfs": modelo_gfs, "icon": modelo_icon}[modelo](ciclo, passos)
+    log(f"{modelo}: download em {time.time() - t0:.0f} s, {len(F)} campos")
+    mapas = {r: Mapa(r, G) for r in REC}
+    rod = f"rodada {ciclo:%d/%m %H} UTC"
+    feitos = {"ne": {}, "as": {}}
+    t0 = time.time()
+    for p in passos:
+        for (rec, var), P in campos(F, p).items():
+            if p % REC[rec]["passo"]:
+                continue
+            arq = f"{modelo}_{rec}_{var}_{p:03d}.png"
+            try:
+                mapas[rec].desenha(var, P, f"{NOMES[modelo]} · {estilo(rec, var)['rot']}",
+                                   f"{rotulo_hora(ciclo, p)} · {rod}", os.path.join(saida, arq))
+                feitos[rec].setdefault(var, []).append(p)
+            except Exception as e:  # noqa
+                log(f"falhou {arq}: {type(e).__name__}: {e}")
+    n = sum(len(v) for r in feitos.values() for v in r.values())
+    log(f"{modelo}: {n} mapas em {time.time() - t0:.0f} s")
+    return {"modelo": modelo, "rodada": ciclo.strftime("%Y-%m-%dT%HZ"), "horas": horas, "mapas": feitos}
+
+
+def juntar(saida):
+    J = {"gerado_em": dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
+         "modelos": {}, "erros": {},
+         "variaveis": {k: {"rot": v["rot"], "grupo": v["grupo"]} for k, v in VAR.items()},
+         "recortes": {"ne": {"nome": "Bahia e vizinhança", "passo": 3}, "as": {"nome": "América do Sul", "passo": 6}}}
+    for m in NOMES:
+        arq = os.path.join(saida, f"curto_{m}.json")
+        if not os.path.exists(arq):
+            J["erros"][m] = "não gerado nesta atualização"; continue
+        with open(arq, encoding="utf-8") as f:
+            d = json.load(f)
+        if d.get("erro"):
+            J["erros"][m] = d["erro"]
+        if d.get("mapas") and any(d["mapas"].values()):
+            J["modelos"][m] = {k: d[k] for k in ("rodada", "horas", "mapas")}
+    with open(os.path.join(saida, "curto.json"), "w", encoding="utf-8") as f:
+        json.dump(J, f, ensure_ascii=False, separators=(",", ":"))
+    log("curto.json:", list(J["modelos"]), J["erros"])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--modelo", choices=list(NOMES))
+    ap.add_argument("--saida", default="saida")
+    ap.add_argument("--ciclo")
+    ap.add_argument("--horas", type=int, default=72)
+    ap.add_argument("--juntar", action="store_true")
+    a = ap.parse_args()
+    os.makedirs(a.saida, exist_ok=True)
+    if a.juntar:
+        return juntar(a.saida)
+    res = {"modelo": a.modelo}
+    try:
+        ciclo = dt.datetime.strptime(a.ciclo, "%Y-%m-%dT%HZ") if a.ciclo else escolhe_ciclo(a.horas)
+        res = gerar(a.modelo, ciclo, a.horas, a.saida)
+    except Exception as e:  # noqa
+        traceback.print_exc()
+        res["erro"] = f"{type(e).__name__}: {e}"[:300]
+    with open(os.path.join(a.saida, f"curto_{a.modelo}.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()
