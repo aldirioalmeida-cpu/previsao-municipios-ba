@@ -132,10 +132,10 @@
   var GRUPOS_NE = ["Chuva", "Convecção", "Umidade e temperatura", "Vento"];
   var VARS_AS = [["pnmm850", "Pressão e vento em 850 hPa"], ["sl850", "Linhas de corrente e convergência em 850 hPa"],
                  ["z500", "500 hPa: geopotencial e vorticidade"], ["j200", "200 hPa: jato e divergência"],
-                 ["pw", "Água precipitável + vento em 850 hPa"], ["chuva6", "Chuva em 6 h + pressão"]];
+                 ["pw", "Água precipitável + vento em 850 hPa"], ["te850", "θe (temperatura potencial equivalente) + vento em 850 hPa"],["chuva6", "Chuva em 6 h + pressão"]];
   var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", chuva24: "Chuva em 24 h (9h a 9h)", cape: "CAPE", cin: "CIN (só GFS)",
                    li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", cis: "Cisalhamento 10 m–500 hPa",
-                   pw: "Água precipitável", ur850: "Umidade em 850 hPa", ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
+                   pw: "Água precipitável", ur850: "Umidade em 850 hPa", te850: "Temperatura potencial equivalente (θe) em 850 hPa",ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
                    t2: "Temperatura a 2 m", rajada: "Rajada a 10 m" };
   var FALTA = { cin: "Este modelo não publica a CIN nos dados abertos; ela está disponível só no GFS." };
   // Situações de previsão: trocam recorte, variável e horário de uma vez. hora = hora UTC preferida (null = mantém)
