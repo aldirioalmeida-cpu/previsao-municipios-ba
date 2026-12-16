@@ -72,9 +72,10 @@
     "#inema-mod kbd{font:inherit;font-size:.8rem;border:1px solid #b9c3cd;border-bottom-width:2px;border-radius:4px;padding:0 .3rem;background:#f7f9fb;color:var(--tx)}",
     "#inema-mod .im-copiar{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:.35rem .7rem;min-height:34px;cursor:pointer;font-size:.875rem;color:var(--az)}",
     "@media (max-width:1000px){#inema-mod .im-grade.c3,#inema-mod .im-grade.c5,#inema-mod .im-grade.c2{grid-template-columns:minmax(0,1fr)}}",
-    "@media (max-width:760px){#inema-mod .im-tempo{position:static}#inema-mod .im-tempo .im-hora{min-width:0;flex:1 1 100%}}"
+    "@media (max-width:760px){#inema-mod .im-tempo{padding:.35rem .5rem;gap:.25rem .5rem;margin:.6rem -.25rem .2rem}#inema-mod .im-tempo .im-hora{min-width:0;flex:1 1 100%;order:-1;font-size:.9rem}#inema-mod .im-tempo .im-hora span{display:inline;margin-left:.4rem}#inema-mod .im-tempo label.im-nota{display:none}#inema-mod .im-tempo input[type=range]{min-width:0;flex:1 1 120px}}"
   ].join("\n");
-  var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  var st = document.createElement("style"); st.textContent = css + "\n#inema-mod:focus{outline:none}"; document.head.appendChild(st);
+  raiz.tabIndex = -1;   // um clique em qualquer parte do painel põe o foco nele e liga os atalhos de teclado
 
   raiz.innerHTML =
     "<h2>Mapas dos modelos</h2>" +
@@ -98,10 +99,13 @@
   function dataRod(r) { var m = r && r.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4])) : null; }
   function pad(n) { return ("0" + n).slice(-2); }
   function botoes(id, itens, atual, attr) {
-    $(id).innerHTML = itens.map(function (it) {
+    // os botões são recriados a cada desenho: guarda qual tinha o foco para devolvê-lo (antes o foco caía para o início da página)
+    var cx = $(id), ae = document.activeElement, foco = ae && cx.contains(ae) ? ae.getAttribute("data-" + attr) : null;
+    cx.innerHTML = itens.map(function (it) {
       return "<button type='button' data-" + attr + "='" + esc(it[0]) + "' aria-pressed='" + (String(it[0]) === String(atual)) + "'" +
         (it[2] ? " title='" + esc(it[2]) + "'" : "") + ">" + esc(it[1]) + "</button>";
     }).join("");
+    if (foco !== null) { var b = cx.querySelector("[data-" + attr + "='" + foco.replace(/'/g, "") + "']"); if (b) b.focus(); }
   }
   function caixa(cap, url, alt) {
     return "<figure>" + (cap || "") + "<a href='" + url + "' target='_blank' rel='noopener' title='" + esc(alt) + " — abrir em tamanho cheio'>" +
@@ -112,7 +116,7 @@
   var aba = "curto", info = null, curto = null;
 
   // ====================================================================== CURTO PRAZO
-  var C = { r: "ne", v: "chuva3", h: 3, m: "todos", sit: "" };
+  var C = { r: "ne", v: "chuva3", h: 3, m: "todos", sit: "" }, hashH = false;
   var GRUPOS_NE = ["Chuva", "Convecção", "Umidade e temperatura", "Vento"];
   var VARS_AS = [["pnmm850", "Pressão e vento em 850 hPa"], ["sl850", "Linhas de corrente e convergência em 850 hPa"],
                  ["z500", "500 hPa: geopotencial e vorticidade"], ["j200", "200 hPa: jato e divergência"],
@@ -138,7 +142,7 @@
     if (q.aba === "dia") aba = "dia";
     if (q.r === "ne" || q.r === "as") C.r = q.r;
     if (q.v) C.v = q.v;
-    if (q.h && !isNaN(+q.h)) C.h = +q.h;
+    if (q.h && !isNaN(+q.h)) { C.h = +q.h; hashH = true; }
     if (q.m) C.m = q.m;
   }
   function gravaHash() {
@@ -165,11 +169,18 @@
     return { loc: DSEM[l.getUTCDay()] + " " + pad(l.getUTCDate()) + "/" + pad(l.getUTCMonth() + 1) + " " + pad(l.getUTCHours()) + "h",
              utc: pad(v.getUTCHours()) + " UTC" };
   }
-  function horaPara(utc) {   // primeiro passo (≥ 3 h) com hora UTC = utc
-    var r = dataRod(rodRef()), hs = horasDisp();
+  // passos que ainda não passaram (a rodada sai com algumas horas de atraso: o passo +3 h quase sempre já é passado)
+  function futuro(h) { var r = dataRod(rodRef()); return r && r.getTime() + h * 36e5 >= Date.now() - 36e5 * 1.5; }
+  function horaPara(utc) {   // próximo passo com hora UTC = utc que ainda não passou (antes levava à tarde de ontem)
+    var r = dataRod(rodRef()), hs = horasDisp(), velho = null;
     if (!r || utc === null) return null;
-    for (var i = 0; i < hs.length; i++) if (hs[i] >= 3 && (r.getUTCHours() + hs[i]) % 24 === utc) return hs[i];
-    return null;
+    for (var i = 0; i < hs.length; i++) if (hs[i] >= 3 && (r.getUTCHours() + hs[i]) % 24 === utc) { if (futuro(hs[i])) return hs[i]; if (velho === null) velho = hs[i]; }
+    return velho;
+  }
+  function horaAgora() {   // primeiro passo que ainda não passou
+    var hs = horasDisp();
+    for (var i = 0; i < hs.length; i++) if (futuro(hs[i])) return hs[i];
+    return hs.length ? hs[hs.length - 1] : C.h;
   }
   function ajustaHora() {
     var hs = horasDisp();
@@ -200,7 +211,7 @@
       "</div>" +
       "<div class='im-grade' id='im-cgrade'></div>" +
       "<div class='im-linha' style='margin-top:.6rem'><button type='button' class='im-copiar' id='im-copiar'>Copiar link desta tela</button><span class='im-nota' id='im-copiado' style='margin:0'></span></div>" +
-      "<details class='im-atalhos'><summary>Atalhos de teclado</summary><p>" +
+      "<details class='im-atalhos'><summary>Atalhos de teclado</summary><p>Valem quando o foco está no painel (clique num botão ou num mapa antes). " +
         "<kbd>←</kbd> <kbd>→</kbd> horário anterior/próximo · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> 24 horas · " +
         "<kbd>↑</kbd> <kbd>↓</kbd> variável anterior/próxima · <kbd>espaço</kbd> animar · <kbd>1</kbd> ECMWF · <kbd>2</kbd> GFS · <kbd>3</kbd> ICON · " +
         "<kbd>0</kbd> os três lado a lado · <kbd>R</kbd> troca o recorte · <kbd>P</kbd> próxima situação</p></details>" +
@@ -281,7 +292,8 @@
     $("im-sitexp").hidden = !sx; if (sx) $("im-sitexp").textContent = sx[3];
     botoes("im-rec", [["ne", "Bahia e vizinhança"], ["as", "América do Sul"]], C.r, "r");
     var vs = varsRec(); if (!vs[C.v]) { var o0 = Object.keys(vs); C.v = C.r === "as" ? (vs.pnmm850 ? "pnmm850" : o0[0]) : (vs.chuva3 ? "chuva3" : o0[0]); }
-    $("im-var").innerHTML = listaVars(); $("im-var").value = C.v;
+    var lv = listaVars(); if ($("im-var").getAttribute("data-l") !== lv) { $("im-var").innerHTML = lv; $("im-var").setAttribute("data-l", lv); }   // só refaz a lista quando muda (mantém o foco)
+    $("im-var").value = C.v;
     botoes("im-mods", [["todos", "Os três lado a lado"]].concat(MODELOS), C.m, "m");
     ajustaHora();
     var hs = horasDisp(), i = hs.indexOf(C.h);
@@ -450,6 +462,7 @@
     var t = e.target || {}, tag = t.tagName || "";
     if (e.ctrlKey || e.altKey || e.metaKey || /TEXTAREA|SELECT/.test(tag) || (tag === "INPUT" && t.type !== "range") || t.isContentEditable) return;
     if ($("im-conteudo").hidden) return;
+    if (!raiz.contains(t)) return;   // atalhos só valem com o foco dentro do painel: fora dele, as setas rolam a página normalmente
     if (aba === "dia") {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       paraDia();
@@ -495,14 +508,14 @@
     var fonte = curto || info;
     MODELOS.forEach(function (m) { var x = fonte.modelos[m[0]] || (info && info.modelos[m[0]]); meta.push(m[1] + ": <b>" + (x ? esc(rodada(x.rodada)) : "indisponível") + "</b>"); });
     $("im-meta").innerHTML = meta.join(" · ");
-    if (g && (Date.now() - g) / 36e5 > 14) av += "<div class='im-aviso'>Atenção: estes mapas têm mais de " + Math.floor((Date.now() - g) / 36e5) + " horas. O robô pode ter falhado — confira a aba Actions do repositório.</div>";
+    if (g && (Date.now() - g) / 36e5 > 14) av += "<div class='im-aviso'>Atenção: estes mapas têm mais de " + Math.floor((Date.now() - g) / 36e5) + " horas. A atualização automática pode ter atrasado; os mapas mostram a última rodada disponível.</div>";
     if (info) Object.keys(info.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Dia a dia: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(info.erros[m]) + ").</div>"; });
     if (curto) Object.keys(curto.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Curto prazo: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(curto.erros[m]) + ").</div>"; });
     if (!curto) av += "<div class='im-aviso'>Os mapas de curto prazo (0 a 72 h) ainda não foram gerados; aparecem na próxima rodada dos modelos.</div>";
     $("im-avisos").innerHTML = av;
     if (info) { dias = (info.modelos.ecmwf || info.modelos[Object.keys(info.modelos)[0]]).dias; montaDia(); }
     else $("im-aba-dia").disabled = true;
-    if (curto) montaCurto(); else $("im-aba-curto").disabled = true;
+    if (curto) { montaCurto(); if (!hashH) C.h = horaAgora(); } else $("im-aba-curto").disabled = true;
     $("im-status").hidden = true; $("im-conteudo").hidden = false;
     mostraAba(aba);
     window.addEventListener("hashchange", function () { lerHash(); C.sit = ""; mostraAba(aba); });   // link colado na mesma página
