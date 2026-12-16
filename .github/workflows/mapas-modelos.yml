@@ -122,8 +122,13 @@ jobs:
         with:
           path: saida
           merge-multiple: true
+      # Publicação anterior: se um modelo falhar (ex.: o servidor do ECMWF fora do ar), os mapas dele continuam no ar
+      # com a rodada anterior em vez de o modelo sumir do painel (o ramo mapas é substituído a cada publicação).
+      - name: Trazer a publicação anterior
+        continue-on-error: true
+        run: git clone -q --depth 1 --branch mapas --single-branch "https://github.com/${{ github.repository }}.git" anterior
       - name: Juntar o índice do curto prazo
-        run: python mapas/gerar_curto.py --juntar --saida saida
+        run: python mapas/gerar_curto.py --juntar --saida saida --anterior anterior
 
       - name: Publicar no ramo mapas (substitui a versão anterior, sem acumular histórico)
         run: |
