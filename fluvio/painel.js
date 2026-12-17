@@ -117,9 +117,10 @@
     normal: { c: "#92d050", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
     seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
     semref: { c: "#90a4ae", f: "FFFFFF", r: "Sem cota de referência", k: "Sem referência", b: "Sem dado de referência" },
-    semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 24 h", k: "Sem dado", b: "Sem dado nas últimas 24 horas" }
+    semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 48 h", k: "Sem dado", b: "Sem dado nas últimas 48 horas" }
   };
   var ORD = ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"];
+  var SEM_DADO_H = 48;                                                   // horas sem leitura para a estação contar como "sem dado"
   // linhas das cotas nos gráficos, nas cores oficiais do boletim da Sala de Situação (as mesmas das células da tabela do Word;
   // não usar a paleta do mapa: alerta laranja e atenção amarela ficam parecidos demais nas linhas tracejadas)
   var REFC = [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]];
@@ -154,7 +155,7 @@
   var DATA = null, DIA = {};   // DATA: dia escolhido (AAAA-MM-DD) ou null = agora; DIA: arquivos fluvio/dia/AAAA-MM.json
   function idadeH(t) { return t ? ((DATA ? ms(DATA + "T12:00") : Date.now()) - ms(t)) / 36e5 : 1e9; }
   function situacao(e) {
-    if (e.cota == null || idadeH(e.t) > 24) return "semdado";
+    if (e.cota == null || idadeH(e.t) > SEM_DADO_H) return "semdado";
     return sitValor(e.cota, e.c);
   }
   function sitValor(v, c) {
@@ -282,7 +283,7 @@
       .then(function () { situacoes(); pinta(); legenda(); tabela(); });
   }
   function potTxt(e) { var p = e.pot; return p ? POTC[p.tipo][1] + ": " + p.motivo + (p.horas != null ? " (\u2248 " + p.horas + " h para cruzar)" : "") : ""; }
-  function cor(e) { return S.cor === "tend" ? TEND[tend(e)][0] : S.cor === "hist" ? (idadeH(e.t) > 24 ? "#b8c2cc" : CORP(e.pct)) : SIT[e.sit].c; }
+  function cor(e) { return S.cor === "tend" ? TEND[tend(e)][0] : S.cor === "hist" ? (idadeH(e.t) > SEM_DADO_H ? "#b8c2cc" : CORP(e.pct)) : SIT[e.sit].c; }
   function dEst(e) { var r = REF[e.c]; return r && r.estiagem != null && e.cota != null ? e.cota - r.estiagem : null; }
   function guarda() { try { localStorage.setItem("inema-rios-marcadas", JSON.stringify(Object.keys(S.marc))); } catch (er) { /* ignora */ } }
   function baixa(blob, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
@@ -1362,6 +1363,7 @@
   function baciaDe(nome) { var i = ROM.indexOf(numRpga(nome || "")); return i < 0 ? "ou" : i >= 14 ? "sf" : "al"; }
   function calhaSF(e) { return /^rio s[aã]o francisco$/i.test(String(e.rio || "").trim()); }
   function mapaCanvas(sel, logo) {
+    sel = sel.filter(function (e) { return e.sit !== "semdado"; });          // sem dado (> 48 h): fora do mapa e da legenda
     var W = 1400, H = 1100, k = 1.5, cv = document.createElement("canvas"); cv.width = W * k; cv.height = H * k;
     var ctx = cv.getContext("2d"); ctx.scale(k, k);
     var F = "Calibri, 'Segoe UI', Arial, sans-serif", TX = "#1f2933";
@@ -1488,16 +1490,17 @@
 
     // ---- painel lateral: situação, lista das RPGA e créditos
     var PX = MX + MW + 18, PW = W - PX - 18, y = MY;
-    caixa(PX, y, PW, 270);
+    var ORDM = ORD.filter(function (k2) { return k2 !== "semdado"; });
+    caixa(PX, y, PW, 56 + ORDM.length * 29);
     ctx.textAlign = "left"; ctx.fillStyle = TX; ctx.font = "bold 20px " + F; ctx.fillText("SITUAÇÃO DAS ESTAÇÕES", PX + 16, y + 32);
     var cont = {}; sel.forEach(function (e) { cont[e.sit] = (cont[e.sit] || 0) + 1; });
-    ORD.forEach(function (k2, i) {
+    ORDM.forEach(function (k2, i) {
       var yy = y + 66 + i * 29;
       ctx.beginPath(); ctx.arc(PX + 27, yy - 6, k2 === "semdado" ? 6 : 8.5, 0, 2 * Math.PI); ctx.fillStyle = SIT[k2].c; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = "#1f2933"; ctx.stroke();
       ctx.fillStyle = TX; ctx.font = "17px " + F; ctx.fillText(SIT[k2].k === "Estiagem" ? "Crítica para estiagem" : SIT[k2].r.replace("Acima da cota de ", "").replace(/^./, function (c) { return c.toUpperCase(); }).replace(/^(Emergência|Alerta|Atenção)$/, "$1 para inundação"), PX + 46, yy);
       ctx.textAlign = "right"; ctx.font = "bold 17px " + F; ctx.fillText(String(cont[k2] || 0), PX + PW - 16, yy); ctx.textAlign = "left";
     });
-    y += 286;
+    y += 72 + ORDM.length * 29;
     var nomes = {}; if (CAMS.rpga) CAMS.rpga.f.forEach(function (f) { var n = numRpga(f.n || ""); if (n) nomes[n] = (f.n || "").replace(/^RPGA d[aeo]s?\s+/i, ""); });
     var lh = 21.5, hR = 56 + ROM.length * lh;
     caixa(PX, y, PW, hR);
@@ -1624,7 +1627,7 @@
       // dados de cada estação usados no resumo, na tabela e na planilha
       var R = sel.map(function (e, k) {
         var s = ss[k], rs = s ? resumoSerie(s) : { cota: e.cota, t: e.t }, cota = rs.cota != null ? rs.cota : e.cota;
-        var velho = idadeH(rs.t || e.t) > 24, s1 = velho ? "semdado" : sitValor(cota, e.c);
+        var velho = idadeH(rs.t || e.t) > SEM_DADO_H, s1 = velho ? "semdado" : sitValor(cota, e.c);
         return { e: e, k: k, rs: rs, cota: cota, s1: s1, velho: velho, d24: cota != null && rs.c24 != null ? cota - rs.c24 : null, d96: cota != null && rs.c96 != null ? cota - rs.c96 : null,
           pc: cota != null ? proxCota(cota, e.c) : { ac: null, est: null }, td: velho ? "velho" : tend(e), pot: e.pot && !velho ? e.pot : null };
       });
@@ -1668,7 +1671,7 @@
       var chx = R.filter(function (x) { return x.rs.ch24 != null; }).sort(function (a, b) { return b.rs.ch24 - a.rs.ch24; })[0];
       dest.push(["Maior chuva em 24 h: ", chx && chx.rs.ch24 > 0 ? chx.e.n + ", " + nb(chx.rs.ch24, 1) + " mm." : "sem chuva registrada nas estações deste boletim."]);
       var semD = R.filter(function (x) { return x.s1 === "semdado"; });
-      if (semD.length) dest.push(["Sem dado nas últimas 24 h: ", semD.map(function (x) { return x.e.n; }).join(", ") + "."]);
+      if (semD.length) dest.push(["Sem dado nas últimas 48 h (fora do mapa): ", semD.map(function (x) { return x.e.n; }).join(", ") + "."]);
       dest.forEach(function (d) { filhos.push(bul(d[0], d[1])); });
       // situação por RPGA, com link para a tabela de cada uma
       if (grupos.length > 1) {
@@ -1696,7 +1699,7 @@
       filhos.push(quadro("MONITORAMENTO DOS RIOS", ["Situação atual dos níveis dos rios nas estações deste boletim" + (mp ? ", com a localização no mapa abaixo." : ".")]));
       var mW = o.obs ? 640 : 680;                                                 // largura útil da página: 680 px
       if (mp) filhos.push(new P({ alignment: A.CENTER, spacing: { before: 120, after: 120 }, children: [new D.ImageRun({ type: "jpg", data: mp, transformation: { width: mW, height: Math.round(mW * 471 / 600) },
-        altText: { name: "Mapa", title: "Localização das estações do boletim", description: "Mapa da Bahia com as RPGA, o contorno da Bacia do Rio São Francisco e das Bacias do Atlântico, Trecho Leste, e as " + sel.length + " estações deste boletim, coloridas pela situação do nível: " + ORD.filter(function (k) { return cont[k]; }).map(function (k) { return cont[k] + " " + SIT[k].k.toLowerCase(); }).join(", ") + "." } })] }));
+        altText: { name: "Mapa", title: "Localização das estações do boletim", description: "Mapa da Bahia com as RPGA, o contorno da Bacia do Rio São Francisco e das Bacias do Atlântico, Trecho Leste, e as " + (sel.length - (cont.semdado || 0)) + " estações deste boletim com dado, coloridas pela situação do nível: " + ORD.filter(function (k) { return cont[k] && k !== "semdado"; }).map(function (k) { return cont[k] + " " + SIT[k].k.toLowerCase(); }).join(", ") + "." } })] }));
       // legenda da situação: bordas só no contorno do bloco (o Word usa a borda da célula, não a da tabela)
       var MOLD = linha("000000", 8);
       var contorno = function (topo, base, esq2, dir2) { return { top: topo ? MOLD : nada, bottom: base ? MOLD : nada, left: esq2 ? MOLD : nada, right: dir2 ? MOLD : nada }; };
@@ -1706,7 +1709,7 @@
         return [cel(new P({ alignment: A.CENTER, children: [txt("\u00A0\u00A0\u00A0\u00A0", { size: 20, shading: { fill: SIT[k].f, type: D.ShadingType.CLEAR, color: "auto" }, border: { style: D.BorderStyle.SINGLE, size: 6, color: "000000" } })] }), { bordas: contorno(false, base, lado === 0, false), w: LW[lado * 2], margens: { top: 40, bottom: 40, left: 80, right: 0 } }),
           cel(SIMB[k] + ES + SIT[k].b, { al: A.LEFT, sz: 19, bordas: contorno(false, base, false, lado === 1), w: LW[lado * 2 + 1] })];
       };
-      var esq = ["emergencia", "alerta", "atencao", "semdado"], dir = ["normal", "seca", "semref", null];
+      var esq = ["emergencia", "alerta", "atencao"], dir = ["normal", "seca", "semref"];
       var legRows = [new D.TableRow({ children: [cel("SITUAÇÃO DO NÍVEL DOS RIOS", { b: true, sz: 24, span: 4, fundo: "DBE5F1", bordas: contorno(true, false, true, true), margens: { top: 70, bottom: 70, left: 60, right: 60 } })] })];
       esq.forEach(function (k, i) { legRows.push(new D.TableRow({ children: legCel(k, 0, false).concat(legCel(dir[i], 1, false)) })); });
       legRows.push(new D.TableRow({ children: [cel("(*) As cotas acima não estão definidas para todas as estações. Anel colorido no painel e coluna \u201cPotencial\u201d: estação perto de atingir a cota de atenção/alerta ou de estiagem.", { al: A.LEFT, sz: 16, span: 4, bordas: contorno(false, true, true, true), cor: "404040", margens: { top: 40, bottom: 60, left: 120, right: 60 } })] }));
@@ -1778,7 +1781,7 @@
       var agora = new Date(), hh = function (n2) { return ("0" + n2).slice(-2); };
       var notas = [
         "Dados telemétricos da ANA (Hidro Webservice), brutos e sem consistência, sujeitos a revisão. Horários de Brasília.",
-        "A situação considera o último dado recebido nas 24 horas anteriores; sem dado nesse período, a estação aparece como \u201csem dado\u201d. Este boletim não substitui os alertas oficiais da Defesa Civil, do SGB/SACE e do Cemaden.",
+        "A situação considera o último dado recebido nas 48 horas anteriores (sem dado: fora do mapa); sem dado nesse período, a estação aparece como \u201csem dado\u201d. Este boletim não substitui os alertas oficiais da Defesa Civil, do SGB/SACE e do Cemaden.",
         "Símbolos: \u25B2" + ES + "atenção, alerta ou emergência para inundação; \u25CF" + ES + "normal; \u25BC" + ES + "abaixo da cota de estiagem; \u25CB" + ES + "sem cota de referência; \u2013" + ES + "sem dado. A cor da célula repete a situação.",
         "Chuva: acumulados até o último dado de chuva da estação (pluviômetro da própria estação). * = acumulado parcial (menos de 90% das horas com dado); \u201c-\u201d = estação sem dado de chuva.",
         "\u0394 24 h e \u0394 96 h: diferença entre o nível atual e o de 24 e 96 horas antes (\u25B2/\u25BC quando passa de 5 cm). Tendência: subida ou descida de pelo menos 5 cm nas últimas 6 horas (nas estações lidas poucas vezes ao dia, como os açudes lidos às 7 h e às 17 h, em relação à leitura anterior).Cota é o nível lido na régua, não a profundidade do rio.",
@@ -1925,17 +1928,17 @@
     }
     var tem = {};
     // demais estações da área, como no painel: cinza (sem cota de referência) ou branca (sem leitura no mês)
-    (op.todos || []).forEach(function (e) { if (e.la == null || e.lo == null) return; var sd = !e.t || e.t < op.ini; tem[sd ? "semdado" : "semref"] = 1;
+    (op.todos || []).forEach(function (e) { if (e.la == null || e.lo == null) return; var sd = !e.t || e.t < op.ini; if (sd) return; tem.semref = 1;
       L.circleMarker([e.la, e.lo], sd ? { interactive: false, radius: 4.5 * z, weight: 1.4 * z, color: "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 } : { interactive: false, radius: 6.5 * z, weight: 1.1 * z, color: "#17212b", fillColor: SIT.semref.c, fillOpacity: .95 }).addTo(g); });
     op.lst.forEach(function (x) {
       if (x.e.la == null || x.e.lo == null) return;
-      var k2 = x.st[op.campo]; tem[k2] = 1;
+      var k2 = x.st[op.campo]; if (k2 === "semdado") return; tem[k2] = 1;
       L.circleMarker([x.e.la, x.e.lo], k2 === "semdado" ? { interactive: false, radius: 5 * z, weight: 1.4 * z, color: "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 }
         : { interactive: false, radius: 8 * z, weight: 1.6 * z, color: "#17212b", fillColor: SIT[k2].c, fillOpacity: .95 }).addTo(g);
     });
     var bb = aneis ? L.latLngBounds([].concat.apply([], aneis)) : L.latLngBounds([[-18.4, -46.7], [-8.5, -37.3]]);
     if (!o2.bb || !o2.bb.equals(bb)) { m.fitBounds(bb, { padding: [22 * z, 22 * z] }); o2.bb = bb; }
-    var itens = ["emergencia", "alerta", "atencao", "normal", "seca", "semref"].concat(tem.semdado ? ["semdado"] : []).map(function (k2) { return [SIT[k2].c, CLM[k2]]; });
+    var itens = ["emergencia", "alerta", "atencao", "normal", "seca", "semref"].map(function (k2) { return [SIT[k2].c, CLM[k2]]; });
     return new Promise(function (ok) {
       var t = setTimeout(ok, 15000), fim = function () { clearTimeout(t); setTimeout(ok, 200); };
       if (!o2.base.isLoading()) fim(); else o2.base.once("load", fim);
@@ -2195,7 +2198,7 @@
           f.push(tabela([new D.TableRow({ cantSplit: true, children: [cel(img(g.mapas[0].p, 318, Math.round(318 * g.mapas[0].r), null, altM("sMin")), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } }), cel(img(g.mapas[1].p, 318, Math.round(318 * g.mapas[1].r), null, altM("sMax")), { bordas: todas(nada), m: { top: 0, bottom: 0, left: 20, right: 20 } })] }),
             // legenda única dos dois mapas, fora das figuras
             new D.TableRow({ cantSplit: true, children: [cel(new P({ alignment: A.CENTER, keepLines: true, children: [txt("Situação das estações:  ", { size: 16, bold: true })].concat(
-              ["emergencia", "alerta", "atencao", "normal", "seca", "semref", "semdado"].map(function (k2) { return [new T({ text: k2 === "semdado" ? "○" : "●", font: FONTE, size: 22, color: k2 === "semdado" ? "3E4A56" : SIT[k2].c.slice(1).toUpperCase() }), txt(" " + CLM[k2] + "   ", { size: 16 })]; }).reduce(function (a, b) { return a.concat(b); }, [])) }),
+              ["emergencia", "alerta", "atencao", "normal", "seca", "semref"].map(function (k2) { return [new T({ text: k2 === "semdado" ? "○" : "●", font: FONTE, size: 22, color: k2 === "semdado" ? "3E4A56" : SIT[k2].c.slice(1).toUpperCase() }), txt(" " + CLM[k2] + "   ", { size: 16 })]; }).reduce(function (a, b) { return a.concat(b); }, [])) }),
               { span: 2, bordas: { top: nada, bottom: linha("D0D5DD", 4), left: nada, right: nada }, m: { top: 40, bottom: 60, left: 40, right: 40 } })] })], [LARG / 2, LARG / 2]));
         } else f.push(tabela([new D.TableRow({ children: [vago("Inserir mapa – Nível Mínimo Mensal"), vago("Inserir mapa – Nível Máximo Mensal")] })], [LARG / 2, LARG / 2]));
         f.push(leg("Figura " + fA + " – Situação do nível " + (g.calha ? "nas estações da calha do Rio São Francisco" : "na " + g.n) + " ao longo do mês de " + mesN + " de " + ano + "."));
