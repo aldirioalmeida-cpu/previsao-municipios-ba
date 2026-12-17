@@ -166,7 +166,8 @@
     if (r.estiagem != null && v < r.estiagem) return "seca";
     return "normal";
   }
-  function tend(e) { return idadeH(e.t) > 6 || !e.tend ? "velho" : e.tend; }
+  // dth > 6: estação de poucas leituras por dia (ex.: 7 h e 17 h), comparada à leitura anterior
+  function tend(e) { return idadeH(e.t) > (e.dth > 6 ? 15 : 6) || !e.tend ? "velho" : e.tend; }
   // ---- potencial de cheia / estiagem: regras calibradas no histórico diário 2010–2026 e nas séries horárias (ver "Sobre")
   /* Potencial de cheia / estiagem - Rios da Bahia (ES5, sem dependencias).
      e: resumo da estacao (nao obrigatorio); serie: {t0:"AAAA-MM-DDTHH:MM", passo_h, cota[], chuva[]};
@@ -800,7 +801,7 @@
       return "<tr data-c='" + e.c + "'" + (S.sel === e.c ? " class='sel'" : "") + "><td><input type='checkbox' data-m='" + e.c + "' aria-label='Marcar " + esc(e.n) + " para exportar'" + (S.marc[e.c] ? " checked" : "") + "></td>" +
         "<td><span class='ir-dot' style='background:" + SIT[e.sit].c + "'></span>" + SIT[e.sit].k + (e.pot ? " <span title='" + esc(potTxt(e)) + "' style='color:" + POTC[e.pot.tipo][0] + ";font-weight:700;white-space:nowrap'>" + POTC[e.pot.tipo][2] + " potencial</span>" : "") + "</td><td><b>" + esc(e.n) + "</b> <span style='color:#5f6b76'>" + e.c + "</span></td><td>" + esc(e.rio || "–") + "</td><td>" + esc(e.mun || "–") + "</td>" +
         "<td class='rp'>" + esc((e.rpga || "–").replace(/^RPGA d[aeo]s? /, "")) + "</td><td class='n'><b>" + nb(e.cota, 0) + "</b></td>" +
-        "<td class='n' style='color:" + (tend(e) === "sobe" ? "#c0392b" : tend(e) === "desce" ? "#1f6fb2" : "inherit") + "'>" + sinal(e.d6) + "</td><td class='n'>" + sinal(e.d24) + "</td>" +
+        "<td class='n' style='color:" + (tend(e) === "sobe" ? "#c0392b" : tend(e) === "desce" ? "#1f6fb2" : "inherit") + "'" + (e.dth > 6 ? " title='desde a leitura anterior (" + e.dth + " h antes)'" : "") + ">" + sinal(e.d6) + (e.dth > 6 ? "<sup>*</sup>" : "") + "</td><td class='n'>" + sinal(e.d24) + "</td>" +
         "<td class='n'>" + (e.chuva24 ? nb(e.chuva24, 1) : e.chuva24 === 0 ? "0" : "–") + "</td><td class='n'>" + vaz(e.vazao) + "</td><td class='n'>" + nb(r.estiagem, 0) + "</td>" +
         "<td class='n'" + (de != null && de < 0 ? " style='color:#a0522d;font-weight:700'" : "") + ">" + (de == null ? "–" : sinal(de) + " (" + nb(de / r.estiagem * 100, 0) + "%)") + "</td>" +
         "<td" + (idadeH(e.t) > 6 ? " style='color:#9a5b00'" : "") + ">" + quando(e.t) + "</td></tr>";
@@ -841,7 +842,7 @@
       " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
       (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : e.sit === "emergencia" || e.sit === "semref" ? "" : "color:#1a1a1a") + "'>" + s.r + "</span>" +
-      "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>variação em 6 h</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
+      "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>" + (e.dth > 6 ? "desde a leitura anterior (" + e.dth + " h)" : "variação em 6 h") + "</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
       "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4' aria-label='Últimas 96 horas'>96 h</button><button type='button' data-c='7' aria-label='7 dias'>7 d</button><button type='button' data-c='15' aria-label='15 dias'>15 d</button><button type='button' data-c='30' aria-label='30 dias'>30 d</button><button type='button' data-c='0' aria-label='Escolher as datas'>Datas…</button></span>" +
       "<label><input type='checkbox' id='ir-gch'" + (S.chuva ? " checked" : "") + ">Chuva em barras</label><label><input type='checkbox' id='ir-grf'" + (S.refs ? " checked" : "") + ">Cotas de referência</label><label><input type='checkbox' id='ir-gvz'" + (S.vaz ? " checked" : "") + ">Vazão</label></div>" +
@@ -1695,7 +1696,7 @@
           KN = g.it.length <= 12 || i >= g.it.length - 2;
           var e = x.e, rs = x.rs, z = i % 2 ? "F7F9FB" : undefined, ac = x.pc.ac, est = x.pc.est, temChuva = rs.ch24 != null || rs.ch96 != null;
           var potC = x.pot ? l2(POTC[x.pot.tipo][2] + ES + POTC[x.pot.tipo][1], x.pot.motivo.replace(/;.*$/, "") + (x.pot.horas != null ? " (\u2248 " + x.pot.horas + " h)" : ""), { b: true, cor: "1A1A1A" })
-            : l2(x.td === "sobe" ? "\u25B2" + ES + "subindo" : x.td === "desce" ? "\u25BC" + ES + "descendo" : x.td === "estavel" ? "estável" : "sem dado recente", x.td === "velho" ? null : "nas últimas 6 h");
+            : l2(x.td === "sobe" ? "\u25B2" + ES + "subindo" : x.td === "desce" ? "\u25BC" + ES + "descendo" : x.td === "estavel" ? "estável" : "sem dado recente", x.td === "velho" ? null : e.dth > 6 ? "desde a leitura anterior (" + e.dth + " h)" : "nas últimas 6 h");
           linhas.push(new D.TableRow({ cantSplit: true, children: [
             dd(new P({ alignment: A.CENTER, keepNext: true, children: [new D.ExternalHyperlink({ link: linkEst(e.c), children: [txt(e.c, { size: 16, color: "0563C1", underline: {} })] })] }), { fundo: z }),
             dd(l2(e.n, [e.mun, e.rio].filter(Boolean).join(" · "), { al: A.LEFT, b: true }), { fundo: z }),
@@ -1740,7 +1741,7 @@
         "A situação considera o último dado recebido nas 24 horas anteriores; sem dado nesse período, a estação aparece como \u201csem dado\u201d. Este boletim não substitui os alertas oficiais da Defesa Civil, do SGB/SACE e do Cemaden.",
         "Símbolos: \u25B2" + ES + "atenção, alerta ou emergência para inundação; \u25CF" + ES + "normal; \u25BC" + ES + "abaixo da cota de estiagem; \u25CB" + ES + "sem cota de referência; \u2013" + ES + "sem dado. A cor da célula repete a situação.",
         "Chuva: acumulados até o último dado de chuva da estação (pluviômetro da própria estação). * = acumulado parcial (menos de 90% das horas com dado); \u201c-\u201d = estação sem dado de chuva.",
-        "\u0394 24 h e \u0394 96 h: diferença entre o nível atual e o de 24 e 96 horas antes (\u25B2/\u25BC quando passa de 5 cm). Tendência: subida ou descida de pelo menos 5 cm nas últimas 6 horas. Cota é o nível lido na régua, não a profundidade do rio.",
+        "\u0394 24 h e \u0394 96 h: diferença entre o nível atual e o de 24 e 96 horas antes (\u25B2/\u25BC quando passa de 5 cm). Tendência: subida ou descida de pelo menos 5 cm nas últimas 6 horas (nas estações lidas poucas vezes ao dia, como os açudes lidos às 7 h e às 17 h, em relação à leitura anterior).Cota é o nível lido na régua, não a profundidade do rio.",
         "Próxima cota acima: a primeira cota de referência (atenção, alerta ou emergência) acima do nível atual e quanto falta para atingi-la. Cota de estiagem: cota da vazão de permanência de 90%, com a distância do nível atual.",
         "Potencial de cheia / de estiagem: aviso antecipado calculado pelo painel quando o nível está perto da cota e subindo (ou descendo) de forma consistente, ou após chuva forte. É um indicativo, não uma previsão.",
         "Estações a jusante de barragens refletem a operação do reservatório. Cotas de referência: " + (REFINFO.fonte || "Sala de Situação/INEMA") + ".",

@@ -319,6 +319,11 @@ def resumo(serie):
         cand = [k for k in idx if alvo - 2 <= k <= alvo + 2]
         return min(cand, key=lambda k: abs(k - alvo)) if cand else None
     k6, k24 = antes(6), antes(24)
+    dth = 6 if k6 is not None else None
+    if k6 is None and len(idx) >= 2 and u - idx[-2] <= 15:
+        # estações com poucas leituras por dia (ex.: açudes lidos às 7 h e às 17 h):
+        # a tendência compara com a leitura anterior; dth guarda o intervalo em horas
+        k6 = idx[-2]; dth = u - k6
     d6 = round(cota[u] - cota[k6], 1) if k6 is not None else None
     d24 = round(cota[u] - cota[k24], 1) if k24 is not None else None
     vals = [cota[k] for k in idx]
@@ -332,7 +337,7 @@ def resumo(serie):
     tu = serie.get("tu")
     t = tu if tu and tu[:13] == th[:13] else th        # hora exata da última leitura, quando disponível
     return {"t": t, "cota": cota[u], "vazao": vz,
-            "d6": d6, "d24": d24, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": ch24,
+            "d6": d6, "dth": dth, "d24": d24, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": ch24,
             "nchuva24": len(jan)}
 
 
