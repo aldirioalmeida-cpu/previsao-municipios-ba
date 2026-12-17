@@ -126,7 +126,7 @@
   var REFC = [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]];
   var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
   var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
-  var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#74a9cf" : p > 10 ? "#e6a23c" : "#b4471d"; };
+  var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#5aae61" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
   var S = { cor: "sit", q: "", rio: "", tipos: {}, redes: {}, rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
