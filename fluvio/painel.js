@@ -53,6 +53,7 @@
     "#inema-rios #ir-dias{display:flex;width:100%;max-width:420px}#inema-rios #ir-dias button{flex:1 1 0;padding:6px 4px;min-width:0}" +
     "#inema-rios .ir-dt{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}#inema-rios .ir-dt .ir-btn{padding:4px 0;min-width:38px;justify-content:center;font-size:1.1em}#inema-rios .ir-dt .ir-btn.ag{font-size:.9em;padding:4px 12px}#inema-rios .ir-dt input{min-width:0;width:150px}#inema-rios .ir-btn[hidden]{display:none}" +
     "#inema-rios .ir-at.pas{background:#fff6dd;border-color:#e3c46b;color:#5c4400}#inema-rios .ir-at.pas i{background:#b8860b}" +
+    "#inema-rios .ir-ck[hidden]{display:none}" +
     "@media (max-width:600px){#inema-rios #ir-cor{display:flex;width:100%}#inema-rios #ir-cor button{padding:6px 7px}#inema-rios .ir-dt{width:100%}#inema-rios .ir-dt input{flex:1 1 auto;width:auto}#inema-rios .ir-ctl .ir-lab{flex:0 0 100%;margin:2px 0 -4px}}" +
     "#inema-rios .ir-seg button[aria-pressed=true]{background:var(--az);color:#fff}" +
     "#inema-rios .ir-lab{font-size:.84em;color:var(--tx2)}" +
@@ -131,7 +132,7 @@
   var S = { cor: "sit", q: "", rio: "", tipos: {}, redes: {}, rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
   var HIST = {};
   try { (JSON.parse(localStorage.getItem("inema-rios-marcadas") || "[]") || []).forEach(function (c) { S.marc[c] = 1; }); } catch (e) { /* ignora */ }
-  try { S.osd = !!localStorage.getItem("inema-rios-osd"); S.osh = !!localStorage.getItem("inema-rios-osh"); } catch (e) { /* ignora */ }
+  try { S.osd = !!localStorage.getItem("inema-rios-osd"); S.osh = !!localStorage.getItem("inema-rios-osh"); S.osr = !!localStorage.getItem("inema-rios-osr"); } catch (e) { /* ignora */ }
   var INFO, EST = [], REF = {}, REFINFO = {}, L, mapa, marc = {}, SER = {}, CAMS = {}, legCtl, legMin = !!(window.matchMedia && matchMedia('(max-width: 720px)').matches), mascLy = null, lminF = null;
 
   // ------------------------------------------------------------------ utilidades
@@ -376,6 +377,7 @@
       "<div class='ir-mbt'><button type='button' class='ir-btn' id='ir-tlim'>Limpar</button><button type='button' class='ir-btn pri' id='ir-tok'>Fechar</button></div></div></details>" +
       "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='tend24' title='Variação da cota nas últimas 24 horas'>24 h</button><button type='button' data-c='tend48' title='Variação da cota nas últimas 48 horas'>48 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button></span>" +
       "<label class='ir-ck' title='Esconde do mapa e da tabela as estações sem leitura nas últimas 48 horas'><input type='checkbox' id='ir-osd'" + (S.osd ? " checked" : "") + ">Ocultar sem dado (48 h)</label>" +
+      "<label class='ir-ck' id='ir-osrl' hidden title='Esconde do mapa e da tabela as estações que não têm cotas de referência'><input type='checkbox' id='ir-osr'" + (S.osr ? " checked" : "") + ">Ocultar sem cota de referência</label>" +
       "<label class='ir-ck' id='ir-oshl' hidden title='Esconde do mapa e da tabela as estações com menos de 5 anos de cotas diárias no mês (sem cor neste modo)'><input type='checkbox' id='ir-osh'" + (S.osh ? " checked" : "") + ">Ocultar sem histórico (&lt; 5 anos)</label>" +
       "<span class='ir-lab'>Situação em</span><span class='ir-dt'><button type='button' class='ir-btn' id='ir-dtm' aria-label='Dia anterior' title='Dia anterior'>‹</button>" +
       "<input type='date' id='ir-dt' aria-label='Ver a situação em outra data (média do dia)'><button type='button' class='ir-btn' id='ir-dtp' aria-label='Dia seguinte' title='Dia seguinte'>›</button>" +
@@ -421,9 +423,11 @@
     RAIZ.querySelector("#ir-masc").onchange = function () { S.masc = this.checked; mascara(true); };
     RAIZ.querySelector("#ir-osd").onchange = function () { S.osd = this.checked; try { localStorage.setItem("inema-rios-osd", S.osd ? "1" : ""); } catch (er) { /* ignora */ } atualiza(); };
     // "Ocultar sem histórico" só aparece (e só vale) no modo "Comparado ao histórico"
-    var oshV = function () { RAIZ.querySelector("#ir-oshl").hidden = S.cor !== "hist"; };
-    seg("#ir-cor", "cor", function () { oshV(); if (S.osh) atualiza(); pinta(); legenda(); });
+    // e "Ocultar sem cota de referência" só aparece (e só vale) no modo "Situação"
+    var oshV = function () { RAIZ.querySelector("#ir-oshl").hidden = S.cor !== "hist"; RAIZ.querySelector("#ir-osrl").hidden = S.cor !== "sit"; };
+    seg("#ir-cor", "cor", function () { oshV(); if (S.osh || S.osr) atualiza(); pinta(); legenda(); });
     oshV();
+    RAIZ.querySelector("#ir-osr").onchange = function () { S.osr = this.checked; try { localStorage.setItem("inema-rios-osr", S.osr ? "1" : ""); } catch (er) { /* ignora */ } atualiza(); };
     RAIZ.querySelector("#ir-osh").onchange = function () { S.osh = this.checked; try { localStorage.setItem("inema-rios-osh", S.osh ? "1" : ""); } catch (er) { /* ignora */ } atualiza(); };
     RAIZ.querySelector("#ir-mvis").onclick = function () { visiveis().forEach(function (e) { S.marc[e.c] = 1; }); guarda(); tabela(); contador(); pinta(); };
     RAIZ.querySelector("#ir-mlim").onclick = function () { S.marc = {}; guarda(); tabela(); contador(); pinta(); if (S.sel) abre(S.sel, true); };
@@ -556,6 +560,7 @@
       if (S.soMarc && !S.marc[e.c]) return false;
       if (S.osd && e.sit === "semdado") return false;                                   // "Ocultar sem dado (48 h)"
       if (S.osh && S.cor === "hist" && !(e.anos_ref >= 5)) return false;                // "Ocultar sem histórico (< 5 anos)"
+      if (S.osr && S.cor === "sit" && !REF[e.c]) return false;                          // "Ocultar sem cota de referência"
       if (S.rio && e.rio !== S.rio) return false;
       for (var k1 in S.tipos) { if (!S.tipos[tipoDe(e)]) return false; break; }        // tipos: qualquer um dos marcados
       for (var k2 in S.redes) { if (!S.redes[e.rede]) return false; break; }            // redes: idem; tipo E rede quando há dos dois
