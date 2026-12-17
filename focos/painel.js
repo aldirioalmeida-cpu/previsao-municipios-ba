@@ -338,10 +338,24 @@
   }
 
   // ---------- gráficos
-  function grafico(id, cfg) {
-    if (graficos[id]) { graficos[id].data = cfg.data; graficos[id].options = cfg.options; graficos[id].update("none"); return; }
-    graficos[id] = new Chart($(id), cfg);
+  // Se o gráfico foi criado com a caixa ainda estreita (carregando ou aba em segundo plano),
+  // o Chart.js às vezes não se reajusta e as barras ficam espremidas à esquerda: confere e corrige.
+  function confereLargura(ch) {
+    var p = ch && ch.canvas && ch.canvas.parentNode;
+    if (p && p.clientWidth > 0 && Math.abs(p.clientWidth - ch.width) > 2) ch.resize();
   }
+  function confereTodos() { for (var k in graficos) confereLargura(graficos[k]); }
+  function grafico(id, cfg) {
+    var ch = graficos[id];
+    if (ch) { ch.data = cfg.data; ch.options = cfg.options; ch.update("none"); confereLargura(ch); return; }
+    ch = graficos[id] = new Chart($(id), cfg);
+    if (window.ResizeObserver) new ResizeObserver(function () { confereLargura(ch); }).observe(ch.canvas.parentNode);
+    setTimeout(function () { confereLargura(ch); }, 600);
+    setTimeout(function () { confereLargura(ch); }, 2500);
+  }
+  window.addEventListener("pageshow", confereTodos);
+  window.addEventListener("load", confereTodos);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(confereTodos, 100); });
   var baseOpc = function (extra) {
     var o = { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: "index", intersect: false },
       plugins: { legend: { labels: { boxWidth: 12, usePointStyle: true, font: { size: 11 } } }, tooltip: { callbacks: {} } },
