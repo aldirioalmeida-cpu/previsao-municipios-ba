@@ -1709,7 +1709,8 @@
             dd(potC, { fundo: x.pot ? "FDECC8" : z })] }));
         });
         var novaB = o.rpga && (gi === 0 || grupos[gi - 1].bacia !== g.bacia);
-        if (gi && (g.it.length >= 3 || novaB)) filhos.push(new P({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: [txt("", { size: 2 })] }));     // RPGA pequenas seguem na mesma página
+        // página nova só ao mudar de bacia: quebrar a cada RPGA deixava páginas quase vazias (1 ou 2 gráficos que sobravam)
+        if (gi && novaB) filhos.push(new P({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: [txt("", { size: 2 })] }));
         else filhos.push(esp(gi ? 280 : 200));
         // faixa com o nome da bacia antes da primeira tabela de cada uma
         if (novaB) { filhos.push(new D.Table({ width: { size: LARG, type: D.WidthType.DXA }, columnWidths: [LARG], rows: [new D.TableRow({ cantSplit: true, children: [cel(BACIA_N[g.bacia].toUpperCase(), { b: true, sz: 26, cor: "FFFFFF", fundo: "1F3864", kn: true, bordas: todas(nada), margens: { top: 70, bottom: 70, left: 120, right: 120 } })] })] }));
@@ -2128,10 +2129,12 @@
         var nr = numRpga(g.n), nomeR = g.n.replace(/^RPGA d[aeo]s?\s+/i, "");
         var novaBm = gi === 0 || grupos[gi - 1].bacia !== g.bacia;
         if (novaBm) f.push(new P({ heading: D.HeadingLevel.HEADING_3, pageBreakBefore: gi > 0, keepNext: true, children: [txt(BACIA_N[g.bacia].toUpperCase())] }));
-        f.push(new P({ heading: D.HeadingLevel.HEADING_4, pageBreakBefore: gi > 0 && !novaBm, keepNext: true, children: [new D.Bookmark({ id: "rpga" + gi, children: [txt((nr && !g.calha ? nr + " - " : "") + nomeR)] })] }));
+        // RPGA seguem na mesma página (só a bacia abre página nova): quebrar a cada RPGA deixava páginas quase vazias;
+        // título, texto e tabela ficam juntos ("manter com o próximo")
+        f.push(new P({ heading: D.HeadingLevel.HEADING_4, keepNext: true, spacing: { before: novaBm ? 120 : 360, after: 120 }, children: [new D.Bookmark({ id: "rpga" + gi, children: [txt((nr && !g.calha ? nr + " - " : "") + nomeR)] })] }));
         var fA = nfig + 1, fB = nfig + 2, tb = ++ntab; nfig += 2;
-        f.push(par((g.calha ? "Nas estações da calha do Rio São Francisco, " : "Na " + g.n + (g.bacia === "sf" ? " (fora da calha do Rio São Francisco)" : "") + ", ") + fraseRpga(g.it, "sMin") + ". Já em relação às cotas máximas, " + fraseRpga(g.it, "sMax") + " (Figura " + fA + "). A Figura " + fB + " apresenta o comportamento das estações ao longo do mês de " + mesN + " de " + ano + " e as suas cotas de referência."));
-        f.push(amarelo("[Complementar: picos, eventos de chuva e observações sobre as estações " + (g.calha ? "da calha do Rio São Francisco" : "desta RPGA") + ".]"));
+        f.push(par((g.calha ? "Nas estações da calha do Rio São Francisco, " : "Na " + g.n + (g.bacia === "sf" ? " (fora da calha do Rio São Francisco)" : "") + ", ") + fraseRpga(g.it, "sMin") + ". Já em relação às cotas máximas, " + fraseRpga(g.it, "sMax") + " (Figura " + fA + "). A Figura " + fB + " apresenta o comportamento das estações ao longo do mês de " + mesN + " de " + ano + " e as suas cotas de referência.", undefined, { keepNext: true }));
+        f.push(new P({ alignment: A.JUSTIFIED, keepNext: true, spacing: { after: 140, line: 300 }, children: [txt("[Complementar: picos, eventos de chuva e observações sobre as estações " + (g.calha ? "da calha do Rio São Francisco" : "desta RPGA") + ".]", { highlight: "yellow", italics: true })] }));
         f.push(legAcima("Tabela " + tb + " - Resultados dos níveis mínimos e máximos registrados no mês de " + mesN + "/" + aa));
         var rows = [new D.TableRow({ tableHeader: true, cantSplit: true, children: ["Código", "Estação", "Rio / Município", "Emergência (cm)", "Alerta (cm)", "Atenção (cm)", "Estiagem (cm)", "Chuva no mês (mm)", "Cota mínima (cm)", "Cota máxima (cm)", "Dias abaixo da estiagem", "Dias na atenção ou acima"].map(hc) })];
         g.it.slice().sort(function (a, b) { return GMIN.indexOf(a.st.sMin) - GMIN.indexOf(b.st.sMin) || GRAV[a.st.sMax] - GRAV[b.st.sMax] || a.e.c.localeCompare(b.e.c); }).forEach(function (x, i) {
