@@ -1,20 +1,22 @@
 /* INEMA · Meteorologia — Satélite e Radar (página /inema/tempo-e-clima/satelite-e-radar). Carregado pela página do portal. Gerado a partir de satelite-inema.html. */
-(function () { if (document.getElementById('inema-sat-css')) return; var s = document.createElement('style'); s.id = 'inema-sat-css'; s.textContent = "#inema-sat{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1400px;margin:0 auto}\n#inema-sat *{box-sizing:border-box}\n#inema-sat h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}\n#inema-sat .is-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:0 0 .8rem}\n#inema-sat .is-nav a{color:var(--az)}\n#inema-sat .is-nav b{color:var(--tx)}\n#inema-sat .is-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}\n#inema-sat .is-rot{font-size:.78rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .25rem}\n#inema-sat .is-bts{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}\n#inema-sat .is-bts button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.42rem .8rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.88rem}\n#inema-sat .is-bts button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}\n#inema-sat .is-bts.modo button[aria-pressed=true]{background:#2e6b4f;border-color:#2e6b4f}\n#inema-sat .is-bts.fonte button[aria-pressed=true]{background:#7a4b00;border-color:#7a4b00}\n#inema-sat .is-bts.passo button[aria-pressed=true]{background:#4b5563;border-color:#4b5563}\n#inema-sat .is-bts button:disabled{opacity:.4;cursor:not-allowed}\n#inema-sat .is-camadas{display:flex;flex-wrap:wrap;gap:.35rem}\n#inema-sat .is-camadas label{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--ln);border-radius:999px;padding:.32rem .75rem;font-size:.86rem;cursor:pointer;background:var(--bg);user-select:none}\n#inema-sat .is-camadas label.on{border-color:var(--az);background:var(--az2)}\n#inema-sat .is-camadas label.off{opacity:.45;cursor:not-allowed}\n#inema-sat .is-camadas input{margin:0;accent-color:var(--az)}\n#inema-sat .is-camadas i{display:inline-block;width:14px;height:3px;border-radius:2px}\n#inema-sat figure{margin:.8rem 0 0;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:#111}\n#inema-sat figcaption{padding:.45rem .7rem;font-size:.85rem;background:#f3f6f9;color:var(--tx);border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .8rem}\n#inema-sat figcaption span{color:var(--tx2)}\n#inema-sat .is-cab-dir{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}\n#inema-sat button.is-max{border:1px solid var(--ln);background:#fff;color:var(--tx);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.82rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}\n#inema-sat button.is-max:hover{background:var(--az2)}\n#inema-sat button.is-max svg{width:15px;height:15px}\n#inema-sat figure img{display:block;width:100%;height:auto}\n#inema-sat .is-desc{color:var(--tx2);font-size:.85rem;margin:.4rem 0 0}\n#inema-sat .is-palco{background:#000}\n#inema-sat .is-mosaico{position:relative;background:#000;line-height:0;max-width:1100px;margin:0 auto}\n#inema-sat .is-quadro{position:absolute;inset:0;display:grid}\n#inema-sat .is-quadro.oculto{visibility:hidden}\n#inema-sat .is-cel{position:relative;width:100%;height:100%;overflow:hidden}\n#inema-sat .is-cel img{position:absolute;inset:0;width:100%;height:100%;display:block}\n#inema-sat .is-cel img.raios{filter:brightness(0) saturate(100%) invert(84%) sepia(68%) saturate(1000%) hue-rotate(359deg) brightness(105%)}\n#inema-sat .is-ref{pointer-events:none}\n#inema-sat svg.is-vetor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#inema-sat svg.is-base{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#inema-sat svg.is-radar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85}\n#inema-sat .is-leg-radar{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;font-size:.8rem;color:var(--tx2);margin-top:.5rem}\n#inema-sat .is-leg-radar .barra{width:220px;height:10px;border-radius:3px;border:1px solid var(--ln)}\n#inema-sat .is-leg-radar .escala{display:flex;flex-direction:column;gap:1px}\n#inema-sat .is-leg-radar .marcas{display:flex;justify-content:space-between;width:220px;font-size:.72rem}\n#inema-sat .is-leg-radar .fontes{flex-basis:100%;font-size:.75rem}\n#inema-sat svg.is-vetor path{fill:none;pointer-events:fill;vector-effect:non-scaling-stroke;stroke-linejoin:round}\n#inema-sat svg.is-vetor path.hl{stroke-width:3;stroke-opacity:1;fill:rgba(255,255,255,.08)}\n#inema-sat svg.is-vetor .l-barragens path{fill:rgba(59,130,246,.55)}\n#inema-sat svg.is-vetor .l-barragens circle{fill:#60a5fa;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:all}\n#inema-sat svg.is-vetor .l-barragens .hl{fill:#facc15;stroke:#fff}\n#inema-sat .is-etiq{position:absolute;z-index:6;background:rgba(15,23,32,.9);color:#fff;padding:.45rem .65rem;border-radius:8px;font-size:.82rem;line-height:1.45;pointer-events:none;max-width:320px;box-shadow:0 4px 14px rgba(0,0,0,.35)}\n#inema-sat .is-etiq[hidden]{display:none}\n#inema-sat .is-etiq i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;vertical-align:-1px}\n#inema-sat .is-etiq span{color:#cbd5e1}\n#inema-sat .is-player{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.5rem .7rem;background:#f3f6f9;border-top:1px solid var(--ln);font-size:.85rem}\n#inema-sat .is-player[hidden]{display:none}\n#inema-sat .is-player button{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:.3rem .55rem;cursor:pointer;font:inherit;font-size:.85rem;min-width:2.2rem}\n#inema-sat .is-player input[type=range]{flex:1;min-width:140px;accent-color:var(--az)}\n#inema-sat .is-player .vel{display:inline-flex;align-items:center;gap:.3rem;color:var(--tx2)}\n#inema-sat .is-player .vel input{flex:none;width:90px;min-width:0}\n#inema-sat .is-carga{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);color:#fff;padding:.6rem 1rem;border-radius:8px;font-size:.9rem;line-height:1.3;z-index:5;text-align:center}\n#inema-sat .is-falta{padding:3rem 1rem;text-align:center;color:var(--tx2);background:#fff;line-height:1.4}\n#inema-sat .is-nota{color:var(--tx2);font-size:.8rem;margin-top:.8rem}\n#inema-sat .is-nota a{color:var(--az)}\n/* tela cheia */\n#inema-sat figure:fullscreen,#inema-sat figure.is-cheia{display:flex;flex-direction:column;border-radius:0;border:0;width:100vw;height:100vh;max-width:none}\n#inema-sat figure.is-cheia{position:fixed;inset:0;z-index:2147483000}\n#inema-sat figure:fullscreen .is-palco,#inema-sat figure.is-cheia .is-palco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}\n#inema-sat figure:fullscreen #is-area,#inema-sat figure.is-cheia #is-area{width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#inema-sat figure:fullscreen .is-mosaico,#inema-sat figure.is-cheia .is-mosaico{max-width:none;max-height:none;height:auto;width:min(100vw,calc(100vh * var(--ar,1)))}\n#inema-sat figure:fullscreen #is-area \u003e a img,#inema-sat figure.is-cheia #is-area \u003e a img{max-height:100%;width:auto;max-width:100%;margin:0 auto}\n/* tela cheia: título e controles flutuam sobre a imagem e somem quando o mouse para */\n#inema-sat figure:fullscreen{position:relative}\n#inema-sat figure:fullscreen figcaption,#inema-sat figure.is-cheia figcaption{position:absolute;top:0;left:0;right:0;z-index:10;background:rgba(243,246,249,.9);transition:opacity .35s}\n#inema-sat figure:fullscreen .is-player,#inema-sat figure.is-cheia .is-player{position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(243,246,249,.9);transition:opacity .35s}\n#inema-sat figure.is-ocioso figcaption,#inema-sat figure.is-ocioso .is-player{opacity:0;pointer-events:none}\n#inema-sat figure.is-ocioso .is-palco{cursor:none}\n/* logo do INEMA no canto inferior direito da imagem (oceano nos recortes da Bahia e do Nordeste) */\n#inema-sat .is-logo{position:absolute;right:1.6%;bottom:1.6%;width:14%;min-width:78px;max-width:170px;z-index:4;pointer-events:none;\n  background:rgba(255,255,255,.62);border-radius:8px;padding:.45% .7%;line-height:0;opacity:.82}\n#inema-sat .is-logo img{width:100%;height:auto;display:block}\n#inema-sat figure:fullscreen .is-logo,#inema-sat figure.is-cheia .is-logo{transition:bottom .35s}\n#inema-sat figure:fullscreen:not(.is-ocioso) .is-logo,#inema-sat figure.is-cheia:not(.is-ocioso) .is-logo{bottom:calc(1.6% + 46px)}\n@media (max-width:640px){#inema-sat .is-player .vel{display:none}}\n/* painel de controles em blocos */\n#inema-sat .is-sub{color:var(--tx2);font-size:.9rem;margin:0 0 .8rem}\n#inema-sat .is-painel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}\n#inema-sat .is-grupo{border:1px solid var(--ln);border-radius:10px;padding:.55rem .8rem .7rem;background:#fbfcfd;min-width:0}\n#inema-sat .is-grupo h3{margin:0 0 .2rem;font-size:.95rem;color:var(--az);display:flex;align-items:center;justify-content:space-between;gap:.6rem}\n#inema-sat .is-grupo.desl .is-corpo{opacity:.45;pointer-events:none}\n#inema-sat .is-liga{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600;color:var(--tx);cursor:pointer;user-select:none}\n#inema-sat .is-liga input{width:2.1rem;height:1.15rem;appearance:none;-webkit-appearance:none;background:#cbd5e1;border-radius:999px;position:relative;cursor:pointer;margin:0;transition:background .2s}\n#inema-sat .is-liga input::after{content:\"\";position:absolute;top:2px;left:2px;width:calc(1.15rem - 4px);height:calc(1.15rem - 4px);border-radius:50%;background:#fff;transition:left .2s}\n#inema-sat .is-liga input:checked{background:#2e6b4f}\n#inema-sat .is-liga input:checked::after{left:calc(100% - 1.15rem + 2px)}\n#inema-sat .is-bts.radar button[aria-pressed=true]{background:#7a1f5c;border-color:#7a1f5c}\n#inema-sat .is-desc-radar{color:var(--tx2);font-size:.8rem;margin:.35rem 0 0}\n@media (max-width:900px){#inema-sat .is-painel{grid-template-columns:minmax(0,1fr)}}\n/* zoom */\n#inema-sat .is-zoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}\n#inema-sat .is-mosaico{overflow:hidden;touch-action:none}\n#inema-sat .is-mosaico.sem-sat{background:#eceee8}\n#inema-sat .is-mosaico.zoom-on{cursor:grab}\n#inema-sat .is-mosaico.arrastando{cursor:grabbing}\n#inema-sat .is-zbt{position:absolute;left:10px;top:10px;z-index:7;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:opacity .35s}\n#inema-sat .is-zbt button{width:34px;height:32px;border:0;border-bottom:1px solid #d7dee6;background:rgba(255,255,255,.92);font:700 18px/1 system-ui,sans-serif;color:#1d2733;cursor:pointer;padding:0}\n#inema-sat .is-zbt button:last-child{border-bottom:0;font-size:13px}\n#inema-sat .is-zbt button:hover{background:#fff}\n#inema-sat .is-zbt button:disabled{opacity:.4;cursor:default}\n#inema-sat .is-znivel{position:absolute;left:52px;top:14px;z-index:7;background:rgba(15,23,32,.75);color:#fff;font-size:.75rem;padding:.15rem .45rem;border-radius:6px;pointer-events:none}\n#inema-sat .is-znivel[hidden]{display:none}\n#inema-sat figure.is-ocioso .is-zbt,#inema-sat figure.is-ocioso .is-znivel{opacity:0;pointer-events:none}\n#inema-sat figure:fullscreen .is-zbt,#inema-sat figure.is-cheia .is-zbt{top:56px}\n#inema-sat figure:fullscreen .is-znivel,#inema-sat figure.is-cheia .is-znivel{top:60px}\n/* celular: a imagem e a legenda logo abaixo do título; os controles (1.400 px de altura) vêm depois */\n@media (max-width:760px){#inema-sat{display:flex;flex-direction:column}#inema-sat > *{order:5}#inema-sat > h2,#inema-sat > .inema-tit,#inema-sat > .inema-cab,#inema-sat > .is-sub{order:0}#inema-sat > #is-fig{order:1}#inema-sat > #is-leg{order:2}#inema-sat > .is-painel{order:3}}"; document.head.appendChild(s); })();
+(function () { if (document.getElementById('inema-sat-css')) return; var s = document.createElement('style'); s.id = 'inema-sat-css'; s.textContent = "#inema-sat{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1400px;margin:0 auto}\n#inema-sat *{box-sizing:border-box}\n#inema-sat h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}\n#inema-sat .is-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:0 0 .8rem}\n#inema-sat .is-nav a{color:var(--az)}\n#inema-sat .is-nav b{color:var(--tx)}\n#inema-sat .is-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}\n#inema-sat .is-rot{font-size:.78rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .25rem}\n#inema-sat .is-bts{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}\n#inema-sat .is-bts button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.42rem .8rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.88rem}\n#inema-sat .is-bts button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}\n#inema-sat .is-bts.modo button[aria-pressed=true]{background:#2e6b4f;border-color:#2e6b4f}\n#inema-sat .is-bts.fonte button[aria-pressed=true]{background:#7a4b00;border-color:#7a4b00}\n#inema-sat .is-bts.passo button[aria-pressed=true]{background:#4b5563;border-color:#4b5563}\n#inema-sat .is-bts button:disabled{opacity:.4;cursor:not-allowed}\n#inema-sat .is-camadas{display:flex;flex-wrap:wrap;gap:.35rem}\n#inema-sat .is-camadas label{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--ln);border-radius:999px;padding:.32rem .75rem;font-size:.86rem;cursor:pointer;background:var(--bg);user-select:none}\n#inema-sat .is-camadas label.on{border-color:var(--az);background:var(--az2)}\n#inema-sat .is-camadas label.off{opacity:.45;cursor:not-allowed}\n#inema-sat .is-camadas input{margin:0;accent-color:var(--az)}\n#inema-sat .is-camadas i{display:inline-block;width:14px;height:3px;border-radius:2px}\n#inema-sat figure{margin:.8rem 0 0;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:#111}\n#inema-sat figcaption{padding:.45rem .7rem;font-size:.85rem;background:#f3f6f9;color:var(--tx);border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .8rem}\n#inema-sat figcaption span{color:var(--tx2)}\n#inema-sat .is-cab-dir{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}\n#inema-sat button.is-max{border:1px solid var(--ln);background:#fff;color:var(--tx);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.82rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}\n#inema-sat button.is-max:hover{background:var(--az2)}\n#inema-sat button.is-max svg{width:15px;height:15px}\n#inema-sat figure img{display:block;width:100%;height:auto}\n#inema-sat .is-desc{color:var(--tx2);font-size:.85rem;margin:.4rem 0 0}\n#inema-sat .is-palco{background:#000}\n#inema-sat .is-mosaico{position:relative;background:#000;line-height:0;max-width:1100px;margin:0 auto}\n#inema-sat .is-quadro{position:absolute;inset:0;display:grid}\n#inema-sat .is-quadro.oculto{visibility:hidden}\n#inema-sat .is-cel{position:relative;width:100%;height:100%;overflow:hidden}\n#inema-sat .is-cel img{position:absolute;inset:0;width:100%;height:100%;display:block}\n#inema-sat svg.is-grade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}\n#inema-sat .is-ref{pointer-events:none}\n#inema-sat svg.is-vetor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#inema-sat svg.is-base{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#inema-sat svg.is-radar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85}\n#inema-sat .is-leg-radar{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;font-size:.8rem;color:var(--tx2);margin-top:.5rem}\n#inema-sat .is-leg-radar .barra{width:220px;height:10px;border-radius:3px;border:1px solid var(--ln)}\n#inema-sat .is-leg-radar .escala{display:flex;flex-direction:column;gap:1px}\n#inema-sat .is-leg-radar .marcas{display:flex;justify-content:space-between;width:220px;font-size:.72rem}\n#inema-sat .is-leg-radar .fontes{flex-basis:100%;font-size:.75rem}\n#inema-sat svg.is-vetor path{fill:none;pointer-events:fill;vector-effect:non-scaling-stroke;stroke-linejoin:round}\n#inema-sat svg.is-vetor path.hl{stroke-width:3;stroke-opacity:1;fill:rgba(255,255,255,.08)}\n#inema-sat svg.is-vetor .l-barragens path{fill:rgba(59,130,246,.55)}\n#inema-sat svg.is-vetor .l-barragens circle{fill:#60a5fa;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:all}\n#inema-sat svg.is-vetor .l-barragens .hl{fill:#facc15;stroke:#fff}\n#inema-sat .is-etiq{position:absolute;z-index:6;background:rgba(15,23,32,.9);color:#fff;padding:.45rem .65rem;border-radius:8px;font-size:.82rem;line-height:1.45;pointer-events:none;max-width:320px;box-shadow:0 4px 14px rgba(0,0,0,.35)}\n#inema-sat .is-etiq[hidden]{display:none}\n#inema-sat .is-etiq i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;vertical-align:-1px}\n#inema-sat .is-etiq span{color:#cbd5e1}\n#inema-sat .is-player{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.5rem .7rem;background:#f3f6f9;border-top:1px solid var(--ln);font-size:.85rem}\n#inema-sat .is-player[hidden]{display:none}\n#inema-sat .is-player button{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:.3rem .55rem;cursor:pointer;font:inherit;font-size:.85rem;min-width:2.2rem}\n#inema-sat .is-player input[type=range]{flex:1;min-width:140px;accent-color:var(--az)}\n#inema-sat .is-player .vel{display:inline-flex;align-items:center;gap:.3rem;color:var(--tx2)}\n#inema-sat .is-player .vel input{flex:none;width:90px;min-width:0}\n#inema-sat .is-carga{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);color:#fff;padding:.6rem 1rem;border-radius:8px;font-size:.9rem;line-height:1.3;z-index:5;text-align:center}\n#inema-sat .is-falta{padding:3rem 1rem;text-align:center;color:var(--tx2);background:#fff;line-height:1.4}\n#inema-sat .is-nota{color:var(--tx2);font-size:.8rem;margin-top:.8rem}\n#inema-sat .is-nota a{color:var(--az)}\n/* tela cheia */\n#inema-sat figure:fullscreen,#inema-sat figure.is-cheia{display:flex;flex-direction:column;border-radius:0;border:0;width:100vw;height:100vh;max-width:none}\n#inema-sat figure.is-cheia{position:fixed;inset:0;z-index:2147483000}\n#inema-sat figure:fullscreen .is-palco,#inema-sat figure.is-cheia .is-palco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}\n#inema-sat figure:fullscreen #is-area,#inema-sat figure.is-cheia #is-area{width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#inema-sat figure:fullscreen .is-mosaico,#inema-sat figure.is-cheia .is-mosaico{max-width:none;max-height:none;height:auto;width:min(100vw,calc(100vh * var(--ar,1)))}\n#inema-sat figure:fullscreen #is-area \u003e a img,#inema-sat figure.is-cheia #is-area \u003e a img{max-height:100%;width:auto;max-width:100%;margin:0 auto}\n/* tela cheia: título e controles flutuam sobre a imagem e somem quando o mouse para */\n#inema-sat figure:fullscreen{position:relative}\n#inema-sat figure:fullscreen figcaption,#inema-sat figure.is-cheia figcaption{position:absolute;top:0;left:0;right:0;z-index:10;background:rgba(243,246,249,.9);transition:opacity .35s}\n#inema-sat figure:fullscreen .is-player,#inema-sat figure.is-cheia .is-player{position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(243,246,249,.9);transition:opacity .35s}\n#inema-sat figure.is-ocioso figcaption,#inema-sat figure.is-ocioso .is-player{opacity:0;pointer-events:none}\n#inema-sat figure.is-ocioso .is-palco{cursor:none}\n/* logo do INEMA no canto inferior direito da imagem (oceano nos recortes da Bahia e do Nordeste) */\n#inema-sat .is-logo{position:absolute;right:1.6%;bottom:1.6%;width:14%;min-width:78px;max-width:170px;z-index:4;pointer-events:none;\n  background:rgba(255,255,255,.62);border-radius:8px;padding:.45% .7%;line-height:0;opacity:.82}\n#inema-sat .is-logo img{width:100%;height:auto;display:block}\n#inema-sat figure:fullscreen .is-logo,#inema-sat figure.is-cheia .is-logo{transition:bottom .35s}\n#inema-sat figure:fullscreen:not(.is-ocioso) .is-logo,#inema-sat figure.is-cheia:not(.is-ocioso) .is-logo{bottom:calc(1.6% + 46px)}\n@media (max-width:640px){#inema-sat .is-player .vel{display:none}}\n/* painel de controles em blocos */\n#inema-sat .is-sub{color:var(--tx2);font-size:.9rem;margin:0 0 .8rem}\n#inema-sat .is-painel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}\n#inema-sat .is-grupo{border:1px solid var(--ln);border-radius:10px;padding:.55rem .8rem .7rem;background:#fbfcfd;min-width:0}\n#inema-sat .is-grupo h3{margin:0 0 .2rem;font-size:.95rem;color:var(--az);display:flex;align-items:center;justify-content:space-between;gap:.6rem}\n#inema-sat .is-grupo.desl .is-corpo{opacity:.45;pointer-events:none}\n#inema-sat .is-liga{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600;color:var(--tx);cursor:pointer;user-select:none}\n#inema-sat .is-liga input{width:2.1rem;height:1.15rem;appearance:none;-webkit-appearance:none;background:#cbd5e1;border-radius:999px;position:relative;cursor:pointer;margin:0;transition:background .2s}\n#inema-sat .is-liga input::after{content:\"\";position:absolute;top:2px;left:2px;width:calc(1.15rem - 4px);height:calc(1.15rem - 4px);border-radius:50%;background:#fff;transition:left .2s}\n#inema-sat .is-liga input:checked{background:#2e6b4f}\n#inema-sat .is-liga input:checked::after{left:calc(100% - 1.15rem + 2px)}\n#inema-sat .is-bts.radar button[aria-pressed=true]{background:#7a1f5c;border-color:#7a1f5c}\n#inema-sat .is-desc-radar{color:var(--tx2);font-size:.8rem;margin:.35rem 0 0}\n@media (max-width:900px){#inema-sat .is-painel{grid-template-columns:minmax(0,1fr)}}\n/* zoom */\n#inema-sat .is-zoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}\n#inema-sat .is-mosaico{overflow:hidden;touch-action:none}\n#inema-sat .is-mosaico.sem-sat{background:#eceee8}\n#inema-sat .is-mosaico.zoom-on{cursor:grab}\n#inema-sat .is-mosaico.arrastando{cursor:grabbing}\n#inema-sat .is-zbt{position:absolute;left:10px;top:10px;z-index:7;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:opacity .35s}\n#inema-sat .is-zbt button{width:34px;height:32px;border:0;border-bottom:1px solid #d7dee6;background:rgba(255,255,255,.92);font:700 18px/1 system-ui,sans-serif;color:#1d2733;cursor:pointer;padding:0}\n#inema-sat .is-zbt button:last-child{border-bottom:0;font-size:13px}\n#inema-sat .is-zbt button:hover{background:#fff}\n#inema-sat .is-zbt button:disabled{opacity:.4;cursor:default}\n#inema-sat .is-znivel{position:absolute;left:52px;top:14px;z-index:7;background:rgba(15,23,32,.75);color:#fff;font-size:.75rem;padding:.15rem .45rem;border-radius:6px;pointer-events:none}\n#inema-sat .is-znivel[hidden]{display:none}\n#inema-sat figure.is-ocioso .is-zbt,#inema-sat figure.is-ocioso .is-znivel{opacity:0;pointer-events:none}\n#inema-sat figure:fullscreen .is-zbt,#inema-sat figure.is-cheia .is-zbt{top:56px}\n#inema-sat figure:fullscreen .is-znivel,#inema-sat figure.is-cheia .is-znivel{top:60px}\n/* celular: a imagem e a legenda logo abaixo do título; os controles (1.400 px de altura) vêm depois */\n@media (max-width:760px){#inema-sat{display:flex;flex-direction:column}#inema-sat > *{order:5}#inema-sat > h2,#inema-sat > .inema-tit,#inema-sat > .inema-cab,#inema-sat > .is-sub{order:0}#inema-sat > #is-fig{order:1}#inema-sat > #is-leg{order:2}#inema-sat > .is-painel{order:3}}"; document.head.appendChild(s); })();
 /* INEMA · Meteorologia — Satélite GOES-19.
-   Fontes: CPTEC/INPE DSAT (mosaico de blocos com realces do CPTEC) e NOAA/NESDIS/STAR (imagens prontas).
+   Fontes: CPTEC/INPE — DISSM (satelite.cptec.inpe.br; imagens retangulares em latitude/longitude, recortadas pelo
+   servidor de mapas maps.cptec.inpe.br) e NOAA/NESDIS/STAR (imagens prontas). Até 17/12/2026 usava os blocos do DSAT,
+   que pararam em 16/12/2026 03:10 UTC.
    O site só permite carregar IMAGENS de fora (não dados): a hora da imagem mais recente do CPTEC é descoberta
-   tentando carregar um bloco e recuando de 10 em 10 minutos (as imagens do GOES-19 saem a cada 10 min).
-   Camadas da Bahia: desenhadas por cima com a projeção do satélite (grade fixa do GOES, longitude -75,2°),
-   ajustada à grade de latitude/longitude do próprio CPTEC.
+   pedindo um recorte minúsculo e recuando de 10 em 10 minutos (arquivo inexistente: o servidor responde texto, não imagem).
+   Camadas da Bahia: desenhadas por cima numa projeção linear (EPSG:4326), a mesma das imagens.
    A estrutura é montada por este script porque o editor do site apaga elementos vazios. */
 (function () {
   var STAR = "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/";
   var DADOS = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@";
-  var FONTES = [["cptec", "CPTEC/INPE (DSAT)"], ["noaa", "NOAA/STAR"]];
+  var FONTES = [["cptec", "CPTEC/INPE"], ["noaa", "NOAA/STAR"]];
   var REC = {
     noaa: [["nsa", "Bahia e Norte/Nordeste"], ["ssa", "Sul da América do Sul"], ["fd", "Disco completo"]],
-    // [id, nome, zoom, x0, x1, y0, y1] — blocos 256 px do DSAT
-    cptec: [["ba", "Bahia", 5, 15, 17, 12, 14], ["bal", "Bahia – tela larga", 5, 14, 18, 12, 14], ["ne", "Nordeste e Bahia", 5, 15, 18, 11, 14], ["nel", "Nordeste – tela larga", 5, 13, 19, 11, 14], ["br", "Brasil", 4, 6, 9, 5, 8], ["as", "América do Sul", 4, 5, 9, 5, 10]]
+    // [id, nome, oeste, sul, leste, norte] — graus (as imagens do CPTEC cobrem 100°W–25°W e 56°S–12°N)
+    cptec: [["ba", "Bahia", -47, -18.7, -37, -8.3], ["bal", "Bahia – tela larga", -51.5, -18.9, -32.5, -8.1], ["ne", "Nordeste e Bahia", -49, -18.9, -34, -1],
+            ["nel", "Nordeste – tela larga", -56, -19, -27, -1], ["br", "Brasil", -75, -34.5, -33, 6], ["as", "América do Sul", -84, -55.5, -32, 12.5]]
   };
   var CANAIS = {
     noaa: [
@@ -23,18 +25,21 @@
       ["08", "Vapor d'água (banda 8)", "Umidade em altos níveis (~300 hPa): cavados, VCAN e jatos."],
       ["Sandwich", "Sanduíche", "Visível + infravermelho: topos convectivos e overshooting de dia."],
       ["AirMass", "Massa de ar", "Massas de ar quentes/frias e secas/úmidas; frentes e ciclogênese."]],
+    // [id do produto no CPTEC, nome, descrição, pasta do arquivo] — "alta" = 2 km por pixel; "baixa" = 4 km
     cptec: [
-      ["ch13_cpt_DSA", "Infravermelho (realce DSA)", "Canal 13 (10,35 µm) com o realce de cores do CPTEC: topos frios em azul/roxo indicam convecção profunda."],
-      ["ch08_cpt_WVCOLOR35", "Vapor d'água 6,2 µm", "Vapor d'água em altos níveis: VCAN, cavados e jatos."],
-      ["ch09_cpt_WVCOLOR35", "Vapor d'água 6,9 µm", "Vapor d'água em níveis médios-altos."],
-      ["convective_storm", "Convecção (RGB, de dia)", "Day Convection: tempestades severas em amarelo intenso (só de dia)."],
-      ["night_microphysics", "Microfísica noturna (RGB)", "Nuvens baixas e nevoeiro à noite."]]
+      ["1222", "Infravermelho realçado", "Canal 13 (10,3 µm) em alta resolução (2 km), com realce de cores nos topos frios: azul, rosa e vermelho indicam nuvens de chuva forte. Dia e noite.", "ams_realcada_alta"],
+      ["1223", "Infravermelho colorido", "Canal 13 em alta resolução (2 km), com o continente em verde, o oceano em azul e as nuvens em branco. Dia e noite.", "ams_col_alta"],
+      ["1102", "Visível", "Canal 2 (0,64 µm) em alta resolução (2 km): nuvens baixas, nevoeiro e detalhes da superfície. Só de dia.", "ams_ret_ch02_alta"],
+      ["1220", "Cor natural", "Composição colorida próxima das cores reais (2 km). Só de dia.", "ams_rgb_natcolor"],
+      ["1208", "Vapor d'água 6,2 µm", "Vapor d'água em altos níveis: VCAN, cavados e jatos (4 km).", "ams_ret_ch08_baixa"],
+      ["1209", "Vapor d'água 6,9 µm", "Vapor d'água em níveis médios-altos (4 km).", "ams_ret_ch09_baixa"]]
   };
-  // camadas: [id, nome, tipo, cor] — "bloco" = camada do CPTEC; "raios" = GLM (muda com a hora); "vetor" = limites da Bahia
+  // camadas: [id, nome, tipo, cor] — "borda" = países e estados do CPTEC; "nomes"/"grade" = desenhadas aqui;
+  // "raios" = GLM (muda com a hora); "vetor" = limites da Bahia
   var CAMADAS = [
-    ["countries", "Países e estados", "bloco", "#fff"],
-    ["labels", "Nomes", "bloco", "#fff"],
-    ["grid", "Latitude/longitude", "bloco", "#cbd5e1"],
+    ["countries", "Países e estados", "borda", "#fff"],
+    ["labels", "Nomes", "nomes", "#fff"],
+    ["grid", "Latitude/longitude", "grade", "#cbd5e1"],
     ["glm", "Raios (GLM)", "raios", "#ffd60a"],
     ["regioes", "Regiões climáticas", "vetor", "#00e676", "main/mapas/regioes_ba.geojson", "Região climática"],
     ["rpga", "RPGAs", "vetor", "#38bdf8", "main/mapas/rpga_ba.geojson", "RPGA"],
@@ -98,10 +103,10 @@
       "<input type='range' id='is-barra' min='0' max='0' value='0' aria-label='Imagem da animação'>" +
       "<span class='vel'>velocidade <input type='range' id='is-vel' min='1' max='10' value='5' aria-label='Velocidade da animação'></span></div></figure>" +
     "<div id='is-leg'></div><p class='is-nota' id='is-nota'></p>" +
-    "<p class='is-nota'><a href='https://www.cptec.inpe.br/dsat/' target='_blank' rel='noopener'>CPTEC DSAT — visualizador interativo completo</a></p>";
+    "<p class='is-nota'><a href='https://satelite.cptec.inpe.br/home/' target='_blank' rel='noopener'>CPTEC/INPE — Divisão de Satélites e Sensores Ambientais (todas as imagens e produtos)</a></p>";
 
   var $ = function (id) { return document.getElementById(id); };
-  var sel = { f: "cptec", s: { noaa: "nsa", cptec: "ba" }, c: { noaa: "GEOCOLOR", cptec: "ch13_cpt_DSA" }, m: "atual", p: 10,
+  var sel = { f: "cptec", s: { noaa: "nsa", cptec: "ba" }, c: { noaa: "GEOCOLOR", cptec: "1222" }, m: "atual", p: 10,
               sat: true, rad: true, rp: "cappi~cappi3km",
               cam: { countries: true, labels: true, grid: false, glm: false, regioes: false, ti: false, mun: false } };
   try {
@@ -188,31 +193,23 @@
     window.addEventListener("resize", aplicaZoom); document.addEventListener("fullscreenchange", function () { setTimeout(aplicaZoom, 50); });
   })();
 
-  // ---------- projeção do GOES-19 (grade fixa) -> pixel global dos blocos do CPTEC
-  // Coeficientes ajustados à grade lat/lon do CPTEC no zoom 5 e depois às divisas dos estados.
-  // Recalibrado com as divisas oficiais das UFs (IBGE) sobre as linhas de estados do próprio CPTEC (78% dos vértices sobre a linha).
-  var GOES = { lon0: -75.2, a: 17979.6704, b: -891.2662 + 14 * 256, c: -17862.7226, d: 151.2353 + 10 * 256 };
-  function projeta(lon, lat, z) {
-    var req = 6378137, rpol = 6356752.31414, H = 42164160, e2 = 0.0066943800229;
-    var la = lat * Math.PI / 180, lo = (lon - GOES.lon0) * Math.PI / 180;
-    var pc = Math.atan((rpol * rpol) / (req * req) * Math.tan(la)), cp = Math.cos(pc);
-    var rc = rpol / Math.sqrt(1 - e2 * cp * cp);
-    var sx = H - rc * cp * Math.cos(lo), sy = -rc * cp * Math.sin(lo), sz = rc * Math.sin(pc);
-    var x = Math.asin(-sy / Math.sqrt(sx * sx + sy * sy + sz * sz)), y = Math.atan(sz / sx), f = Math.pow(2, z - 5);
-    return [(GOES.a * x + GOES.b) * f, (GOES.c * y + GOES.d) * f];
-  }
+  // ---------- projeção: as imagens do CPTEC são retangulares em latitude/longitude (EPSG:4326), então
+  // longitude e latitude viram pixels por regra de três. Todas as sobreposições usam um quadro de FW px de largura.
+  var FW = 1100;
+  function dimR(r) { return [FW, Math.round(FW * (r[5] - r[3]) / (r[4] - r[2]))]; }
+  function projeta(lon, lat, r) { var d = dimR(r); return [(lon - r[2]) / (r[4] - r[2]) * d[0], (r[5] - lat) / (r[5] - r[3]) * d[1]]; }
   function carregaVetor(id) {
     if (vetores[id]) return vetores[id];
     var cam = CAMADAS.filter(function (c) { return c[0] === id; })[0];
     vetores[id] = id === "mun" && window.INEMA ? INEMA.municipiosGeo() : fetch(DADOS + cam[4]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     return vetores[id];
   }
-  function caminhoFeicao(ft, z, r) {   // um caminho SVG por feição (para identificar ao passar o mouse)
-    var ox = r[3] * 256, oy = r[5] * 256, out = "", gm = ft.geometry; if (!gm) return "";
+  function caminhoFeicao(ft, r) {   // um caminho SVG por feição (para identificar ao passar o mouse)
+    var out = "", gm = ft.geometry; if (!gm) return "";
     var polys = gm.type === "Polygon" ? [gm.coordinates] : gm.type === "MultiPolygon" ? gm.coordinates : [];
     polys.forEach(function (poly) {
       poly.forEach(function (anel) {
-        for (var i = 0; i < anel.length; i++) { var p = projeta(anel[i][0], anel[i][1], z); out += (i ? "L" : "M") + (p[0] - ox).toFixed(1) + " " + (p[1] - oy).toFixed(1); }
+        for (var i = 0; i < anel.length; i++) { var p = projeta(anel[i][0], anel[i][1], r); out += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
         out += "Z";
       });
     });
@@ -223,12 +220,12 @@
   function carregaBase(id) { return baseCache[id] || (baseCache[id] = fetch(DADOS + BASE[id]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })); }
   function desenhaBase(r, minha) {
     if (sel.sat) return;
-    var w = (r[4] - r[3] + 1) * 256, h = (r[6] - r[5] + 1) * 256;
+    var d = dimR(r), w = d[0], h = d[1];
     Promise.all([carregaBase("oceano"), carregaBase("uf")]).then(function (gs) {
       if (minha !== geracao) return;
       var z = $("is-area").querySelector(".is-mosaico .is-zoom"); if (!z || z.querySelector("svg.is-base")) return;
-      var oc = gs[0].features.map(function (ft) { return caminhoFeicao(ft, r[2], r); }).join("");
-      var uf = gs[1].features.map(function (ft) { return caminhoFeicao(ft, r[2], r); }).join("");
+      var oc = gs[0].features.map(function (ft) { return caminhoFeicao(ft, r); }).join("");
+      var uf = gs[1].features.map(function (ft) { return caminhoFeicao(ft, r); }).join("");
       z.insertAdjacentHTML("afterbegin", "<svg class='is-base' viewBox='0 0 " + w + " " + h + "' preserveAspectRatio='none' aria-hidden='true'>" +
         "<rect width='" + w + "' height='" + h + "' fill='#eceee8'/>" +
         "<path d='" + uf + "' fill='#f6f6f1' stroke='none'/>" +
@@ -247,7 +244,7 @@
     var etq = area.querySelector(".is-etiq"); if (etq) etq.remove();
     var ativos = CAMADAS.filter(function (c) { return c[2] === "vetor" && sel.cam[c[0]]; });
     if (!ativos.length) return;
-    var w = (r[4] - r[3] + 1) * 256, h = (r[6] - r[5] + 1) * 256;
+    var d0 = dimR(r), w = d0[0], h = d0[1];
     Promise.all(ativos.map(function (c) { return carregaVetor(c[0]).then(function (gj) { return [c, gj]; }, function () { return [c, null]; }); })).then(function (lst) {
       if (minha !== geracao) return;
       var area2 = $("is-area").querySelector(".is-mosaico"); if (!area2) return;
@@ -257,13 +254,13 @@
           if (it[0][0] !== id || !it[1]) return;
           var larg = id === "mun" ? 0.6 : id === "ti" ? 1.1 : id === "rpga" ? 1.3 : id === "barragens" ? 0.8 : 1.7;
           s += "<g data-l='" + id + "' class='l-" + id + "' stroke='" + it[0][3] + "' stroke-width='" + larg + "' stroke-opacity='" + (id === "mun" ? .6 : .95) + "'>";
-          var fz = Math.pow(2, r[2] - 5);
+          var fz = Math.min(1.3, Math.max(.6, FW / (r[4] - r[2]) / 110));   // 1 no recorte da Bahia (110 px por grau)
           it[1].features.forEach(function (ft) {
-            var pr = ft.properties || {}, nome = esc(nomeFeicao(id, pr)), d = caminhoFeicao(ft, r[2], r);
+            var pr = ft.properties || {}, nome = esc(nomeFeicao(id, pr)), d = caminhoFeicao(ft, r);
             if (d) s += "<path d='" + d + "' data-n='" + nome + "'/>";
             if (id === "barragens" && pr.c) {   // marcador: deixa ver e apontar até as represas pequenas
-              var p = projeta(pr.c[0], pr.c[1], r[2]);
-              s += "<circle cx='" + (p[0] - r[3] * 256).toFixed(1) + "' cy='" + (p[1] - r[5] * 256).toFixed(1) + "' r='" + (2.6 * Math.max(fz, .6)).toFixed(1) + "' data-n='" + nome + "'/>";
+              var p = projeta(pr.c[0], pr.c[1], r);
+              s += "<circle cx='" + p[0].toFixed(1) + "' cy='" + p[1].toFixed(1) + "' r='" + (2.6 * fz).toFixed(1) + "' data-n='" + nome + "'/>";
             }
           });
           s += "</g>";
@@ -305,24 +302,41 @@
     area.addEventListener("touchstart", mostra, { passive: true });
   }
 
-  // ---------- CPTEC DSAT: mosaico de blocos
-  function bloco(prod, t, z, x, y) {
-    var d = t.getUTCFullYear() + dois(t.getUTCMonth() + 1) + dois(t.getUTCDate()), h = dois(t.getUTCHours()) + dois(t.getUTCMinutes());
-    return "https://s" + ((x + y) % 4) + ".cptec.inpe.br/goes/goes16/web_tiles/" + d + "/" + prod + "/" + h + "/" + z + "/" + x + "/" + y + ".png";
+  // ---------- CPTEC/INPE (DISSM): uma imagem por quadro, recortada pelo servidor de mapas do CPTEC
+  // Os arquivos ficam em /oper/share/goes/goes19/goes19_web/<pasta>/AAAA/MM/S1116<produto>_AAAAMMDDhhmm.jpg (um a cada 10 min,
+  // guardados por mais de um dia); o servidor de mapas recorta a área pedida (mapext, em graus) no tamanho pedido (mapsize).
+  var MS = "https://maps.cptec.inpe.br/mapserv?map=/oper/share/webdsa/webservice/anima_cpt.map&mode=map&srs=epsg4326";
+  var GLM = ["2305", "Raios (GLM)", "", "glm_densidade_grupos", true];   // densidade de grupos de raios, PNG transparente
+  function hora12(t) { return t.getUTCFullYear() + dois(t.getUTCMonth() + 1) + dois(t.getUTCDate()) + dois(t.getUTCHours()) + dois(t.getUTCMinutes()); }
+  function arquivo(c, t) {
+    return "/oper/share/" + (c[4] ? "raio/goes19/dg_eletrica/" : "goes/goes19/goes19_web/") + c[3] + "/" + t.getUTCFullYear() + "/" + dois(t.getUTCMonth() + 1) +
+      "/S1116" + c[0] + "_" + hora12(t) + (c[4] ? ".png" : ".jpg");
   }
-  function ref(camada, z, x, y) { return "https://s" + ((x + y) % 4) + ".cptec.inpe.br/goes/goes16/web_tiles/references/" + camada + "/" + z + "/" + x + "/" + y + ".png"; }
+  function extensao(r) { return r[2] + "+" + r[3] + "+" + r[4] + "+" + r[5]; }
+  function imagem(c, t, r, w) {   // c = canal (ou GLM); w = largura pedida em pixels
+    var h = Math.max(1, Math.round(w * (r[5] - r[3]) / (r[4] - r[2])));
+    return MS + "&mapsize=" + w + "+" + h + "&mapext=" + extensao(r) + "&layers=%20img_" + c[0] + "%20&img_" + c[0] + "=" + arquivo(c, t) +
+      (c[4] ? "&map_imagetype=png&map.transparent=on" : "");
+  }
+  function bordas(r) {   // países e estados do próprio CPTEC, em PNG transparente
+    var d = dimR(r);
+    return MS + "&mapsize=" + d[0] + "+" + d[1] + "&mapext=" + extensao(r) + "&layers=estados%20paises_branco&map_imagetype=png&map.transparent=on";
+  }
+  // tamanho pedido ao servidor: na imagem única, ~1,5× a resolução de 2 km no recorte da Bahia (para o zoom);
+  // na animação, menor (são até 37 imagens)
+  function largura(r, anima) { return anima ? 900 : Math.min(1600, Math.max(1100, Math.round((r[4] - r[2]) * 75))); }
+  function canalCptec() { return CANAIS.cptec.filter(function (x) { return x[0] === sel.c.cptec; })[0] || CANAIS.cptec[0]; }
   // Procura a imagem mais recente: de 10 em 10 min nas últimas 2 h; depois, de 30 em 30 min até 12 h atrás,
-  // refinando de 10 em 10 quando acha. O CPTEC às vezes atrasa horas (16/12/2026: imagem das 03:10 UTC às 08:56 UTC);
-  // antes a busca parava em 2 h e o painel dizia "indisponível" mesmo com imagens no servidor.
-  function acharHora(prod, r, cb) {
-    var chave = prod + r[2];
+  // refinando de 10 em 10 quando acha. Para testar se existe, pede um recorte de 8 px (o servidor responde texto se não houver arquivo).
+  // O visível e a cor natural costumam sair 10–20 min depois do infravermelho.
+  function acharHora(c, r, cb) {
+    var chave = c[0] + r[0];
     if (horaCache[chave] && Date.now() - horaCache[chave].quando < 5 * 6e4) return cb(horaCache[chave].t);
     var base = new Date(Math.floor(Date.now() / 6e5) * 6e5);
-    var x = Math.floor((r[3] + r[4]) / 2), y = Math.floor((r[5] + r[6]) / 2);
     var lista = [], i;
     for (i = 1; i <= 12; i++) lista.push(i * 10);          // minutos atrás
     for (i = 150; i <= 720; i += 30) lista.push(i);
-    function existe(min, sim, nao) { var im = new Image(); im.onload = sim; im.onerror = nao; im.src = bloco(prod, new Date(base.getTime() - min * 6e4), r[2], x, y); }
+    function existe(min, sim, nao) { var im = new Image(); im.onload = sim; im.onerror = nao; im.src = imagem(c, new Date(base.getTime() - min * 6e4), r, 8); }
     function achou(min) { var t = new Date(base.getTime() - min * 6e4); horaCache[chave] = { t: t, quando: Date.now() }; cb(t); }
     var k = 0;
     (function tenta() {
@@ -338,14 +352,12 @@
   // atraso do satélite (ms) e deslocamento do radar: com o satélite atrasado, o radar continua mostrando a chuva atual
   var desvioRadar = 0;
   function atrasoTxt(ms) { var m = Math.round(ms / 6e4), h = Math.floor(m / 60); return (h ? h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"); }
-  function grade(r) { return "grid-template-columns:repeat(" + (r[4] - r[3] + 1) + ",1fr);grid-template-rows:repeat(" + (r[6] - r[5] + 1) + ",1fr)"; }
-  function quadro(prod, t, r, oculto, k) {
-    var h = "<div class='is-quadro" + (oculto ? " oculto" : "") + "' data-k='" + k + "' style='" + grade(r) + "'>";
-    for (var y = r[5]; y <= r[6]; y++) for (var x = r[3]; x <= r[4]; x++) {
-      h += "<div class='is-cel'>" + (sel.sat ? "<img alt='' class='base' src='" + bloco(prod, t, r[2], x, y) + "'>" : "") +
-        (sel.cam.glm ? "<img alt='' class='raios' src='" + bloco("glm_density_group_pixel", t, r[2], x, y) + "' onerror=\"this.style.display='none'\">" : "") + "</div>";
-    }
-    return h + (sel.rad ? radarSvg(new Date(t.getTime() + desvioRadar), r) : "") + "</div>";
+  var GRADE1 = "grid-template-columns:1fr;grid-template-rows:1fr";
+  function quadro(c, t, r, oculto, k, w) {
+    return "<div class='is-quadro" + (oculto ? " oculto" : "") + "' data-k='" + k + "' style='" + GRADE1 + "'><div class='is-cel'>" +
+      (sel.sat ? "<img alt='' class='base' src='" + imagem(c, t, r, w) + "'>" : "") +
+      (sel.cam.glm ? "<img alt='' class='raios' src='" + imagem(GLM, t, r, w) + "' onerror=\"this.style.display='none'\">" : "") + "</div>" +
+      (sel.rad ? radarSvg(new Date(t.getTime() + desvioRadar), r) : "") + "</div>";
   }
   // ---------- radares meteorológicos (Nowcasting CPTEC/INPE): refletividade CAPPI 3 km, a cada 10 min
   // Cada imagem cobre um retângulo de latitude/longitude; é encaixada na projeção do satélite pelos cantos.
@@ -380,10 +392,10 @@
   function rprod() { return RPRODUTOS.filter(function (p) { return p[0] === sel.rp; })[0] || RPRODUTOS[0]; }
   function horaRadar(t) { return t.getUTCFullYear() + dois(t.getUTCMonth() + 1) + dois(t.getUTCDate()) + dois(t.getUTCHours()) + dois(t.getUTCMinutes()); }
   function radarSvg(t, r) {
-    var w = (r[4] - r[3] + 1) * 256, h = (r[6] - r[5] + 1) * 256, ox = r[3] * 256, oy = r[5] * 256, s = "", p = rprod()[0];
+    var d = dimR(r), w = d[0], h = d[1], s = "", p = rprod()[0];
     RADARES.forEach(function (rd) {
-      var nw = projeta(rd[4], rd[3], r[2]), ne = projeta(rd[5], rd[3], r[2]), sw = projeta(rd[4], rd[2], r[2]);
-      var m = [ne[0] - nw[0], ne[1] - nw[1], sw[0] - nw[0], sw[1] - nw[1], nw[0] - ox, nw[1] - oy].map(function (v) { return v.toFixed(2); }).join(" ");
+      var nw = projeta(rd[4], rd[3], r), ne = projeta(rd[5], rd[3], r), sw = projeta(rd[4], rd[2], r);
+      var m = [ne[0] - nw[0], ne[1] - nw[1], sw[0] - nw[0], sw[1] - nw[1], nw[0], nw[1]].map(function (v) { return v.toFixed(2); }).join(" ");
       s += "<image href='" + NOWCAST + rd[0] + "~" + p + "/" + horaRadar(t) + "/full' x='0' y='0' width='1' height='1' preserveAspectRatio='none' transform='matrix(" + m + ")'" +
         " onerror=\"this.style.display='none'\"><title>Radar " + esc(rd[1]) + "</title></image>";
     });
@@ -396,20 +408,58 @@
       itens.map(function (x) { return x[1]; }).join(",") + ")'></div><div class='marcas'>" + marcas + "</div></div>" +
       "<span class='fontes'>Radares CEMADEN e DECEA via Nowcasting CPTEC/INPE: Salvador, Petrolina, Maceió, São Francisco (MG), Santa Teresa (ES) e Gama (DF). Os radares guardam cerca de 3 horas de imagens.</span></div>";
   }
-  function referencias(r) {   // camadas fixas do CPTEC (não mudam com a hora): uma vez só, por cima das imagens
-    // sem satélite, as divisas vêm do mapa de fundo (as linhas brancas do CPTEC sumiriam no fundo claro)
-    var ativas = CAMADAS.filter(function (c) { return c[2] === "bloco" && sel.cam[c[0]] && (sel.sat || c[0] !== "countries"); });
-    if (!ativas.length) return "";
-    var h = "<div class='is-quadro is-ref' style='" + grade(r) + "'>";
-    for (var y = r[5]; y <= r[6]; y++) for (var x = r[3]; x <= r[4]; x++) {
-      h += "<div class='is-cel'>" + ativas.map(function (c) { return "<img alt='' src='" + ref(c[0], r[2], x, y) + "'>"; }).join("") + "</div>";
+  // cidades para a camada "Nomes": [nome, longitude, latitude, 1 = capital (sempre) | 2 = Bahia (só nos recortes regionais)]
+  var CIDADES = [
+    ["Salvador", -38.50, -12.97, 1], ["Aracaju", -37.07, -10.91, 1], ["Maceió", -35.73, -9.67, 1], ["Recife", -34.88, -8.05, 1], ["João Pessoa", -34.86, -7.12, 1],
+    ["Natal", -35.21, -5.79, 1], ["Fortaleza", -38.54, -3.72, 1], ["Teresina", -42.80, -5.09, 1], ["São Luís", -44.30, -2.53, 1], ["Palmas", -48.33, -10.18, 1],
+    ["Brasília", -47.88, -15.79, 1], ["Goiânia", -49.25, -16.68, 1], ["Belo Horizonte", -43.94, -19.92, 1], ["Vitória", -40.31, -20.32, 1], ["Belém", -48.50, -1.46, 1],
+    ["Manaus", -60.02, -3.12, 1], ["Rio de Janeiro", -43.20, -22.91, 1], ["São Paulo", -46.63, -23.55, 1], ["Curitiba", -49.27, -25.43, 1], ["Florianópolis", -48.55, -27.60, 1],
+    ["Porto Alegre", -51.23, -30.03, 1], ["Campo Grande", -54.62, -20.47, 1], ["Cuiabá", -56.10, -15.60, 1], ["Porto Velho", -63.90, -8.76, 1], ["Rio Branco", -67.81, -9.97, 1],
+    ["Boa Vista", -60.67, 2.82, 1], ["Macapá", -51.07, 0.03, 1],
+    ["Feira de Santana", -38.97, -12.27, 2], ["Vitória da Conquista", -40.84, -14.86, 2], ["Juazeiro", -40.50, -9.43, 2], ["Barreiras", -45.00, -12.15, 2],
+    ["Ilhéus", -39.05, -14.79, 2], ["Teixeira de Freitas", -39.74, -17.54, 2], ["Irecê", -41.86, -11.30, 2], ["Bom Jesus da Lapa", -43.42, -13.25, 2],
+    ["Paulo Afonso", -38.21, -9.41, 2], ["Jequié", -40.08, -13.86, 2], ["Guanambi", -42.78, -14.22, 2], ["Porto Seguro", -39.06, -16.45, 2],
+    ["Senhor do Bonfim", -40.19, -10.46, 2], ["Santa Maria da Vitória", -44.20, -13.39, 2], ["Itaberaba", -40.31, -12.53, 2]
+  ];
+  function referencias(r) {   // camadas fixas (não mudam com a hora): uma vez só, por cima das imagens
+    var h = "", d = dimR(r), larg = r[4] - r[2];
+    // países e estados do CPTEC; sem satélite, as divisas vêm do mapa de fundo (as linhas brancas sumiriam no fundo claro)
+    if (sel.cam.countries && sel.sat) h += "<div class='is-quadro is-ref' style='" + GRADE1 + "'><div class='is-cel'><img alt='' src='" + bordas(r) + "'></div></div>";
+    if (!sel.cam.grid && !sel.cam.labels) return h;
+    var s = "<svg class='is-grade' viewBox='0 0 " + d[0] + " " + d[1] + "' preserveAspectRatio='none' aria-hidden='true'>", fs = 13;
+    var halo = sel.sat ? "#0f1720" : "#fff", tinta = sel.sat ? "#fff" : "#1d2733";
+    if (sel.cam.grid) {
+      var passo = larg <= 12 ? 2 : larg <= 30 ? 5 : 10, g = "", t = "", v;
+      for (v = Math.ceil(r[2] / passo) * passo; v <= r[4]; v += passo) {
+        var x = projeta(v, 0, r)[0].toFixed(1);
+        g += "M" + x + " 0V" + d[1];
+        t += "<text x='" + (+x + 3) + "' y='" + (d[1] - 5) + "'>" + Math.abs(v) + "°" + (v < 0 ? "O" : v > 0 ? "L" : "") + "</text>";
+      }
+      for (v = Math.ceil(r[3] / passo) * passo; v <= r[5]; v += passo) {
+        var y = projeta(0, v, r)[1].toFixed(1);
+        g += "M0 " + y + "H" + d[0];
+        t += "<text x='4' y='" + (+y - 4) + "'>" + Math.abs(v) + "°" + (v < 0 ? "S" : v > 0 ? "N" : "") + "</text>";
+      }
+      s += "<path d='" + g + "' fill='none' stroke='" + (sel.sat ? "#cbd5e1" : "#64748b") + "' stroke-opacity='.55' stroke-width='.8' stroke-dasharray='4 4' vector-effect='non-scaling-stroke'/>" +
+        "<g font-size='" + (fs - 2) + "' fill='" + tinta + "' stroke='" + halo + "' stroke-width='3' paint-order='stroke' font-family='system-ui,sans-serif'>" + t + "</g>";
     }
-    return h + "</div>";
+    if (sel.cam.labels) {
+      s += "<g font-size='" + fs + "' fill='" + tinta + "' stroke='" + halo + "' stroke-width='3' paint-order='stroke' stroke-linejoin='round' font-family='system-ui,sans-serif'>";
+      CIDADES.forEach(function (c) {
+        if (c[3] === 2 && larg > 30) return;
+        if (c[1] < r[2] || c[1] > r[4] || c[2] < r[3] || c[2] > r[5]) return;
+        var p = projeta(c[1], c[2], r), dir = p[0] > d[0] - 150;
+        s += "<circle cx='" + p[0].toFixed(1) + "' cy='" + p[1].toFixed(1) + "' r='" + (c[3] === 1 ? 3 : 2.3) + "' stroke-width='1.2'/>" +
+          "<text x='" + (p[0] + (dir ? -6 : 6)).toFixed(1) + "' y='" + (p[1] + 4).toFixed(1) + "'" + (dir ? " text-anchor='end'" : "") + (c[3] === 1 ? " font-weight='600'" : "") + ">" + esc(c[0]) + "</text>";
+      });
+      s += "</g>";
+    }
+    return h + s + "</svg>";
   }
   function paraAnim() { if (animTimer) { clearTimeout(animTimer); animTimer = null; } anim = null; $("is-player").hidden = true; }
   function mostraCptec(minha) {
     var r = REC.cptec.filter(function (x) { return x[0] === sel.s.cptec; })[0] || REC.cptec[0];
-    var prod = sel.c.cptec;
+    var prod = canalCptec(), dr = dimR(r);
     $("is-area").innerHTML = "<div class='is-falta'>Procurando a imagem mais recente do CPTEC…</div>";
     acharHora(prod, r, function (t) {
       if (minha !== geracao) return;
@@ -417,12 +467,12 @@
       var atraso = Date.now() - t.getTime();
       desvioRadar = atraso > 75 * 6e4 ? Math.floor((atraso - 15 * 6e4) / 6e5) * 6e5 : 0;   // radar: hora atual, menos ~15 min de processamento
       var aviso = desvioRadar ? " · o CPTEC está com atraso de " + atrasoTxt(atraso) + " no satélite" + (sel.rad ? "; o radar mostra " + rotHora(new Date(t.getTime() + desvioRadar)).replace(/^\S+ /, "") : "") : "";
-      var proporcao = "aspect-ratio:" + (r[4] - r[3] + 1) + "/" + (r[6] - r[5] + 1) + ";--ar:" + ((r[4] - r[3] + 1) / (r[6] - r[5] + 1)).toFixed(4);
+      var proporcao = "aspect-ratio:" + dr[0] + "/" + dr[1] + ";--ar:" + (dr[0] / dr[1]).toFixed(4);
       var abre = "<div class='is-mosaico" + (sel.sat ? "" : " sem-sat") + "' style='" + proporcao + "'><div class='is-zoom'>";
       var fecha = "</div>" + LOGO + ZOOM_BTS + "</div>";
       if (zoom.rec !== r[0]) { zoom.s = 1; zoom.x = 0; zoom.y = 0; zoom.rec = r[0]; }
       if (sel.m === "atual") {
-        $("is-area").innerHTML = abre + quadro(prod, t, r, false, 0) + referencias(r) + fecha;
+        $("is-area").innerHTML = abre + quadro(prod, t, r, false, 0, largura(r)) + referencias(r) + fecha;
         $("is-hora").textContent = rotHora(t) + aviso;
         aplicaZoom();
         desenhaBase(r, minha);
@@ -433,7 +483,7 @@
       var horas = sel.m === "a6" ? 6 : 3, passo = sel.p, n = horas * 60 / passo + 1, quadros = [];
       for (var i = n - 1; i >= 0; i--) quadros.push(new Date(t.getTime() - i * passo * 6e4));
       var h = abre;
-      quadros.forEach(function (q, k) { h += quadro(prod, q, r, k !== quadros.length - 1, k); });
+      quadros.forEach(function (q, k) { h += quadro(prod, q, r, k !== quadros.length - 1, k, largura(r, true)); });
       h += referencias(r) + "</div>" + LOGO + ZOOM_BTS + "<div class='is-carga' id='is-carga'>Carregando as imagens… 0/" + n + "</div></div>";
       $("is-area").innerHTML = h;
       aplicaZoom();
@@ -570,9 +620,9 @@
     $("is-hora").textContent = "";
     var nImg = sel.m === "atual" ? 0 : (sel.m === "a6" ? 6 : 3) * 60 / sel.p + 1;
     $("is-nota").textContent = f === "cptec"
-      ? "Fonte: CPTEC/INPE — DSAT (GOES-19), com os realces de cores do CPTEC. O satélite gera uma imagem a cada 10 minutos; a mais recente costuma ter 10–20 min de atraso." +
+      ? "Fonte: CPTEC/INPE — Divisão de Satélites e Sensores Ambientais (GOES-19), imagens retangulares em latitude/longitude recortadas pelo servidor de mapas do CPTEC. O satélite gera uma imagem a cada 10 minutos; a mais recente costuma ter 10–20 min de atraso (o visível e a cor natural, um pouco mais)." +
         (nImg ? " Animação com " + nImg + " imagens de " + sel.p + " em " + sel.p + " minutos." : "") +
-        " Limites da Bahia desenhados com a projeção do satélite (podem diferir alguns quilômetros nas bordas)."
+        (sel.cam.glm ? " Raios: densidade de grupos do GLM (GOES-19), do CPTEC." : "")
       : "Fonte: NOAA/NESDIS/STAR — GOES-19 (GOES-Leste), domínio público. A animação dos recortes cobre as últimas horas (~10 MB). O disco completo não tem animação. As camadas só estão disponíveis na fonte CPTEC.";
     salva();
     if (f === "cptec") mostraCptec(geracao); else mostraNoaa();
