@@ -609,8 +609,12 @@
           "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + (e.pot ? "<br><b style='color:" + POTC[e.pot.tipo][0] + "'>" + POTC[e.pot.tipo][2] + " " + esc(potTxt(e)) + "</b>" : "") + "<br>" + quando(e.t);
       });
       m.on("click", function () { abre(e.c); });
+      m.on("mouseover", function () { abreLeque(e); });
+      m.on("mouseout", saiLeque);
       marc[e.c] = m;
     });
+    ordemZ();
+    mapa.on("zoomstart", fechaLeque);
   }
   function camada(nome, st, interativa) {
     var g = L.layerGroup(), feito = false;
@@ -623,7 +627,7 @@
           if (interativa) p.bindTooltip(esc(f.n), { sticky: true });
           g.addLayer(p);
         });
-        EST.forEach(function (e) { if (marc[e.c] && mapa.hasLayer(marc[e.c])) marc[e.c].bringToFront(); });
+        ordemZ();
       }).catch(function () { feito = false; });
     });
     return g;
@@ -635,11 +639,46 @@
     return { radius: r ? 8 : 6.5, weight: m ? 3.2 : r ? 1.6 : 1.1, color: m ? "#0b4f8a" : "#17212b", fillColor: cor(e), fillOpacity: .95 };
   }
   function pinta() { EST.forEach(function (e) { var m = marc[e.c]; if (m) m.setStyle(estilo(e)); }); }
+  // ---- estações no mesmo ponto: as do setor elétrico ficam por baixo das demais; ao passar o mouse sobre um ponto
+  // com várias, as outras se abrem em leque ao redor (ligadas ao local verdadeiro por uma linha fina)
+  function setorEl(e) { return e.rede === "Setor Elétrico" || /^(uhe|pch|cgh)\b/i.test(e.n || ""); }
+  function ordemZ() {
+    [true, false].forEach(function (se) { EST.forEach(function (e) { var m = marc[e.c]; if (m && mapa.hasLayer(m) && setorEl(e) === se) m.bringToFront(); }); });
+  }
+  var LEQUE = { grupo: null, linhas: null, tm: null };
+  function fechaLeque() {
+    clearTimeout(LEQUE.tm);
+    if (!LEQUE.grupo) return;
+    LEQUE.grupo.forEach(function (e) { var m = marc[e.c]; if (m) m.setLatLng([e.la, e.lo]); });
+    if (LEQUE.linhas) mapa.removeLayer(LEQUE.linhas);
+    LEQUE.grupo = LEQUE.linhas = null; ordemZ();
+  }
+  function abreLeque(e0) {
+    clearTimeout(LEQUE.tm);
+    if (LEQUE.grupo && LEQUE.grupo.indexOf(e0) >= 0) return;
+    fechaLeque();
+    var p0 = mapa.latLngToLayerPoint([e0.la, e0.lo]);
+    var outros = EST.filter(function (e) { var m = marc[e.c]; return e !== e0 && m && mapa.hasLayer(m) && mapa.latLngToLayerPoint([e.la, e.lo]).distanceTo(p0) < 9; });
+    if (!outros.length) return;
+    outros.sort(function (a, b) { return setorEl(a) - setorEl(b) || a.c.localeCompare(b.c); });
+    var R = 22 + 3 * outros.length, ls = [];
+    outros.forEach(function (e, i) {      // a estação sob o mouse fica no lugar; as outras vão para a direita e em volta
+      var ang = outros.length === 1 ? 0 : -Math.PI / 2 + 2 * Math.PI * i / outros.length;
+      var ll = mapa.layerPointToLatLng(L.point(p0.x + R * Math.cos(ang), p0.y + R * Math.sin(ang)));
+      ls.push(L.polyline([[e.la, e.lo], ll], { color: "#17212b", weight: 1.2, opacity: .75, dashArray: "3 2", interactive: false }));
+      marc[e.c].setLatLng(ll);
+    });
+    LEQUE.grupo = [e0].concat(outros); LEQUE.linhas = L.layerGroup(ls).addTo(mapa);
+    outros.forEach(function (e) { marc[e.c].bringToFront(); });
+    marc[e0.c].bringToFront();
+  }
+  function saiLeque() { clearTimeout(LEQUE.tm); LEQUE.tm = setTimeout(fechaLeque, 800); }
   function filtraMapa(zoom) {
     var v = {}; visiveis().forEach(function (e) { v[e.c] = 1; });
     var b = [];
     EST.forEach(function (e) { var m = marc[e.c]; if (!m) return; if (v[e.c]) { if (!mapa.hasLayer(m)) m.addTo(mapa); b.push(m.getLatLng()); } else if (mapa.hasLayer(m)) mapa.removeLayer(m); });
     if (zoom && b.length) mapa.fitBounds(L.latLngBounds(b).pad(.25), { maxZoom: 10 });
+    ordemZ();
   }
   function legenda() {
     var it = S.cor === "tend" ? ["sobe", "estavel", "desce", "velho"].map(function (k) { return (DATA ? TENDD : TEND)[k]; })
@@ -752,7 +791,7 @@
       mascLy = L.featureGroup([
         L.polygon([[[-89, -179], [-89, 179], [89, 179], [89, -179]]].concat(aneis), { interactive: false, stroke: false, fillColor: "#ffffff", fillOpacity: .62 }),
         L.polygon(aneis, { interactive: false, color: "#0b4f8a", weight: 2.4, fill: false })]).addTo(mapa);
-      EST.forEach(function (e) { if (marc[e.c] && mapa.hasLayer(marc[e.c])) marc[e.c].bringToFront(); });
+      ordemZ();
     }
     if (zoom) {
       // recolhe legenda e camadas para não cobrirem a RPGA e enquadra o polígono inteiro
@@ -775,7 +814,7 @@
           if (f.n) p.bindTooltip(esc(f.n) + (t ? "<br><span style='color:#52606d'>" + esc(t.toLowerCase()) + "</span>" : ""), { sticky: true });
           g.addLayer(p);
         });
-        EST.forEach(function (e) { if (marc[e.c] && mapa.hasLayer(marc[e.c])) marc[e.c].bringToFront(); });
+        ordemZ();
       }).catch(function () { feito = false; });
     });
     return g;
