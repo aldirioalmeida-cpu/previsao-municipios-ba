@@ -167,7 +167,7 @@
     return "normal";
   }
   // dth > 6: estação de poucas leituras por dia (ex.: 7 h e 17 h), comparada à leitura anterior
-  function tend(e) { return idadeH(e.t) > (e.dth > 6 ? 15 : 6) || !e.tend ? "velho" : e.tend; }
+  function tend(e) { return idadeH(e.t) > (e.dth > 6 ? Math.max(15, e.dth + 3) : 6) || !e.tend ? "velho" : e.tend; }
   // ---- potencial de cheia / estiagem: regras calibradas no histórico diário 2010–2026 e nas séries horárias (ver "Sobre")
   /* Potencial de cheia / estiagem - Rios da Bahia (ES5, sem dependencias).
      e: resumo da estacao (nao obrigatorio); serie: {t0:"AAAA-MM-DDTHH:MM", passo_h, cota[], chuva[]};

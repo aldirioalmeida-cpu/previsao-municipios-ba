@@ -108,6 +108,27 @@ def lista_telemetria():
     return out
 
 
+URL_DADOS = "https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos?codEstacao={c}&dataInicio={i}&dataFim={f}"
+
+
+def dados_publicos(c, ini, fim):
+    """leituras da estação no serviço público da telemetria da ANA (sem senha), no formato da API nova.
+    Reserva para estações que a API nova não devolve (ex.: açudes marcados "em manutenção" que seguem transmitindo).
+    Só cota e vazão: a chuva desse serviço não tem o mesmo critério da API nova."""
+    import urllib.request, xml.etree.ElementTree as ET
+    url = URL_DADOS.format(c=c, i=ini.strftime("%d/%m/%Y"), f=fim.strftime("%d/%m/%Y"))
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "painel-rios"}), timeout=60) as r:
+        raiz = ET.fromstring(r.read())
+    out = []
+    for tb in raiz.iter():
+        if not tb.tag.endswith("DadosHidrometereologicos"):
+            continue
+        d = {ch.tag.split("}")[-1]: (ch.text or "").strip() for ch in tb}
+        if d.get("DataHora") and num(d.get("Nivel")) is not None:
+            out.append({"Data_Hora_Medicao": d["DataHora"], "Cota_Adotada": d.get("Nivel"), "Vazao_Adotada": d.get("Vazao") or None})
+    return out
+
+
 def cadastro(x):
     return {"c": str(x["codigoestacao"]), "n": (x.get("Estacao_Nome") or "").strip().title(),
             "rio": (x.get("Rio_Nome") or "").strip().title() or None, "mun": (x.get("Municipio_Nome") or "").strip().title() or None,
@@ -320,8 +341,8 @@ def resumo(serie):
         return min(cand, key=lambda k: abs(k - alvo)) if cand else None
     k6, k24 = antes(6), antes(24)
     dth = 6 if k6 is not None else None
-    if k6 is None and len(idx) >= 2 and u - idx[-2] <= 15:
-        # estações com poucas leituras por dia (ex.: açudes lidos às 7 h e às 17 h):
+    if k6 is None and len(idx) >= 2 and u - idx[-2] <= 26:
+        # estações com poucas leituras por dia (ex.: açudes lidos às 7 h e às 17 h, ou só às 7 h):
         # a tendência compara com a leitura anterior; dth guarda o intervalo em horas
         k6 = idx[-2]; dth = u - k6
     d6 = round(cota[u] - cota[k6], 1) if k6 is not None else None
@@ -485,6 +506,35 @@ def main():
                 except Exception as e:  # noqa
                     log(f"  repetição falhou ({e})")
     log(f"telemetria (24 h): {novos} registros")
+
+    # 1b) reserva: estações extras (em manutenção/desativadas no cadastro) que a API nova não devolve, mas que seguem
+    # transmitindo na lista pública da telemetria. As já supridas por essa via são consultadas a cada execução (3 dias);
+    # as sem dado, uma vez por dia (30 dias), para não gastar tempo com estações de fato paradas.
+    tele = inv.get("tele") or {}
+    t_pub, n_pub, achou = time.time(), 0, []
+    for e in EST:
+        c = e["c"]
+        if not e.get("extra") or c not in tele or not de_rio(tele[c]) or time.time() - t_pub > 4 * 60:
+            continue
+        s = series.get(c) or {}
+        tem = any(v is not None for v in s.get("cota") or [])
+        if tem and s.get("fonte") != "publica":
+            continue                                           # a API nova já traz esta estação
+        if not tem and (s.get("pub_tentou") or "") >= hoje:
+            continue
+        try:
+            regs = dados_publicos(c, agora - dt.timedelta(days=3 if tem else DIAS), agora)
+        except Exception as ex:  # noqa
+            log(f"  serviço público, {c}: falhou ({ex})"); continue
+        n_pub += 1
+        if regs:
+            s = junta(series.get(c), regs, agora); s["fonte"] = "publica"; achou.append(c)
+            s["ate"] = (agora - dt.timedelta(days=DIAS)).date().isoformat()   # já veio o mês: não completa pela API nova
+        else:
+            s = dict(s or junta(None, [], agora)); s["pub_tentou"] = hoje
+        series[c] = s
+        salva(os.path.join(P, "serie", c + ".json"), s)
+    log(f"serviço público da telemetria: {n_pub} estações consultadas; com dado: {', '.join(achou) or 'nenhuma'}")
     # daqui em diante (série de 30 dias, mensal, histórico) só as estações extras que têm algum dado
     EST = [e for e in EST if not e.get("extra") or any(v is not None for v in (series.get(e["c"]) or {}).get("cota") or [])]
 
