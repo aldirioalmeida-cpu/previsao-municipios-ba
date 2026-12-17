@@ -1643,7 +1643,8 @@
         porG[g].it.push(x);
       });
       if (o.rpga) grupos.sort(function (a, b) { var ob = { sf: 0, al: 1, ou: 2 }; return ob[a.bacia] - ob[b.bacia] || b.ord - a.ord || a.n.localeCompare(b.n, "pt-BR"); });
-      grupos.forEach(function (g) { g.it.sort(function (a, b) { return GRAV[a.s1] - GRAV[b.s1] || a.e.c.localeCompare(b.e.c); }); g.pior = g.it[0].s1; });
+      // dentro de cada grupo: código crescente, que segue o sentido do rio (de montante para jusante); a pior situação à parte
+      grupos.forEach(function (g) { g.it.sort(function (a, b) { return a.e.c.localeCompare(b.e.c); }); g.pior = g.it.reduce(function (p, x) { return GRAV[x.s1] < GRAV[p] ? x.s1 : p; }, g.it[0].s1); });
       var bul = function (a, b) { return new P({ bullet: { level: 0 }, spacing: { after: 50 }, children: [txt(a, { bold: true, size: 20 }), txt(b, { size: 20 })] }); };
 
       // ---- página 1: resumo
@@ -2179,7 +2180,7 @@
         f.push(new P({ alignment: A.JUSTIFIED, keepNext: true, spacing: { after: 140, line: 300 }, children: [txt("[Complementar: picos, eventos de chuva e observações sobre as estações " + (g.calha ? "da calha do Rio São Francisco" : "desta RPGA") + ".]", { highlight: "yellow", italics: true })] }));
         f.push(legAcima("Tabela " + tb + " - Resultados dos níveis mínimos e máximos registrados no mês de " + mesN + "/" + aa));
         var rows = [new D.TableRow({ tableHeader: true, cantSplit: true, children: ["Código", "Estação", "Rio / Município", "Emergência (cm)", "Alerta (cm)", "Atenção (cm)", "Estiagem (cm)", "Chuva no mês (mm)", "Cota mínima (cm)", "Cota máxima (cm)", "Dias abaixo da estiagem", "Dias na atenção ou acima"].map(hc) })];
-        g.it.slice().sort(function (a, b) { return GMIN.indexOf(a.st.sMin) - GMIN.indexOf(b.st.sMin) || GRAV[a.st.sMax] - GRAV[b.st.sMax] || a.e.c.localeCompare(b.e.c); }).forEach(function (x, i) {
+        g.it.slice().sort(function (a, b) { return a.e.c.localeCompare(b.e.c); }).forEach(function (x, i) {   // código crescente = sentido do rio
           var e = x.e, rf = REF[e.c] || {}, z = i % 2 ? "F7F9FB" : undefined, v = function (k2) { return cel(rf[k2] == null ? "-" : nb(rf[k2], 0), { sz: 16, bordas: horT, fundo: z }); };
           var cc = function (val, k2, t) { var fd = k2 && SIT[k2] && SIT[k2].f !== "FFFFFF" && k2 !== "semdado" ? SIT[k2].f : z;
             return cel(val == null ? "-" : l2m(nb(val, 1) + (x.st.diario ? "†" : ""), SIMB[k2] + ES + dm(t), { b: true, cor: txtSit(k2) }), { bordas: horT, fundo: fd }); };
