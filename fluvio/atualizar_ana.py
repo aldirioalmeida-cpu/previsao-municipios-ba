@@ -139,8 +139,10 @@ def cadastro(x):
 
 
 # ---------------------------------------------------------------- série horária
-def junta(serie, regs, agora):
-    """acrescenta registros de 15 min à série horária (cota e vazão: última leitura da hora; chuva: soma)"""
+def junta(serie, regs, agora, so_vazios=False):
+    """acrescenta registros de 15 min à série horária (cota e vazão: última leitura da hora; chuva: soma).
+    so_vazios: só preenche as horas ainda sem valor (revisão por data de atualização, que pode trazer só parte
+    dos registros de uma hora e não deve sobrescrever a soma da chuva nem a cota já guardadas)"""
     ini = (agora - dt.timedelta(days=DIAS)).replace(minute=0, second=0, microsecond=0)
     n = DIAS * 24 + 1
     velho = serie or {}
@@ -169,6 +171,9 @@ def junta(serie, regs, agora):
     for t, j, c, v in sem_picos(lidos):
         if j not in ult or t >= ult[j][0]:
             ult[j] = (t, c, v)
+    if so_vazios:
+        ult = {j: x for j, x in ult.items() if cota[j] is None}
+        soma = {j: d for j, d in soma.items() if chu[j] is None}
     for j, (t, c, v) in ult.items():
         cota[j] = round(c, 1); vaz[j] = round(v, 2) if v is not None else vaz[j]
     for j, d in soma.items():
@@ -477,16 +482,21 @@ def main():
     hoje = agora.date().isoformat()
     novos = 0
 
-    def busca(lote, data, rng, tent, to):
-        regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
+    def busca(lote, data, rng, tent, to, filtro="DATA_LEITURA", so_vazios=False):
+        regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": filtro,
                        "Data de Busca (yyyy-MM-dd)": data, "Range Intervalo de busca": rng}, tentativas=tent, timeout=to)
         por = {}
         for r in regs:
             por.setdefault(str(r.get("codigoestacao")), []).append(r)
+        mudou = []
         for c in lote:
             if por.get(c) or not series[c]:
-                series[c] = junta(series[c], por.get(c, []), agora)
+                antes = sum(v is not None for v in (series[c] or {}).get("cota") or [])
+                series[c] = junta(series[c], por.get(c, []), agora, so_vazios)
                 salva(os.path.join(P, "serie", c + ".json"), series[c])
+                if sum(v is not None for v in series[c]["cota"]) > antes:
+                    mudou.append(c)
+        busca.mudou = mudou
         return len(regs)
 
     # 1) últimas 24 h de todas as estações (consulta leve; a ANA costuma responder em segundos)
@@ -507,6 +517,28 @@ def main():
                 except Exception as e:  # noqa
                     log(f"  repetição falhou ({e})")
     log(f"telemetria (24 h): {novos} registros")
+
+    # 1a) revisão diária: o que entrou ou foi corrigido na ANA nos últimos 7 dias, pela data de atualização.
+    # A consulta acima pega só as leituras das últimas 24 h; leituras digitadas com atraso (estações de leitura
+    # diária, como os açudes) ficavam de fora para sempre (ex.: 50142300 Cabeça de Boi, 13 a 15/12/2026).
+    # Só preenche horas vazias. Uma vez por dia, a partir das 8 h; se falhar algum lote, tenta de novo na próxima execução.
+    rev_arq = os.path.join(P, "revisao.json")
+    rev = carrega(rev_arq, {})
+    if rev.get("dia", "") < hoje and agora.hour >= 8:
+        n_rev, ok_rev, com = 0, True, []
+        for i in range(0, len(EST), LOTE):
+            if time.time() - t_ini > PRAZO_TEL:
+                ok_rev = False; log("revisão: prazo esgotado; continua na próxima execução"); break
+            lote = [e["c"] for e in EST[i:i + LOTE]]
+            try:
+                n_rev += busca(lote, hoje, "DIAS_7", 1, 120, "DATA_ULTIMA_ATUALIZACAO", True)
+                com += busca.mudou
+            except Exception as e:  # noqa
+                ok_rev = False; log(f"revisão, lote {i // LOTE + 1}: falhou ({e})")
+        log(f"revisão (atualizados na ANA em 7 dias): {n_rev} registros; horas preenchidas em {len(com)} estações"
+            + (f": {', '.join(com[:20])}" + ("…" if len(com) > 20 else "") if com else ""))
+        if ok_rev:
+            salva(rev_arq, {"dia": hoje, "em": agora.isoformat(timespec="minutes"), "registros": n_rev, "estacoes": com})
 
     # 1b) reserva: estações extras (em manutenção/desativadas no cadastro) que a API nova não devolve, mas que seguem
     # transmitindo na lista pública da telemetria. As já supridas por essa via são consultadas a cada execução (3 dias);
