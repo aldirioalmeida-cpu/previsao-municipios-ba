@@ -29,13 +29,13 @@
   var CODS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
   // ------------------------------------------------------------ regiões, pontos fixos dos ícones e cidades
-  // cod = campo "Codigo" do shapefile; rot = lugar do nome da região na figura [lat, lon]; u = lugar do ícone único, quando a região toda tem a mesma condição (ut: com as 21 cidades); rotu = nome da região nesse caso
+  // cod = campo "Codigo" do shapefile; rot = lugar do nome da região na figura [lat, lon]; u = lugar do ícone único, quando a região toda tem a mesma condição (ut: com as 21 cidades); rotu = nome da região nesse caso; p = [nome, lat, lon e, se o ícone fica fora do ponto que colore o fundo, lat e lon do ícone]
   var REG = [
     { id: "oeste", u: [-13.1, -45.5], rotu: [-13.78, -45.55], cod: "5", n: "Oeste", rot: [-13.62, -45.55], p: [["norte", -11.72, -45.72], ["centro", -12.95, -45.62], ["sul", -14.35, -45.45]] },
     { id: "sf", u: [-12.2, -43.45], ut: [-12.5, -43.95], rotu: [-11.53, -43.72], cod: "4", n: "São Francisco", rot: [-11.72, -43.72], p: [["norte", -10.62, -43.55], ["centro", -12.5, -43.95], ["sul", -14.02, -43.28]] },
     { id: "norte", u: [-10.06, -41.07], cod: "3", n: "Norte", rot: [-11.04, -41.75], p: [["oeste", -10.42, -41.75], ["leste", -10.08, -40.66]] },
     { id: "nordeste", u: [-10.75, -38.75], rotu: [-11.42, -39.0], cod: "2", n: "Nordeste", rot: [-10.35, -38.85], p: [["norte", -9.45, -39.3], ["centro", -11.28, -39.55], ["litoral norte", -11.52, -38.2]] },
-    { id: "chapada", u: [-12.9, -41.35], ut: [-12.0, -41.78], rotu: [-11.85, -41.6], cod: "6", n: "Chapada Diamantina", rot: [-12.58, -41.52], p: [["norte", -12.0, -41.78], ["sudeste", -13.36, -40.85]] },
+    { id: "chapada", u: [-12.9, -41.35], ut: [-12.0, -41.78], rotu: [-11.85, -41.6], cod: "6", n: "Chapada Diamantina", rot: [-12.62, -41.97], p: [["norte", -12.0, -41.78], ["sudeste", -13.36, -40.85, -12.98, -40.83]] },
     { id: "reconcavo", u: [-12.29, -38.43], cod: "1", n: "Recôncavo", rot: [-13.0, -39.28], p: [["Salvador e RMS", -12.33, -38.48], ["Baixo Sul", -13.6, -39.35]] },
     { id: "sudoeste", u: [-15.22, -40.29], cod: "7", n: "Sudoeste", rot: [-15.12, -40.37], rotu: [-15.27, -41.26], p: [["norte", -14.1, -41.15], ["sul", -15.3, -41.34]] },
     { id: "sul", u: [-15.85, -39.35], cod: "8", n: "Sul", rot: [-15.4, -39.42], p: [["Ilhéus", -14.6, -39.52], ["Eunápolis", -15.92, -39.35], ["extremo sul", -17.02, -39.75]] }
@@ -46,14 +46,14 @@
     ["Senhor do Bonfim", -10.459, -40.187, "S"], ["Paulo Afonso", -9.398, -38.222, "L"], ["Ilhéus", -14.793, -39.046, "L"],
     ["Eunápolis", -16.372, -39.582, "O"], ["Teixeira de Freitas", -17.54, -39.74, "S"], ["Juazeiro", -9.416, -40.503, "N"],
     ["Remanso", -9.619, -42.085, "S"], ["Morro do Chapéu", -11.549, -41.157, "N"], ["Piatã", -13.146, -41.77, "S"],
-    ["Itaberaba", -12.524, -40.306, "S"], ["Jequié", -13.851, -40.088, "N"], ["Vitória da Conquista", -14.861, -40.844, "N", -40],
+    ["Itaberaba", -12.524, -40.306, "L"], ["Jequié", -13.851, -40.088, "N"], ["Vitória da Conquista", -14.861, -40.844, "N", -40],
     ["Barra", -11.086, -43.146, "L"], ["Ibotirama", -12.178, -43.217, "N"], ["Bom Jesus da Lapa", -13.251, -43.411, "N"],
     ["Formosa do Rio Preto", -11.033, -45.193, "N"], ["Barreiras", -12.144, -44.997, "S"], ["Cocos", -14.181, -44.535, "S"]
   ];
   // versão reduzida: as que situam o leitor em cada parte do estado
   var CID11 = ["Salvador", "Feira de Santana", "Paulo Afonso", "Juazeiro", "Morro do Chapéu", "Barra", "Bom Jesus da Lapa", "Barreiras", "Vitória da Conquista", "Ilhéus", "Teixeira de Freitas"];
   var PONTOS = [];
-  REG.forEach(function (r) { r.p.forEach(function (p, i) { PONTOS.push({ id: r.id + "-" + i, r: r.id, n: p[0], la: p[1], lo: p[2] }); }); });
+  REG.forEach(function (r) { r.p.forEach(function (p, i) { PONTOS.push({ id: r.id + "-" + i, r: r.id, n: p[0], la: p[1], lo: p[2], ia: p[3] || p[1], io: p[4] || p[2] }); }); });
 
   // ------------------------------------------------------------ prancheta e projeção
   var W = 1600, H = 1500, FAIXA = 104, IC = 114, IC1 = 132;
@@ -125,7 +125,7 @@
   function lugar(r) { return S.tc && r.ut ? r.ut : r.u; }
   function icones() {
     var l = []; REG.forEach(function (r) { var c = unica(r), ps = pontosDe(r.id);
-      if (c) l.push({ p: ps[0], u: true, c: c, k: px(lugar(r)[0], lugar(r)[1]), t: IC1, n: r.n }); else ps.forEach(function (p) { l.push({ p: p, u: false, c: cond(p), k: px(p.la, p.lo), t: IC, n: r.n + " – " + p.n }); }); });
+      if (c) l.push({ p: ps[0], u: true, c: c, k: px(lugar(r)[0], lugar(r)[1]), t: IC1, n: r.n }); else ps.forEach(function (p) { l.push({ p: p, u: false, c: cond(p), k: px(p.ia, p.io), t: IC, n: r.n + " – " + p.n }); }); });
     return l;
   }
   function salva() { grava(GUARDA, S); }
