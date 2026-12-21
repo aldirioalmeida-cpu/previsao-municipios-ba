@@ -29,16 +29,16 @@
   var CODS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
   // ------------------------------------------------------------ regiões, pontos fixos dos ícones e cidades
-  // cod = campo "Codigo" do shapefile; rot = lugar do nome da região na figura [lat, lon]
+  // cod = campo "Codigo" do shapefile; rot = lugar do nome da região na figura [lat, lon]; u = lugar do ícone único, quando a região toda tem a mesma condição (ut: com as 21 cidades); rotu = nome da região nesse caso
   var REG = [
-    { id: "oeste", cod: "5", n: "Oeste", rot: [-13.62, -45.55], p: [["norte", -11.72, -45.72], ["centro", -12.95, -45.62], ["sul", -14.35, -45.45]] },
-    { id: "sf", cod: "4", n: "São Francisco", rot: [-11.72, -43.72], p: [["norte", -10.62, -43.55], ["centro", -12.5, -43.95], ["sul", -14.02, -43.28]] },
-    { id: "norte", cod: "3", n: "Norte", rot: [-11.04, -41.75], p: [["oeste", -10.42, -41.75], ["leste", -10.08, -40.66]] },
-    { id: "nordeste", cod: "2", n: "Nordeste", rot: [-10.35, -38.85], p: [["norte", -9.45, -39.3], ["centro", -11.28, -39.55], ["litoral norte", -11.52, -38.2]] },
-    { id: "chapada", cod: "6", n: "Chapada Diamantina", rot: [-12.58, -41.52], p: [["norte", -12.0, -41.78], ["sudeste", -13.36, -40.85]] },
-    { id: "reconcavo", cod: "1", n: "Recôncavo", rot: [-13.0, -39.28], p: [["Salvador e RMS", -12.33, -38.48], ["Baixo Sul", -13.6, -39.35]] },
-    { id: "sudoeste", cod: "7", n: "Sudoeste", rot: [-15.12, -40.37], p: [["norte", -14.1, -41.15], ["sul", -15.3, -41.34]] },
-    { id: "sul", cod: "8", n: "Sul", rot: [-15.4, -39.42], p: [["Ilhéus", -14.6, -39.52], ["Eunápolis", -15.92, -39.35], ["extremo sul", -17.02, -39.75]] }
+    { id: "oeste", u: [-13.1, -45.5], rotu: [-13.78, -45.55], cod: "5", n: "Oeste", rot: [-13.62, -45.55], p: [["norte", -11.72, -45.72], ["centro", -12.95, -45.62], ["sul", -14.35, -45.45]] },
+    { id: "sf", u: [-12.2, -43.45], ut: [-12.5, -43.95], rotu: [-11.53, -43.72], cod: "4", n: "São Francisco", rot: [-11.72, -43.72], p: [["norte", -10.62, -43.55], ["centro", -12.5, -43.95], ["sul", -14.02, -43.28]] },
+    { id: "norte", u: [-10.06, -41.07], cod: "3", n: "Norte", rot: [-11.04, -41.75], p: [["oeste", -10.42, -41.75], ["leste", -10.08, -40.66]] },
+    { id: "nordeste", u: [-10.75, -38.75], rotu: [-11.42, -39.0], cod: "2", n: "Nordeste", rot: [-10.35, -38.85], p: [["norte", -9.45, -39.3], ["centro", -11.28, -39.55], ["litoral norte", -11.52, -38.2]] },
+    { id: "chapada", u: [-12.9, -41.35], ut: [-12.0, -41.78], rotu: [-11.85, -41.6], cod: "6", n: "Chapada Diamantina", rot: [-12.58, -41.52], p: [["norte", -12.0, -41.78], ["sudeste", -13.36, -40.85]] },
+    { id: "reconcavo", u: [-12.29, -38.43], cod: "1", n: "Recôncavo", rot: [-13.0, -39.28], p: [["Salvador e RMS", -12.33, -38.48], ["Baixo Sul", -13.6, -39.35]] },
+    { id: "sudoeste", u: [-15.22, -40.29], cod: "7", n: "Sudoeste", rot: [-15.12, -40.37], rotu: [-15.27, -41.26], p: [["norte", -14.1, -41.15], ["sul", -15.3, -41.34]] },
+    { id: "sul", u: [-15.85, -39.35], cod: "8", n: "Sul", rot: [-15.4, -39.42], p: [["Ilhéus", -14.6, -39.52], ["Eunápolis", -15.92, -39.35], ["extremo sul", -17.02, -39.75]] }
   ];
   // nome, lat, lon da sede, lado do nome (L = à direita, O = à esquerda, N = acima, S = abaixo)
   var CID = [
@@ -46,15 +46,17 @@
     ["Senhor do Bonfim", -10.459, -40.187, "S"], ["Paulo Afonso", -9.398, -38.222, "L"], ["Ilhéus", -14.793, -39.046, "L"],
     ["Eunápolis", -16.372, -39.582, "O"], ["Teixeira de Freitas", -17.54, -39.74, "S"], ["Juazeiro", -9.416, -40.503, "N"],
     ["Remanso", -9.619, -42.085, "S"], ["Morro do Chapéu", -11.549, -41.157, "N"], ["Piatã", -13.146, -41.77, "S"],
-    ["Itaberaba", -12.524, -40.306, "S"], ["Jequié", -13.851, -40.088, "N"], ["Vitória da Conquista", -14.861, -40.844, "N", -22],
+    ["Itaberaba", -12.524, -40.306, "S"], ["Jequié", -13.851, -40.088, "N"], ["Vitória da Conquista", -14.861, -40.844, "N", -40],
     ["Barra", -11.086, -43.146, "L"], ["Ibotirama", -12.178, -43.217, "N"], ["Bom Jesus da Lapa", -13.251, -43.411, "N"],
     ["Formosa do Rio Preto", -11.033, -45.193, "N"], ["Barreiras", -12.144, -44.997, "S"], ["Cocos", -14.181, -44.535, "S"]
   ];
+  // versão reduzida: as que situam o leitor em cada parte do estado
+  var CID11 = ["Salvador", "Feira de Santana", "Paulo Afonso", "Juazeiro", "Morro do Chapéu", "Barra", "Bom Jesus da Lapa", "Barreiras", "Vitória da Conquista", "Ilhéus", "Teixeira de Freitas"];
   var PONTOS = [];
   REG.forEach(function (r) { r.p.forEach(function (p, i) { PONTOS.push({ id: r.id + "-" + i, r: r.id, n: p[0], la: p[1], lo: p[2] }); }); });
 
   // ------------------------------------------------------------ prancheta e projeção
-  var W = 1600, H = 1500, FAIXA = 104, IC = 114;
+  var W = 1600, H = 1500, FAIXA = 104, IC = 114, IC1 = 132;
   var LON0 = -46.63, LAT0 = -8.527, ESC = 1366 / (18.349 - 8.527), KX = Math.cos(13.4 * Math.PI / 180), X0 = 18, Y0 = 122;
   function px(la, lo) { return [X0 + (lo - LON0) * KX * ESC, Y0 + (LAT0 - la) * ESC]; }
 
@@ -108,22 +110,36 @@
 
   // ------------------------------------------------------------ estado
   // reg: condição de cada região; pt: só os pontos ajustados à parte
-  var S = { data: hojeMais(1), reg: {}, pt: {}, ct: true }, ABERTA = null, POP = null, ANTIGA = null;
+  // nr: nomes das regiões; tc: todas as cidades; ui: um ícone por região igual; lg: legenda só com o que foi usado
+  var OPS = ["ct", "nr", "tc", "ui", "lg"];
+  var S = { data: hojeMais(1), reg: {}, pt: {}, ct: true, nr: false, tc: false, ui: true, lg: true }, ABERTA = null, POP = null, ANTIGA = null;
   var g0 = le(GUARDA);
   if (g0 && g0.reg) {
-    S.ct = g0.ct !== false;
+    OPS.forEach(function (k) { if (typeof g0[k] === "boolean") S[k] = g0[k]; });
     if (g0.data >= hojeMais(0)) { S.data = g0.data; S.reg = g0.reg; S.pt = g0.pt || {}; }
     else if (Object.keys(g0.reg).length) ANTIGA = g0;    // de outro dia: só entra se o previsor pedir
   }
   function cond(p) { return S.pt[p.id] || S.reg[p.r] || null; }
+  // ícones que aparecem: um só na região de condição única, senão os 2 ou 3 pontos
+  function unica(r) { var ps = pontosDe(r.id), c = cond(ps[0]); return S.ui && c && ps.every(function (p) { return cond(p) === c; }) ? c : 0; }
+  function lugar(r) { return S.tc && r.ut ? r.ut : r.u; }
+  function icones() {
+    var l = []; REG.forEach(function (r) { var c = unica(r), ps = pontosDe(r.id);
+      if (c) l.push({ p: ps[0], u: true, c: c, k: px(lugar(r)[0], lugar(r)[1]), t: IC1, n: r.n }); else ps.forEach(function (p) { l.push({ p: p, u: false, c: cond(p), k: px(p.la, p.lo), t: IC, n: r.n + " – " + p.n }); }); });
+    return l;
+  }
   function salva() { grava(GUARDA, S); }
 
   // ------------------------------------------------------------ fundo colorido
-  var GEO = null, PATHS = {}, TODAS = "", CEL = 4, GW = Math.ceil(1330 / CEL), GH = Math.ceil((H - FAIXA) / CEL), DONO = null, FUNDO = { ch: "", url: "" };
+  var GEO = null, PATHS = {}, TODAS = "", TRACO = "", CEL = 4, GW = Math.ceil(1330 / CEL), GH = Math.ceil((H - FAIXA) / CEL), DONO = null, FUNDO = { ch: "", url: "" };
   function preparaGeo() {
     REG.forEach(function (r) {
       var f = GEO.f.filter(function (x) { return x.a.Codigo === r.cod; })[0];
-      PATHS[r.id] = f.g.map(function (a) { return "M" + a.map(function (q) { var k = px(q[1], q[0]); return k[0].toFixed(1) + " " + k[1].toFixed(1); }).join("L") + "Z"; }).join("");
+      PATHS[r.id] = f.g.map(function (a) {
+        var q = a.map(function (z) { return px(z[1], z[0]); }), d = "M" + q.map(function (k) { return k[0].toFixed(1) + " " + k[1].toFixed(1); }).join("L") + "Z", s = 0;
+        q.forEach(function (k, i) { var m = q[(i + 1) % q.length]; s += k[0] * m[1] - m[0] * k[1]; });
+        if (Math.abs(s / 2) >= 400) TRACO += d;
+        return d; }).join("");
       TODAS += PATHS[r.id];
     });
     // a que ponto pertence cada célula: o mais próximo entre os da própria região
@@ -160,30 +176,33 @@
   // ------------------------------------------------------------ a figura (SVG único: prévia e exportação são a mesma coisa)
   var LOGO = {}, FT = "font-family=\"'Segoe UI',system-ui,Roboto,Arial,sans-serif\"";
   function txt(x, y, s, t, peso, cor, anc, extra) { return "<text x='" + x.toFixed(1) + "' y='" + y.toFixed(1) + "' font-size='" + t + "' font-weight='" + peso + "' fill='" + cor + "' text-anchor='" + anc + "' " + (extra || "") + ">" + esc(s) + "</text>"; }
-  var HALO = "stroke='#fff' stroke-width='8' stroke-linejoin='round' paint-order='stroke'";
+  var HALO = "stroke='#fff' stroke-width='6' stroke-linejoin='round' paint-order='stroke'";
   function logo(l, x, cy, w) { return l ? "<image href='" + l.u + "' x='" + x + "' y='" + (cy - w * l.h / l.w / 2) + "' width='" + w + "' height='" + (w * l.h / l.w) + "'/>" : ""; }
   function figura(edita) {
     var h = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' " + FT + (edita ? " role='img' aria-label='Prévia da figura da previsão do tempo'" : "") + ">" + DEFS;
     h += "<clipPath id='pf-ba'><path d='" + TODAS + "'/></clipPath><rect width='" + W + "' height='" + H + "' fill='#fff'/>";
-    h += "<path d='" + TODAS + "' fill='none' stroke='" + TR + "' stroke-width='9' stroke-linejoin='round'/>";
+    h += "<path d='" + TRACO + "' fill='none' stroke='" + TR + "' stroke-width='7' stroke-linejoin='round'/>";
     h += "<g clip-path='url(#pf-ba)'><image href='" + fundo() + "' x='0' y='" + FAIXA + "' width='" + GW * CEL + "' height='" + GH * CEL + "' preserveAspectRatio='none'/></g>";
-    h += "<path d='" + TODAS + "' fill='none' stroke='#4b6472' stroke-width='2.5' stroke-linejoin='round'/>";
+    h += "<path d='" + TRACO + "' fill='none' stroke='#6f8792' stroke-width='2' stroke-linejoin='round'/>";
     h += "<rect width='" + W + "' height='" + FAIXA + "' fill='#1072b7'/>" + txt(W / 2, 76, "PREVISÃO DO TEMPO " + (valida(S.data) ? dBR(S.data) : "__/__/____"), 68, 700, "#fff", "middle");
-    REG.forEach(function (r) { var k = px(r.rot[0], r.rot[1]), pal = r.n === "Chapada Diamantina" ? ["CHAPADA", "DIAMANTINA"] : [r.n.toUpperCase()];
-      pal.forEach(function (s, i) { h += txt(k[0], k[1] + i * 30, s, 27, 600, "#3d5a6b", "middle", HALO + " letter-spacing='1.5' data-t='r'"); }); });
-    CID.forEach(function (c) { var k = px(c[1], c[2]); h += "<circle cx='" + k[0].toFixed(1) + "' cy='" + k[1].toFixed(1) + "' r='9.5' fill='" + TR + "' stroke='#fff' stroke-width='3'/>"; });
-    PONTOS.forEach(function (p) { var k = px(p.la, p.lo), c = cond(p);
-      if (c) h += icone(c, (k[0] - IC / 2).toFixed(1), (k[1] - IC / 2).toFixed(1), IC);
+    if (S.nr) REG.forEach(function (r) { var o = r.rotu && unica(r) && !(S.tc && r.ut) ? r.rotu : r.rot, k = px(o[0], o[1]), pal = r.n === "Chapada Diamantina" ? ["CHAPADA", "DIAMANTINA"] : [r.n.toUpperCase()];
+      pal.forEach(function (s, i) { h += txt(k[0], k[1] + i * 30, s, 27, 500, "#3d5a6b", "middle", HALO + " letter-spacing='1.5' data-t='r'"); }); });
+    var cids = S.tc ? CID : CID.filter(function (c) { return CID11.indexOf(c[0]) >= 0; }), tam = S.tc ? 32 : 36;
+    cids.forEach(function (c) { var k = px(c[1], c[2]); h += "<circle cx='" + k[0].toFixed(1) + "' cy='" + k[1].toFixed(1) + "' r='7.5' fill='" + TR + "' stroke='#fff' stroke-width='2.5'/>"; });
+    icones().forEach(function (i) { var k = i.k;
+      if (i.c) h += "<g data-t='i'>" + icone(i.c, (k[0] - i.t / 2).toFixed(1), (k[1] - i.t / 2).toFixed(1), i.t) + "</g>";
       else h += "<circle cx='" + k[0].toFixed(1) + "' cy='" + k[1].toFixed(1) + "' r='44' fill='#fff' stroke='#8a99a6' stroke-width='4' stroke-dasharray='10 8'/>" + txt(k[0], k[1] + 19, "?", 54, 700, "#5b6773", "middle"); });
-    CID.forEach(function (c) { var k = px(c[1], c[2]), l = c[3], sal = c[0] === "Salvador";
-      h += txt(k[0] + (l === "L" ? 17 : l === "O" ? -17 : c[4] || 0), k[1] + (l === "N" ? -17 : l === "S" ? 41 : 11), c[0], sal ? 37 : 32, sal ? 700 : 600, "#12303f", l === "L" ? "start" : l === "O" ? "end" : "middle", HALO + " data-t='c'"); });
+    cids.forEach(function (c) { var k = px(c[1], c[2]), l = c[3], sal = c[0] === "Salvador";
+      h += txt(k[0] + (l === "L" ? 15 : l === "O" ? -15 : c[4] || 0), k[1] + (l === "N" ? -16 : l === "S" ? tam + 7 : 11), c[0], sal ? (S.tc ? 37 : 42) : tam, sal ? 700 : 600, "#12303f", l === "L" ? "start" : l === "O" ? "end" : "middle", HALO + " data-t='c'"); });
     // legenda: o quadro atrás do ícone é a cor do fundo do mapa
-    CODS.forEach(function (c, i) { var y = 772 + i * 71, l = COND[c].l;
-      h += "<rect x='1212' y='" + y + "' width='72' height='66' rx='7' fill='" + rgb(COND[c].c) + "'/>" + icone(c, 1217, y + 2, 62);
-      l.forEach(function (s, j) { h += txt(1296, y + (l.length === 1 ? 43 : 27 + j * 31), s, 30, 500, "#12303f", "start", "data-t='l'"); }); });
+    var us = CODS.filter(function (c) { return PONTOS.some(function (p) { return cond(p) === c; }); }); if (!S.lg || !us.length) us = CODS;
+    var G = us.length <= 6, lx = G ? 1180 : 1212, ly = G ? 800 : 772, ps = G ? 84 : 71, q = G ? 76 : 66, tl = G ? 32 : 30, tx = G ? 1270 : 1296;
+    us.forEach(function (c, i) { var y = ly + i * ps, l = COND[c].l;
+      h += "<rect x='" + lx + "' y='" + y + "' width='" + (G ? 78 : 72) + "' height='" + q + "' rx='7' fill='" + rgb(COND[c].c) + "'/>" + icone(c, lx + (G ? 3 : 5), y + 2, q - 4);
+      l.forEach(function (s, j) { h += txt(tx, y + (l.length === 1 ? q / 2 + 10 : q / 2 - 6 + j * (tl + 1)), s, tl, 500, "#12303f", "start", "data-t='l'"); }); });
     h += logo(LOGO.inema, 40, 1362, 290);
     if (S.ct && LOGO.ct) h += "<path d='M366 1296V1428' stroke='#c5d0d8' stroke-width='2'/>" + logo(LOGO.ct, 400, 1362, 280);
-    if (edita) PONTOS.forEach(function (p) { var k = px(p.la, p.lo); h += "<circle class='fg-hit' data-p='" + p.id + "' cx='" + k[0].toFixed(1) + "' cy='" + k[1].toFixed(1) + "' r='66'><title>" + esc(ache(REG, p.r).n + " – " + p.n) + ": " + esc(cond(p) ? COND[cond(p)].n : "escolher") + "</title></circle>"; });
+    if (edita) icones().forEach(function (i) { h += "<circle class='fg-hit' data-p='" + i.p.id + "'" + (i.u ? " data-u='1'" : "") + " cx='" + i.k[0].toFixed(1) + "' cy='" + i.k[1].toFixed(1) + "' r='" + (i.u ? 76 : 66) + "'><title>" + esc(i.n) + ": " + esc(i.c ? COND[i.c].n : "escolher") + "</title></circle>"; });
     return h + "</svg>";
   }
 
@@ -235,6 +254,7 @@
     "#inema-figura input[type=date]{font:inherit;min-height:42px;padding:6px 10px;border:1px solid #9aa7b4;border-radius:10px}" +
     "#inema-figura .fg-bt{font:inherit;cursor:pointer;border:1px solid #9aa7b4;background:#fff;color:#17212b;border-radius:10px;padding:8px 14px;min-height:42px}" +
     "#inema-figura .fg-bt.pri{background:var(--az);border-color:var(--az);color:#fff;font-weight:600}#inema-figura .fg-bt:disabled{opacity:.5;cursor:not-allowed}" +
+    "#inema-figura .fg-op{display:flex;gap:9px;align-items:center;margin:8px 0;cursor:pointer}#inema-figura .fg-op input{width:20px;height:20px;accent-color:var(--az);flex:none}" +
     "#inema-figura .fg-lin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}" +
     "#inema-figura .fg-r{border-top:1px solid var(--ln)}#inema-figura .fg-r:first-of-type{border-top:0}" +
     "#inema-figura .fg-rb{display:flex;width:100%;align-items:center;gap:10px;text-align:left;font:inherit;background:none;border:0;padding:6px 2px;min-height:52px;cursor:pointer;color:inherit}" +
@@ -257,21 +277,23 @@
     return "<div class='fg-pal' role='group' aria-label='Condições'>" + CODS.map(function (c) {
       return "<button type='button' data-c='" + c + "' class='" + (c >= 9 ? "esc" : "") + "' style='background:" + rgb(COND[c].c) + "' aria-pressed='" + (atual === c) + "' title='" + esc(COND[c].n) + "' aria-label='" + esc(COND[c].n) + "'>" + icoHtml(c, 42) + "<span>" + esc(COND[c].l.join(" ")) + "</span></button>"; }).join("") + "</div>";
   }
-  function poeRegiao(r, c) { S.reg[r] = c; pontosDe(r).forEach(function (p) { if (S.pt[p.id] === c) delete S.pt[p.id]; }); }
+  // escolher na região vale para ela inteira: os pontos ajustados antes voltam a seguir a região
+  function poeRegiao(r, c) { S.reg[r] = c; pontosDe(r).forEach(function (p) { delete S.pt[p.id]; }); }
   function poePonto(p, c) { if (!c || c === S.reg[p.r]) delete S.pt[p.id]; else S.pt[p.id] = c; }
 
   function monta() {
     RAIZ.innerHTML = "<svg width='0' height='0' style='position:absolute' aria-hidden='true'>" + DEFS + "</svg>" +
-      "<h3>Figura da previsão do tempo</h3><p class='fg-nota' style='margin-bottom:12px'>Escolha a condição de cada região. O fundo é colorido sozinho. Para mudar só um lugar, clique no ícone dele na figura.</p>" +
+      "<h3>Figura da previsão do tempo</h3><p class='fg-nota' style='margin-bottom:12px'>Escolha a condição de cada região. O fundo é colorido sozinho. Para mudar a região ou só um ponto dela, clique no ícone na figura.</p>" +
       "<div class='fg-grade'><div><div class='fg-bl'><h4><label for='fg-data'>Data da previsão</label></h4><div class='fg-lin'><input type='date' id='fg-data'><button type='button' class='fg-bt' data-d='0'>Hoje</button><button type='button' class='fg-bt' data-d='1'>Amanhã</button></div></div>" +
       "<div id='fg-ant'></div><div class='fg-bl'><h4>Tempo por região</h4><div id='fg-regs'></div></div>" +
-      "<div class='fg-bl'><label class='fg-lin' style='cursor:pointer'><input type='checkbox' id='fg-ct' style='width:20px;height:20px;accent-color:#0b4f8a'> Mostrar a logo da Climatempo</label><p class='fg-nota'>A logo do INEMA sempre aparece.</p></div></div>" +
+      "<div class='fg-bl'><h4>O que aparece na figura</h4>" + [["nr", "Nomes das regiões"], ["tc", "Todas as cidades (21 em vez de 11)"], ["ui", "Um ícone só quando a região toda tem a mesma condição"], ["lg", "Legenda só com as condições usadas"], ["ct", "Logo da Climatempo"]].map(function (o) {
+        return "<label class='fg-op'><input type='checkbox' data-op='" + o[0] + "'" + (S[o[0]] ? " checked" : "") + "> " + o[1] + "</label>"; }).join("") + "</div></div>" +
       "<div class='fg-prev'><div class='fg-fig' id='fg-fig'></div><div id='fg-av' style='margin-top:10px'></div><div class='fg-lin' style='margin:10px 0 4px'><button type='button' class='fg-bt pri' id='fg-bx'>⤓ Baixar figura (PNG)</button><button type='button' class='fg-bt' id='fg-cp'>Copiar figura</button><button type='button' class='fg-bt' id='fg-lp'>Limpar</button></div>" +
       "<p class='fg-nota' id='fg-st' role='status'></p><div class='fg-bl' style='margin-top:8px'><h4>Resumo para conferir com o texto do boletim</h4><ul class='fg-res' id='fg-res'></ul></div></div></div>";
-    $("fg-data").value = S.data; $("fg-ct").checked = S.ct;
+    $("fg-data").value = S.data;
     $("fg-data").onchange = function () { S.data = this.value; muda(); };
     Array.prototype.forEach.call(RAIZ.querySelectorAll("[data-d]"), function (b) { b.onclick = function () { S.data = hojeMais(+b.getAttribute("data-d")); $("fg-data").value = S.data; muda(); }; });
-    $("fg-ct").onchange = function () { S.ct = this.checked; muda(); };
+    Array.prototype.forEach.call(RAIZ.querySelectorAll("[data-op]"), function (b) { b.onchange = function () { S[b.getAttribute("data-op")] = b.checked; POP = null; muda(); }; });
     $("fg-bx").onclick = function () { exporta(false); }; $("fg-cp").onclick = function () { exporta(true); };
     $("fg-lp").onclick = function () { if (!window.confirm("Limpar todas as escolhas?")) return; S.reg = {}; S.pt = {}; ABERTA = null; POP = null; muda(); };
     $("fg-regs").onclick = function (ev) {
@@ -282,9 +304,9 @@
     $("fg-regs").onchange = function (ev) { var p = ache(PONTOS, ev.target.getAttribute("data-pt")); if (p) { poePonto(p, +ev.target.value); muda(); foca("[data-pt='" + p.id + "']"); } };
     $("fg-fig").onclick = function (ev) {
       var hit = ev.target.closest(".fg-hit"), b = ev.target.closest("button");
-      if (hit) { POP = { p: hit.getAttribute("data-p"), so: true }; popup(); return; }
+      if (hit) { POP = { p: hit.getAttribute("data-p"), so: !hit.hasAttribute("data-u") }; popup(); return; }
       if (!POP) return;
-      if (b && b.hasAttribute("data-c")) { var p = ache(PONTOS, POP.p), c = +b.getAttribute("data-c"); if (POP.so) poePonto(p, c); else { poeRegiao(p.r, c); pontosDe(p.r).forEach(function (q) { delete S.pt[q.id]; }); } POP = null; muda(); return; }
+      if (b && b.hasAttribute("data-c")) { var p = ache(PONTOS, POP.p), c = +b.getAttribute("data-c"); if (POP.so) poePonto(p, c); else poeRegiao(p.r, c); POP = null; muda(); return; }
       if (b && b.className.indexOf("fg-fx") >= 0) { POP = null; popup(); return; }
       if (!ev.target.closest(".fg-pop")) { POP = null; popup(); }
     };
@@ -315,14 +337,17 @@
   }
   function popup() {
     var a = $("fg-fig").querySelector(".fg-pop"); if (a) a.remove();
-    Array.prototype.forEach.call($("fg-fig").querySelectorAll(".fg-hit"), function (e) { e.classList.toggle("sel", !!POP && e.getAttribute("data-p") === POP.p); });
+    Array.prototype.forEach.call($("fg-fig").querySelectorAll(".fg-hit"), function (e) { e.classList.toggle("sel", !!POP && (e.getAttribute("data-p") === POP.p || (e.hasAttribute("data-u") && ache(PONTOS, POP.p).r === ache(PONTOS, e.getAttribute("data-p")).r))); });
     if (!POP) return;
-    var p = ache(PONTOS, POP.p), r = ache(REG, p.r), k = px(p.la, p.lo), d = document.createElement("div"), cx = $("fg-fig").clientWidth, e = cx / W, so1 = pontosDe(p.r).length === 1;
-    d.className = "fg-pop"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Condição em " + r.n + " – " + p.n);
-    d.innerHTML = "<div class='fg-lin' style='justify-content:space-between;margin-bottom:6px'><b>" + esc(r.n + " – " + p.n) + "</b><button type='button' class='fg-bt fg-fx' aria-label='Fechar' style='min-height:34px;padding:2px 11px'>×</button></div>" +
-      (so1 ? "" : "<div class='fg-lin' style='margin-bottom:6px'><label><input type='radio' name='fg-so' value='1' checked> Só este ponto</label><label><input type='radio' name='fg-so' value='0'> Região toda</label></div>") + paleta(cond(p));
+    var p = ache(PONTOS, POP.p), r = ache(REG, p.r), k = unica(r) ? px(lugar(r)[0], lugar(r)[1]) : px(p.la, p.lo), d = document.createElement("div"), cx = $("fg-fig").clientWidth, e = cx / W;
+    d.className = "fg-pop"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Condição em " + r.n);
+    d.innerHTML = "<div class='fg-lin' style='justify-content:space-between;margin-bottom:6px'><b>" + esc(r.n) + "</b><button type='button' class='fg-bt fg-fx' aria-label='Fechar' style='min-height:34px;padding:2px 11px'>×</button></div>" +
+      "<div class='fg-lin' style='margin-bottom:6px;gap:4px 12px'>" + [["", "Região toda"]].concat(pontosDe(r.id).map(function (q) { return [q.id, "Só " + q.n]; })).map(function (o) { return "<label><input type='radio' name='fg-so' value='" + o[0] + "'" + ((POP.so ? POP.p : "") === o[0] ? " checked" : "") + "> " + esc(o[1]) + "</label>"; }).join("") + "</div>" + paleta(cond(p));
     $("fg-fig").appendChild(d);
-    Array.prototype.forEach.call(d.querySelectorAll("[name=fg-so]"), function (x) { x.onchange = function () { POP.so = x.value === "1"; }; });
+    Array.prototype.forEach.call(d.querySelectorAll("[name=fg-so]"), function (x) { x.onchange = function () {
+      // "Região toda" já leva a condição do ponto para a região; a janela fica aberta para trocar
+      var c = cond(p); POP.so = !!x.value; if (x.value) { POP.p = x.value; popup(); } else if (c && !unica(r)) { poeRegiao(p.r, c); muda(); } else popup();
+      var o = $("fg-fig").querySelector("[name=fg-so]:checked"); if (o) o.focus({ preventScroll: true }); }; });
     var dw = d.offsetWidth, dh = d.offsetHeight, fh = $("fg-fig").clientHeight, y = k[1] * e + 70 * e;
     if (y + dh > fh) y = Math.max(4, k[1] * e - 70 * e - dh);
     d.style.left = Math.max(4, Math.min(cx - dw - 4, k[0] * e - dw / 2)) + "px"; d.style.top = y + "px";
