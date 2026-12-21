@@ -1,12 +1,10 @@
 /* INEMA · Tempo e Clima — Uso interno: mapa de aviso meteorológico.
-   Monta dentro de #inema-aviso. O previsor marca municípios em Atenção, Alerta e Alerta Máximo (um município pode estar
-   em mais de um nível), com imagem do GOES ou de modelo por baixo como apoio; exporta a figura (PNG 2480 x 2657, 21 cm no
-   Word) e gera a lista agrupada por nível.
+   Monta dentro de #inema-aviso. O previsor marca municípios em Atenção, Alerta e Alerta Máximo, com imagem do GOES ou de
+   modelo por baixo como apoio; exporta a figura (PNG 2480 x 2657, 21 cm no Word) e gera a lista agrupada por nível.
+   Cada município fica em um nível só: marcado em mais de um, vale o mais grave (pedido do INEMA, 21/12/2026).
    Arquivos: comum/municipios.json (417 municípios), mapas/uf_br.geojson, mapas/oceano.geojson, figura/logo-climatempo.png, pagina/logo-inema.png.
    Projeção: lat/lon simples (1° de lat = 1° de lon), como no projeto do QGIS; por isso as imagens do CPTEC e dos modelos,
-   que também são lineares em lat/lon, encaixam só com esticamento.
-   Mais de um nível: faixas diagonais com a cor de cada um. As cores nunca são somadas por transparência
-   (amarelo com vermelho pareceria laranja, que é Alerta). */
+   que também são lineares em lat/lon, encaixam só com esticamento. */
 (function () {
   "use strict";
   var RAIZ = document.getElementById("inema-aviso");
@@ -25,7 +23,8 @@
     { b: 4, id: "m", n: "Alerta Máximo", c: "#ff4d50" }
   ];
   function niv(b) { return NIV.filter(function (x) { return x.b === b; })[0]; }
-  function nomes(mask) { return NIV.filter(function (x) { return mask & x.b; }).map(function (x) { return x.n; }); }
+  function maior(k) { return k & 4 ? 4 : k & 2 ? 2 : k & 1; }   // rascunhos antigos podiam ter vários níveis no mesmo município
+  function sohMaior(o) { var r = {}; Object.keys(o).forEach(function (c) { var k = maior(o[c]); if (k) r[c] = k; }); return r; }
   function junta(l) { return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1]; }
 
   // ------------------------------------------------------------ prancheta e projeção
@@ -57,32 +56,37 @@
   (function () {
     var g = le(GUARDA); if (!g || !g.mun) return;
     ["ct", "lim", "base", "cid"].forEach(function (k) { if (typeof g[k] === "boolean") S[k] = g[k]; });
-    if ((g.em || "").slice(0, 10) === loc(Date.now()).slice(0, 10) && g.val && g.val.a && g.val.l && g.val.m) S = Object.assign(vazio(), g);
+    if ((g.em || "").slice(0, 10) === loc(Date.now()).slice(0, 10) && g.val && g.val.a && g.val.l && g.val.m) { S = Object.assign(vazio(), g); S.mun = sohMaior(S.mun); }
     else if (Object.keys(g.mun).length) ANT = { mun: g.mun, em: g.em };           // de outro dia: só os municípios, e só se pedir
   })();
   if (!ANT && !Object.keys(S.mun).length) { var u0 = le(ULTIMO); if (u0 && u0.mun) ANT = u0; }
-  var ATIVO = 2, APAGA = false, FERR = "clique", SOMA = true, FMT = "tabela";
+  var ATIVO = 2, APAGA = false, FERR = "clique", FMT = "tabela";
   var MUN = [], PORCOD = {}, UFS = [], LOGO = {}, D_BA = "", D_UF = "", D_MAR = "";
 
-  function conj(b) { return MUN.filter(function (m) { return (S.mun[m.cod] || 0) & b; }); }   // MUN já está em ordem alfabética
+  function conj(b) { return MUN.filter(function (m) { return S.mun[m.cod] === b; }); }   // MUN já está em ordem alfabética
   function usados() { return NIV.filter(function (x) { return conj(x.b).length; }); }
   function marcados() { return MUN.filter(function (m) { return S.mun[m.cod]; }); }
-  function duplos() { return MUN.filter(function (m) { var k = S.mun[m.cod] || 0; return k && (k & (k - 1)); }); }
   function assina() { return JSON.stringify([S.num, S.em, S.val, S.tit, S.mun, S.ct, S.lim, S.base, S.cid]); }
 
   // ------------------------------------------------------------ marcação, com desfazer
   function guarda() { DESF.push(JSON.stringify(S.mun)); if (DESF.length > 60) DESF.shift(); REF = []; }
+  // marcar: fica o nível mais grave entre o que já tinha e o novo. "Apagar" tira de qualquer nível.
   function poe(cod, bit, liga) {
     var k = S.mun[cod] || 0;
-    k = liga ? (SOMA ? k | bit : bit) : k & ~bit;
-    if (k) S.mun[cod] = k; else delete S.mun[cod];
+    if (liga) S.mun[cod] = Math.max(k, bit); else if (APAGA || k === bit) delete S.mun[cod];
   }
+  function frase(cods, liga, bit, sup) {   // sup = quantos já estavam em nível mais grave
+    var n = cods.length - sup, q = cods.length === 1 ? PORCOD[cods[0]].n : "";
+    if (!liga) return (q || plural(n, "município", "municípios")) + (n === 1 ? " desmarcado." : " desmarcados.");
+    if (q) return sup ? q + " já está em " + niv(S.mun[cods[0]]).n + " e continua no nível mais grave." : q + " em " + niv(bit).n + ".";
+    return plural(n, "município", "municípios") + " em " + niv(bit).n + "." + (sup ? " " + plural(sup, "continua", "continuam") + " em nível mais grave." : "");
+  }
+  function graves(cods, bit) { return cods.filter(function (c) { return (S.mun[c] || 0) > bit; }).length; }
   function lote(cods, liga, bit) {
     bit = bit || ATIVO; guarda();
-    var a = JSON.stringify(S.mun); cods.forEach(function (c) { poe(c, bit, liga); });
+    var a = JSON.stringify(S.mun), sup = liga ? graves(cods, bit) : 0, f; cods.forEach(function (c) { poe(c, bit, liga); });
     if (JSON.stringify(S.mun) === a) DESF.pop();
-    muda();
-    diz(plural(cods.length, "município", "municípios") + (liga ? " em " : " fora de ") + niv(bit).n + ".");
+    f = frase(cods, liga, bit, sup); muda(); diz(f); return f;
   }
   function volta(de, para) { if (!de.length) return; para.push(JSON.stringify(S.mun)); S.mun = JSON.parse(de.pop()); muda(); }
   function diz(t, erro) { var e = $("av-st"); if (e) { e.textContent = t; e.className = "av-nota" + (erro ? " av-erro" : ""); } }
@@ -112,13 +116,7 @@
   var medidor = document.createElement("canvas").getContext("2d");
   function cabe(s, t, peso, larg) { medidor.font = peso + " " + t + "px 'Segoe UI',system-ui,Roboto,Arial,sans-serif"; var w = medidor.measureText(s).width; return w > larg ? Math.floor(t * larg / w) : t; }
   function txt(x, y, s, t, peso, cor, anc, extra) { return "<text x='" + x + "' y='" + y + "' font-size='" + t + "' font-weight='" + peso + "' fill='" + cor + "' text-anchor='" + (anc || "start") + "' " + (extra || "") + ">" + esc(s) + "</text>"; }
-  function padrao(mask) {   // faixas a 45° em coordenadas da figura: continuam de um município para o outro
-    var cs = NIV.filter(function (x) { return mask & x.b; }), L = 15, h = "";
-    cs.forEach(function (x, i) { h += "<rect x='" + i * L + "' y='0' width='" + (L + .5) + "' height='40' fill='" + x.c + "'/><path d='M" + i * L + " 0V40' stroke='#5a4a3a' stroke-width='1.6'/>"; });
-    return "<pattern id='av-p" + mask + "' patternUnits='userSpaceOnUse' width='" + cs.length * L + "' height='40' patternTransform='rotate(45)'>" + h + "</pattern>";
-  }
-  function cor(mask) { return !mask ? "none" : niv(mask) ? niv(mask).c : "url(#av-p" + mask + ")"; }
-  var DEFS = "<defs>" + [3, 5, 6, 7].map(padrao).join("") + "<clipPath id='av-cl'><rect x='" + MX + "' y='" + MY + "' width='" + MW + "' height='" + MH + "'/></clipPath><clipPath id='av-cb'><rect x='" + px(-39.25, 0)[0] + "' y='" + px(0, -12.55)[1] + "' width='" + .9 * ESC + "' height='" + 1.6 * ESC + "'/></clipPath></defs>";
+  var DEFS = "<defs><clipPath id='av-cl'><rect x='" + MX + "' y='" + MY + "' width='" + MW + "' height='" + MH + "'/></clipPath><clipPath id='av-cb'><rect x='" + px(-39.25, 0)[0] + "' y='" + px(0, -12.55)[1] + "' width='" + .9 * ESC + "' height='" + 1.6 * ESC + "'/></clipPath></defs>";
   var SIG = [["MA", -46.2, -8.85], ["PI", -43.8, -9.05], ["AL", -37.42, -9.55], ["SE", -37.5, -10.62], ["TO", -46.6, -11.15], ["GO", -46.57, -14.15], ["MG", -43.2, -16.4], ["ES", -40.42, -18.42]];
   var CID = [["Salvador", -12.972, -38.501, 1], ["Feira de Santana", -12.266, -38.966, -1], ["Juazeiro", -9.416, -40.503, -1], ["Paulo Afonso", -9.398, -38.222, -1], ["Irecê", -11.304, -41.856, 1],
     ["Barreiras", -12.144, -44.997, 1], ["Bom Jesus da Lapa", -13.251, -43.411, 1], ["Vitória da Conquista", -14.861, -40.844, -1], ["Jequié", -13.851, -40.088, -1], ["Ilhéus", -14.793, -39.046, 1], ["Porto Seguro", -16.449, -39.065, 1], ["Teixeira de Freitas", -17.54, -39.74, 1]];
@@ -135,9 +133,8 @@
     h += "<rect x='" + MX + "' y='" + MY + "' width='" + MW + "' height='" + MH + "' fill='none' stroke='#222' stroke-width='2.5'/>";
     h += "<rect x='" + MX + "' y='" + MY + "' width='" + MW + "' height='" + alt + "' fill='#fff' fill-opacity='.96' stroke='#222' stroke-width='2.5'/>";
     h += txt(W / 2, MY + 62, l[0], t1, 700, "#000", "middle") + txt(W / 2, MY + (l[2] ? 116 : 118), l[1], 46, 600, "#000", "middle") + (l[2] ? txt(W / 2, MY + 168, l[2], t2, 600, "#000", "middle") : "");
-    // legenda: os quatro níveis e, se houver, as combinações usadas
-    var comb = {}; duplos().forEach(function (m) { comb[S.mun[m.cod]] = 1; });
-    var it = [["#fff", "Sem aviso vigente"]].concat(NIV.map(function (x) { return [x.c, x.n]; }), Object.keys(comb).map(function (k) { return [cor(+k), junta(nomes(+k))]; }));
+    // legenda: sempre as quatro situações
+    var it = [["#fff", "Sem aviso vigente"]].concat(NIV.map(function (x) { return [x.c, x.n]; }));
     var lh = 62, ah = 96 + it.length * lh + 18 + 2 * lh + 62, y0 = MY + MH - 14 - ah, y = y0 + 58;
     h += "<rect x='56' y='" + y0 + "' width='712' height='" + ah + "' fill='#fff' stroke='#222' stroke-width='2'/>" + txt(82, y, "Níveis de Situação", 42, 700, "#000");
     y += 26; it.forEach(function (i) { h += "<rect x='84' y='" + y + "' width='88' height='44' fill='" + i[0] + "' stroke='#8a8a8a' stroke-width='1.5'/>" + txt(200, y + 35, i[1], cabe(i[1], 38, 400, 545), 400, "#000"); y += lh; });
@@ -160,13 +157,13 @@
     if (fonte) { var ft = cabe(fonte, 25, 400, 1000) ; h += "<rect x='1500' y='" + (MY + MH - 44) + "' width='" + (MX + MW - 1500) + "' height='44' fill='#fff' fill-opacity='.9'/>" + txt(MX + MW - 12, MY + MH - 13, fonte, Math.min(ft, 25), 400, "#222", "end"); }
     return h;
   }
-  // municípios agrupados por combinação de níveis: cada grupo tem contorno próprio, e o mais grave fica por cima.
+  // municípios agrupados por nível: cada grupo tem contorno próprio, e o mais grave fica por cima.
   // A máscara deixa só a parte de fora do contorno (a malha não casa vértice a vértice, então não dá para somar os polígonos).
   function fora(id, d, traco) { return "<mask id='" + id + "' maskUnits='userSpaceOnUse' x='0' y='0' width='" + W + "' height='" + H + "'><rect width='" + W + "' height='" + H + "' fill='#fff'/><path d='" + d + "' fill='#000' stroke='#000' stroke-width='2'/></mask><g mask='url(#" + id + ")'>" + traco + "</g>"; }
   function grupos(img, op) {
     var g = {}, h = ""; marcados().forEach(function (m) { var k = S.mun[m.cod]; g[k] = (g[k] || "") + m.d; });
     if (img) h += fora("av-mb", D_BA, "<path d='" + D_BA + "' fill='none' stroke='#fff' stroke-width='15'/><path d='" + D_BA + "' fill='none' stroke='#111' stroke-width='8'/>");
-    [1, 2, 3, 4, 5, 6, 7].forEach(function (k) { if (!g[k]) return; var c = cor(k);
+    [1, 2, 4].forEach(function (k) { if (!g[k]) return; var c = niv(k).c;
       h += "<path d='" + g[k] + "' fill='" + c + "' stroke='" + c + "' stroke-width='1.6'" + (img ? " opacity='" + op + "'" : "") + "/>" + fora("av-m" + k, g[k], (img ? "<path d='" + g[k] + "' fill='none' stroke='#fff' stroke-width='17' stroke-linejoin='round'/>" : "") + "<path d='" + g[k] + "' fill='none' stroke='#222' stroke-width='9' stroke-linejoin='round'/>"); });
     return h;
   }
@@ -293,13 +290,13 @@
       var mover = FERR === "mover" || ev.button === 1, cod = sob(ev);
       if (mover) { g = { t: "m", x: ev.clientX, y: ev.clientY, v: VB.slice() }; ev.preventDefault(); }
       else if (FERR === "area") { g = { t: "a", l: [ponto(ev)] }; ev.preventDefault(); }
-      else if (cod) { var liga = APAGA ? false : !((S.mun[cod] || 0) & ATIVO); g = { t: "c", liga: liga, v: {}, tq: ev.pointerType === "touch", cod: cod }; if (!g.tq) { guarda(); passa(cod); } }
+      else if (cod) { var liga = APAGA ? false : S.mun[cod] !== ATIVO; g = { t: "c", liga: liga, v: {}, sup: 0, tq: ev.pointerType === "touch", cod: cod }; if (!g.tq) { guarda(); passa(cod); } }
       if (g && !(g.t === "c" && g.tq)) try { SVG.setPointerCapture(ev.pointerId); } catch (e) { /* ignora */ }
     });
-    function passa(cod) { if (!cod || g.v[cod]) return; g.v[cod] = 1; poe(cod, ATIVO, g.liga); if (!tick) tick = requestAnimationFrame(function () { tick = 0; pinta(); }); }
+    function passa(cod) { if (!cod || g.v[cod]) return; g.v[cod] = 1; if (g.liga) g.sup += graves([cod], ATIVO); poe(cod, ATIVO, g.liga); if (!tick) tick = requestAnimationFrame(function () { tick = 0; pinta(); }); }
     SVG.addEventListener("pointermove", function (ev) {
       var cod = sob(ev), m = PORCOD[cod];
-      if (m && ev.pointerType !== "touch") { var r = cx.getBoundingClientRect(), k = S.mun[cod]; tip.hidden = false; tip.innerHTML = "<b>" + esc(m.n) + "</b><br>" + esc(m.reg) + (k ? "<br>" + esc(nomes(k).join(" + ")) : ""); var x = ev.clientX - r.left; tip.style.left = (x > r.width - 200 ? x - 14 - tip.offsetWidth : x + 14) + "px"; tip.style.top = Math.max(2, ev.clientY - r.top - 20 - tip.offsetHeight / 2) + "px"; } else tip.hidden = true;
+      if (m && ev.pointerType !== "touch") { var r = cx.getBoundingClientRect(), k = S.mun[cod]; tip.hidden = false; tip.innerHTML = "<b>" + esc(m.n) + "</b><br>" + esc(m.reg) + (k ? "<br>" + esc(niv(k).n) : ""); var x = ev.clientX - r.left; tip.style.left = (x > r.width - 200 ? x - 14 - tip.offsetWidth : x + 14) + "px"; tip.style.top = Math.max(2, ev.clientY - r.top - 20 - tip.offsetHeight / 2) + "px"; } else tip.hidden = true;
       if (!g) return;
       if (g.t === "m") { var e = VB[2] / SVG.getBoundingClientRect().width; vista(g.v[0] - (ev.clientX - g.x) * e, g.v[1] - (ev.clientY - g.y) * e, VB[2]); }
       else if (g.t === "a") { g.l.push(ponto(ev)); LA.setAttribute("d", "M" + g.l.map(function (p) { return p[0].toFixed(0) + " " + p[1].toFixed(0); }).join("L") + "Z"); LA.style.stroke = APAGA ? "#333" : niv(ATIVO).c; }
@@ -309,7 +306,7 @@
       var a = g; g = null; if (!a) return;
       if (a.t === "a") { LA.setAttribute("d", ""); if (a.l.length > 5) { var c = noLaco(a.l); if (c.length) lote(c, !APAGA); else diz("Nenhum município dentro do desenho."); } }
       if (a.t === "c") { if (a.tq) { if (ev.type === "pointerup") lote([a.cod], a.liga); return; }
-        muda(); var n = Object.keys(a.v); diz((n.length === 1 ? PORCOD[n[0]].n : n.length + " municípios") + (a.liga ? " em " : " fora de ") + niv(ATIVO).n + "."); }
+        muda(); diz(frase(Object.keys(a.v), a.liga, ATIVO, a.sup)); }
     }
     SVG.addEventListener("pointerup", fim); SVG.addEventListener("pointercancel", function (ev) { if (g && g.t === "c" && g.tq) g = null; else fim(ev); });
     SVG.addEventListener("pointerleave", function () { tip.hidden = true; });
@@ -317,12 +314,12 @@
     SVG.addEventListener("contextmenu", function (ev) { var c = sob(ev); if (!c) return; ev.preventDefault(); ficha(c, ev); });
   }
   function fechaFicha() { var f = $("av-ficha"); if (f) f.remove(); }
-  function ficha(cod, ev) {   // botão direito: os três níveis de um município, de uma vez
+  function ficha(cod, ev) {   // botão direito: escolha direta do nível de um município (é por aqui que se baixa de nível)
     fechaFicha(); var m = PORCOD[cod], cx = $("av-map"), r = cx.getBoundingClientRect(), d = document.createElement("div");
-    d.id = "av-ficha"; d.className = "av-pop"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Níveis de " + m.n);
-    d.innerHTML = "<b>" + esc(m.n) + "</b>" + NIV.map(function (x) { return "<label><input type='checkbox' value='" + x.b + "'" + ((S.mun[cod] || 0) & x.b ? " checked" : "") + "><i style='background:" + x.c + "'></i>" + x.n + "</label>"; }).join("") + "<button type='button' class='av-bt'>Fechar</button>";
+    d.id = "av-ficha"; d.className = "av-pop"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Nível de " + m.n);
+    d.innerHTML = "<b>" + esc(m.n) + "</b>" + [{ b: 0, n: "Sem aviso", c: "#fff" }].concat(NIV).map(function (x) { return "<label><input type='radio' name='av-fn' value='" + x.b + "'" + ((S.mun[cod] || 0) === x.b ? " checked" : "") + "><i style='background:" + x.c + "'></i>" + x.n + "</label>"; }).join("") + "<button type='button' class='av-bt'>Fechar</button>";
     cx.appendChild(d); d.style.left = Math.max(4, Math.min(r.width - d.offsetWidth - 4, ev.clientX - r.left)) + "px"; d.style.top = Math.max(4, Math.min(r.height - d.offsetHeight - 4, ev.clientY - r.top)) + "px";
-    d.onchange = function (e) { var s = SOMA; SOMA = true; lote([cod], e.target.checked, +e.target.value); SOMA = s; }; d.querySelector("button").onclick = fechaFicha; d.querySelector("input").focus();
+    d.onchange = function (e) { var b = +e.target.value; guarda(); if (b) S.mun[cod] = b; else delete S.mun[cod]; muda(); diz(m.n + (b ? " em " + niv(b).n + "." : " desmarcado.")); }; d.querySelector("button").onclick = fechaFicha; d.querySelector("input:checked").focus();
   }
 
   // ------------------------------------------------------------ lista agrupada
@@ -351,10 +348,10 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, ruim); else ruim();
   }
   function lista() {
-    var d = duplos(), n = marcados().length;
-    $("av-lres").textContent = n ? plural(n, "município marcado", "municípios marcados") + (d.length ? "; " + d.length + " em mais de um nível" + (d.length <= 6 ? " (" + d.map(function (m) { return m.n; }).join(", ") + ")" : "") : "") + "." : "Nenhum município marcado ainda.";
+    var n = marcados().length;
+    $("av-lres").textContent = n ? plural(n, "município marcado", "municípios marcados") + "." : "Nenhum município marcado ainda.";
     $("av-lista").innerHTML = NIV.slice().reverse().map(function (x) {
-      var l = conj(x.b), nome = function (m) { var o = nomes((S.mun[m.cod] || 0) & ~x.b); return "<span class='av-mu' data-ver='" + m.cod + "'>" + esc(m.n) + (o.length ? " <small>+ " + esc(o.join(" + ")) + "</small>" : "") + "<button type='button' data-tira='" + m.cod + "' data-b='" + x.b + "' aria-label='Tirar " + esc(m.n) + " de " + x.n + "' title='Tirar de " + x.n + "'>×</button></span>"; };
+      var l = conj(x.b), nome = function (m) { return "<span class='av-mu' data-ver='" + m.cod + "'>" + esc(m.n) + "<button type='button' data-tira='" + m.cod + "' data-b='" + x.b + "' aria-label='Tirar " + esc(m.n) + " de " + x.n + "' title='Tirar de " + x.n + "'>×</button></span>"; };
       return "<div class='av-ca' style='border-top-color:" + x.c + "'><div class='av-lin' style='justify-content:space-between'><h5>" + x.n + " (" + l.length + ")</h5>" + (l.length ? "<button type='button' class='av-bt peq' data-cop='" + x.b + "'>Copiar</button>" : "") + "</div>" + (l.length ? "<p class='av-nota'>" + esc(rotVal(x).replace(/^./, function (c) { return c.toUpperCase(); })) + "</p>" +
         (FMT === "regiao" ? porReg(l).map(function (r) { return "<p class='av-rg'>" + esc(r[0]) + "</p><div>" + l.filter(function (m) { return m.reg === r[0]; }).map(nome).join("") + "</div>"; }).join("") : "<div>" + l.map(nome).join("") + "</div>") : "<p class='av-nota'>Nenhum município.</p>") + "</div>";
     }).join("");
@@ -386,11 +383,9 @@
   }
   function per(x) { var v = S.val[x.id]; return [v.de ? ms(v.de) : ms(S.em), ms(v.ate)]; }
   function avisos() {
-    var a = [], u = usados(), at = (Date.now() - ms(S.em)) / 36e5, d = duplos();
+    var a = [], u = usados(), at = (Date.now() - ms(S.em)) / 36e5;
     if (Math.abs(at) > 1.5) a.push("A emissão está em " + dBR(S.em) + ", " + hBR(S.em) + ", longe da hora atual. Confira.");
     u.forEach(function (x) { if (per(x)[1] - per(x)[0] > 72 * 36e5) a.push("A validade de " + x.n + " passa de 72 h. Confira."); });
-    var cruza = {}; d.forEach(function (m) { var l = NIV.filter(function (x) { return S.mun[m.cod] & x.b; }); for (var i = 0; i < l.length; i++) for (var j = i + 1; j < l.length; j++) { var p = per(l[i]), q = per(l[j]); if (p[0] < q[1] && q[0] < p[1]) cruza[m.cod] = 1; } });
-    var nc = Object.keys(cruza).length; if (nc) a.push(plural(nc, "município está", "municípios estão") + " em mais de um nível no mesmo período. Se são períodos diferentes, ajuste as validades; se não, vale o nível mais alto.");
     var mx = conj(4).length; if (mx) a.push("Alerta Máximo em " + plural(mx, "município", "municípios") + ". Confira antes de divulgar.");
     if (S.tit.trim() && S.tit.trim().toUpperCase() !== tituloAuto()) a.push("O título foi editado. Confira se combina com os níveis marcados: " + junta(u.map(function (x) { return x.n; })) + ".");
     if (F.img && F.inc) a.push("A imagem de fundo vai sair na figura.");
@@ -442,7 +437,7 @@
     "#inema-aviso .av-fx{display:flex;align-items:center;gap:8px;padding:7px 12px;font-weight:700;color:#111;border-radius:10px;margin:0 0 8px;min-height:40px}#inema-aviso .av-tip{position:absolute;pointer-events:none;background:#17212b;color:#fff;border-radius:8px;padding:5px 9px;font-size:13.5px;line-height:1.3;z-index:4;max-width:220px}" +
     "#inema-aviso .av-pop{position:absolute;z-index:5;background:#fff;border:1px solid #9aa7b4;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:10px 14px;min-width:190px}#inema-aviso .av-pop label{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer}#inema-aviso .av-pop i{width:22px;height:16px;border:1px solid #888}" +
     "#inema-aviso .av-zm{position:absolute;right:14px;top:38%;display:flex;flex-direction:column;gap:5px;z-index:3}#inema-aviso .av-zm button{min-width:40px;padding:4px;font-weight:700}" +
-    "#inema-aviso .av-cas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}#inema-aviso .av-ca{border:1px solid var(--ln);border-top:6px solid;border-radius:10px;padding:10px 12px}#inema-aviso .av-mu{display:inline-flex;align-items:center;gap:3px;background:#f2f5f8;border-radius:8px;padding:1px 2px 1px 8px;margin:0 5px 5px 0;font-size:14px}#inema-aviso .av-mu small{color:var(--tx2)}#inema-aviso .av-mu button{font:inherit;border:0;background:none;cursor:pointer;min-width:26px;min-height:26px;color:#52606d;border-radius:6px}#inema-aviso .av-mu button:hover{background:#dbe3ea;color:#a5281b}#inema-aviso .av-rg{font-weight:600;font-size:14px;margin:8px 0 4px}" +
+    "#inema-aviso .av-cas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}#inema-aviso .av-ca{border:1px solid var(--ln);border-top:6px solid;border-radius:10px;padding:10px 12px}#inema-aviso .av-mu{display:inline-flex;align-items:center;gap:3px;background:#f2f5f8;border-radius:8px;padding:1px 2px 1px 8px;margin:0 5px 5px 0;font-size:14px}#inema-aviso .av-mu button{font:inherit;border:0;background:none;cursor:pointer;min-width:26px;min-height:26px;color:#52606d;border-radius:6px}#inema-aviso .av-mu button:hover{background:#dbe3ea;color:#a5281b}#inema-aviso .av-rg{font-weight:600;font-size:14px;margin:8px 0 4px}" +
     "#inema-aviso .av-leg div{display:flex;height:12px;border:1px solid #8a96a3;margin-top:8px}#inema-aviso .av-leg i{flex:1}#inema-aviso .av-leg p{position:relative;height:1.2em;margin:0;font-size:12px}#inema-aviso .av-leg span{position:absolute;transform:translateX(-50%)}" +
     "@media(max-width:900px){#inema-aviso .av-grade{grid-template-columns:minmax(0,1fr)}#inema-aviso .av-dir{order:-1}#inema-aviso .av-cas{grid-template-columns:minmax(0,1fr)}}";
   document.head.appendChild(st);
@@ -454,7 +449,7 @@
       "<div id='av-ant'></div><div class='av-grade'><div>" +
       "<div class='av-bl'><h4>1. Nível e municípios</h4><div class='av-nv' id='av-nv' role='group' aria-label='Nível'></div>" +
       "<div class='av-lin' style='margin:10px 0 6px' id='av-ac'><button type='button' class='av-ch' data-a='0'>Marcar</button><button type='button' class='av-ch' data-a='1'>Apagar</button></div>" +
-      chk("av-soma", "Manter o município nos outros níveis", SOMA) + "<p class='av-nota'>Desmarque para trocar de nível em vez de somar. Com o botão direito no mapa, você vê os três níveis de um município.</p>" +
+      "<p class='av-nota'>Cada município fica em um nível só. Se for marcado em mais de um, vale o mais grave. Para baixar o nível, clique nele com o botão direito, ou apague e marque de novo.</p>" +
       "<label class='av-cp'>Região climática ou território<select id='av-rg'><option value=''>Escolher…</option><optgroup label='Regiões climáticas'>" + regs.map(function (r) { return "<option value='r|" + esc(r) + "'>" + esc(r) + "</option>"; }).join("") + "</optgroup><optgroup label='Territórios de identidade'>" + ters.map(function (r) { return "<option value='t|" + esc(r) + "'>" + esc(r) + "</option>"; }).join("") + "</optgroup><option value='x'>Bahia inteira</option></select></label>" +
       "<label class='av-cp'>Nomes (um ou uma lista colada)<textarea id='av-bu' rows='2' placeholder='Ex.: Ilhéus, Itabuna, Una'></textarea></label><button type='button' class='av-bt' id='av-bb'>Aplicar nomes</button><div id='av-br' class='av-nota' role='status'></div></div>" +
       "<div class='av-bl'><h4>2. Imagem de apoio</h4><div class='av-lin' style='margin-bottom:8px'>" + chama([["nada", "Nenhuma"], ["goes", "Satélite GOES"], ["modelo", "Modelos"]], F.t, "t") + "</div><div id='av-fctl'></div><p class='av-nota' id='av-ftxt' role='status' hidden></p>" +
@@ -462,7 +457,7 @@
       "<div class='av-bl'><h4>3. Emissão e validade</h4><label class='av-cp'>Número do aviso (opcional)<input id='av-num' placeholder='Ex.: 077/2026' autocomplete='off'></label><label class='av-cp'>Emitido em<input type='datetime-local' id='av-em'></label><div id='av-val'></div>" +
       "<div class='av-lin' style='margin-top:6px'><span class='av-nota'>Validade de todos:</span><button type='button' class='av-bt peq' data-v='24'>24 h</button><button type='button' class='av-bt peq' data-v='48'>48 h</button><button type='button' class='av-bt peq' data-v='11'>até 11h de amanhã</button></div></div>" +
       "<div class='av-bl'><h4>4. Figura</h4><label class='av-cp'>Título (vazio = automático)<input id='av-tit' autocomplete='off'></label>" + chk("av-ct", "Logo da Climatempo", S.ct) + chk("av-lim", "Limites dos municípios", S.lim) + chk("av-cid", "Principais cidades", S.cid) + chk("av-base", "Escala, norte e base cartográfica (Sirgas)", S.base) + "</div></div>" +
-      "<div class='av-dir'><div class='av-fx' id='av-fx' role='status'></div><div class='av-lin' style='margin-bottom:8px'>" + chama([["clique", "Clicar ou arrastar", 0, "Cada município clicado liga ou desliga o nível; arraste para marcar vários"], ["area", "Desenhar área", 0, "Contorne a área: entram os municípios com pelo menos 30 % dentro"], ["mover", "Mover mapa", 0, "Arraste para mover o mapa ampliado"]], FERR, "ferr") +
+      "<div class='av-dir'><div class='av-fx' id='av-fx' role='status'></div><div class='av-lin' style='margin-bottom:8px'>" + chama([["clique", "Clicar ou arrastar", 0, "Cada município clicado entra no nível escolhido ou sai dele; arraste para marcar vários"], ["area", "Desenhar área", 0, "Contorne a área: entram os municípios com pelo menos 30 % dentro"], ["mover", "Mover mapa", 0, "Arraste para mover o mapa ampliado"]], FERR, "ferr") +
       "<button type='button' class='av-bt' id='av-un' title='Ctrl+Z'>↶ Desfazer</button><button type='button' class='av-bt' id='av-re' title='Ctrl+Y'>↷ Refazer</button><button type='button' class='av-bt' id='av-lp'>Limpar</button></div>" +
       "<div class='av-map clique' id='av-map'><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' " + FT + " role='img' aria-label='Mapa da Bahia com os municípios em aviso'>" + DEFS + "<rect width='" + W + "' height='" + H + "' fill='#fff'/><g id='av-g0'></g><g clip-path='url(#av-cl)'><g id='av-g1' pointer-events='none'></g><g id='av-gm'>" + MUN.map(function (m) { return "<path data-m='" + m.cod + "' d='" + m.d + "' fill='transparent' fill-rule='evenodd'/>"; }).join("") + "</g></g><path id='av-laco' d=''/><g id='av-g3'></g></svg>" +
       "<div class='av-zm'><button type='button' class='av-bt' data-z='.6' aria-label='Aproximar'>+</button><button type='button' class='av-bt' data-z='1.7' aria-label='Afastar'>−</button><button type='button' class='av-bt' id='av-zt' aria-label='Ver tudo' title='Ver tudo' disabled>⟲</button></div><div class='av-tip' id='av-tip' hidden></div></div>" +
@@ -472,23 +467,22 @@
     $("av-val").innerHTML = NIV.map(function (x) { return "<div class='av-vl' data-vl='" + x.id + "' style='border-color:" + x.c + "'><b>" + x.n + "</b><div class='av-2'><label>até<input type='datetime-local' data-ate='" + x.id + "' aria-label='" + x.n + ": válido até'></label><label>de<input type='datetime-local' data-de='" + x.id + "' aria-label='" + x.n + ": válido a partir de (vazio = emissão)' title='Vazio = desde a emissão'></label></div></div>"; }).join("");
     campos(); liga(); ligaMapa(); botoesFundo();
     if (ANT) { $("av-ant").innerHTML = "<div class='av-av'>Há uma marcação anterior neste navegador (" + (ANT.em ? dBR(ANT.em) + ", " : "") + plural(Object.keys(ANT.mun).length, "município", "municípios") + "). <button type='button' class='av-bt peq'>Usar os municípios</button> <span>A data e as validades não são copiadas.</span></div>";
-      $("av-ant").querySelector("button").onclick = function () { guarda(); S.mun = {}; Object.keys(ANT.mun).forEach(function (c) { if (PORCOD[c]) S.mun[c] = ANT.mun[c] & 7; }); $("av-ant").innerHTML = ""; muda(); }; }
+      $("av-ant").querySelector("button").onclick = function () { guarda(); S.mun = sohMaior(ANT.mun); Object.keys(S.mun).forEach(function (c) { if (!PORCOD[c]) delete S.mun[c]; }); $("av-ant").innerHTML = ""; muda(); }; }
     fundoTela(); muda(true);
   }
   function campos() { $("av-num").value = S.num; $("av-em").value = S.em; $("av-tit").value = S.tit; NIV.forEach(function (x) { RAIZ.querySelector("[data-ate='" + x.id + "']").value = S.val[x.id].ate; RAIZ.querySelector("[data-de='" + x.id + "']").value = S.val[x.id].de; }); }
   function nivel() {
     $("av-nv").innerHTML = NIV.map(function (x, i) { return "<button type='button' data-n='" + x.b + "' aria-pressed='" + (ATIVO === x.b) + "' style='background:" + x.c + "' title='Tecla " + (i + 1) + "'>" + (ATIVO === x.b ? "✓ " : "") + x.n + "<small>" + plural(conj(x.b).length, "município", "municípios") + "</small></button>"; }).join("");
     Array.prototype.forEach.call(RAIZ.querySelectorAll("[data-a]"), function (b) { b.setAttribute("aria-pressed", (b.getAttribute("data-a") === "1") === APAGA); });
-    var f = $("av-fx"); f.style.background = APAGA ? "#e3e8ed" : niv(ATIVO).c; f.textContent = FERR === "mover" ? "Movendo o mapa" : (APAGA ? "Apagando: " : "Marcando: ") + niv(ATIVO).n;
+    var f = $("av-fx"); f.style.background = APAGA ? "#e3e8ed" : niv(ATIVO).c; f.textContent = FERR === "mover" ? "Movendo o mapa" : (APAGA ? "Apagando marcações" : "Marcando: " + niv(ATIVO).n);
   }
   function liga() {
     var on = function (id, ev, f) { $(id)["on" + ev] = f; };
     on("av-nv", "click", function (e) { var b = e.target.closest("[data-n]"); if (b) { ATIVO = +b.getAttribute("data-n"); nivel(); RAIZ.querySelector("[data-n='" + ATIVO + "']").focus({ preventScroll: true }); } });
     on("av-ac", "click", function (e) { var b = e.target.closest("[data-a]"); if (b) { APAGA = b.getAttribute("data-a") === "1"; nivel(); } });
-    on("av-soma", "change", function () { SOMA = this.checked; });
     on("av-rg", "change", function () { var v = this.value; if (!v) return; var l = MUN.filter(function (m) { return v === "x" || (v[0] === "r" ? m.reg : m.ter) === v.slice(2); }); lote(l.map(function (m) { return m.cod; }), !APAGA); this.value = ""; });
-    on("av-bb", "click", function () { var r = leLista($("av-bu").value); if (!r.cods.length && !r.nao.length) return; if (r.cods.length) lote(r.cods, !APAGA);
-      $("av-br").innerHTML = esc(plural(r.cods.length, "município ", "municípios ") + (APAGA ? "apagado(s) de " : "em ") + niv(ATIVO).n + ".") + (r.ap.length ? "<br>Conferir a grafia: " + esc(r.ap.join("; ")) + "." : "") + (r.nao.length ? "<br><span class='av-erro'>Não encontrados: " + esc(r.nao.join("; ")) + ".</span>" : ""); if (!r.nao.length) $("av-bu").value = ""; });
+    on("av-bb", "click", function () { var r = leLista($("av-bu").value); if (!r.cods.length && !r.nao.length) return; var fr = r.cods.length ? lote(r.cods, !APAGA) : "";
+      $("av-br").innerHTML = esc(fr) + (r.ap.length ? "<br>Conferir a grafia: " + esc(r.ap.join("; ")) + "." : "") + (r.nao.length ? "<br><span class='av-erro'>Não encontrados: " + esc(r.nao.join("; ")) + ".</span>" : ""); if (!r.nao.length) $("av-bu").value = ""; });
     Array.prototype.forEach.call(RAIZ.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { F.t = b.getAttribute("data-t"); trocaFundo(); }; });
     on("av-fctl", "change", function (e) { var f = e.target.getAttribute("data-f"); if (f === "can") { F.can = e.target.value; if (F.hora && F.hora !== F.recente) goes(false); else goes(true); botoesFundo(); } if (f === "v") { F.v = e.target.value; modelo(); } if (f === "h") { F.vt = horasMod()[+e.target.value]; modelo(); } });
     on("av-fctl", "click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-m")) { F.mod = b.getAttribute("data-m"); modelo(); }
