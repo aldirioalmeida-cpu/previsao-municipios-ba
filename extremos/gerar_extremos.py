@@ -12,7 +12,7 @@ Para cada município (malha oficial do IBGE 2024) e cada dia local (00h–24h, h
   mm_med chuva MÉDIA do dia no município (mm): média dos pixels ponderada pela área do município em cada pixel
          (usada pelo painel agrometeorológico)
 
-Modelos: ECMWF IFS 0,25° (data.ecmwf.int, open data) e NOAA GFS 0,25° (nomads.ncep.noaa.gov).
+Modelos: ECMWF IFS 0,25° (open data: espelhos do Google e da Amazon e data.ecmwf.int) e NOAA GFS 0,25° (nomads.ncep.noaa.gov).
 Um pixel "toca" o município se qualquer ponto de uma subgrade 6×6 dentro dele cai no polígono.
 Saída: extremos.json (na raiz do repositório, ao lado de previsao.json).
 """
@@ -139,9 +139,31 @@ def candidatos(ini):
 
 
 # ------------------------------------------------------------ ECMWF
-def ec_url(c, p, ext):
+# Mesmos arquivos em três servidores oficiais do open data. Desde 18/12/2026 o data.ecmwf.int ficou lento para o GitHub
+# (a etapa passava dos 15 min) ou nem respondia: os espelhos vêm primeiro e ele fica como último recurso.
+EC_BASES = ["https://storage.googleapis.com/ecmwf-open-data",
+            "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
+            "https://data.ecmwf.int/forecasts"]
+
+
+def ec_urls(c, p, ext):
     d, h = c.strftime("%Y%m%d"), c.strftime("%H")
-    return f"https://data.ecmwf.int/forecasts/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.{ext}"
+    return [f"{b}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.{ext}" for b in EC_BASES]
+
+
+def ec_get(c, p, ext, faixa=None):
+    """Baixa de qualquer um dos servidores; faixa = (início, tamanho) em bytes."""
+    erro = None
+    for volta in range(2):
+        for url in ec_urls(c, p, ext):
+            try:
+                raw = http_get(url, {"Range": f"bytes={faixa[0]}-{faixa[0] + faixa[1] - 1}"} if faixa else None, tentativas=1, timeout=45)
+                if faixa and len(raw) != faixa[1]:
+                    raise RuntimeError(f"recebi {len(raw)} bytes, esperava {faixa[1]}: {url}")
+                return raw
+            except Exception as e:  # noqa
+                erro = e
+    raise RuntimeError(f"ECMWF passo {p} h: nenhum servidor respondeu ({erro})")
 
 
 def ec_passos(c):
@@ -149,13 +171,13 @@ def ec_passos(c):
 
 
 def ec_baixar(c, p, params):
-    idx = http_get(ec_url(c, p, "index")).decode().splitlines()
+    idx = ec_get(c, p, "index").decode().splitlines()
     out = {}
     for linha in idx:
         j = json.loads(linha)
         if j.get("levtype") == "sfc" and j.get("param") in params:
             a, n = int(j["_offset"]), int(j["_length"])
-            raw = http_get(ec_url(c, p, "grib2"), {"Range": f"bytes={a}-{a + n - 1}"})
+            raw = ec_get(c, p, "grib2", (a, n))
             for k, v, la, lo in mensagens(raw):
                 # entre 93 h e 144 h a rajada vem como 10fg3 (máxima das últimas 3 h); trata como 10fg
                 out["10fg" if j["param"] == "10fg3" else j["param"]] = para_alvo(v, la, lo)
@@ -445,7 +467,7 @@ def main():
            "metodo": "Temperaturas máx./mín., umidade mín., índice de calor, rajada e vento: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
            "modelos": {}, "erros": {}}
     for nome, rotulo, func, disp in (
-            ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: existe(ec_url(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
+            ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: any(existe(u) for u in ec_urls(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
             ("gfs", "GFS 0,25°", modelo_gfs, lambda c, ini: existe(gfs_idx(c, int((ini - c).total_seconds() // 3600) + 24 * NDIAS)))):
         try:
             c = next((c for c in candidatos(ini) if c <= ini and disp(c, ini)), None)
@@ -468,6 +490,18 @@ def main():
     except Exception as e:
         traceback.print_exc()
         res["erros"]["icon"] = f"{type(e).__name__}: {e}"[:300]
+    # sem o ECMWF a página de alertas e a ficha por RPGA ficam vazias: se o arquivo publicado ainda tem ECMWF com
+    # menos de 48 h, ele continua valendo (os painéis descartam os dias que já passaram)
+    if "ecmwf" not in res["modelos"]:
+        try:
+            with open("extremos.json", encoding="utf-8") as f:
+                ant = json.load(f)
+            idade = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(ant["gerado_em"])).total_seconds() / 3600
+            manter = "ecmwf" in ant.get("modelos", {}) and idade < 48
+        except Exception:  # noqa
+            manter = False
+        if manter:
+            raise SystemExit(f"sem ECMWF nesta rodada: fica o extremos.json anterior ({idade:.0f} h) | erros: {res['erros']}")
     with open(a.saida, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, separators=(",", ":"))
     log(f"OK: {a.saida} ({os.path.getsize(a.saida) // 1024} KB) | erros: {res['erros']}")
