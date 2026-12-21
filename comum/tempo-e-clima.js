@@ -454,6 +454,9 @@
         linhas.push([max, tot, "<li><a href='" + link + "'><span class='tc-al-n' style='background:" + NIVC[max].c + ";color:" + NIVC[max].t + "'>" + NOM[max] + "</span>" +
           "<span class='tc-al-t'><b>" + esc(nome) + "</b> em " + tot + " município" + (tot > 1 ? "s" : "") +
           " <small>(" + [3, 2, 1].filter(function (n) { return cont[n - 1]; }).map(function (n) { return cont[n - 1] + " " + NOM[n].toLowerCase(); }).join(", ") + ")</small>" +
+          // risco de fogo: barra com a parte dos 417 municípios em cada classe (o cinza são os demais)
+          (fogo ? "<span class='tc-barra' role='img' title='Parte dos 417 municípios em cada classe' aria-label='De 417 municípios: " + [3, 2, 1].map(function (n) { return cont[n - 1] + " em " + NOM[n].toLowerCase(); }).join(", ") + "; " + Math.max(0, 417 - tot) + " abaixo de risco alto'>" +
+            [3, 2, 1].map(function (n) { return cont[n - 1] ? "<i style='width:" + (100 * cont[n - 1] / 417).toFixed(1) + "%;background:" + NIVC[n].c + "'></i>" : ""; }).join("") + "<i style='flex:1;background:#e3e8ed'></i></span>" : "") +
           "<span class='tc-al-top'>" + top.map(function (t) {
             return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + esc(t[3] || un) + ")" : typeof t[1] === "string" ? " (risco " + esc(t[1].toLowerCase()) + ")" : "");
           }).join(" · ") + "</span>" + (ACAO[tipo] ? "<span class='tc-al-o'>" + ACAO[tipo] + "</span>" : "") + "</span></a></li>"]);
