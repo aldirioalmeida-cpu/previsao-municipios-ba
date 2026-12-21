@@ -22,6 +22,12 @@
     { id: "boletins-rios", nome: "Boletins dos rios (Word)", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z",
       desc: "Abre a página dos rios com os botões do boletim diário e do boletim mensal (Word).",
       href: "/inema/tempo-e-clima/rios" },
+    { id: "figura", nome: "Figura da previsão do tempo", ic: "M8 3v2M3.5 5.5 5 7M2 11h2M12.5 5.5 11 7M5 11a3.5 3.5 0 0 1 6.4-2M9 20a3.5 3.5 0 0 1-.4-7A5 5 0 0 1 18 12a4 4 0 0 1 .5 8z",
+      desc: "Monta o mapa do boletim diário: condição por região, data, logos e exportação em PNG.",
+      abre: function (area) {
+        area.innerHTML = "<div id='inema-figura'></div>";
+        carrega(BASE + "figura/painel.js");
+      } },
     { id: "telemetria", nome: "Rede telemétrica (PCDs)", ic: "M12 20v-6M8 20h8M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14",
       desc: "Última transmissão, % de transmissões, bateria, sinal e chuva de cada PCD GOES e celular, com alertas.",
       abre: function (area) {
