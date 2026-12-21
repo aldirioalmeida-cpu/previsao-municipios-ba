@@ -28,6 +28,12 @@
         area.innerHTML = "<div id='inema-figura'></div>";
         carrega(BASE + "figura/painel.js");
       } },
+    { id: "aviso", nome: "Mapa de aviso meteorológico", ic: "M12 3 2 20h20zM12 10v4M12 17v.1",
+      desc: "Marca municípios em Atenção, Alerta e Alerta Máximo, com GOES ou modelos por baixo; exporta a figura e a lista.",
+      abre: function (area) {
+        area.innerHTML = "<div id='inema-aviso'></div>";
+        carrega(BASE + "aviso/painel.js");
+      } },
     { id: "telemetria", nome: "Rede telemétrica (PCDs)", ic: "M12 20v-6M8 20h8M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14",
       desc: "Última transmissão, % de transmissões, bateria, sinal e chuva de cada PCD GOES e celular, com alertas.",
       abre: function (area) {
