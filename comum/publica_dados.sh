@@ -65,8 +65,13 @@ echo "$RAMO publicado: dados em $SHA"
 echo "mudou=true" >> "${GITHUB_OUTPUT:-/dev/null}"
 
 # um único purge: o info.json do ramo (duas vezes, porque logo após o push o jsDelivr ainda pode ver a versão anterior)
-for espera in 15 90; do
+# e confere se o CDN já entrega o commit novo; se não, limpa de novo (até 3 vezes a mais)
+for espera in 15 90 30 60 60; do
   sleep $espera
-  curl -fsS "https://purge.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" > /dev/null || echo "aviso: purge de @$RAMO/info.json falhou"
+  curl -fsS -m 60 "https://purge.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" > /dev/null || echo "aviso: purge de @$RAMO/info.json falhou"
+  if [ "$espera" = "15" ]; then continue; fi
+  sleep 5
+  if curl -fsS -m 30 "https://cdn.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" 2>/dev/null | grep -q "$SHA"; then echo "jsDelivr já entrega $SHA"; break; fi
+  echo "aviso: o jsDelivr ainda entrega a versão anterior de @$RAMO/info.json"
 done
 cd "$ORIG"
