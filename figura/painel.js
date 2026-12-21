@@ -112,10 +112,10 @@
   // reg: condição de cada região; pt: só os pontos ajustados à parte
   // nr: nomes das regiões; tc: todas as cidades; ui: um ícone por região igual; lg: legenda só com o que foi usado
   var OPS = ["ct", "nr", "tc", "ui", "lg"];
-  var S = { data: hojeMais(1), reg: {}, pt: {}, ct: true, nr: false, tc: false, ui: true, lg: true }, ABERTA = null, POP = null, ANTIGA = null;
+  var S = { data: hojeMais(1), reg: {}, pt: {}, ct: true, nr: false, tc: false, ui: false, lg: true, v: 2 }, ABERTA = null, POP = null, ANTIGA = null;
   var g0 = le(GUARDA);
   if (g0 && g0.reg) {
-    OPS.forEach(function (k) { if (typeof g0[k] === "boolean") S[k] = g0[k]; });
+    OPS.forEach(function (k) { if (typeof g0[k] === "boolean" && (k !== "ui" || g0.v === 2)) S[k] = g0[k]; });   // v 2: agrupar ícones passou a vir desligado; a escolha guardada antes disso não vale
     if (g0.data >= hojeMais(0)) { S.data = g0.data; S.reg = g0.reg; S.pt = g0.pt || {}; }
     else if (Object.keys(g0.reg).length) ANTIGA = g0;    // de outro dia: só entra se o previsor pedir
   }
