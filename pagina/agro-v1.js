@@ -366,7 +366,7 @@
       "<span class='bt'>Abrir boletim ↗</span></a></div>";
     h += "<div class='ia-topo'><div><h2 class='ia-tit'>Painel Agrometeorológico da Bahia</h2>" +
       "<p class='ia-sub'>Previsão para os próximos 7 dias nos 417 municípios · atualizado em " +
-      ger.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + "</p></div>" +
+      ger.toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + "</p></div>" +
       "</div>";
     if (horas > 30) h += "<div class='ia-aviso'>Atenção: os dados deste painel não são atualizados há " + Math.round(horas) + " horas.</div>";
     h += "<div class='ia-ctl'>" +

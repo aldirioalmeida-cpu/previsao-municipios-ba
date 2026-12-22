@@ -606,7 +606,7 @@
     legenda(); kpis(); lista(); ranking(); detalhe(); urlEstado();
     RAIZ.querySelector("#ic-fonte").textContent = "Fonte: " + (M.fonte || "CHIRPS v3.0") + ". Série mensal final até " + ultF +
       (par ? "; " + MESL[+par.mes.slice(5) - 1] + " de " + par.mes.slice(0, 4) + " parcial até " + dBR(iso2d(par.ate)) + (par.preliminar ? " (preliminar)" : "") : "") +
-      ". Atualizado em " + new Date(M.gerado_em).toLocaleDateString("pt-BR") + ". Processamento: INEMA.";
+      ". Atualizado em " + new Date(M.gerado_em).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) + ". Processamento: INEMA.";
   }
 
   function itensLegenda() {   // [[cor, rótulo], ...] da escala atual do mapa

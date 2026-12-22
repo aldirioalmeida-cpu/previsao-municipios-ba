@@ -424,7 +424,7 @@
     RAIZ.querySelectorAll("#ir-ctl [data-v]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === S.v); });
     RAIZ.querySelectorAll("#ir-ctl [data-g]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-g") === S.grp); });
     var tp = R.tipo[S.d];
-    RAIZ.querySelector("#ir-sub").textContent = "417 municípios · " + rotDia(S.d, true) + " · " + (tp === "p" ? "previsão" : tp === "a" ? "análise do modelo" : "reanálise (NASA POWER)") + " · atualizado em " + new Date(R.gerado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    RAIZ.querySelector("#ir-sub").textContent = "417 municípios · " + rotDia(S.d, true) + " · " + (tp === "p" ? "previsão" : tp === "a" ? "análise do modelo" : "reanálise (NASA POWER)") + " · atualizado em " + new Date(R.gerado_em).toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     var idade = (Date.now() - new Date(R.gerado_em).getTime()) / 36e5;
     // o robô roda uma vez por dia: mais de 30 h sem atualizar é falha
     RAIZ.querySelector("#ir-avisos").innerHTML = idade > 30 ? "<div class='ir-aviso' role='status'>Atenção: este painel não é atualizado há " +

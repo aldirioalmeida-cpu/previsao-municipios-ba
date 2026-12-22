@@ -63,7 +63,7 @@
     "#inema-enos .ie-noaa small{display:block;color:var(--tx2);margin-bottom:2px}",
     "#inema-enos .ie-regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}",
     "#inema-enos .ie-reg{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;cursor:pointer}",
-    "#inema-enos .ie-reg.on{border-color:var(--az);box-shadow:0 0 0 1px var(--az) inset}",
+    "#inema-enos .ie-reg:focus-visible{outline:3px solid var(--az);outline-offset:2px}#inema-enos .ie-reg.on{border-color:var(--az);box-shadow:0 0 0 1px var(--az) inset}",
     "#inema-enos .ie-reg small{display:block;color:var(--tx2);font-size:.8em}",
     "#inema-enos .ie-reg strong{font-size:1.5em;font-variant-numeric:tabular-nums}",
     "#inema-enos .ie-reg em{font-style:normal;font-size:.82em;color:var(--tx2);margin-left:6px}",
@@ -161,7 +161,7 @@
       "<span class='dt'>" + esc(bol.data || "Boletim") + "</span>" + (bol.sem ? "<span class='sem'>" + bol.sem + "</span>" : "") +
       "<span class='bt'>Abrir boletim ↗</span></a></div>" : "";
     h += "<div class='ie-topo'><div><h2 class='ie-tit'>Monitoramento Oceânico</h2><p class='ie-sub'>El Niño, La Niña e Atlântico Tropical · semana de " + dBR(u[0]) +
-      " · atualizado em " + new Date(j.gerado_em).toLocaleDateString("pt-BR") + "</p></div></div>";
+      " · atualizado em " + new Date(j.gerado_em).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) + "</p></div></div>";
     var semanas = (Date.now() - new Date(u[0] + "T12:00:00").getTime()) / 864e5;
     if (semanas > 16) h += "<div class='ie-aviso'>Atenção: o índice semanal mais recente é de " + dBR(u[0]) + ".</div>";
 
@@ -182,7 +182,7 @@
     // quatro regiões
     h += "<div class='ie-regs' id='ie-regs'>" + [1, 2, 3, 4].map(function (r) {
       var v = u[r], t = u[r + 4], a4 = w4 ? v - w4[r] : null;
-      return "<div class='ie-reg" + (r === REG ? " on" : "") + "' data-r='" + r + "' title='" + esc(AREAS[r]) + "'><small>" + NOMES[r] + " · " + AREAS[r].replace(" (índice principal)", "") + "</small>" +
+      return "<div class='ie-reg" + (r === REG ? " on" : "") + "' role='button' tabindex='0' aria-pressed='" + (r === REG) + "' data-r='" + r + "' title='" + esc(AREAS[r]) + "'><small>" + NOMES[r] + " · " + AREAS[r].replace(" (índice principal)", "") + "</small>" +
         "<strong style='color:" + corV(v) + "'>" + f1(v) + " °C</strong><em>TSM " + t1(t) + " °C" + (a4 != null ? " · " + (a4 >= 0 ? "▲" : "▼") + f1(a4) : "") + "</em>" + spark(r) + "</div>";
     }).join("") + "</div>";
 
@@ -241,7 +241,9 @@
     RAIZ.innerHTML = h;
     if (bol) escondeTrechoBoletim(bol.a);
 
-    RAIZ.querySelector("#ie-regs").addEventListener("click", function (e) { var c = e.target.closest("[data-r]"); if (!c) return; REG = +c.getAttribute("data-r"); RAIZ.querySelectorAll(".ie-reg").forEach(function (x) { x.classList.toggle("on", x === c); }); semanal(); });
+    function escolheReg(e) { var c = e.target.closest("[data-r]"); if (!c) return; REG = +c.getAttribute("data-r"); RAIZ.querySelectorAll(".ie-reg").forEach(function (x) { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c); }); semanal(); }
+    RAIZ.querySelector("#ie-regs").addEventListener("click", escolheReg);
+    RAIZ.querySelector("#ie-regs").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolheReg(e); } });
     RAIZ.querySelector("#ie-per").addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (!b) return; PER = +b.getAttribute("data-p"); semanal(); });
     RAIZ.querySelector("#ie-onip").addEventListener("click", function (e) { var b = e.target.closest("[data-o]"); if (!b) return; ONIP = b.getAttribute("data-o"); grafOni(); });
     semanal(); grafOni(); atlantico();

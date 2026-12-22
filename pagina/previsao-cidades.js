@@ -228,8 +228,9 @@
     }
 
     /* ---------- Alertas automáticos (limites ajustáveis) ---------- */
-    /* Mesmos critérios da página de Alertas automáticos (www.ba.gov.br/inema/tempo-e-clima/alertas):
-       amarelo / laranja / vermelho. O valor é arredondado para o inteiro, como lá. */
+    /* Limiares parecidos com os da página de Alertas automáticos (www.ba.gov.br/inema/tempo-e-clima/alertas),
+       aplicados à previsão na SEDE do município (lá: valor extremo em todo o município, mais chuva em 6 h,
+       índice de calor e tempestade). Amarelo / laranja / vermelho; o valor é arredondado para o inteiro. */
     var ALERTAS = [
       { cls: "calor", txt: "Temperatura elevada", campo: "max", sobe: true, lim: [36, 37, 41], un: "°C", dica: "máxima de 36 °C ou mais" },
       { cls: "seco", txt: "Umidade reduzida", campo: "urmin", sobe: false, lim: [30, 20, 12], un: "%", dica: "umidade mínima de 30% ou menos" },
@@ -303,9 +304,9 @@
     });
 
     /* ---------- Resumo de hoje (uma frase no topo) ---------- */
-    function resumo(nome, m, i, ps, ehHoje) {
+    function resumo(nome, m, i, ps, ehHoje, rotulo) {
       var c = condicao(m.c[i], m.n ? m.n[i] : null, m.mm[i]).texto.toLowerCase();
-      var s = "<b>" + (ehHoje ? "Hoje" : "Amanhã") + " em " + esc(nome) + ":</b> " + c + ", mínima de " + num(m.min[i]) + "° e máxima de " + num(m.max[i]) + "°. ";
+      var s = "<b>" + rotulo + " em " + esc(nome) + ":</b> " + c + ", mínima de " + num(m.min[i]) + "° e máxima de " + num(m.max[i]) + "°. ";
       var chuvaP = ps.filter(function (p) { return !p.passou && p.mm >= 0.5; });
       if (chuvaP.length) { var it = chuvaP.map(function (p) { return p.quando + " (" + num(p.mm, 1) + " mm)"; }); s += "Chuva " + (it.length > 1 ? it.slice(0, -1).join(", ") + " e " + it[it.length - 1] : it[0]) + ". "; }
       else if (ps.length) s += "Sem chuva significativa prevista" + (ehHoje ? " no restante do dia" : "") + ". ";
@@ -399,7 +400,11 @@
         var dm = data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
         var ps = calcPeriodos(m, i, dados.datas[i], agora);
         var t = condicao(m.c[i], m.n ? m.n[i] : null, m.mm[i]), al = alertasDia(m, i);
-        if (n === 1) res = resumo(nome, m, i, ps, ehHoje);
+        if (n === 1) {
+          // o primeiro dia disponível pode não ser hoje (previsão ainda de ontem): só é "Amanhã" se for de fato o dia seguinte
+          var amanha = new Date(Date.parse(hoje + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+          res = resumo(nome, m, i, ps, ehHoje, ehHoje ? "Hoje" : dados.datas[i] === amanha ? "Amanhã" : sem.charAt(0).toUpperCase() + sem.slice(1) + " (" + dm + ")");
+        }
         dias.push({ rot: ehHoje ? "Hoje" : sem.slice(0, 3), dm: dm, ps: ps });
         var nmax = al.reduce(function (x, a) { return Math.max(x, a.n); }, -1); if (nmax > alMax) alMax = nmax;
         html += '<div class="ip-dia' + (ehHoje ? " ip-hoje" : "") + (nmax >= 0 ? " ip-niv" + nmax : "") + '">' +

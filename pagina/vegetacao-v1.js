@@ -328,7 +328,7 @@
     if (selE && selE.tipo === "m" && PATHS[selE.k]) PATHS[selE.k].parentNode.appendChild(PATHS[selE.k]);
     else if (selE && selE.tipo !== "e") selE.mem.forEach(function (i) { var p = PATHS[MUNS[i].k]; if (p) p.parentNode.appendChild(p); });
     legenda(); kpis(); lista(); ranking(); detalhe();
-    RAIZ.querySelector("#iv-fonte").textContent = "Fonte: " + D.fonte + ". Semanas de " + rotSem(0) + " a " + rotSem(NS - 1) + ". Atualizado em " + new Date(D.gerado_em).toLocaleDateString("pt-BR") + ". Processamento: INEMA.";
+    RAIZ.querySelector("#iv-fonte").textContent = "Fonte: " + D.fonte + ". Semanas de " + rotSem(0) + " a " + rotSem(NS - 1) + ". Atualizado em " + new Date(D.gerado_em).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) + ". Processamento: INEMA.";
   }
 
   function legenda() {
