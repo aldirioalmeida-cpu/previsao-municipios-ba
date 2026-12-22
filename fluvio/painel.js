@@ -14,6 +14,8 @@
   var CAPA = window.INEMA_RIOS_CAPA || (CDN + "@main/fluvio/capa_mensal.jpg");     // arte da capa do boletim mensal (faixa do mês em branco)
   var ACESSO = window.INEMA_RIOS_ACESSO || (CDN + "@main/fluvio/acesso.json");      // usuário e hash da senha do boletim
   var DOCX = "https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";
+  // previsão hidrológica: módulo fluvio/previsao.js, da mesma pasta (e do mesmo commit) deste arquivo, carregado só quando pedido
+  var PREV_JS = window.INEMA_RIOS_PREV_JS || (/\/painel\.js([?#].*)?$/.test((document.currentScript || {}).src || "") ? document.currentScript.src.replace(/painel\.js([?#].*)?$/, "previsao.js") : CDN + "@main/fluvio/previsao.js");
   var RAIZ = document.getElementById("inema-rios");
   // boletins em Word só na área de uso interno (página com senha, que define INEMA_RIOS_INTERNO antes de carregar este arquivo)
   // (ou quem entrou na página "Uso interno": chave "inema-interno" no sessionStorage, que vale até fechar a aba)
@@ -55,6 +57,7 @@
     "#inema-rios .ir-at.pas{background:#fff6dd;border-color:#e3c46b;color:#5c4400}#inema-rios .ir-at.pas i{background:#b8860b}" +
     "#inema-rios .ir-ck[hidden]{display:none}" +
     "@media (max-width:600px){#inema-rios #ir-cor{display:flex;width:100%}#inema-rios #ir-cor button{padding:6px 7px}#inema-rios .ir-dt{width:100%}#inema-rios .ir-dt input{flex:1 1 auto;width:auto}#inema-rios .ir-ctl .ir-lab{flex:0 0 100%;margin:2px 0 -4px}}" +
+    "@media (max-width:600px){#inema-rios #ir-cor{flex-wrap:wrap}#inema-rios #ir-cor button{border-top:1px solid #c9d2db;margin-top:-1px}}" +   // previsão hidrológica: o 6º botão de "Cor no mapa" quebra a linha no celular
     "#inema-rios .ir-seg button[aria-pressed=true]{background:var(--az);color:#fff}" +
     "#inema-rios .ir-lab{font-size:.84em;color:var(--tx2)}" +
     "#inema-rios .ir-app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 14px}#inema-rios .ir-app>div{min-width:0}" +
@@ -285,6 +288,38 @@
       .then(function () { situacoes(); pinta(); legenda(); tabela(); });
   }
   function potTxt(e) { var p = e.pot; return p ? POTC[p.tipo][1] + ": " + p.motivo + (p.horas != null ? " (\u2248 " + p.horas + " h para cruzar)" : "") : ""; }
+  // previsão hidrológica: estado do módulo, estações cobertas (lista completa e níveis em fluvio/previsao_config.json),
+  // carga sob demanda, troca de modo (?modo=previsao) e bloco na ficha
+  var PREV = null, PREVP = null, PREVERRO = false;
+  var PREV_COB = { "45298000": 1, "45480000": 1, "46360000": 1, "46998000": 1, "51240000": 1, "51280000": 1, "46650000": 1, "46902000": 1, "50465000": 1, "50520000": 1, "50595000": 1 };
+  function prevCarrega() {
+    if (!PREVP) {
+      PREVP = (window.INEMA_RIOS_PREV ? Promise.resolve() : carregaScript(PREV_JS)).then(function () {
+        var p = window.INEMA_RIOS_PREV({ RAIZ: RAIZ, CDN: CDN, S: S, json: json, esc: esc, nb: nb, ms: ms, idadeH: idadeH, serie: serie, porCod: porCod,
+          situacoes: situacoes, atualiza: atualiza, pinta: pinta, legenda: legenda,
+          REF: function () { return REF; }, EST: function () { return EST; }, DATA: function () { return DATA; } });
+        return p.pronto.then(function () { PREV = p; PREVERRO = false; });
+      });
+      PREVP.catch(function () { PREVP = null; });
+    }
+    return PREVP;
+  }
+  function prevModo() {
+    var on = S.cor === "prev";
+    if (S.sit && (S.sit.slice(0, 5) === "prev:") !== on) { S.sit = ""; atualiza(); }      // filtro dos cartões do outro modo
+    if (!on) EST.forEach(function (e) { if (marc[e.c]) marc[e.c].setStyle({ dashArray: null }); });   // tira o anel tracejado
+    try { var u = new URL(location.href); if (on) u.searchParams.set("modo", "previsao"); else u.searchParams.delete("modo"); history.replaceState(null, "", u); } catch (er) { /* ignora */ }
+    if (PREV) PREV.modo(on);
+    situacoes();
+    if (on && !PREV) prevCarrega().then(function () { if (S.cor !== "prev") return; PREV.modo(true); situacoes(); pinta(); legenda(); atualiza(); if (S.sel && PREV_COB[S.sel]) abre(S.sel, true); },
+      function () { PREVERRO = true; situacoes(); });
+    else if (S.sel && PREV_COB[S.sel]) abre(S.sel, true);
+  }
+  function prevFicha(e) {
+    if (!PREV_COB[e.c] || !RAIZ.querySelector("#ir-prevf")) return;
+    var vai = function () { if (S.sel === e.c) PREV.ficha(e, RAIZ.querySelector("#ir-prevf"), RAIZ.querySelector("#ir-prevs")); };
+    if (PREV) vai(); else prevCarrega().then(vai, function () { /* sem previsão: a ficha fica como antes */ });
+  }
   // tendência no mapa em 6, 24 ou 48 h (mesmo limiar de ±5 cm); 24 e 48 h exigem a última leitura nas últimas 26 h
   var TH = { tend: 6, tend24: 24, tend48: 48 };
   function tendDe(e) {
@@ -299,7 +334,7 @@
       [TEND.velho[0], h === 6 ? TEND.velho[1] : "sem dado para comparar (" + h + " h)"]];
   }
   function titTend() { return DATA ? "Variação no dia " + dBR(DATA) : "Tendência (" + TH[S.cor] + " h)"; }
-  function cor(e) { return TH[S.cor] ? TEND[tendDe(e)][0] : S.cor === "hist" ? (idadeH(e.t) > SEM_DADO_H ? "#b8c2cc" : CORP(e.pct)) : SIT[e.sit].c; }
+  function cor(e) { return S.cor === "prev" ? (PREV ? PREV.cor(e) : "#dfe5eb") /* previsão hidrológica */ : TH[S.cor] ? TEND[tendDe(e)][0] : S.cor === "hist" ? (idadeH(e.t) > SEM_DADO_H ? "#b8c2cc" : CORP(e.pct)) : SIT[e.sit].c; }
   function dEst(e) { var r = REF[e.c]; return r && r.estiagem != null && e.cota != null ? e.cota - r.estiagem : null; }
   function guarda() { try { localStorage.setItem("inema-rios-marcadas", JSON.stringify(Object.keys(S.marc))); } catch (er) { /* ignora */ } }
   function baixa(blob, nome) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
@@ -375,7 +410,8 @@
       (Object.keys(redes).length ? "<h4>Rede de monitoramento</h4>" + Object.keys(redes).sort().map(function (r) { return "<label><input type='checkbox' data-g='redes' value='" + esc(r) + "'>" + esc(NREDE[r] || r) + "<span>" + redes[r] + "</span></label>"; }).join("") : "") +
       "<p class='ir-mnota'>Marque quantos quiser. Dentro de cada grupo vale qualquer um dos marcados; entre os grupos, os dois juntos.</p>" +
       "<div class='ir-mbt'><button type='button' class='ir-btn' id='ir-tlim'>Limpar</button><button type='button' class='ir-btn pri' id='ir-tok'>Fechar</button></div></div></details>" +
-      "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='tend24' title='Variação da cota nas últimas 24 horas'>24 h</button><button type='button' data-c='tend48' title='Variação da cota nas últimas 48 horas'>48 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button></span>" +
+      "<span class='ir-lab'>Cor no mapa</span><span class='ir-seg' id='ir-cor'><button type='button' data-c='sit'>Situação</button><button type='button' data-c='tend'>Tendência 6 h</button><button type='button' data-c='tend24' title='Variação da cota nas últimas 24 horas'>24 h</button><button type='button' data-c='tend48' title='Variação da cota nas últimas 48 horas'>48 h</button><button type='button' data-c='hist' title='Cota do dia comparada às cotas do mesmo mês em anos anteriores'>Comparado ao histórico</button>" +
+      "<button type='button' data-c='prev' title='Previsão experimental de 1 a 30 dias nas estações cobertas'>Previsão</button></span>" +   // previsão hidrológica
       "<label class='ir-ck' title='Esconde do mapa e da tabela as estações sem leitura nas últimas 48 horas'><input type='checkbox' id='ir-osd'" + (S.osd ? " checked" : "") + ">Ocultar sem dado (48 h)</label>" +
       "<label class='ir-ck' id='ir-osrl' hidden title='Esconde do mapa e da tabela as estações que não têm cotas de referência'><input type='checkbox' id='ir-osr'" + (S.osr ? " checked" : "") + ">Ocultar sem cota de referência</label>" +
       "<label class='ir-ck' id='ir-oshl' hidden title='Esconde do mapa e da tabela as estações com menos de 5 anos de cotas diárias no mês (sem cor neste modo)'><input type='checkbox' id='ir-osh'" + (S.osh ? " checked" : "") + ">Ocultar sem histórico (&lt; 5 anos)</label>" +
@@ -425,7 +461,7 @@
     // "Ocultar sem histórico" só aparece (e só vale) no modo "Comparado ao histórico"
     // e "Ocultar sem cota de referência" só aparece (e só vale) no modo "Situação"
     var oshV = function () { RAIZ.querySelector("#ir-oshl").hidden = S.cor !== "hist"; RAIZ.querySelector("#ir-osrl").hidden = S.cor !== "sit"; };
-    seg("#ir-cor", "cor", function () { oshV(); if (S.osh || S.osr) atualiza(); pinta(); legenda(); });
+    seg("#ir-cor", "cor", function () { oshV(); if (S.osh || S.osr) atualiza(); pinta(); legenda(); prevModo(); });   // previsão hidrológica: prevModo()
     oshV();
     RAIZ.querySelector("#ir-osr").onchange = function () { S.osr = this.checked; try { localStorage.setItem("inema-rios-osr", S.osr ? "1" : ""); } catch (er) { /* ignora */ } atualiza(); };
     RAIZ.querySelector("#ir-osh").onchange = function () { S.osh = this.checked; try { localStorage.setItem("inema-rios-osh", S.osh ? "1" : ""); } catch (er) { /* ignora */ } atualiza(); };
@@ -440,6 +476,7 @@
     if (INTERNO) ligaModal();
     var q = new URLSearchParams(location.search).get("estacao");
     if (q && porCod(q)) abre(q);
+    if (new URLSearchParams(location.search).get("modo") === "previsao") { var bpv = RAIZ.querySelector("#ir-cor [data-c=prev]"); if (bpv) bpv.click(); }   // previsão hidrológica
   }
   function seg(sel, chave, fn) {
     var bs = RAIZ.querySelectorAll(sel + " button");
@@ -525,6 +562,8 @@
 
   // ------------------------------------------------------------------ resumo
   function situacoes() {
+    var bx = RAIZ.querySelector("#ir-sits");   // previsão hidrológica: no modo Previsão os cartões contam as tendências previstas
+    if (S.cor === "prev") { if (PREV) PREV.cartoes(bx); else bx.innerHTML = "<p style='grid-column:1/-1;margin:0;color:#52606d'>" + (PREVERRO ? "Não foi possível carregar a previsão agora. Tente de novo mais tarde." : "Carregando a previsão…") + "</p>"; return; }
     var n = {}; ORD.forEach(function (k) { n[k] = 0; }); EST.forEach(function (e) { n[e.sit]++; });
     var box = RAIZ.querySelector("#ir-sits");
     box.innerHTML = ORD.map(function (k) { return "<button type='button' class='ir-sit' data-s='" + k + "' aria-pressed='" + (S.sit === k) + "' style='--c:" + SIT[k].c + "'><b>" + n[k] + "</b><span>" + (DATA && k === "semdado" ? "Sem dado no dia" : SIT[k].r) + "</span></button>"; }).join("") +
@@ -565,7 +604,7 @@
       for (var k1 in S.tipos) { if (!S.tipos[tipoDe(e)]) return false; break; }        // tipos: qualquer um dos marcados
       for (var k2 in S.redes) { if (!S.redes[e.rede]) return false; break; }            // redes: idem; tipo E rede quando há dos dois
       if (S.rpga && (S.rpga.slice(0, 3) === "sb:" ? (e.sbs || []).indexOf(S.rpga.slice(3)) < 0 : e.rpga !== S.rpga)) return false;
-      if (S.sit && (S.sit.slice(0, 4) === "pot:" ? !(e.pot && e.pot.tipo === S.sit.slice(4)) : e.sit !== S.sit)) return false;
+      if (S.sit && (S.sit.slice(0, 5) === "prev:" ? !(PREV && PREV.filtro(e, S.sit.slice(5))) /* previsão hidrológica */ : S.sit.slice(0, 4) === "pot:" ? !(e.pot && e.pot.tipo === S.sit.slice(4)) : e.sit !== S.sit)) return false;
       if (!q) return true;
       return q.split(/\s+/).every(function (p) { return [e.n, e.rio, e.mun, e.c, e.rpga, e.sub, e.op].concat(e.sbs || []).some(function (x) { return x && semAc(String(x)).indexOf(p) >= 0; }); });
     });
@@ -639,7 +678,7 @@
       var m = L.circleMarker([e.la, e.lo], estilo(e)).addTo(mapa);
       m.bindTooltip(function () {
         return "<b>" + esc(e.n) + "</b> <span style='color:#52606d'>(" + e.c + ")</span><br>" + esc(e.rio || "") + (e.mun ? " · " + esc(e.mun) : "") +
-          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm" + (S.cor === "tend48" && !DATA ? " &middot; 48 h: " + sinal(e.d48) + " cm" : "") + "<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + (e.pot ? "<br><b style='color:" + POTC[e.pot.tipo][0] + "'>" + POTC[e.pot.tipo][2] + " " + esc(potTxt(e)) + "</b>" : "") + "<br>" + quando(e.t);
+          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm" + (S.cor === "tend48" && !DATA ? " &middot; 48 h: " + sinal(e.d48) + " cm" : "") + "<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + (e.pot ? "<br><b style='color:" + POTC[e.pot.tipo][0] + "'>" + POTC[e.pot.tipo][2] + " " + esc(potTxt(e)) + "</b>" : "") + (S.cor === "prev" && PREV ? PREV.dica(e) : "") /* previsão hidrológica */ + "<br>" + quando(e.t);
       });
       m.on("click", function () { abre(e.c); });
       m.on("mouseover", function () { abreLeque(e); });
@@ -667,6 +706,7 @@
   }
   function estilo(e) {
     var m = !!S.marc[e.c], r = !!REF[e.c];
+    if (S.cor === "prev") return PREV ? PREV.estilo(e, m) : { radius: 3.5, weight: 1, color: "#8a96a3", fillColor: "#dfe5eb", fillOpacity: 1 };   // previsão hidrológica
     if (e.sit === "semdado" && S.cor === "sit") return { radius: 4.5, weight: m ? 3 : 1.4, color: m ? "#0b4f8a" : "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 };
     if (e.pot && S.cor === "sit" && !m) return { radius: 8.5, weight: 3.6, color: POTC[e.pot.tipo][0], fillColor: cor(e), fillOpacity: .95 };
     return { radius: r ? 8 : 6.5, weight: m ? 3.2 : r ? 1.6 : 1.1, color: m ? "#0b4f8a" : "#17212b", fillColor: cor(e), fillOpacity: .95 };
@@ -714,6 +754,7 @@
     ordemZ();
   }
   function legenda() {
+    if (S.cor === "prev") { var pc = legCtl.getContainer(); pc.classList.toggle("ir-leg-min", legMin); pc.innerHTML = PREV ? PREV.legenda(legMin) : "<b>Previsão</b><br>Carregando…"; return; }   // previsão hidrológica
     var it = TH[S.cor] ? itensTend()
       : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", DATA ? "sem histórico ou sem dado no dia" : "sem histórico (< 5 anos) ou sem dado (48 h)"]]
         : ORD.map(function (k) { return [SIT[k].c, SIT[k].r]; }).concat([[POTC.cheia[0], "anel: potencial de cheia"], [POTC.estiagem[0], "anel: potencial de estiagem"]]);
@@ -796,12 +837,12 @@
     });
   }
   function exportaMapa() {
-    var it = TH[S.cor] ? itensTend()
+    var it = S.cor === "prev" && PREV ? PREV.itens() /* previsão hidrológica */ : TH[S.cor] ? itensTend()
       : S.cor === "hist" ? [[CORP(95), "muito acima (≥ P90)"], [CORP(80), "acima (P75–P90)"], [CORP(50), "normal (P25–P75)"], [CORP(20), "abaixo (P10–P25)"], [CORP(5), "muito abaixo (< P10)"], ["#b8c2cc", DATA ? "sem histórico ou sem dado no dia" : "sem histórico (< 5 anos) ou sem dado (48 h)"]]
         : ORD.map(function (x) { return [SIT[x].c, SIT[x].r]; }).concat([[POTC.cheia[0], "anel: potencial de cheia"], [POTC.estiagem[0], "anel: potencial de estiagem"]]);
     var area = !S.rpga ? "Bahia" : S.rpga.slice(0, 3) === "sb:" ? S.rpga.slice(3) : S.rpga;
     return rasterMapa(RAIZ.querySelector("#ir-map"), {
-      itens: it, legT: TH[S.cor] ? titTend() : S.cor === "hist" ? (DATA ? "Cota em " + dBR(DATA) + " × histórico" : "Cota no mês × histórico") : "Situação do nível",
+      itens: it, legT: S.cor === "prev" && PREV ? PREV.titulo() /* previsão hidrológica */ : TH[S.cor] ? titTend() : S.cor === "hist" ? (DATA ? "Cota em " + dBR(DATA) + " × histórico" : "Cota no mês × histórico") : "Situação do nível",
       titulo: "Rios da Bahia — " + area,
       sub: "Nível dos rios nas estações telemétricas · última medição " + quandoAno(INFO.ultima_medicao) + (S.rio ? " · " + S.rio : ""),
       rodape: "INEMA – Sala de Situação · dados: ANA (telemetria, sem consistência) · mapa base © Esri"
@@ -914,8 +955,10 @@
       " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
       (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : e.sit === "emergencia" || e.sit === "semref" ? "" : "color:#1a1a1a") + "'>" + s.r + "</span>" +
+      "<span id='ir-prevs'></span>" +   // previsão hidrológica: selo das estações cobertas
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>" + (e.dth > 6 ? "desde a leitura anterior (" + e.dth + " h)" : "variação em 6 h") + "</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
+      "<div id='ir-prevf'></div>" +   // previsão hidrológica: resumo (ou bloco completo no modo Previsão)
       "<div class='ir-gctl'><span class='ir-seg' id='ir-dias'><button type='button' data-c='4' aria-label='Últimas 96 horas'>96 h</button><button type='button' data-c='7' aria-label='7 dias'>7 d</button><button type='button' data-c='15' aria-label='15 dias'>15 d</button><button type='button' data-c='30' aria-label='30 dias'>30 d</button><button type='button' data-c='0' aria-label='Escolher as datas'>Datas…</button></span>" +
       "<label><input type='checkbox' id='ir-gch'" + (S.chuva ? " checked" : "") + ">Chuva em barras</label><label><input type='checkbox' id='ir-grf'" + (S.refs ? " checked" : "") + ">Cotas de referência</label><label><input type='checkbox' id='ir-gvz'" + (S.vaz ? " checked" : "") + ">Vazão</label></div>" +
       "<div class='ir-per' id='ir-per' hidden><label>De <input type='date' id='ir-de'></label><label>Até <input type='date' id='ir-ate'></label>" +
@@ -927,6 +970,7 @@
       }).join("") + "</tbody></table>" : "<p class='ir-nota'>Esta estação ainda não tem cotas de referência.</p>") +
       "<div class='ir-acoes'><button type='button' class='ir-btn' id='ir-fmarca' aria-pressed='" + !!S.marc[c] + "'>" + (S.marc[c] ? "✓ Marcada para o boletim" : "☐ Marcar para o boletim") + "</button>" +
       "<button type='button' class='ir-btn' id='ir-fmapa'>◎ Ver no mapa</button><button type='button' class='ir-btn' id='ir-fpng'>Baixar gráfico (PNG)</button><button type='button' class='ir-btn' id='ir-fcsv'>Dados do gráfico (CSV)</button></div>";
+    prevFicha(e);   // previsão hidrológica
     RAIZ.querySelector("#ir-fmarca").onclick = function () { marca(c, !S.marc[c]); };
     RAIZ.querySelector("#ir-fmapa").onclick = function () { if (m) { mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 10)); m.openTooltip(); RAIZ.querySelector("#ir-map").scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
     RAIZ.querySelector("#ir-fpng").onclick = function () { dados().then(function (d) { pngGrafico(d.s, e, d.o); }); };
@@ -2151,7 +2195,7 @@
       f.push(h(1, "1. INTRODUÇÃO"));
       f.push(par("A Sala de Situação foi inaugurada em dezembro de 2012 nas dependências do Instituto do Meio Ambiente e Recursos Hídricos (INEMA), no âmbito de um acordo de cooperação técnica entre este Instituto e a ANA, sendo operacionalizada pela Coordenação de Estudos de Clima e Projetos Especiais (COCEP)."));
       f.push(par("Um dos objetivos da Sala de Situação é elaborar avisos meteorológicos e hidrológicos para auxiliar os órgãos de Proteção e Defesa Civil, responsáveis pelas ações de prevenção e mitigação dos efeitos causados pelos eventos críticos, como secas e inundações, o que é realizado através da emissão de boletins diários e mensais, assim como, pelos avisos de atenção, alerta e emergência."));
-      f.push(par("Desta forma, o Boletim Hidrometeorológico Mensal visa apresentar uma análise das condições climáticas e hidrológicas verificadas no mês vigente, para as principais estações instaladas no Estado da Bahia, com a finalidade de obter uma tendência do comportamento das chuvas e variação do nível dos rios e assim entender os eventos de enchentes e secas para futuras análises. Publicação no endereço eletrônico: http://www.inema.ba.gov.br/servicos/sala."));
+      f.push(par("Desta forma, o Boletim Hidrometeorológico Mensal visa apresentar uma análise das condições climáticas e hidrológicas verificadas no mês vigente, para as principais estações instaladas no Estado da Bahia, com a finalidade de obter uma tendência do comportamento das chuvas e variação do nível dos rios e assim entender os eventos de enchentes e secas para futuras análises. Publicação no endereço eletrônico: https://www.ba.gov.br/inema/tempo-e-clima/sala-de-situacao."));
       // ---- 2. chuvas
       f.push(h(1, "2. COMPORTAMENTO DAS CHUVAS OCORRIDAS EM " + mesN.toUpperCase() + " DE " + ano));
       nfig++;
@@ -2257,7 +2301,7 @@
       f.push(amarelo("[A Figura " + nfig + " compara as condições de seca na Bahia em " + mAnt + " e " + mesN + " de " + ano + ". Descrever as mudanças de categoria (S0 a S4) e os impactos (C, L, CL).]"));
       f.push(tabela([new D.TableRow({ children: [vago("Inserir mapa do Monitor de Secas – " + mAnt.toUpperCase()), vago("Inserir mapa do Monitor de Secas – " + mesN.toUpperCase())] })], [LARG / 2, LARG / 2]));
       f.push(leg("Figura " + nfig + " – Monitoramento das secas no estado da Bahia referente a " + mAnt + " e " + mesN + " de " + ano));
-      [["Maiores informações sobre o monitoramento da seca no Estado, acesse:"], ["Site: http://monitordesecas.ana.gov.br/"], ["E-mail: saladesituacao@inema.ba.gov.br"]].forEach(function (t, i) {
+      [["Maiores informações sobre o monitoramento da seca no Estado, acesse:"], ["Site: https://monitordesecas.ana.gov.br/"], ["E-mail: saladesituacao@inema.ba.gov.br"]].forEach(function (t, i) {
         f.push(new P({ alignment: A.CENTER, spacing: { before: i ? 0 : 240, after: 40 }, children: [txt(t[0], { bold: true })] }));
       });
 
