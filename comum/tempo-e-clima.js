@@ -30,6 +30,8 @@
       ["qualidade-do-ar", "Qualidade do ar", "Índice de qualidade do ar nas estações de Salvador e do Polo de Camaçari."]] },
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
       ["rios", "Rios: nível e vazão", "Nível e vazão nas estações, com tendência."],
+      ["previsao-dos-rios", "Previsão dos rios", "Nível previsto de 1 a 30 dias nas estações cobertas (experimental)."],
+      ["reservatorios", "Reservatórios", "Volume dos açudes e barragens, comparado aos anos anteriores."],
       ["ficha-por-rpga", "Ficha por bacia (RPGA)", "Previsão, chuva, rios, seca, fogo e tendência em cada região hidrográfica."],
       ["sala-de-situacao", "Sala de Situação", "Monitoramento hidrometeorológico do INEMA."],
       ["uso-interno", "Uso interno", "Ferramentas da Sala de Situação (com senha).", "interno"]] },   // "interno": só na barra, não na página inicial
