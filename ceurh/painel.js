@@ -388,10 +388,16 @@
     fundos["Mapa claro"].addTo(mapa);
     mapa.createPane("crLim"); mapa.getPane("crLim").style.zIndex = 390; mapa.getPane("crLim").style.pointerEvents = "none";
     // padrão (pedido do usuário em 22/12/2026): mapa claro + contorno da Bahia + RPGA; municípios e bacias opcionais
-    var lim = L.layerGroup().addTo(mapa), rp = L.layerGroup().addTo(mapa), mu = L.layerGroup(), ba = L.layerGroup();
+    var lim = L.layerGroup().addTo(mapa), rp = L.layerGroup().addTo(mapa), mu = L.layerGroup(), ba = L.layerGroup(), ri = L.layerGroup();
     var LIMR = L.canvas({ pane: "crLim", padding: .4 });   // contornos num canvas próprio, sem capturar o mouse (pane sem pointer-events)
     function compacto(c, cam, est) {
       (c.f || []).forEach(function (f) {
+        if (est.linha) {   // rios: linhas (permanentes cheias, intermitentes tracejadas), sem capturar o mouse
+          var inter = /Intermitente/.test(f.t || "");
+          cam.addLayer(L.polyline(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }),
+            { pane: "crLim", renderer: LIMR, interactive: false, color: est.color, weight: inter ? .8 : 1.4, opacity: inter ? .6 : .85, dashArray: inter ? "4 3" : null }));
+          return;
+        }
         cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "crLim", renderer: LIMR, interactive: false, fill: false }, est)));
       });
     }
@@ -406,7 +412,8 @@
     sobDemanda(rp, "rpga.json", { color: "#4a5a6a", weight: 1.1, opacity: .75, dashArray: "4 3" });
     sobDemanda(mu, "municipios.json", { color: "#8a949e", weight: .6, opacity: .8 });
     sobDemanda(ba, "bacias.json", { color: "#1b64be", weight: .9, opacity: .7 });
-    L.control.layers(fundos, { "Limite da Bahia": lim, "RPGA (regiões de gestão das águas)": rp, "Municípios": mu, "Bacias hidrográficas": ba }, { collapsed: true, position: "topright" }).addTo(mapa);
+    sobDemanda(ri, "rios_principais.json", { linha: true, color: "#1565c0" });   // ~1,2 MB: só ao ligar
+    L.control.layers(fundos, { "Limite da Bahia": lim, "RPGA (regiões de gestão das águas)": rp, "Municípios": mu, "Bacias hidrográficas": ba, "Rios": ri }, { collapsed: true, position: "topright" }).addTo(mapa);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(mapa);
     mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]);
     camPts = L.layerGroup().addTo(mapa);
