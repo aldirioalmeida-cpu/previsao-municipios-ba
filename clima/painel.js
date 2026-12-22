@@ -127,7 +127,8 @@
   var UNID_PL = { mun: "municípios", ti: "territórios", rpga: "RPGAs", reg: "regiões", px: "pixels" };
 
   var LOCAL = RAIZ.getAttribute("data-dados");
-  Promise.all([LOCAL || !window.INEMA ? json(DADOS + "tendencia.json") : INEMA.dados("dados-clima", "clima/tendencia.json"), json(DADOS + "pesos.json"),
+  // sem o script comum: tendencia.json vem do ramo do robô (não fica mais no main); pesos.json é fixo, no main
+  Promise.all([LOCAL ? json(DADOS + "tendencia.json") : !window.INEMA ? json(REPO + "dados-clima/clima/tendencia.json") : INEMA.dados("dados-clima", "clima/tendencia.json"), json(DADOS + "pesos.json"),
     window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"),
     json(BASE + "mapas/uf_br.geojson"), json(BASE + "focos/ti_ba.geojson"), json(BASE + "mapas/rpga_ba.geojson"), json(BASE + "mapas/regioes_ba.geojson")])
     .then(function (r) {
