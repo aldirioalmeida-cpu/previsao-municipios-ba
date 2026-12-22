@@ -197,7 +197,7 @@
       "<div class='rs-card' id='rs-tabela' tabindex='-1'><div class='rs-exp'><span class='rs-cnt' id='rs-cnt'></span>" +
       "<button type='button' class='rs-btn' id='rs-limpa' hidden>Limpar filtros</button><span class='rs-lab'>Baixar dados:</span>" +
       "<button type='button' class='rs-btn' id='rs-csv'>⤓ CSV da tabela</button><button type='button' class='rs-btn' id='rs-mpng'>⤓ Mapa (PNG)</button></div><div class='rs-tabw' id='rs-tabw'></div>" +
-      "<p class='rs-nota' style='padding:0 12px 10px'>Volume: % da capacidade (volume total) nos açudes do SAR/ANA; % do volume útil nos reservatórios do ONS. " +
+      "<p class='rs-nota' style='padding:0 12px 10px'>Volume: nos açudes do SAR/ANA, % da capacidade de referência (o volume máximo operacional pela curva do operador, quando há; senão, a capacidade total do SAR); % do volume útil nos reservatórios do ONS. " +
       "Linhas em cinza: sem leitura nos últimos 7 dias (o valor é a última leitura disponível e não entra nas contagens por faixa). " +
       "p.p. = pontos percentuais. <abbr title='hectômetro cúbico = 1 bilhão de litros'>hm³</abbr> = hectômetro cúbico (1 bilhão de litros).</p></div>" +
       "<div class='rs-card rs-tot' id='rs-tot'></div>" +
@@ -405,7 +405,7 @@
         var at = S.ord === c[0];
         return "<th class='" + c[2] + "' aria-sort='" + (at ? (S.desc ? "descending" : "ascending") : "none") + "'><button type='button' data-o='" + c[0] + "'>" + c[1] + (at ? (S.desc ? " ▾" : " ▴") : "") + "</button></th>";
       }).join("") + "</tr></thead><tbody>";
-    if (sar.length) h += "<tr class='grp'><td colspan='12'>Açudes do SAR/ANA — % da capacidade (volume total)</td></tr>" + sar.map(linha).join("");
+    if (sar.length) h += "<tr class='grp'><td colspan='12'>Açudes do SAR/ANA — % da capacidade de referência</td></tr>" + sar.map(linha).join("");
     if (ons.length) h += "<tr class='grp'><td colspan='12'>Operados pelo ONS — % do volume útil (não comparável com os açudes do SAR)</td></tr>" + ons.map(linha).join("");
     if (!vis.length) h += "<tr><td colspan='12'><div class='rs-vazio' style='height:auto'><b>Nenhum reservatório com esses filtros.</b><button type='button' class='rs-btn' style='margin:8px auto 0' data-limpa='1'>Limpar filtros</button></div></td></tr>";
     document.getElementById("rs-tabw").innerHTML = h + "</tbody></table>";
@@ -971,26 +971,56 @@
       g.setLineDash([]);
     };
     anel(CAMC.rp, "#8a96a3", 1, [4, 3]); anel(CAMC.lim, "#17212b", 1.8);
+    // hachura das leituras de 8 a 30 dias (listras brancas diagonais sobre a cor)
+    var pc = document.createElement("canvas"); pc.width = pc.height = 6; var pg = pc.getContext("2d");
+    pg.strokeStyle = "rgba(255,255,255,.85)"; pg.lineWidth = 1.6; pg.beginPath(); pg.moveTo(-1, 7); pg.lineTo(7, -1); pg.moveTo(-1, 1); pg.lineTo(1, -1); pg.moveTo(5, 7); pg.lineTo(7, 5); pg.stroke();
+    var hach = g.createPattern(pc, "repeat"), caixas = [], rots = [];
     pts.slice().sort(function (a, b) { return (b.capacidade_hm3 || 0) - (a.capacidade_hm3 || 0); }).forEach(function (x) {
       var s = Math.round(tam(x) * 1.15), cx = X(x.lon), cy = Y(x.lat), cc = corMarc(x), p = pctPrin(x), h = p == null ? 0 : Math.max(4, Math.min(100, p));
       if (S.cor === "prev") { var q = prev3(x); h = q ? Math.max(4, Math.min(100, q.p50)) : 0; }
       g.globalAlpha = passa(x) ? 1 : .25;
       var x0 = cx - s / 2, y0 = cy - s / 2, par = x.est === "parado" || x.est === "sem";
       g.fillStyle = par ? "#dfe5eb" : "#fff"; g.fillRect(x0, y0, s, s);
-      if (!par) { g.fillStyle = cc.c; g.fillRect(x0, y0 + s * (1 - h / 100), s, s * h / 100); }
+      if (!par) { g.fillStyle = cc.c; g.fillRect(x0, y0 + s * (1 - h / 100), s, s * h / 100); if (x.est === "defasado") { g.fillStyle = hach; g.fillRect(x0, y0 + s * (1 - h / 100), s, s * h / 100); } }
+      caixas.push([x0 - 1, y0 - 1, x0 + s + 1, y0 + s + 1]);
       g.strokeStyle = "#17212b"; g.lineWidth = x.fonte === "ONS" ? 2.6 : 1.3; g.setLineDash(par ? [3, 2] : []); g.strokeRect(x0, y0, s, s); g.setLineDash([]);
-      if (x.fonte === "ONS" || (x.capacidade_hm3 || 0) >= 200) {
-        g.font = "bold 12px Arial"; g.lineWidth = 3; g.strokeStyle = "#fff"; var t = x.nome.replace(/ \(.*\)/, "") + (p != null ? " " + nf(p, 0) + "%" : "");
-        g.strokeText(t, cx + s / 2 + 4, cy + 4); g.fillStyle = "#17212b"; g.fillText(t, cx + s / 2 + 4, cy + 4);
+      if (x.fonte === "ONS" || (x.capacidade_hm3 || 0) >= 200) rots.push({ t: x.nome.replace(/ \(.*\)/, "") + (p != null ? " " + nf(p, 0) + "%" : ""), cx: cx, cy: cy, s: s, a: passa(x) ? 1 : .25 });
+      g.globalAlpha = 1;
+    });
+    // rótulos depois dos marcadores, sem cobrir outro rótulo nem outro marcador (direita, esquerda, acima, abaixo; depois mais longe, com linha de chamada)
+    g.font = "bold 12px Arial";
+    var cruza = function (b, l) { return !(b[2] <= l[0] || b[0] >= l[2] || b[3] <= l[1] || b[1] >= l[3]); };
+    var ocup = [];
+    rots.sort(function (a, b) { return a.cy - b.cy; }).forEach(function (r) {
+      var w = g.measureText(r.t).width, hs = r.s / 2, cand = [];
+      [0, 14, 28, 42].forEach(function (d) {
+        cand.push([r.cx + hs + 4 + d, r.cy + 4], [r.cx - hs - 4 - w - d, r.cy + 4], [r.cx - w / 2, r.cy - hs - 5 - d], [r.cx - w / 2, r.cy + hs + 14 + d],
+          [r.cx + hs + 4, r.cy + 4 - 14 - d], [r.cx + hs + 4, r.cy + 4 + 14 + d], [r.cx - hs - 4 - w, r.cy + 4 - 14 - d], [r.cx - hs - 4 - w, r.cy + 4 + 14 + d]);
+      });
+      var esc = null;
+      for (var i = 0; i < cand.length && !esc; i++) {
+        var b = [cand[i][0] - 1, cand[i][1] - 11, cand[i][0] + w + 1, cand[i][1] + 3];
+        if (b[0] < 4 || b[2] > W - 4 || b[1] < top) continue;
+        if (ocup.concat(caixas).every(function (o) { return !cruza(b, o); })) esc = [cand[i], b, i >= 8];
       }
+      if (!esc) { var c0 = cand[0]; esc = [c0, [c0[0], c0[1] - 11, c0[0] + w, c0[1] + 3], false]; }
+      ocup.push(esc[1]);
+      g.globalAlpha = r.a;
+      if (esc[2]) { var bx = esc[1], ax = Math.max(bx[0], Math.min(bx[2], r.cx)), ay = Math.max(bx[1], Math.min(bx[3], r.cy)); g.strokeStyle = "#52606d"; g.lineWidth = 1; g.beginPath(); g.moveTo(r.cx, r.cy); g.lineTo(ax, ay); g.stroke(); }
+      g.lineWidth = 3; g.strokeStyle = "#fff"; g.lineJoin = "round"; g.strokeText(r.t, esc[0][0], esc[0][1]); g.fillStyle = "#17212b"; g.fillText(r.t, esc[0][0], esc[0][1]);
       g.globalAlpha = 1;
     });
     // legenda
     var ly = top + MH + 26, lx = ox;
     var itens = S.cor === "v30" ? VAR.map(function (v) { return [v[1], v[3]]; }) : ORD_FX.map(function (kk) { return [FX[kk].c, FX[kk].r]; });
-    itens.push(["#dfe5eb", "sem leitura há mais de 30 dias"]);
+    itens.push(["#4f7fae", "leitura de 8 a 30 dias", 1], ["#dfe5eb", "sem leitura há mais de 30 dias", 0, 1]);
     g.font = "14px Arial";
-    itens.forEach(function (it) { var w = g.measureText(it[1]).width + 34; if (lx + w > W - 30) { lx = ox; ly += 24; } g.fillStyle = it[0]; g.fillRect(lx, ly - 12, 16, 16); g.strokeStyle = "#17212b"; g.lineWidth = 1; g.strokeRect(lx, ly - 12, 16, 16); g.fillStyle = "#17212b"; g.fillText(it[1], lx + 22, ly + 1); lx += w; });
+    itens.forEach(function (it) {
+      var w = g.measureText(it[1]).width + 34; if (lx + w > W - 30) { lx = ox; ly += 24; }
+      g.fillStyle = it[0]; g.fillRect(lx, ly - 12, 16, 16); if (it[2]) { g.fillStyle = hach; g.fillRect(lx, ly - 12, 16, 16); }
+      g.strokeStyle = "#17212b"; g.lineWidth = 1; g.setLineDash(it[3] ? [3, 2] : []); g.strokeRect(lx, ly - 12, 16, 16); g.setLineDash([]);
+      g.fillStyle = "#17212b"; g.fillText(it[1], lx + 22, ly + 1); lx += w;
+    });
     g.fillStyle = "#52606d"; g.font = "13px Arial";
     g.fillText("Preenchimento = " + (S.cor === "prev" ? "volume provável (mediana)" : "% do volume") + " · tamanho = capacidade · borda grossa = ONS (% do volume útil)", ox, ly + 30);
     g.fillText("Fontes: SAR/ANA, ONS; volume pela curva cota–volume do operador (CERB, DNOCS, Codevasf) quando disponível · Elaboração: INEMA / Tempo e Clima", ox, ly + 52);
