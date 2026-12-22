@@ -4,7 +4,7 @@
    e injeta style="border…" em toda tag de célula de tabela escrita por extenso (até dentro do script).
    Por isso as tags de tabela são escritas em pedaços: "<" + "td". */
 (function () {
-  var URL_DADOS = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/previsao.json";
+  var URL_DADOS = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@dados-previsao/previsao.json";   // reserva sem o script comum: ramo do robô
   var N = 10; // tamanho de cada ranking
   // Cidades da tabela principal (mesma lista e ordem da aba "Tabela" da planilha). Grafia oficial do IBGE.
   var CIDADES = ["Salvador", "Feira de Santana", "Conde", "Senhor do Bonfim", "Paulo Afonso", "Ilhéus",
@@ -349,7 +349,7 @@
     $("ip-meta").innerHTML = "Tabela: <b>ECMWF IFS 0,25° (Open-Meteo, na sede)</b>" +
       (EXT ? " · Extremos: <b>maior/menor valor da grade no município</b>, rodada <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "") +
       " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") +
-      "</b> · " + nomes.length + " municípios · " + datas.length + " dias";
+      "</b> · " + nomes.length + " municípios · " + datas.length + " dias" + avisoIdade((EXT || j).gerado_em, 18, "várias vezes por dia");
     if (!EXT || !EXT.modelos[modExt]) modExt = "ecmwf";
     desenhaModelos();
     $("ip-mods").onclick = function (e) {
@@ -395,6 +395,16 @@
     topo(); setTimeout(topo, 1500);
   }
 
+
+  // Aviso de dado antigo (22/12/2026): se o robô parar, o painel continua mostrando o último arquivo, mas avisa.
+  function avisoIdade(g, limH, freq) {
+    var t = Date.parse(g || ""), h = (Date.now() - t) / 3600e3;
+    if (!(h > limH)) return "";
+    var q = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(",", " às");
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> A última atualização foi em " + q + " (há " + (h < 48 ? Math.round(h) + " horas" : Math.floor(h / 24) + " dias") +
+      "); o normal é " + freq + ". Os valores podem não refletir a previsão mais recente.</div>";
+  }
   var URL_EXT = URL_DADOS.replace("previsao.json", "extremos.json");
   Promise.all([
     window.INEMA ? INEMA.dados("dados-previsao", "previsao.json") : fetch(URL_DADOS + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
