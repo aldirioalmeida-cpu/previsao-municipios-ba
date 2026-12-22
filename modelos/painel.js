@@ -560,7 +560,7 @@
     if (!info && !curto) throw new Error("nenhum mapa nesta atualização");
     var meta = [], av = "";
     var ger = (curto && curto.gerado_em) || (info && info.gerado_em), g = ger ? new Date(ger) : null;
-    meta.push("Mapas gerados em <b>" + (g ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") + "</b>");
+    meta.push("Mapas gerados em <b>" + (g ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") + "</b>");
     var fonte = curto || info;
     MODELOS.forEach(function (m) { var x = fonte.modelos[m[0]] || (info && info.modelos[m[0]]); meta.push(m[1] + ": <b>" + (x ? esc(rodada(x.rodada)) : "indisponível") + "</b>"); });
     $("im-meta").innerHTML = meta.join(" · ");
