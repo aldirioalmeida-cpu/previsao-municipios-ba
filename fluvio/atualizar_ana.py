@@ -741,8 +741,8 @@ def main():
 
     orc = 10 ** 6 if A.carga_hist > 0 else ORC_LAC
     prazo = t_ini + PRAZO_S + (60 * min(A.carga_hist, 120) if A.carga_hist > 0 else EXTRA_LAC)
-    nlac = falhas = 0
-    while pend and nlac < orc and time.time() < prazo and falhas < 4:
+    nlac = falhas = 0; t_lac = time.time(); erros = []
+    while pend and nlac < orc and time.time() < prazo and falhas < 8:
         lotes, grupos = [], {}
         for f_, c in pend:
             grupos.setdefault(f_, []).append(c)
@@ -759,11 +759,14 @@ def main():
             try:
                 regs = fu.result()
             except Exception as ex_:  # noqa
-                falhas += 1
-                log(f"lacuna: janela até {f_} ({len(lote)} estações) falhou: {ex_}"); continue   # ANA instável: tenta de novo depois
+                falhas += 1; erros.append(str(ex_)[:80])
+                log(f"lacuna: janela até {f_} ({len(lote)} estações) falhou: {ex_}"); time.sleep(15); continue   # ANA instável: espera e segue
             guarda(f_, lote, regs)
         pend = sorted([(hs[c][1]["lacuna"]["fim"], c) for f_, c in pend if not hs[c][1]["lacuna"].get("ok")], reverse=True)
     mais_velho = min((hs[c][1]["lacuna"]["fim"] for _f, c in pend), default="-")
+    motivo = ("concluída" if not pend else "falhas da ANA" if falhas >= 8 else "limite de janelas" if nlac >= orc else "tempo")
+    INFO["lacuna"] = {"janelas": nlac, "falhas": falhas, "segundos": round(time.time() - t_lac), "pendentes": len(pend),
+                      "mais_antiga": mais_velho, "parou_por": motivo, "carga_min": A.carga_hist, "erros": erros[:3]}
     log(f"lacuna do histórico: {nlac} janelas de 30 dias ({falhas} falhas); {len(pend)} estações ainda por completar; a mais adiantada já está em {mais_velho}")
 
     # médias diárias da telemetria entram no histórico (sem sobrescrever dado convencional/consistido),
