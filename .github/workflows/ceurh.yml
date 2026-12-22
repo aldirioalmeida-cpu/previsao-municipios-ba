@@ -5,7 +5,9 @@ name: CEURH (cadastro de usuários de água)
 # da Bahia, mascara nomes e CPF/CNPJ (o arquivo publicado nunca leva o documento completo) e grava
 # ceurh/usuarios.json + ceurh/detalhe/NN.json. Se a ANA falhar, sai com erro e o ramo fica com a última versão boa.
 # Dados no ramo dados-ceurh (info.json com o commit; o painel lê pelo jsDelivr).
-# Se o SNIRH recusar conexões dos servidores do GitHub (fora do Brasil), trocar runs-on por [self-hosted, linux, seia].
+# Roda no servidor próprio em São Paulo (executor "self-hosted" sp-seia, rótulo "seia"): em 22/12/2026 o SNIRH respondeu
+# a uma rodada nos servidores do GitHub (EUA) e recusou a seguinte ("Network is unreachable"). Leva ~1 min.
+# Também disparado pelo Apps Script "Disparador robôs INEMA" (pela última execução bem-sucedida; o cron é reserva).
 on:
   schedule:
     - cron: "20 10 * * 1"   # segundas, 07h20 da Bahia
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   ceurh:
     if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, seia]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
