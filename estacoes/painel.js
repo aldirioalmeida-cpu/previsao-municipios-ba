@@ -225,6 +225,15 @@
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
     .catch(function (e) { RAIZ.innerHTML = "<style>" + CSS + "</style><div class='ie-erro'>Não foi possível carregar o painel (" + esc(e.message) + "). Tente recarregar a página.</div>"; });
 
+  // aviso quando o último dia com dado ficou para trás (o robô busca no SEIA 4 vezes por dia; o normal é ter até ontem)
+  function avisoFim() {
+    var hoje = new Date(Date.now()).toLocaleDateString("sv-SE", { timeZone: "America/Bahia" }), atraso = Math.round((Date.parse(hoje) - Date.parse(INFO.fim)) / 864e5);
+    if (!(atraso > 2)) return "";
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> O último dia com chuva registrada é " + dBR(INFO.fim) + " (há " + atraso + " dias); o normal é ter dados até ontem. " +
+      "Os períodos que terminam hoje mostram só até essa data.</div>";
+  }
+
   // ---------------- estrutura ----------------
   function monta() {
     var fim = INFO.fim;
@@ -241,6 +250,7 @@
       "<div class='ie-dir'><div class='ie-kpis' id='ie-kpis'></div>" +
       "<div class='ie-acoes'><span id='ie-atu-hora'></span><button type='button' class='ie-bt' id='ie-atu' title='Pede ao robô uma busca agora no SEIA'>⟳ Atualizar agora</button>" +
       "<button type='button' class='ie-bt' id='ie-png' title='Baixa o mapa atual com título, legenda e fonte (sem o mapa de fundo)'>⤓ Salvar imagem</button></div><div class='ie-nota' id='ie-atu-st' hidden></div></div></div>" +
+      avisoFim() +
       "<div class='ie-app'>" +
       "<aside class='ie-side' aria-label='Opções do mapa'>" +
         "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' aria-label='Buscar estação ou município'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
