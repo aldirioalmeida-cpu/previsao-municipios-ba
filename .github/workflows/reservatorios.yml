@@ -1,0 +1,60 @@
+name: Reservatórios
+
+# Painel "Reservatórios da Bahia": volume dos açudes do SAR/ANA e de Sobradinho, Itaparica e Pedra do Cavalo (ONS).
+# Robô reservatorios/gerar_reservatorios.py (só Python padrão, sem pip). Guarda a série diária de cada reservatório e
+# nunca apaga histórico: se a ANA ou o ONS falharem, fica o último dado bom. A primeira rodada faz a carga completa do
+# histórico aos poucos (até "tempo_max" minutos por rodada; o resto fica para as próximas).
+# Disparado pelo Apps Script "Disparador robôs INEMA" (2 vezes ao dia); o cron abaixo é só reserva.
+# Dados no ramo dados-reservatorios (info.json com o commit; o painel lê pelo jsDelivr).
+# Se a ANA recusar conexões dos servidores do GitHub (fora do Brasil), trocar runs-on por [self-hosted, linux, seia].
+on:
+  schedule:
+    - cron: "40 12 * * *"
+  workflow_dispatch:
+    inputs:
+      tempo_max:
+        description: "Tempo máximo (min) para cargas completas do histórico nesta rodada"
+        type: string
+        default: "25"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reservatorios
+  cancel-in-progress: false
+
+jobs:
+  reservatorios:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      # séries acumuladas (estado do robô) e chuva por município (para a chuva na bacia)
+      - name: Trazer os dados atuais dos ramos de dados
+        run: bash comum/restaura_dados.sh dados-reservatorios dados-chuva
+
+      # proteção do histórico: se o ramo existe mas as séries não vieram, para aqui (não publica um ramo vazio)
+      - name: Conferir o histórico restaurado
+        run: |
+          if git ls-remote --exit-code --heads origin dados-reservatorios > /dev/null; then
+            if ! git rev-parse -q --verify refs/remotes/origin/dados-reservatorios > /dev/null; then
+              echo "::error::o ramo dados-reservatorios existe, mas não foi possível trazê-lo; o robô não roda para não perder o histórico"; exit 1
+            fi
+            REMOTO=$(git ls-tree -r --name-only refs/remotes/origin/dados-reservatorios | grep -c '^reservatorios/serie/' || true)
+            LOCAL=$(ls reservatorios/serie/*.json 2>/dev/null | wc -l)
+            echo "séries no ramo: $REMOTO · restauradas: $LOCAL"
+            if [ "$LOCAL" -lt "$REMOTO" ]; then echo "::error::faltam séries restauradas ($LOCAL de $REMOTO)"; exit 1; fi
+          else
+            echo "ramo dados-reservatorios ainda não existe: primeira rodada (carga completa)"
+          fi
+
+      - name: Gerar reservatorios/atual.json e as séries
+        run: python3 reservatorios/gerar_reservatorios.py --dados . --chuva . --municipios comum/municipios.json --tempo-max-min "${{ inputs.tempo_max || 25 }}"
+
+      - name: Publicar no ramo dados-reservatorios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-reservatorios reservatorios/atual.json reservatorios/serie
