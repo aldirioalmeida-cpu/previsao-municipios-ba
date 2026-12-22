@@ -877,7 +877,7 @@
       META = r[0]; MUN = META.municipios; HOJE = d2n(META.hoje_utc);
       REF = prepara(r[1], false); D0REF = REF.d0; D0TODOS = d2n(META.todos_desde);
       var g = META.gerado_em ? new Date(META.gerado_em) : null, u = META.ultimo_foco_utc;
-      $("fc-atual").innerHTML = "Atualizado em <b>" + (g ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") + "</b>" +
+      $("fc-atual").innerHTML = "Atualizado em <b>" + (g ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") + "</b>" +
         (u ? " · último foco: <b>" + br(u.slice(0, 10)) + " " + u.slice(11, 13) + ":" + u.slice(13, 15) + " UTC</b>" : "") + avisoIdade(META.gerado_em, 8, "a cada 3 horas").replace("a previsão mais recente", "os focos mais recentes do INPE");
       if (window.Chart) { Chart.defaults.font.family = getComputedStyle(raiz).fontFamily; Chart.defaults.color = "#5b6773"; }
       montaEstrutura(); ligaEventos();
