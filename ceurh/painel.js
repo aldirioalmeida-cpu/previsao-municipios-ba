@@ -95,6 +95,8 @@
     P + ".cr-tabw{overflow:auto;max-height:640px}" +
     P + "table.cr-t{width:100%;border-collapse:collapse;font-size:.86em}" + P + ".cr-t th," + P + ".cr-t td{padding:7px 8px;border-bottom:1px solid #edf1f5;text-align:left;vertical-align:top}" +
     P + ".cr-t thead th{position:sticky;top:0;background:var(--fd);z-index:2;white-space:nowrap}" + P + ".cr-t th button{background:none;border:0;padding:0;font-weight:700;color:var(--tx);text-align:left}" +
+    // o tema do portal quebra palavras no meio ("Irrigaçã-o"); na tabela, só quebra entre palavras
+    P + ".cr-t td,"+ P + ".cr-t th{word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}" + P + ".cr-t td.fi{min-width:9.5em}" +
     P + ".cr-t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" + P + ".cr-t tbody tr:hover{background:#f6f9fc}" + P + ".cr-t tr.sel{background:var(--az2)}" +
     P + ".cr-t .nm{font:inherit;font-weight:700;color:var(--az);background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px}" +
     P + ".cr-t small{display:block;color:var(--tx2);font-size:.92em}" + P + ".cr-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}" +
@@ -339,7 +341,11 @@
   function iniciaMapa() {
     var el = document.getElementById("cr-map");
     if (!window.L) { el.innerHTML = "<p style='padding:12px'>O mapa não carregou; as mesmas informações estão na tabela abaixo.</p>"; return; }
-    mapa = L.map(el, { zoomSnap: .25, minZoom: 5, maxZoom: 17, scrollWheelZoom: false, preferCanvas: true });
+    // um único canvas para pontos, anel de seleção e municípios: um segundo canvas por cima captura o mouse
+    // e os pontos de baixo deixam de responder ao clique e ao passar o mouse
+    REND = L.canvas({ padding: .4, tolerance: 4 });
+    mapa = L.map(el, { zoomSnap: .25, minZoom: 5, maxZoom: 17, scrollWheelZoom: false, preferCanvas: true, renderer: REND });
+    mapa.on("click", function () { if (SEL >= 0) fecha(); });   // clique no fundo do mapa desmarca
     var liga = function () { mapa.scrollWheelZoom.enable(); };
     mapa.on("focus", liga); el.addEventListener("mousedown", liga, true);
     mapa.on("mouseout blur", function () { mapa.scrollWheelZoom.disable(); });
@@ -351,18 +357,28 @@
     };
     fundos["Mapa claro"].addTo(mapa);
     mapa.createPane("crLim"); mapa.getPane("crLim").style.zIndex = 390; mapa.getPane("crLim").style.pointerEvents = "none";
-    var rp = L.layerGroup(), lim = L.layerGroup().addTo(mapa);
+    // padrão (pedido do usuário em 22/12/2026): mapa claro + contorno da Bahia + RPGA; municípios e bacias opcionais
+    var lim = L.layerGroup().addTo(mapa), rp = L.layerGroup().addTo(mapa), mu = L.layerGroup(), ba = L.layerGroup();
+    var LIMR = L.canvas({ pane: "crLim", padding: .4 });   // contornos num canvas próprio, sem capturar o mouse (pane sem pointer-events)
     function compacto(c, cam, est) {
       (c.f || []).forEach(function (f) {
-        cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "crLim", interactive: false, fill: false }, est)));
+        cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "crLim", renderer: LIMR, interactive: false, fill: false }, est)));
       });
     }
-    json(CAM + "rpga.json").then(function (c) { compacto(c, rp, { color: "#4a5a6a", weight: 1.1, opacity: .7, dashArray: "4 3" }); }).catch(function () { /* sem camada */ });
-    json(CAM + "limite.json").then(function (c) { compacto(c, lim, { color: "#17212b", weight: 1.6, opacity: .8 }); }).catch(function () { /* sem camada */ });
-    L.control.layers(fundos, { "RPGA (regiões de gestão das águas)": rp, "Limite da Bahia": lim }, { collapsed: true, position: "topright" }).addTo(mapa);
+    // carrega na hora em que a camada é ligada (municípios e bacias são arquivos maiores)
+    function sobDemanda(cam, arq, est) {
+      var feito = false;
+      function carrega() { if (feito) return; feito = true; json(CAM + arq).then(function (c) { compacto(c, cam, est); }).catch(function () { feito = false; }); }
+      if (mapa.hasLayer(cam)) carrega();
+      cam.on("add", carrega);
+    }
+    sobDemanda(lim, "limite.json", { color: "#17212b", weight: 1.6, opacity: .8 });
+    sobDemanda(rp, "rpga.json", { color: "#4a5a6a", weight: 1.1, opacity: .75, dashArray: "4 3" });
+    sobDemanda(mu, "municipios.json", { color: "#8a949e", weight: .6, opacity: .8 });
+    sobDemanda(ba, "bacias.json", { color: "#1b64be", weight: .9, opacity: .7 });
+    L.control.layers(fundos, { "Limite da Bahia": lim, "RPGA (regiões de gestão das águas)": rp, "Municípios": mu, "Bacias hidrográficas": ba }, { collapsed: true, position: "topright" }).addTo(mapa);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(mapa);
     mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]);
-    REND = L.canvas({ padding: .4, tolerance: 4 });
     camPts = L.layerGroup().addTo(mapa);
     camMun = L.layerGroup();
     LEGM = L.control({ position: "bottomleft" });
@@ -377,7 +393,7 @@
     var g = FG[C.fg[i]] || FG.out;
     var mk = L.circleMarker([C.la[i], C.lo[i]], { renderer: REND, radius: raio(), color: "#fff", weight: .8, fillColor: g.c, fillOpacity: .9, opacity: .9 });
     mk._ix = i;
-    mk.on("click", function () { abre(i, false); });
+    mk.on("click", function (e) { L.DomEvent.stopPropagation(e); if (SEL === i) fecha(); else abre(i, false); });   // clicar de novo desmarca
     mk.on("mouseover", function (e) { tip(resumoTip(i), e.originalEvent); });
     mk.on("mouseout", function () { tip(null); });
     MKS[i] = mk; return mk;
@@ -411,7 +427,7 @@
   function marcaSel() {
     if (SELMK) { mapa.removeLayer(SELMK); SELMK = null; }
     if (SEL < 0 || !mapa) return;
-    SELMK = L.circleMarker([C.la[SEL], C.lo[SEL]], { radius: 11, color: "#0b2f55", weight: 3, fill: false, interactive: false }).addTo(mapa);
+    SELMK = L.circleMarker([C.la[SEL], C.lo[SEL]], { renderer: REND, radius: 11, color: "#0b2f55", weight: 3, fill: false, interactive: false }).addTo(mapa);
   }
   function legendaPts() {
     var c = {}; FILT.forEach(function (i) { c[C.fg[i]] = (c[C.fg[i]] || 0) + 1; });
@@ -435,11 +451,11 @@
     function cor(x) { if (!x) return null; for (var j = 0; j < 4; j++) if (x <= cortes[j]) return SEQ[j]; return SEQ[4]; }
     MUNGEO.forEach(function (f) {
       var a = agg[norm(f.n)], x = a ? a[MET_MUN] : 0, c = cor(x);
-      var pg = L.polygon(f.g.map(function (an) { return an.map(function (p) { return [p[1], p[0]]; }); }), { color: "#fff", weight: .7, fillColor: c || "#f4f6f8", fillOpacity: c ? .9 : .6 });
+      var pg = L.polygon(f.g.map(function (an) { return an.map(function (p) { return [p[1], p[0]]; }); }), { renderer: REND, color: "#fff", weight: .7, fillColor: c || "#f4f6f8", fillOpacity: c ? .9 : .6 });
       pg.on("mouseover", function (e) { pg.setStyle({ weight: 2, color: "#17212b" }); tip("<b>" + esc(f.n) + "</b><br>" + (a ? fmt(a.n) + " interferências<br>" + fmtA(a.q) + " m³/h de vazão máxima<br>" + fmt(a.v) + " m³/ano" : "nenhuma na seleção"), e.originalEvent); });
       pg.on("mousemove", function (e) { tip("<b>" + esc(f.n) + "</b><br>" + (a ? fmt(a.n) + " interferências<br>" + fmtA(a.q) + " m³/h de vazão máxima<br>" + fmt(a.v) + " m³/ano" : "nenhuma na seleção"), e.originalEvent); });
       pg.on("mouseout", function () { pg.setStyle({ weight: .7, color: "#fff" }); tip(null); });
-      pg.on("click", function () { var j = DIC.m.map(norm).indexOf(norm(f.n)); if (j >= 0) { F.m = String(j); sincronizaControles(); aplica(); } });
+      pg.on("click", function (e) { L.DomEvent.stopPropagation(e); var j = DIC.m.map(norm).indexOf(norm(f.n)); if (j >= 0) { F.m = String(j); sincronizaControles(); aplica(); } });
       camMun.addLayer(pg);
     });
     var un = MET_MUN === "n" ? "" : MET_MUN === "q" ? " m³/h" : " m³/ano";
@@ -520,8 +536,9 @@
       var b = e.currentTarget;
       (navigator.clipboard ? navigator.clipboard.writeText(u.toString()) : Promise.reject()).then(function () { b.textContent = "Link copiado"; }, function () { b.textContent = u.toString(); });
     };
-    document.getElementById("cr-fecha").onclick = function () { SEL = -1; resumoLateral(); marcaSel(); desenhaTabela(); urlFiltros(); };
+    document.getElementById("cr-fecha").onclick = fecha;
   }
+  function fecha() { SEL = -1; tip(null); resumoLateral(); marcaSel(); desenhaTabela(); urlFiltros(); }
   function graficoMes(v) {
     var M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     var mx = Math.max.apply(null, v.map(function (x) { return x || 0; })) || 1, W = 360, H = 120, b = (W - 10) / 12;
@@ -656,7 +673,7 @@
       return "<tr" + (i === SEL ? " class='sel'" : "") + "><td><button type='button' class='nm' data-i='" + i + "'>" + esc(C.rs[i] || "Não informado") + "</button><small>" + esc(C.dc[i] || "") + (C.em[i] ? " · " + esc(C.em[i]) : "") + "</small></td>" +
         "<td>" + esc(nomeD("m", i) || "–") + "<small>" + esc(ORIG[C.c[i]].curto) + "</small></td>" +
         "<td class='ocm'>" + esc(nomeD("co", i) || (C.c[i] === "sub" ? "Poço" : "–")) + "</td>" +
-        "<td><span style='display:flex;align-items:baseline'><span class='cr-dot' style='background:" + g.c + ";flex:none'></span><span>" + esc(nomeD("fi", i) || "–") + "</span></span></td>" +
+        "<td class='fi'><span style='display:flex;align-items:baseline'><span class='cr-dot' style='background:" + g.c + ";flex:none'></span><span>" + esc(nomeD("fi", i) || "–") + "</span></span></td>" +
         "<td class='ocm'>" + esc(nomeD("in", i) || "–") + "</td>" +
         "<td class='ocm'>" + esc(nomeD("at", i) || "–") + (C.na[i] ? "<small>nº " + esc(C.na[i]) + "</small>" : "") + "</td>" +
         "<td>" + (df ? (df >= 21000101 ? "indeterminada" : dataBR(df)) : C.sp && C.sp[i] ? "sem prazo" : "–") + "<small style='color:" + (s.c === "#dfe5eb" ? "#52606d" : s.c === "#f18a59" ? "#a14a1c" : s.c === "#0aac23" ? "#1d6b2a" : "#52606d") + "'>" + esc(s.n) + "</small></td>" +
