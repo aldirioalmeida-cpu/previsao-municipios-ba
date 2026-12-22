@@ -1684,6 +1684,17 @@
       var linha = function (cor, sz) { return { style: D.BorderStyle.SINGLE, size: sz || 4, color: cor || "000000" }; };
       var nada = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
       var todas = function (b) { return { top: b, bottom: b, left: b, right: b }; };
+      // nota das cotas de referência (texto do usuário, 22/12/2026), em parágrafos do docx; o link do SACE fica clicável
+      var notaRefDocx = function (sz) {
+        var cor = "404040", t = function (x) { return txt(x, { size: sz, color: cor }); }, U = "https://sace.sgb.gov.br/index_bacias_monitoradas.php?getbacia=bsaofrancisco";
+        return [
+          new P({ alignment: A.LEFT, keepLines: true, children: [t("(*) As cotas acima não estão definidas para todas as estações. Anel colorido no painel e coluna “Potencial”: estação perto de atingir a cota de atenção/alerta ou de estiagem.")] }),
+          new P({ alignment: A.LEFT, keepLines: true, children: [
+            t("Os valores das referências para a Calha do São Francisco são as definidas pela SGB no sistema SACE/São Francisco ("),
+            new D.ExternalHyperlink({ link: U, children: [txt(U, { size: sz, color: "0563C1", underline: {} })] }),
+            t("). Para as estações Usina Altamira e Ferradas foram obtidas no Estudo de cota de referência de inundações contratado pelo INEMA, e para as demais estações foram determinados com as séries históricas de vazões consistidas até o ano de 2023 para a bacia 5 e até 1996 para bacia 4, disponíveis no Hidro Webservice (ANA), sendo Q10 (Atenção), Q05 (Alerta) e para estiagem a Q90, fazendo a conversão em cota (h) utilizando a curva-chave atualizada da estação.")] })
+        ];
+      };
       var cel = function (conteudo, op) {
         op = op || {};
         var filhos = [].concat(conteudo).map(function (c) {
@@ -1795,7 +1806,8 @@
       var esq = ["emergencia", "alerta", "atencao"], dir = ["normal", "seca", "semref"];
       var legRows = [new D.TableRow({ children: [cel("SITUAÇÃO DO NÍVEL DOS RIOS", { b: true, sz: 24, span: 4, fundo: "DBE5F1", bordas: contorno(true, false, true, true), margens: { top: 70, bottom: 70, left: 60, right: 60 } })] })];
       esq.forEach(function (k, i) { legRows.push(new D.TableRow({ children: legCel(k, 0, false).concat(legCel(dir[i], 1, false)) })); });
-      legRows.push(new D.TableRow({ children: [cel("(*) As cotas acima não estão definidas para todas as estações. Anel colorido no painel e coluna \u201cPotencial\u201d: estação perto de atingir a cota de atenção/alerta ou de estiagem.", { al: A.LEFT, sz: 16, span: 4, bordas: contorno(false, true, true, true), cor: "404040", margens: { top: 40, bottom: 60, left: 120, right: 60 } })] }));
+      // nota das cotas de referência: texto definido pelo usuário em 22/12/2026
+      legRows.push(new D.TableRow({ children: [cel(notaRefDocx(16), { al: A.LEFT, sz: 16, span: 4, bordas: contorno(false, true, true, true), cor: "404040", margens: { top: 40, bottom: 60, left: 120, right: 60 } })] }));
       filhos.push(new D.Table({ rows: legRows, width: { size: LARG, type: D.WidthType.DXA }, columnWidths: LW }));
 
       // ---- uma tabela e um quadro de gráficos por RPGA
@@ -1815,7 +1827,7 @@
       var parc = function (v, nn, tot) { return v == null ? "-" : nb(v, 1) + (nn < tot * .9 ? "*" : ""); };
       grupos.forEach(function (g, gi) {
         var faixa = new D.TableRow({ tableHeader: true, cantSplit: true, children: [cel(new P({ alignment: A.LEFT, keepNext: true, children: [new D.Bookmark({ id: g.id, children: [txt(g.n, { bold: true, size: 24, color: "1F3864" })] })] }), { span: 10, fundo: "DBE5F1", bordas: todas(nada), margens: { top: 80, bottom: 80, left: 100, right: 60 } })] });
-        var cab1 = new D.TableRow({ tableHeader: true, cantSplit: true, children: ["CÓDIGO", "ESTAÇÃO", "CHUVA 24 h / 96 h (mm)", "ÚLTIMA LEITURA", "NÍVEL ATUAL (cm)", "\u0394 24 h (cm)", "\u0394 96 h (cm)", "PRÓXIMA COTA ACIMA (cm)", "COTA DE ESTIAGEM (cm)", "POTENCIAL / TENDÊNCIA"].map(hc) });
+        var cab1 = new D.TableRow({ tableHeader: true, cantSplit: true, children: ["CÓDIGO", "ESTAÇÃO", "CHUVA 24 h / 96 h (mm)", "ÚLTIMA LEITURA", "NÍVEL ATUAL (cm)", "\u0394 24 h (cm)", "\u0394 96 h (cm)", "REFERÊNCIA PARA COTA DE CHEIA (cm)", "REFERÊNCIA PARA COTA DE ESTIAGEM (cm)", "POTENCIAL / TENDÊNCIA"].map(hc) });
         var linhas = [faixa, cab1];
         g.it.forEach(function (x, i) {
           KN = g.it.length <= 12 || i >= g.it.length - 2;
@@ -1868,7 +1880,7 @@
         "Símbolos: \u25B2" + ES + "atenção, alerta ou emergência para inundação; \u25CF" + ES + "normal; \u25BC" + ES + "abaixo da cota de estiagem; \u25CB" + ES + "sem cota de referência; \u2013" + ES + "sem dado. A cor da célula repete a situação.",
         "Chuva: acumulados até o último dado de chuva da estação (pluviômetro da própria estação). * = acumulado parcial (menos de 90% das horas com dado); \u201c-\u201d = estação sem dado de chuva.",
         "\u0394 24 h e \u0394 96 h: diferença entre o nível atual e o de 24 e 96 horas antes (\u25B2/\u25BC quando passa de 5 cm). Tendência: subida ou descida de pelo menos 5 cm nas últimas 6 horas (nas estações lidas poucas vezes ao dia, como os açudes lidos às 7 h e às 17 h, em relação à leitura anterior).Cota é o nível lido na régua, não a profundidade do rio.",
-        "Próxima cota acima: a primeira cota de referência (atenção, alerta ou emergência) acima do nível atual e quanto falta para atingi-la. Cota de estiagem: cota da vazão de permanência de 90% ou a definida pela ANA, com a distância do nível atual.",
+        "Referência para cota de cheia: a primeira cota de referência (atenção, alerta ou emergência) acima do nível atual e quanto falta para atingi-la. Referência para cota de estiagem: a cota de estiagem da estação, com a distância do nível atual. A origem das cotas está na nota abaixo da legenda “Situação do nível dos rios”.",
         "Potencial de cheia / de estiagem: aviso antecipado calculado pelo painel quando o nível está perto da cota e subindo (ou descendo) de forma consistente, ou após chuva forte. É um indicativo, não uma previsão.",
         "Estações a jusante de barragens refletem a operação do reservatório. Cotas de referência: " + (REFINFO.fonte || "Sala de Situação/INEMA") + ".",
         "Gerado em " + hh(agora.getDate()) + "/" + hh(agora.getMonth() + 1) + "/" + agora.getFullYear() + " às " + hh(agora.getHours()) + ":" + hh(agora.getMinutes()) + ", com dados até " + quandoAno(INFO.ultima_medicao) + "."
@@ -2227,13 +2239,13 @@
       f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano + (CAMS.regioes_hidro ? ", com o contorno da Bacia do Rio São Francisco (laranja) e das Bacias do Atlântico, Trecho Leste (verde)" : "")));
       f.push(h(2, "4.2 COTAS DE REFERÊNCIA"));
       ntab++;
-      f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Para definição da cota de inundação foram utilizados quatro critérios distintos: as cotas definidas pela ANA no Sistema Hidrotelemetria; método estatístico, com base nas permanências das vazões máximas, da série de dados existentes no Sistema Hidroweb; as cotas já definidas pelo SGB no SACE (Sistema de Alerta de Eventos Críticos) para Rio São Francisco e estudos elaborados pela Sala de Situação (Inema/Hydros). Para a cota de estiagem foi adotada a cota definida pela ANA no Sistema Hidrotelemetria ou o valor da cota referente à vazão de permanência de 90% da série de dados existentes no Sistema Hidroweb. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
+      f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Os valores das referências para a Calha do São Francisco são as definidas pela SGB no sistema SACE/São Francisco (https://sace.sgb.gov.br/index_bacias_monitoradas.php?getbacia=bsaofrancisco). Para as estações Usina Altamira e Ferradas foram obtidas no Estudo de cota de referência de inundações contratado pelo INEMA, e para as demais estações foram determinados com as séries históricas de vazões consistidas até o ano de 2023 para a bacia 5 e até 1996 para bacia 4, disponíveis no Hidro Webservice (ANA), sendo Q10 (Atenção), Q05 (Alerta) e para estiagem a Q90, fazendo a conversão em cota (h) utilizando a curva-chave atualizada da estação. As cotas não estão definidas para todas as estações. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
       f.push(legAcima("Tabela " + ntab + " - Classificação dos Níveis dos Rios Monitorados e seus Significados"));
       var CLT = [["emergencia", "O nível da enchente que pode causar danos e prejuízos, comprometendo parcialmente a capacidade de resposta do poder público do ente atingido."],
         ["alerta", "Caracteriza o nível de enchente, a partir do qual, é necessário dar início às ações de resposta ao desastre (emitir avisos, evacuar a população etc.). A Cota de Alerta, também denominada de Cota de Ação foi estabelecida de modo a compatibilizar a programação de ações iniciais de Defesa Civil com o tempo de resposta da bacia hidrográfica durante eventos de cheia."],
         ["atencao", "Representa o primeiro estágio do processo de gerenciamento do evento, o qual caracteriza o início do evento de cheia, momento quando o rio passa a escoar vazões com níveis acima daqueles normalmente observados, exigindo maior atenção das equipes responsáveis pelo monitoramento dos níveis e manutenção das estações telemétricas."],
         ["normal", "Níveis dentro da faixa de normalidade para o período, com valores acima da cota de estiagem e abaixo da cota de atenção."],
-        ["seca", "Níveis muito baixos, com risco de escassez hídrica e impacto no abastecimento, foi adotado o valor da cota referente a vazão de permanência de 90% ou a cota de estiagem definida pela ANA no Hidrotelemetria."],
+        ["seca", "Níveis muito baixos, com risco de escassez hídrica e impacto no abastecimento, foi adotada a cota correspondente à Q90 (vazão de permanência de 90%), convertida pela curva-chave da estação."],
         ["semref", "Sem dado de referência"]];
       f.push(tabela([new D.TableRow({ tableHeader: true, children: [cel("CLASSIFICAÇÃO", { b: true, sz: 18, fundo: "D9D9D9" }), cel("DESCRIÇÃO / SIGNIFICADO", { b: true, sz: 18, fundo: "D9D9D9" })] })].concat(CLT.map(function (x) {
         var fd = x[0] === "semref" ? "808080" : SIT[x[0]].f;
