@@ -413,7 +413,7 @@
       }
       var mr = M && M.por_mun && M.por_mun[k];
       if (mr && idadeH(M.gerado_em) < 48) {
-        var hs = mr.hs[iDia(0) >= 0 ? 0 : 1], agora = Date.now();
+        var i0m = iDia(0), hs = i0m >= 0 ? mr.hs[i0m] : null, agora = Date.now();   // hs[d] segue as datas do resumo: com resumo de ontem, hoje é d = 1 (antes mostrava o mar de ontem)
         var prox = mr.m.filter(function (e) { return new Date(e[0] + ":00-03:00").getTime() > agora; }).slice(0, 4);
         if (hs != null) it.push("<span>🏖️ mar hoje: <b>" + nb(hs, 1) + " m</b> (" + catMar(hs)[1].toLowerCase() + ")" + (mr.agua ? " · água " + nb(mr.agua, 0) + " °C" : "") + "</span>");
         if (prox.length) it.push("<span>Maré (" + esc(mr.n) + "): <span class='tc-mares'>" + prox.map(function (e) {
@@ -462,7 +462,7 @@
           }).join(" · ") + "</span>" + (ACAO[tipo] ? "<span class='tc-al-o'>" + ACAO[tipo] + "</span>" : "") + "</span></a></li>"]);
       }
       if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; var vv = { chuva: "chuva24", tempestade: "trov", calor: "temp", indcalor: "ic", umidade: "umid", vento: "vento" }[k];
-        linha(k, t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + j + (vv ? "&var=" + vv : "")); });
+        linha(k, t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA + (vv ? "&var=" + vv : "")); });
       if (f) linha("fogo", "Risco de fogo (índice FWI)", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
       linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
       var semModelo = !d ? "<p class='tc-vazio'>Alertas de chuva, calor, umidade e vento indisponíveis no momento (modelo atrasado). <a href='" + RAIZ + "/alertas'>Abrir o painel ›</a></p>" : "";
@@ -472,7 +472,7 @@
           : d ? "<p class='tc-ok'>Nenhum alerta automático para " + dia + " (" + dm(dataDia) + ").</p>" : "") +
         (maximo ? "<p class='tc-emerg'>Em emergência, ligue 199 (Defesa Civil) ou 193 (Corpo de Bombeiros).</p>" : "") +
         "<p class='tc-nota'>Modelo ECMWF" + (A && A.rodada ? " (rodada de " + dm(A.rodada.slice(0, 10)) + ", " + A.rodada.slice(11, 13) + " UTC)" : "") +
-        " e índice de risco de incêndio. <a href='" + RAIZ + "/alertas?dia=" + Math.max(0, j) + "'>Ver o mapa de alertas ›</a></p>";
+        " e índice de risco de incêndio. <a href='" + RAIZ + "/alertas?dia=" + DIA + "'>Ver o mapa de alertas ›</a></p>";
     }
     [].forEach.call(raiz.querySelectorAll(".tc-dias button"), function (b) {
       b.setAttribute("aria-pressed", +b.getAttribute("data-d") === DIA ? "true" : "false");
