@@ -1,0 +1,763 @@
+/* INEMA — Cadastro Estadual de Usuários de Recursos Hídricos (CEURH): painel de ba.gov.br/inema/ceurh.
+   Monta o painel dentro de <div id="inema-ceurh"></div>.
+   Dados: ramo dados-ceurh (robô ceurh/gerar_ceurh.py, dados abertos do CNARH 40 da ANA): ceurh/usuarios.json (todos os pontos,
+   por colunas) e ceurh/detalhe/NN.json (detalhes da ficha e uso mês a mês; NN = posição % nped, lido só ao abrir a ficha).
+   Nomes e CPF/CNPJ já chegam parcialmente ocultos (o robô não publica o documento completo).
+   Link direto: ?usuario=<id> (ex.: ?usuario=s1076250) e filtros em ?mun=, ?origem=sub|est|fed, ?fin=<grupo>.
+   Teste local: window.INEMA_CEURH_BASE = pasta com ceurh/usuarios.json. */
+(function () {
+  "use strict";
+  var RAIZ = document.getElementById("inema-ceurh");
+  if (!RAIZ || RAIZ.getAttribute("data-montado")) return;
+  RAIZ.setAttribute("data-montado", "1");
+  var REPO = "aldirioalmeida-cpu/previsao-municipios-ba", CDN = "https://cdn.jsdelivr.net/gh/" + REPO;
+  var TESTE = window.INEMA_CEURH_BASE || null;
+  var CAM = window.INEMA_CEURH_CAMADAS || (CDN + "@main/estacoes/camadas/");
+  var RAMO = "dados-ceurh";
+  var P = "#inema-ceurh ";
+
+  // ------------------------------------------------------------------ categorias e cores
+  // finalidade: 7 matizes na ordem fixa da paleta validada + cinza neutro para "Outras" (nunca cores de nível/alerta)
+  var FG = {
+    irr: { n: "Irrigação", c: "#257de0" },
+    abs: { n: "Abastecimento público", c: "#f47230" },
+    hum: { n: "Consumo humano", c: "#00b894" },
+    ind: { n: "Indústria e mineração", c: "#f2a600" },
+    ani: { n: "Criação animal e aquicultura", c: "#ee7fac" },
+    bar: { n: "Barragens e obras hidráulicas", c: "#008a17" },
+    esg: { n: "Esgotamento sanitário", c: "#6a4ce2" },
+    out: { n: "Outras finalidades", c: "#8a949e" }
+  };
+  var ORD_FG = ["irr", "abs", "hum", "ind", "ani", "bar", "esg", "out"];
+  var ORIG = {
+    sub: { n: "Subterrânea (INEMA)", c: "#1b64be", curto: "Poço" },
+    est: { n: "Superficial estadual (INEMA)", c: "#6aabf1", curto: "Superficial" },
+    fed: { n: "Superficial federal (ANA)", c: "#0e3d7e", curto: "Federal" }
+  };
+  var ORD_ORIG = ["sub", "est", "fed"];
+  var SIT = {
+    vig: { n: "Vigente", c: "#0aac23", t: "#fff", d: "ato com validade em curso" },
+    ven: { n: "Vencido", c: "#f18a59", t: "#17212b", d: "a data final do ato já passou" },
+    anu: { n: "Indeferido, revogado ou cancelado", c: "#6b7785", t: "#fff", d: "pedido negado ou ato sem efeito, mesmo com data futura" },
+    sd: { n: "Sem validade informada", c: "#dfe5eb", t: "#17212b", d: "o cadastro não traz a data final" }
+  };
+  var ORD_SIT = ["vig", "ven", "anu", "sd"];
+  var SEQ = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];   // magnitude: um matiz, claro → escuro
+
+  // ------------------------------------------------------------------ estilos
+  var CSS =
+    "#inema-ceurh{--az:#0b4f8a;--az2:#e8f1fa;--tx:#17212b;--tx2:#52606d;--ln:#dde3ea;--fd:#f4f7fa;--r:14px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.45;max-width:1440px;margin:0 auto}" +
+    P + "*{box-sizing:border-box}" + P + ":focus-visible{outline:3px solid #0b2f55!important;outline-offset:2px!important;box-shadow:0 0 0 5px #fff!important}" +
+    P + "button{font:inherit;cursor:pointer}" + P + "[hidden]{display:none!important}" + P + "a{color:var(--az)}" +
+    P + ".cr-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}" +
+    P + ".cr-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin:0 0 12px}" +
+    P + "h2{margin:0;color:var(--az);font-size:1.35em;line-height:1.15}" + P + ".cr-sub{font-size:.9em;color:var(--tx2);margin:4px 0 0;max-width:820px}" +
+    P + ".cr-at{display:inline-flex;align-items:center;gap:6px;font-size:.86em;color:var(--tx2);background:var(--fd);border:1px solid var(--ln);border-radius:999px;padding:5px 12px}" +
+    P + ".cr-at i{width:8px;height:8px;border-radius:50%;background:#2e7d32;display:inline-block;flex:none}" +
+    P + ".cr-priv{display:flex;gap:8px;align-items:flex-start;font-size:.86em;color:#33414e;background:#f1f5f9;border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin:0 0 12px}" +
+    P + ".cr-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}" +
+    P + ".cr-kpi{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:9px 12px;min-height:70px}" +
+    P + ".cr-kpi b{display:block;font-size:1.45em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--tx)}" + P + ".cr-kpi span{font-size:.84em;color:var(--tx2);display:block;line-height:1.25}" +
+    P + ".cr-ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px;padding:10px;background:var(--fd);border:1px solid var(--ln);border-radius:var(--r)}" +
+    P + ".cr-ctl input," + P + ".cr-ctl select{font:inherit;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 10px;min-height:38px;background:#fff;color:var(--tx);min-width:0}" +
+    P + ".cr-ctl input[type=search]{flex:1 1 280px}" + P + ".cr-ctl select{max-width:250px;flex:0 1 auto}" + P + ".cr-ctl input[type=number]{width:92px}" +
+    P + ".cr-lab{font-size:.86em;color:var(--tx2);display:inline-flex;align-items:center;gap:6px}" +
+    P + ".cr-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff;max-width:100%;flex-wrap:wrap}" +
+    P + ".cr-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap}" + P + ".cr-seg button+button{border-left:1px solid #c9d2db}" +
+    P + ".cr-seg button[aria-pressed=true]{background:var(--az);color:#fff}" +
+    P + ".cr-btn{border:1px solid #9aa7b4;background:#fff;color:var(--tx);border-radius:10px;padding:6px 12px;min-height:38px;font-size:.88em;display:inline-flex;align-items:center;gap:6px;text-decoration:none}" +
+    P + ".cr-btn:hover{background:var(--fd)}" + P + ".cr-btn.pri{background:var(--az);border-color:var(--az);color:#fff}" +
+    P + ".cr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:.86em}" + P + ".cr-chip{display:inline-flex;align-items:center;gap:6px;background:var(--az2);border:1px solid #b9d0e8;border-radius:999px;padding:3px 6px 3px 10px;color:var(--tx)}" +
+    P + ".cr-chip button{border:0;background:none;padding:0 4px;min-height:24px;font-weight:700;color:var(--az)}" +
+    P + ".cr-app{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 14px}" + P + ".cr-app>div{min-width:0}" +
+    P + ".cr-card{background:#fff;border:1px solid var(--ln);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,24,40,.05)}" +
+    P + ".cr-mapw{position:relative}" + P + "#cr-map{height:620px;border-radius:var(--r);background:#e9eef3;z-index:0}" + P + ".leaflet-container{font:inherit}" +
+    P + ".cr-mapbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}" +
+    P + ".cr-ficha{padding:14px 16px;height:666px;overflow:auto}" +
+    P + ".cr-ficha h3{margin:0;font-size:1.2em;line-height:1.25;color:var(--tx);word-break:break-word}" + P + ".cr-meta{font-size:.86em;color:var(--tx2);margin:3px 0 8px}" +
+    P + ".cr-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.82em;font-weight:600;margin:0 4px 4px 0;border:1px solid rgba(0,0,0,.12)}" +
+    P + ".cr-badge i{width:10px;height:10px;border-radius:50%;display:inline-block}" +
+    P + ".cr-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}" +
+    P + ".cr-num div{background:var(--fd);border-radius:10px;padding:6px 9px}" + P + ".cr-num b{display:block;font-size:1.05em;font-variant-numeric:tabular-nums}" + P + ".cr-num span{font-size:.8em;color:var(--tx2);display:block;line-height:1.25}" +
+    P + "dl.cr-dl{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:3px 10px;margin:8px 0;font-size:.9em}" + P + "dl.cr-dl dt{color:var(--tx2)}" + P + "dl.cr-dl dd{margin:0;word-break:break-word}" +
+    P + ".cr-h4{font-size:.95em;margin:12px 0 4px;color:var(--tx)}" +
+    P + ".cr-nota{font-size:.84em;color:var(--tx2);margin:6px 0 0}" +
+    P + ".cr-vazio{color:var(--tx2);padding:6px 0}" + P + ".cr-vazio b{color:var(--tx)}" +
+    P + ".cr-rank{width:100%;border-collapse:collapse;font-size:.88em;margin:6px 0}" + P + ".cr-rank td{padding:4px 4px;border-bottom:1px solid #edf1f5}" + P + ".cr-rank td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" +
+    P + ".cr-rank button{all:unset;cursor:pointer;color:var(--az);text-decoration:underline;text-underline-offset:2px}" + P + ".cr-rank button:focus-visible{outline:2px solid #0b2f55}" +
+    P + ".cr-grafs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}" + P + ".cr-graf{padding:12px 14px;min-width:0}" +
+    P + ".cr-graf h3{font-size:1em;margin:0 0 2px}" + P + ".cr-graf .cr-gsub{font-size:.84em;color:var(--tx2);margin:0 0 6px}" +
+    P + ".cr-graf svg{display:block;width:100%;height:auto;overflow:visible}" + P + ".cr-graf svg text{font-size:12px;fill:#33414e}" + P + ".cr-graf svg .v{fill:#17212b;font-variant-numeric:tabular-nums}" +
+    P + ".cr-graf svg rect.h{fill:transparent}" + P + ".cr-graf svg g.b:hover rect.m{opacity:.85}" + P + ".cr-graf svg g.b{cursor:pointer}" +
+    P + ".cr-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.84em;color:var(--tx2);margin:4px 0 0}" + P + ".cr-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}" +
+    P + ".cr-tip{position:fixed;z-index:10000;pointer-events:none;background:#17212b;color:#fff;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:8px;max-width:300px;box-shadow:0 2px 8px rgba(0,0,0,.25)}" +
+    P + ".cr-exp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ln)}" + P + ".cr-exp .cr-cnt{font-weight:700;margin-right:auto}" +
+    P + ".cr-tabw{overflow:auto;max-height:640px}" +
+    P + "table.cr-t{width:100%;border-collapse:collapse;font-size:.86em}" + P + ".cr-t th," + P + ".cr-t td{padding:7px 8px;border-bottom:1px solid #edf1f5;text-align:left;vertical-align:top}" +
+    P + ".cr-t thead th{position:sticky;top:0;background:var(--fd);z-index:2;white-space:nowrap}" + P + ".cr-t th button{background:none;border:0;padding:0;font-weight:700;color:var(--tx);text-align:left}" +
+    P + ".cr-t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" + P + ".cr-t tbody tr:hover{background:#f6f9fc}" + P + ".cr-t tr.sel{background:var(--az2)}" +
+    P + ".cr-t .nm{font:inherit;font-weight:700;color:var(--az);background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px}" +
+    P + ".cr-t small{display:block;color:var(--tx2);font-size:.92em}" + P + ".cr-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}" +
+    P + ".cr-pag{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;font-size:.88em;color:var(--tx2)}" +
+    P + "details.cr-sobre{background:var(--fd);border:1px solid var(--ln);border-radius:var(--r);padding:10px 16px;margin:14px 0}" + P + "details.cr-sobre summary{cursor:pointer;font-weight:700;color:var(--az)}" +
+    P + "details.cr-sobre li{margin:4px 0}" + P + "details.cr-sobre table{border-collapse:collapse;font-size:.88em;margin:6px 0}" + P + "details.cr-sobre td," + P + "details.cr-sobre th{border:1px solid var(--ln);padding:3px 8px;text-align:left}" +
+    P + ".leaflet-control.cr-lmap{background:rgba(255,255,255,.96);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;box-shadow:0 1px 5px rgba(0,0,0,.25);max-width:240px}" +
+    P + ".cr-lmap button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;border-radius:4px;padding:1px 2px}" + P + ".cr-lmap button:focus-visible{outline:2px solid #0b2f55}" +
+    P + ".cr-lmap button[aria-pressed=false]{opacity:.38;text-decoration:line-through}" + P + ".cr-lmap i{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.35)}" +
+    P + ".cr-lmap i.q{border-radius:2px}" + P + ".cr-lmap .t{font-weight:700;display:flex;justify-content:space-between;gap:8px}" + P + ".cr-lmap small{color:var(--tx2);display:block;line-height:1.3;margin-top:3px}" + P + ".cr-lmap span.c{margin-left:auto;color:var(--tx2);font-variant-numeric:tabular-nums;padding-left:6px}" +
+    P + ".cr-lmap.min .cr-lc{display:none}" +
+    P + ".cr-mes svg{display:block;width:100%;height:auto}" + P + ".cr-mes text{font-size:11.5px;fill:#33414e}" +
+    "@media (max-width:1100px){" + P + ".cr-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
+    "@media (max-width:900px){" + P + ".cr-app," + P + ".cr-grafs{grid-template-columns:minmax(0,1fr)}" + P + "#cr-map{height:60vh;min-height:360px}" + P + ".cr-ficha{height:auto;max-height:none}" +
+    P + ".cr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}" + P + ".cr-ctl select{max-width:none;flex:1 1 45%}" + P + ".cr-num{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
+    "@media (max-width:640px){" + P + ".cr-t .ocm{display:none}}";
+
+  // ------------------------------------------------------------------ utilitários
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
+  function fmtA(x) {   // número com casas conforme a grandeza
+    if (x == null || isNaN(x)) return "–";
+    var a = Math.abs(x); return fmt(x, a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3);
+  }
+  function curto(x) { return x == null ? "–" : x >= 1e6 ? fmtA(x / 1e6) + " mi" : x >= 1e4 ? fmtA(x / 1e3) + " mil" : fmtA(x); }
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function dataBR(n) { if (!n) return "–"; var s = String(n); return s.slice(6, 8) + "/" + s.slice(4, 6) + "/" + s.slice(0, 4); }
+  function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
+  function carregaCss(u) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.appendChild(l); }
+  function hojeN() {   // data de hoje no horário da Bahia, como AAAAMMDD
+    var d = new Date(Date.now() - 3 * 3600e3); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  }
+  var BASE_DADOS = null;
+  function baseDados() {
+    if (BASE_DADOS) return BASE_DADOS;
+    if (TESTE) return (BASE_DADOS = Promise.resolve(TESTE));
+    if (window.INEMA && INEMA.base) return (BASE_DADOS = INEMA.base(RAMO));
+    return (BASE_DADOS = json(CDN + "@" + RAMO + "/info.json?t=" + Math.floor(Date.now() / 60000)).then(function (j) {
+      return CDN + "@" + (/^[0-9a-f]{40}$/.test(j.commit || "") ? j.commit : RAMO) + "/";
+    }).catch(function () { return CDN + "@" + RAMO + "/"; }));
+  }
+  var TIP = null;
+  function tip(html, ev) {
+    if (!TIP) { TIP = document.createElement("div"); TIP.className = "cr-tip"; TIP.setAttribute("role", "tooltip"); RAIZ.appendChild(TIP); }
+    if (!html) { TIP.hidden = true; return; }
+    TIP.innerHTML = html; TIP.hidden = false;
+    var x = ev.clientX + 14, y = ev.clientY + 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+    TIP.style.left = Math.max(4, x) + "px"; TIP.style.top = Math.max(4, y) + "px";
+  }
+
+  // ------------------------------------------------------------------ estado
+  var D, N = 0, C, DIC, HOJE = hojeN(), SITV, BUSCA = null, ANOS = null;
+  var F = { q: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" };
+  var FILT = [], ORDEM = { k: "qx", d: -1 }, PAG = 0, POR_PAG = 50, SEL = -1;
+  var mapa = null, camPts = null, camMun = null, MODO_MAPA = "pts", MET_MUN = "n", MKS = [], REND = null, LEGM = null, MUNGEO = null, IDX_ID = {};
+  var GRAF_FIN = "n";
+
+  function sitDe(i) {
+    if (C.an[i]) return "anu";
+    var f = C.df[i];
+    if (!f) return C.sp && C.sp[i] ? "vig" : "sd";   // dispensa sem data final: vale sem prazo
+    return f >= HOJE ? "vig" : "ven";
+  }
+  function nomeD(k, i) { var v = C[k][i]; return v == null ? null : DIC[k][v]; }
+  function ano(i) { var d = C.di[i]; return d ? Math.floor(d / 10000) : null; }
+  function vazao(i) { return C.qx[i] != null ? C.qx[i] : C.qm[i]; }   // m³/h
+
+  function textoBusca(i) {
+    return norm([C.rs[i], C.em[i], C.dc[i], C.na[i], C.id[i], nomeD("m", i), nomeD("co", i)].join(" "));
+  }
+
+  // ------------------------------------------------------------------ montagem
+  function monta() {
+    var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+    RAIZ.innerHTML =
+      "<div class='cr-top'><div><h2>Cadastro Estadual de Usuários de Recursos Hídricos</h2>" +
+      "<p class='cr-sub'>Captações, lançamentos, barragens e poços cadastrados na Bahia, com outorgas, dispensas e declarações emitidas pelo INEMA (rios e aquíferos estaduais) e pela ANA (rios da União). Use os filtros para consultar por município, finalidade, origem da água ou situação do ato.</p></div>" +
+      "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='cr-at' id='cr-at'><i></i>Carregando…</span>" +
+      "<button type='button' class='cr-btn' id='cr-csv'>⤓ Baixar CSV (seleção atual)</button></div></div>" +
+      "<p class='cr-priv'><span aria-hidden='true'>🔒</span><span>Para proteger os dados pessoais (LGPD), nomes e CPF/CNPJ aparecem só em parte; o restante é substituído por asteriscos. As informações vêm do Cadastro Nacional de Usuários de Recursos Hídricos (CNARH 40, dados abertos da ANA).</span></p>" +
+      "<div id='cr-msg'></div>" +
+      "<div id='cr-corpo' hidden>" +
+      "<div class='cr-kpis' id='cr-kpis' aria-live='polite'></div>" +
+      "<div class='cr-ctl' role='search' aria-label='Filtros do cadastro'>" +
+      "<label class='cr-sr' for='cr-q'>Buscar</label><input type='search' id='cr-q' placeholder='Buscar por usuário, empreendimento, CPF/CNPJ parcial, nº do ato, município ou rio…' autocomplete='off'>" +
+      "<div class='cr-seg' id='cr-orig' role='group' aria-label='Origem da água'></div>" +
+      "<select id='cr-sit' aria-label='Situação do ato'></select>" +
+      "<select id='cr-fi' aria-label='Finalidade'></select>" +
+      "<select id='cr-in' aria-label='Tipo de interferência'></select>" +
+      "<select id='cr-atp' aria-label='Tipo de ato'></select>" +
+      "<select id='cr-m' aria-label='Município'></select>" +
+      "<select id='cr-rp' aria-label='RPGA (região de planejamento e gestão das águas)'></select>" +
+      "<select id='cr-te' aria-label='Território de identidade'></select>" +
+      "<select id='cr-tp' aria-label='Tipo de usuário'><option value=''>Pessoa física e jurídica</option><option value='PF'>Pessoa física (CPF)</option><option value='PJ'>Pessoa jurídica (CNPJ)</option></select>" +
+      "<span class='cr-lab'>Ano do ato <label class='cr-sr' for='cr-a0'>de</label><input type='number' id='cr-a0' inputmode='numeric' placeholder='de'> <label class='cr-sr' for='cr-a1'>até</label><input type='number' id='cr-a1' inputmode='numeric' placeholder='até'></span>" +
+      "<button type='button' class='cr-btn' id='cr-limpa'>Limpar filtros</button></div>" +
+      "<div class='cr-chips' id='cr-chips'></div>" +
+      "<div class='cr-app'><div><div class='cr-mapbar'><div class='cr-seg' role='group' aria-label='Forma do mapa'><button type='button' data-mm='pts' aria-pressed='true'>Pontos</button><button type='button' data-mm='mun' aria-pressed='false'>Por município</button></div>" +
+      "<span class='cr-lab' id='cr-metw' hidden><label for='cr-met'>Medida</label><select id='cr-met'><option value='n'>Número de interferências</option><option value='q'>Vazão máxima somada (m³/h)</option><option value='v'>Volume anual somado (m³)</option></select></span>" +
+      "<span class='cr-lab' id='cr-mapn'></span></div>" +
+      "<div class='cr-card cr-mapw'><a class='cr-sr' href='#cr-tab'>Pular o mapa e ir para a tabela</a><div id='cr-map' role='region' aria-label='Mapa dos usos de água cadastrados; as mesmas informações estão na tabela abaixo'></div></div></div>" +
+      "<div class='cr-card cr-ficha' id='cr-ficha' tabindex='-1' aria-live='polite'></div></div>" +
+      "<div class='cr-grafs'>" +
+      "<div class='cr-card cr-graf'><h3>Por finalidade</h3><p class='cr-gsub' id='cr-gfin-s'></p><div class='cr-seg' role='group' aria-label='Medida do gráfico de finalidades' style='margin:0 0 6px'><button type='button' data-gf='n' aria-pressed='true'>Interferências</button><button type='button' data-gf='q' aria-pressed='false'>Vazão máxima</button><button type='button' data-gf='v' aria-pressed='false'>Volume anual</button></div><div id='cr-gfin'></div></div>" +
+      "<div class='cr-card cr-graf'><h3>Atos emitidos por ano</h3><p class='cr-gsub'>Data de início do ato, por origem da água (filtros aplicados). Clique numa coluna para filtrar o ano.</p><div id='cr-gano'></div><div class='cr-leg' id='cr-gano-l'></div></div>" +
+      "<div class='cr-card cr-graf'><h3>Municípios com mais interferências</h3><p class='cr-gsub'>Os 15 primeiros na seleção atual. Clique para filtrar.</p><div id='cr-gmun'></div></div>" +
+      "<div class='cr-card cr-graf'><h3>Situação dos atos</h3><p class='cr-gsub'>Vigente, vencido ou sem efeito, na data de hoje. Clique para filtrar.</p><div id='cr-gsit'></div></div>" +
+      "</div>" +
+      "<div class='cr-card' id='cr-tab'><div class='cr-exp'><span class='cr-cnt' id='cr-cnt'></span><label class='cr-lab'>Por página <select id='cr-pp'><option>25</option><option selected>50</option><option>100</option></select></label></div>" +
+      "<div class='cr-tabw'><table class='cr-t'><caption class='cr-sr'>Usos de água cadastrados (seleção atual)</caption><thead><tr>" +
+      th("rs", "Usuário") + th("m", "Município") + th("co", "Corpo hídrico", "ocm") + th("fi", "Finalidade") + th("in", "Interferência", "ocm") + th("at", "Ato", "ocm") + th("df", "Validade") + th("qx", "Vazão máx. (m³/h)", "", 1) + th("va", "Volume (m³/ano)", "ocm", 1) +
+      "</tr></thead><tbody id='cr-tb'></tbody></table></div><div class='cr-pag' id='cr-pag'></div></div>" +
+      "<details class='cr-sobre' id='cr-sobre'><summary>Sobre os dados, mascaramento e qualidade</summary><div id='cr-sobre-c'></div></details>" +
+      "</div>";
+    function th(k, t, cl, n) { return "<th scope='col' class='" + (cl || "") + (n ? " n" : "") + "'><button type='button' data-ord='" + k + "'>" + t + " <span aria-hidden='true'></span></button></th>"; }
+  }
+
+  // ------------------------------------------------------------------ filtros
+  function opcoes(sel, rotulo, pares) {
+    var el = document.getElementById(sel), v = el.value;
+    el.innerHTML = "<option value=''>" + esc(rotulo) + "</option>" + pares.map(function (p) { return "<option value='" + esc(p[0]) + "'>" + esc(p[1]) + "</option>"; }).join("");
+    el.value = v;
+  }
+  function conta(k) {
+    var c = {}; for (var i = 0; i < N; i++) { var v = C[k][i]; if (v != null) c[v] = (c[v] || 0) + 1; } return c;
+  }
+  function preencheFiltros() {
+    document.getElementById("cr-orig").innerHTML = "<button type='button' data-o='' aria-pressed='true'>Todas</button>" +
+      ORD_ORIG.map(function (o) { return "<button type='button' data-o='" + o + "' aria-pressed='false'>" + esc(ORIG[o].n) + "</button>"; }).join("");
+    opcoes("cr-sit", "Qualquer situação", ORD_SIT.map(function (s) { return [s, SIT[s].n]; }));
+    [["cr-fi", "fi", "Todas as finalidades"], ["cr-in", "in", "Todas as interferências"], ["cr-atp", "at", "Todos os tipos de ato"], ["cr-m", "m", "Todos os municípios"], ["cr-rp", "rp", "Todas as RPGA"], ["cr-te", "te", "Todos os territórios"]].forEach(function (x) {
+      var c = conta(x[1]);
+      var pares = DIC[x[1]].map(function (n, i) { return [String(i), n, c[i] || 0]; }).filter(function (p) { return p[2]; });
+      pares.sort(function (a, b) { return a[1].localeCompare(b[1], "pt-BR"); });
+      opcoes(x[0], x[2], pares.map(function (p) { return [p[0], p[1] + " (" + fmt(p[2]) + ")"]; }));
+    });
+  }
+  function aplica() {
+    var q = norm(F.q).trim(), termos = q ? q.split(/\s+/) : [];
+    if (termos.length && !BUSCA) { BUSCA = new Array(N); for (var j = 0; j < N; j++) BUSCA[j] = textoBusca(j); }
+    var fi = F.fi === "" ? null : +F.fi, inn = F.in === "" ? null : +F.in, at = F.at === "" ? null : +F.at, m = F.m === "" ? null : +F.m,
+      rp = F.rp === "" ? null : +F.rp, te = F.te === "" ? null : +F.te, a0 = +F.a0 || 0, a1 = +F.a1 || 9999, temFg = Object.keys(F.fg).length;
+    FILT = [];
+    for (var i = 0; i < N; i++) {
+      if (F.c && C.c[i] !== F.c) continue;
+      if (temFg && !F.fg[C.fg[i]]) continue;
+      if (fi != null && C.fi[i] !== fi) continue;
+      if (inn != null && C.in[i] !== inn) continue;
+      if (at != null && C.at[i] !== at) continue;
+      if (m != null && C.m[i] !== m) continue;
+      if (rp != null && C.rp[i] !== rp) continue;
+      if (te != null && C.te[i] !== te) continue;
+      if (F.tp && C.tp[i] !== F.tp) continue;
+      if (F.sit && SITV[i] !== F.sit) continue;
+      if (F.a0 || F.a1) { var a = ano(i); if (a == null || a < a0 || a > a1) continue; }
+      if (termos.length) { var t = BUSCA[i], ok = true; for (var k = 0; k < termos.length; k++) if (t.indexOf(termos[k]) < 0) { ok = false; break; } if (!ok) continue; }
+      FILT.push(i);
+    }
+    ordena(); PAG = 0;
+    desenhaTudo();
+    enquadra();
+    urlFiltros();
+  }
+  // filtro de lugar (município, RPGA, território) ou busca: o mapa vai para os pontos da seleção
+  var LUGAR_ANT = "";
+  function enquadra() {
+    if (!mapa) return;
+    var lugar = [F.m, F.rp, F.te, F.q].join("|");
+    if (lugar === LUGAR_ANT) return;
+    LUGAR_ANT = lugar;
+    if (!FILT.length) return;
+    if (lugar === "|||") { mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]); return; }
+    var b = L.latLngBounds(FILT.slice(0, 5000).map(function (i) { return [C.la[i], C.lo[i]]; }));
+    if (b.isValid()) mapa.fitBounds(b.pad(.1), { maxZoom: 12 });
+  }
+  var tAplica = null;
+  function aplicaDepois() { clearTimeout(tAplica); tAplica = setTimeout(aplica, 220); }
+
+  function chips() {
+    var L = [];
+    if (F.q) L.push(["q", "Busca: “" + F.q + "”"]);
+    if (F.c) L.push(["c", ORIG[F.c].n]);
+    Object.keys(F.fg).forEach(function (g) { L.push(["fg:" + g, FG[g].n]); });
+    if (F.sit) L.push(["sit", SIT[F.sit].n]);
+    [["fi", "fi"], ["in", "in"], ["at", "at"], ["m", "m"], ["rp", "rp"], ["te", "te"]].forEach(function (x) { if (F[x[0]] !== "") L.push([x[0], DIC[x[1]][+F[x[0]]]]); });
+    if (F.tp) L.push(["tp", F.tp === "PF" ? "Pessoa física" : "Pessoa jurídica"]);
+    if (F.a0 || F.a1) L.push(["a", "Ano " + (F.a0 || "…") + "–" + (F.a1 || "…")]);
+    document.getElementById("cr-chips").innerHTML = L.map(function (c) { return "<span class='cr-chip'>" + esc(c[1]) + "<button type='button' data-tira='" + esc(c[0]) + "' aria-label='Tirar o filtro " + esc(c[1]) + "'>×</button></span>"; }).join("");
+  }
+  function tira(k) {
+    if (k === "a") { F.a0 = F.a1 = ""; }
+    else if (k.indexOf("fg:") === 0) delete F.fg[k.slice(3)];
+    else F[k] = "";
+    sincronizaControles(); aplica();
+  }
+  function sincronizaControles() {
+    document.getElementById("cr-q").value = F.q;
+    [["cr-sit", "sit"], ["cr-fi", "fi"], ["cr-in", "in"], ["cr-atp", "at"], ["cr-m", "m"], ["cr-rp", "rp"], ["cr-te", "te"], ["cr-tp", "tp"], ["cr-a0", "a0"], ["cr-a1", "a1"]].forEach(function (x) { document.getElementById(x[0]).value = F[x[1]]; });
+    Array.prototype.forEach.call(document.querySelectorAll(P + "#cr-orig button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-o") === F.c)); });
+  }
+  function urlFiltros() {
+    if (!window.history || !history.replaceState) return;
+    var u = new URL(location.href);
+    ["mun", "origem", "fin", "usuario"].forEach(function (k) { u.searchParams.delete(k); });
+    if (F.m !== "") u.searchParams.set("mun", DIC.m[+F.m]);
+    if (F.c) u.searchParams.set("origem", F.c);
+    var g = Object.keys(F.fg); if (g.length === 1) u.searchParams.set("fin", g[0]);
+    if (SEL >= 0) u.searchParams.set("usuario", C.id[SEL]);
+    history.replaceState(null, "", u.toString());
+  }
+  function leUrl() {
+    var u = new URL(location.href), m = u.searchParams.get("mun"), o = u.searchParams.get("origem"), g = u.searchParams.get("fin");
+    if (m) { var k = DIC.m.map(norm).indexOf(norm(m)); if (k >= 0) F.m = String(k); }
+    if (o && ORIG[o]) F.c = o;
+    if (g && FG[g]) F.fg[g] = 1;
+    return u.searchParams.get("usuario");
+  }
+
+  // ------------------------------------------------------------------ indicadores
+  function kpis() {
+    var vig = 0, q = 0, v = 0, mun = {}, n = FILT.length;
+    for (var k = 0; k < n; k++) {
+      var i = FILT[k];
+      mun[C.m[i]] = 1;
+      if (SITV[i] === "vig") { vig++; var z = vazao(i); if (z != null && C.in[i] !== IN_LANC) q += z; if (C.va[i] != null && C.in[i] !== IN_LANC) v += C.va[i]; }
+    }
+    var K = [
+      [fmt(n), "interferências cadastradas na seleção"],
+      [fmt(vig) + " <small style='font-size:.6em;color:#52606d'>(" + (n ? fmt(100 * vig / n) : 0) + "%)</small>", "com ato vigente hoje"],
+      [fmtA(v / 1e6), "milhões de m³/ano outorgados ou dispensados (captações vigentes)"],
+      [fmtA(v / 31536000), "m³/s em média (esse volume distribuído no ano; a soma das vazões máximas é " + fmtA(q / 3600) + " m³/s)"],
+      [fmt(Object.keys(mun).length), "municípios"]
+    ];
+    document.getElementById("cr-kpis").innerHTML = K.map(function (x) { return "<div class='cr-kpi'><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("");
+  }
+  var IN_LANC = -1;
+
+  // ------------------------------------------------------------------ mapa
+  function iniciaMapa() {
+    var el = document.getElementById("cr-map");
+    if (!window.L) { el.innerHTML = "<p style='padding:12px'>O mapa não carregou; as mesmas informações estão na tabela abaixo.</p>"; return; }
+    mapa = L.map(el, { zoomSnap: .25, minZoom: 5, maxZoom: 17, scrollWheelZoom: false, preferCanvas: true });
+    var liga = function () { mapa.scrollWheelZoom.enable(); };
+    mapa.on("focus", liga); el.addEventListener("mousedown", liga, true);
+    mapa.on("mouseout blur", function () { mapa.scrollWheelZoom.disable(); });
+    var esri = function (s, o) { return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}", L.extend({ crossOrigin: true }, o || {})); };
+    var fundos = {
+      "Mapa claro": L.layerGroup([esri("Canvas/World_Light_Gray_Base", { maxZoom: 16, attribution: "Mapa base © Esri" }), esri("Canvas/World_Light_Gray_Reference", { maxZoom: 16, pane: "shadowPane", opacity: .85 })]),
+      "Topográfico": esri("World_Topo_Map", { maxZoom: 18, attribution: "Mapa © Esri" }),
+      "Satélite": esri("World_Imagery", { maxZoom: 18, attribution: "Imagem © Esri" })
+    };
+    fundos["Mapa claro"].addTo(mapa);
+    mapa.createPane("crLim"); mapa.getPane("crLim").style.zIndex = 390; mapa.getPane("crLim").style.pointerEvents = "none";
+    var rp = L.layerGroup(), lim = L.layerGroup().addTo(mapa);
+    function compacto(c, cam, est) {
+      (c.f || []).forEach(function (f) {
+        cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "crLim", interactive: false, fill: false }, est)));
+      });
+    }
+    json(CAM + "rpga.json").then(function (c) { compacto(c, rp, { color: "#4a5a6a", weight: 1.1, opacity: .7, dashArray: "4 3" }); }).catch(function () { /* sem camada */ });
+    json(CAM + "limite.json").then(function (c) { compacto(c, lim, { color: "#17212b", weight: 1.6, opacity: .8 }); }).catch(function () { /* sem camada */ });
+    L.control.layers(fundos, { "RPGA (regiões de gestão das águas)": rp, "Limite da Bahia": lim }, { collapsed: true, position: "topright" }).addTo(mapa);
+    L.control.scale({ imperial: false, position: "bottomright" }).addTo(mapa);
+    mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]);
+    REND = L.canvas({ padding: .4, tolerance: 4 });
+    camPts = L.layerGroup().addTo(mapa);
+    camMun = L.layerGroup();
+    LEGM = L.control({ position: "bottomleft" });
+    LEGM.onAdd = function () { var d = L.DomUtil.create("div", "cr-lmap leaflet-control"); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; };
+    LEGM.addTo(mapa);
+    mapa.on("zoomend", function () { if (MODO_MAPA === "pts") estiloPts(); });
+    if (window.INEMA && INEMA.ferramentasMapa) try { INEMA.ferramentasMapa(mapa); } catch (e) { /* opcional */ }
+  }
+  function raio() { var z = mapa.getZoom(); return z < 7 ? 3.2 : z < 9 ? 4 : z < 11 ? 5 : 6.5; }
+  function marcador(i) {
+    if (MKS[i]) return MKS[i];
+    var g = FG[C.fg[i]] || FG.out;
+    var mk = L.circleMarker([C.la[i], C.lo[i]], { renderer: REND, radius: raio(), color: "#fff", weight: .8, fillColor: g.c, fillOpacity: .9, opacity: .9 });
+    mk._ix = i;
+    mk.on("click", function () { abre(i, false); });
+    mk.on("mouseover", function (e) { tip(resumoTip(i), e.originalEvent); });
+    mk.on("mouseout", function () { tip(null); });
+    MKS[i] = mk; return mk;
+  }
+  function resumoTip(i) {
+    var z = vazao(i);
+    return "<b>" + esc(C.rs[i] || "Usuário não informado") + "</b><br>" + esc(nomeD("fi", i) || "") + " · " + esc(nomeD("in", i) || "") +
+      "<br>" + esc(nomeD("m", i) || "") + (z != null ? " · " + fmtA(z) + " m³/h" : "") + "<br><span style='opacity:.8'>" + esc(SIT[SITV[i]].n) + "</span>";
+  }
+  function estiloPts() { var r = raio(); camPts.eachLayer(function (m) { m.setRadius(r); }); }
+  var SELMK = null;
+  function desenhaMapa() {
+    if (!mapa) return;
+    document.getElementById("cr-mapn").textContent = MODO_MAPA === "pts" ? fmt(FILT.length) + " pontos no mapa" : "";
+    if (MODO_MAPA === "pts") {
+      if (mapa.hasLayer(camMun)) mapa.removeLayer(camMun);
+      if (!mapa.hasLayer(camPts)) camPts.addTo(mapa);
+      camPts.clearLayers();
+      // ordem de desenho: maiores vazões por cima
+      var ord = FILT.slice().sort(function (a, b) { return (vazao(a) || 0) - (vazao(b) || 0); });
+      var r = raio();
+      for (var k = 0; k < ord.length; k++) { var m = marcador(ord[k]); m.setRadius(r); camPts.addLayer(m); }
+      legendaPts();
+    } else {
+      if (mapa.hasLayer(camPts)) mapa.removeLayer(camPts);
+      if (!mapa.hasLayer(camMun)) camMun.addTo(mapa);
+      desenhaMun();
+    }
+    marcaSel();
+  }
+  function marcaSel() {
+    if (SELMK) { mapa.removeLayer(SELMK); SELMK = null; }
+    if (SEL < 0 || !mapa) return;
+    SELMK = L.circleMarker([C.la[SEL], C.lo[SEL]], { radius: 11, color: "#0b2f55", weight: 3, fill: false, interactive: false }).addTo(mapa);
+  }
+  function legendaPts() {
+    var c = {}; FILT.forEach(function (i) { c[C.fg[i]] = (c[C.fg[i]] || 0) + 1; });
+    var temFg = Object.keys(F.fg).length;
+    var d = LEGM.getContainer(), min = d.classList.contains("min");
+    d.innerHTML = "<div class='t'><span>Finalidade</span><button type='button' style='all:unset;cursor:pointer;color:#0b4f8a' id='cr-lmin' aria-expanded='" + !min + "'>" + (min ? "mostrar" : "ocultar") + "</button></div><div class='cr-lc'>" +
+      ORD_FG.map(function (g) {
+        return "<button type='button' data-lfg='" + g + "' aria-pressed='" + (!temFg || !!F.fg[g]) + "' title='Mostrar só ou somar esta finalidade'><i style='background:" + FG[g].c + "'></i>" + esc(FG[g].n) + "<span class='c'>" + fmt(c[g] || 0) + "</span></button>";
+      }).join("") + "<small>Clique para filtrar. Pontos maiores por cima conforme a vazão. Clique num ponto para ver a ficha.</small></div>";
+  }
+  function desenhaMun() {
+    camMun.clearLayers();
+    if (!MUNGEO) { carregaMun().then(desenhaMun).catch(function () { /* sem malha */ }); return; }
+    var agg = {}, k, i;
+    for (k = 0; k < FILT.length; k++) {
+      i = FILT[k]; var nm = norm(DIC.m[C.m[i]]); var a = agg[nm] || (agg[nm] = { n: 0, q: 0, v: 0 });
+      a.n++; var z = vazao(i); if (z != null && C.in[i] !== IN_LANC) a.q += z; if (C.va[i] != null && C.in[i] !== IN_LANC) a.v += C.va[i];
+    }
+    var vals = Object.keys(agg).map(function (x) { return agg[x][MET_MUN]; }).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
+    var cortes = [.2, .4, .6, .8].map(function (p) { return vals.length ? vals[Math.floor(p * (vals.length - 1))] : 0; });
+    function cor(x) { if (!x) return null; for (var j = 0; j < 4; j++) if (x <= cortes[j]) return SEQ[j]; return SEQ[4]; }
+    MUNGEO.forEach(function (f) {
+      var a = agg[norm(f.n)], x = a ? a[MET_MUN] : 0, c = cor(x);
+      var pg = L.polygon(f.g.map(function (an) { return an.map(function (p) { return [p[1], p[0]]; }); }), { color: "#fff", weight: .7, fillColor: c || "#f4f6f8", fillOpacity: c ? .9 : .6 });
+      pg.on("mouseover", function (e) { pg.setStyle({ weight: 2, color: "#17212b" }); tip("<b>" + esc(f.n) + "</b><br>" + (a ? fmt(a.n) + " interferências<br>" + fmtA(a.q) + " m³/h de vazão máxima<br>" + fmt(a.v) + " m³/ano" : "nenhuma na seleção"), e.originalEvent); });
+      pg.on("mousemove", function (e) { tip("<b>" + esc(f.n) + "</b><br>" + (a ? fmt(a.n) + " interferências<br>" + fmtA(a.q) + " m³/h de vazão máxima<br>" + fmt(a.v) + " m³/ano" : "nenhuma na seleção"), e.originalEvent); });
+      pg.on("mouseout", function () { pg.setStyle({ weight: .7, color: "#fff" }); tip(null); });
+      pg.on("click", function () { var j = DIC.m.map(norm).indexOf(norm(f.n)); if (j >= 0) { F.m = String(j); sincronizaControles(); aplica(); } });
+      camMun.addLayer(pg);
+    });
+    var un = MET_MUN === "n" ? "" : MET_MUN === "q" ? " m³/h" : " m³/ano";
+    var lim = [0].concat(cortes);
+    var d = LEGM.getContainer();
+    d.innerHTML = "<div class='t'><span>" + (MET_MUN === "n" ? "Interferências" : MET_MUN === "q" ? "Vazão máxima (m³/h)" : "Volume anual (m³)") + "</span></div><div class='cr-lc'>" +
+      SEQ.map(function (c, j) { return "<div style='display:flex;align-items:center;gap:6px'><i class='q' style='background:" + c + "'></i>" + (j < 4 ? "até " + curto(cortes[j]) : "acima de " + curto(cortes[3])) + un + "</div>"; }).join("") +
+      "<div style='display:flex;align-items:center;gap:6px'><i class='q' style='background:#f4f6f8'></i>nenhuma</div><small>Faixas pelos quintis da seleção. Clique num município para filtrar.</small></div>";
+    void lim;
+  }
+  function carregaMun() {
+    var p = window.INEMA && INEMA.municipios ? INEMA.municipios() : json(CDN + "@main/comum/municipios.json");
+    return p.then(function (c) { MUNGEO = c.f; });
+  }
+
+  // ------------------------------------------------------------------ ficha
+  var DET = {}, DETP = {};
+  function detalhe(i) {
+    var k = i % (D.nped || 16), nome = (k < 10 ? "0" : "") + k + ".json";
+    if (DET[k]) return Promise.resolve(DET[k]);
+    if (!DETP[k]) DETP[k] = baseDados().then(function (b) { return json(b + "ceurh/detalhe/" + nome); }).then(function (j) { DET[k] = j; return j; }, function (e) { DETP[k] = null; throw e; });
+    return DETP[k];
+  }
+  function abre(i, centra) {
+    SEL = i;
+    fichaHtml(i, null);
+    detalhe(i).then(function (j) { if (SEL === i) fichaHtml(i, j); }).catch(function () { /* fica sem os detalhes */ });
+    if (mapa) {
+      marcaSel();
+      if (centra) mapa.setView([C.la[i], C.lo[i]], Math.max(mapa.getZoom(), 11));
+    }
+    desenhaTabela();
+    urlFiltros();
+  }
+  function fichaHtml(i, det) {
+    var el = document.getElementById("cr-ficha"), g = FG[C.fg[i]] || FG.out, s = SIT[SITV[i]], o = ORIG[C.c[i]];
+    var dd = {}; if (det) { var v = det.r[C.id[i]] || []; det.campos.forEach(function (c, j) { dd[c] = v[j]; }); }
+    var df = C.df[i], indet = df && df >= 21000101;
+    var linhas = [
+      ["Empreendimento", C.em[i] || C.rs[i]],
+      ["CPF/CNPJ", (C.dc[i] || "–") + (C.tp[i] ? " · " + (C.tp[i] === "PF" ? "pessoa física" : "pessoa jurídica") : "")],
+      ["Município", (nomeD("m", i) || "–") + (nomeD("te", i) ? " · Território " + nomeD("te", i) : "")],
+      ["RPGA", nomeD("rp", i)],
+      ["Comitê de bacia", dd.cb != null ? DIC.cb[dd.cb] : null],
+      ["Corpo hídrico", nomeD("co", i)],
+      ["Coordenadas", fmt(C.la[i], 5) + "; " + fmt(C.lo[i], 5)],
+      ["Finalidade", nomeD("fi", i)],
+      ["Interferência", nomeD("in", i)],
+      ["Tipo de outorga", nomeD("to", i)],
+      ["Situação no cadastro", nomeD("si", i)],
+      ["Ato", (nomeD("at", i) || "–") + (C.na[i] ? " nº " + C.na[i] : "")],
+      ["Processo", dd.pr],
+      ["Emitido por", nomeD("or", i)],
+      ["Validade", C.di[i] || df ? dataBR(C.di[i]) + " a " + (indet ? "prazo indeterminado" : df ? dataBR(df) : C.sp && C.sp[i] ? "sem prazo" : "não informada") : null],
+      ["Operação", dd.op != null ? DIC.op[dd.op] : null],
+      ["Nº no CNARH", dd.nc],
+      ["Código da interferência", C.id[i]]
+    ];
+    var poco = C.c[i] === "sub" ? [
+      ["Tipo de poço", dd.pt != null ? DIC.pt[dd.pt] : null], ["Profundidade", dd.pf != null ? fmtA(dd.pf) + " m" : null],
+      ["Vazão no teste de bombeamento", dd.qt != null ? fmtA(dd.qt) + " m³/h" : null], ["Nível estático", dd.ne != null ? fmtA(dd.ne) + " m" : null],
+      ["Nível dinâmico", dd.nd != null ? fmtA(dd.nd) + " m" : null], ["Aquífero", dd.aq != null ? DIC.aq[dd.aq] : null]
+    ].filter(function (l) { return l[1] != null; }) : [];
+    el.innerHTML = "<h3>" + esc(C.rs[i] || "Usuário não informado") + "</h3>" +
+      "<p class='cr-meta'>" + esc(o.n) + "</p>" +
+      "<span class='cr-badge' style='background:" + s.c + ";color:" + s.t + "'>" + esc(s.n) + "</span>" +
+      "<span class='cr-badge' style='background:#fff'><i style='background:" + g.c + "'></i>" + esc(g.n) + "</span>" +
+      (C.va[i] != null && vazao(i) != null && C.va[i] < vazao(i) ? "<p class='cr-priv' style='background:#fff6dd;border-color:#e3c46b;color:#5c4400;margin:6px 0'>Valores possivelmente incoerentes no cadastro: o volume anual é menor que uma hora da vazão declarada (a vazão pode ter sido preenchida com o volume).</p>" : "") +
+      "<div class='cr-num'><div><b>" + fmtA(C.qx[i]) + "</b><span>vazão máxima (m³/h)</span></div><div><b>" + fmtA(C.qm[i]) + "</b><span>vazão média (m³/h)</span></div><div><b>" + fmt(C.va[i]) + "</b><span>volume anual (m³)</span></div></div>" +
+      "<dl class='cr-dl'>" + linhas.filter(function (l) { return l[1] != null && l[1] !== ""; }).map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>" +
+      (poco.length ? "<h4 class='cr-h4'>Poço</h4><dl class='cr-dl'>" + poco.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>" : "") +
+      (dd.mensal ? "<h4 class='cr-h4'>Uso declarado mês a mês (m³)</h4><div class='cr-mes'>" + graficoMes(dd.mensal) + "</div>" : (det ? "" : "<p class='cr-nota'>Carregando os detalhes…</p>")) +
+      "<div style='display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0'><button type='button' class='cr-btn' id='cr-vermapa'>Ver no mapa</button><button type='button' class='cr-btn' id='cr-link'>Copiar link desta ficha</button><button type='button' class='cr-btn' id='cr-fecha'>Fechar</button></div>" +
+      "<p class='cr-nota'>Dados como declarados no CNARH. Vazões em m³/h; volume anual é a soma dos meses declarados.</p>";
+    document.getElementById("cr-vermapa").onclick = function () { if (mapa) { mapa.setView([C.la[i], C.lo[i]], Math.max(mapa.getZoom(), 12)); document.getElementById("cr-map").scrollIntoView({ block: "center", behavior: "smooth" }); } };
+    document.getElementById("cr-link").onclick = function (e) {
+      var u = new URL(location.href); u.search = "?usuario=" + C.id[i];
+      var b = e.currentTarget;
+      (navigator.clipboard ? navigator.clipboard.writeText(u.toString()) : Promise.reject()).then(function () { b.textContent = "Link copiado"; }, function () { b.textContent = u.toString(); });
+    };
+    document.getElementById("cr-fecha").onclick = function () { SEL = -1; resumoLateral(); marcaSel(); desenhaTabela(); urlFiltros(); };
+  }
+  function graficoMes(v) {
+    var M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    var mx = Math.max.apply(null, v.map(function (x) { return x || 0; })) || 1, W = 360, H = 120, b = (W - 10) / 12;
+    var s = "<svg viewBox='0 0 " + W + " " + (H + 18) + "' role='img' aria-label='Uso declarado por mês: " + v.map(function (x, j) { return NM[j] + " " + fmt(x || 0) + " m³"; }).join("; ") + "'>";
+    s += "<line x1='0' x2='" + W + "' y1='" + H + "' y2='" + H + "' stroke='#c9d2db'/>";
+    v.forEach(function (x, j) {
+      var h = (x || 0) / mx * (H - 16), xx = 5 + j * b;
+      if (h > 0) s += "<path d='M" + (xx + 3) + "," + H + "v" + (-Math.max(h - 3, 0)) + "q0,-3 3,-3h" + (b - 12) + "q3,0 3,3v" + Math.max(h - 3, 0) + "z' fill='#257de0'><title>" + NM[j] + ": " + fmt(x || 0) + " m³</title></path>";
+      s += "<text x='" + (xx + b / 2) + "' y='" + (H + 14) + "' text-anchor='middle'>" + M[j] + "</text>";
+    });
+    var jm = v.indexOf(Math.max.apply(null, v));
+    s += "<text x='" + (5 + jm * b + b / 2) + "' y='" + (H - (v[jm] || 0) / mx * (H - 16) - 4) + "' text-anchor='middle' style='fill:#17212b'>" + fmtA((v[jm] || 0) / 1000) + " mil</text>";
+    return s + "</svg>";
+  }
+  function resumoLateral() {
+    var el = document.getElementById("cr-ficha");
+    var agg = {}; FILT.forEach(function (i) { var m = C.m[i]; var a = agg[m] || (agg[m] = { n: 0, q: 0 }); a.n++; var z = vazao(i); if (z != null && C.in[i] !== IN_LANC && SITV[i] === "vig") a.q += z; });
+    var top = Object.keys(agg).map(function (m) { return [+m, agg[m]]; }).sort(function (a, b) { return b[1].q - a[1].q; }).slice(0, 12);
+    var porO = {}; FILT.forEach(function (i) { porO[C.c[i]] = (porO[C.c[i]] || 0) + 1; });
+    el.innerHTML = "<p class='cr-vazio'><b>Clique num ponto do mapa ou numa linha da tabela</b> para ver a ficha do usuário: finalidade, ato, validade, vazões e uso mês a mês.</p>" +
+      "<h4 class='cr-h4'>Na seleção atual</h4><table class='cr-rank'><tbody>" + ORD_ORIG.map(function (o) { return "<tr><td><span class='cr-dot' style='background:" + ORIG[o].c + "'></span>" + esc(ORIG[o].n) + "</td><td class='n'>" + fmt(porO[o] || 0) + "</td></tr>"; }).join("") + "</tbody></table>" +
+      "<h4 class='cr-h4'>Municípios com maior vazão vigente (m³/h)</h4><table class='cr-rank'><tbody>" +
+      (top.length ? top.map(function (t) { return "<tr><td><button type='button' data-fm='" + t[0] + "'>" + esc(DIC.m[t[0]]) + "</button></td><td class='n'>" + fmtA(t[1].q) + "</td><td class='n'>" + fmt(t[1].n) + " int.</td></tr>"; }).join("") : "<tr><td>Nenhum registro na seleção.</td></tr>") +
+      "</tbody></table><p class='cr-nota'>Vazão máxima somada das captações com ato vigente (não inclui lançamentos).</p>";
+  }
+
+  // ------------------------------------------------------------------ gráficos (SVG)
+  function barrasH(id, itens, opc) {
+    // itens: [{k, n, v, c, rot}] — barras horizontais finas, valor à direita, clique filtra
+    var el = document.getElementById(id); opc = opc || {};
+    if (!itens.length) { el.innerHTML = "<p class='cr-vazio'>Nenhum registro na seleção.</p>"; return; }
+    var W = 560, LW = opc.lw || 200, h = 22, g = 6, H = itens.length * (h + g), mx = Math.max.apply(null, itens.map(function (x) { return x.v; })) || 1, VW = 86;
+    var s = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(opc.aria || "") + "'>";
+    itens.forEach(function (x, j) {
+      var y = j * (h + g), bw = Math.max(2, (W - LW - VW - 8) * x.v / mx);
+      s += "<g class='b' data-k='" + esc(x.k) + "' tabindex='0' role='button' aria-label='" + esc(x.rot + ": " + x.txt) + "'>" +
+        "<rect class='h' x='0' y='" + (y - 2) + "' width='" + W + "' height='" + (h + g) + "'/>" +
+        "<text x='" + (LW - 8) + "' y='" + (y + h / 2 + 4) + "' text-anchor='end'>" + esc(x.rot.length > 30 ? x.rot.slice(0, 29) + "…" : x.rot) + "</text>" +
+        "<path class='m' d='M" + LW + "," + y + "h" + Math.max(bw - 4, 0) + "q4,0 4,4v" + (h - 8) + "q0,4 -4,4h" + (-Math.max(bw - 4, 0)) + "z' fill='" + (x.c || "#257de0") + "'/>" +
+        "<text class='v' x='" + (LW + bw + 6) + "' y='" + (y + h / 2 + 4) + "'>" + esc(x.txt) + "</text><title>" + esc(x.rot + ": " + x.txt + (x.extra ? " · " + x.extra : "")) + "</title></g>";
+    });
+    el.innerHTML = s + "</svg>";
+    Array.prototype.forEach.call(el.querySelectorAll("g.b"), function (b) {
+      var f = function () { if (opc.clique) opc.clique(b.getAttribute("data-k")); };
+      b.addEventListener("click", f); b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
+      b.addEventListener("mousemove", function (e) { var t = b.querySelector("title"); tip(esc(t.textContent), e); });
+      b.addEventListener("mouseleave", function () { tip(null); });
+    });
+  }
+  function graficos() {
+    // finalidade
+    var a = {}; ORD_FG.forEach(function (g) { a[g] = { n: 0, q: 0, v: 0 }; });
+    var porSit = {}; ORD_SIT.forEach(function (s) { porSit[s] = 0; });
+    var porMun = {}, porAno = {};
+    FILT.forEach(function (i) {
+      var x = a[C.fg[i]] || a.out; x.n++;
+      var lanc = C.in[i] === IN_LANC;
+      if (!lanc) { var z = vazao(i); if (z != null) x.q += z; if (C.va[i] != null) x.v += C.va[i]; }
+      porSit[SITV[i]]++;
+      porMun[C.m[i]] = (porMun[C.m[i]] || 0) + 1;
+      var an = ano(i); if (an && an >= 1990) { var pa = porAno[an] || (porAno[an] = { sub: 0, est: 0, fed: 0 }); pa[C.c[i]]++; }
+    });
+    var un = GRAF_FIN === "n" ? "" : GRAF_FIN === "q" ? " m³/h" : " m³/ano";
+    document.getElementById("cr-gfin-s").textContent = GRAF_FIN === "n" ? "Número de interferências na seleção. Clique para filtrar." : GRAF_FIN === "q" ? "Soma da vazão máxima declarada (m³/h), sem lançamentos. Clique para filtrar." : "Soma do volume anual declarado (m³/ano), sem lançamentos. Clique para filtrar.";
+    var itf = ORD_FG.filter(function (g) { return a[g].n; }).map(function (g) { var v = a[g][GRAF_FIN]; return { k: g, v: v, c: FG[g].c, rot: FG[g].n, txt: (GRAF_FIN === "v" ? fmtA(v / 1e6) + " mi m³" : fmtA(v) + un), extra: fmt(a[g].n) + " interferências" }; });
+    itf.sort(function (x, y) { return y.v - x.v; });
+    barrasH("cr-gfin", itf, { aria: "Interferências por finalidade", lw: 210, clique: function (k) { F.fg = {}; F.fg[k] = 1; aplica(); } });
+    // situação
+    barrasH("cr-gsit", ORD_SIT.filter(function (s) { return porSit[s]; }).map(function (s) { return { k: s, v: porSit[s], c: SIT[s].c === "#dfe5eb" ? "#b8c2cc" : SIT[s].c, rot: SIT[s].n, txt: fmt(porSit[s]) + " (" + fmt(100 * porSit[s] / FILT.length) + "%)", extra: SIT[s].d }; }),
+      { aria: "Interferências por situação do ato", lw: 230, clique: function (k) { F.sit = k; sincronizaControles(); aplica(); } });
+    // municípios
+    var tm = Object.keys(porMun).map(function (m) { return [+m, porMun[m]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 15);
+    barrasH("cr-gmun", tm.map(function (t) { return { k: String(t[0]), v: t[1], c: "#257de0", rot: DIC.m[t[0]], txt: fmt(t[1]) }; }), { aria: "Municípios com mais interferências", lw: 190, clique: function (k) { F.m = k; sincronizaControles(); aplica(); } });
+    graficoAnos(porAno);
+  }
+  function graficoAnos(porAno) {
+    var el = document.getElementById("cr-gano"), anos = Object.keys(porAno).map(Number).sort();
+    document.getElementById("cr-gano-l").innerHTML = ORD_ORIG.map(function (o) { return "<span><i style='background:" + ORIG[o].c + "'></i>" + esc(ORIG[o].n) + "</span>"; }).join("");
+    if (!anos.length) { el.innerHTML = "<p class='cr-vazio'>Nenhum ato com data na seleção.</p>"; return; }
+    var a0 = anos[0], a1 = Math.max(anos[anos.length - 1], a0), n = a1 - a0 + 1, W = 560, H = 230, ML = 44, MB = 24, w = (W - ML - 4) / n;
+    var mx = 0; anos.forEach(function (x) { var p = porAno[x]; mx = Math.max(mx, p.sub + p.est + p.fed); });
+    var passo = Math.pow(10, Math.floor(Math.log10(mx || 1))), top = Math.ceil((mx || 1) / passo) * passo; if (top / passo > 6) passo *= 2;
+    var y = function (v) { return H - MB - v / top * (H - MB - 10); };
+    var s = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Atos emitidos por ano, de " + a0 + " a " + a1 + "'>";
+    for (var t = 0; t <= top; t += passo) s += "<line x1='" + ML + "' x2='" + W + "' y1='" + y(t) + "' y2='" + y(t) + "' stroke='#edf1f5'/><text x='" + (ML - 6) + "' y='" + (y(t) + 4) + "' text-anchor='end'>" + fmt(t) + "</text>";
+    var marca = n > 24 ? 5 : n > 12 ? 2 : 1;
+    for (var k = 0; k < n; k++) {
+      var an = a0 + k, p = porAno[an] || { sub: 0, est: 0, fed: 0 }, x = ML + 2 + k * w, base = 0, tot = p.sub + p.est + p.fed, segs = ORD_ORIG.filter(function (o) { return p[o]; });
+      s += "<g class='b' data-k='" + an + "' tabindex='0' role='button' aria-label='" + an + ": " + fmt(tot) + " atos'><rect class='h' x='" + x + "' y='0' width='" + w + "' height='" + (H - MB) + "'/>";
+      segs.forEach(function (o, j) {
+        var y0 = y(base), y1 = y(base + p[o]), hh = Math.max(y0 - y1 - (j < segs.length - 1 ? 2 : 0), .5), bw = Math.max(w - 2, 1);
+        var last = j === segs.length - 1, r = last ? Math.min(3, bw / 2, hh) : 0;
+        s += last && r > 0 ? "<path class='m' d='M" + (x + 1) + "," + (y1 + hh) + "v" + (-(hh - r)) + "q0,-" + r + " " + r + ",-" + r + "h" + (bw - 2 * r) + "q" + r + ",0 " + r + "," + r + "v" + (hh - r) + "z' fill='" + ORIG[o].c + "'/>"
+          : "<rect class='m' x='" + (x + 1) + "' y='" + y1 + "' width='" + bw + "' height='" + hh + "' fill='" + ORIG[o].c + "'/>";
+        base += p[o];
+      });
+      s += "<title>" + an + ": " + fmt(tot) + " atos — " + ORD_ORIG.map(function (o) { return ORIG[o].curto + " " + fmt(p[o]); }).join(", ") + "</title></g>";
+      if (an % marca === 0) s += "<text x='" + (x + w / 2) + "' y='" + (H - 8) + "' text-anchor='middle'>" + an + "</text>";
+    }
+    el.innerHTML = s + "</svg>";
+    Array.prototype.forEach.call(el.querySelectorAll("g.b"), function (b) {
+      var f = function () { F.a0 = F.a1 = b.getAttribute("data-k"); sincronizaControles(); aplica(); };
+      b.addEventListener("click", f); b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
+      b.addEventListener("mousemove", function (e) { tip(esc(b.querySelector("title").textContent), e); });
+      b.addEventListener("mouseleave", function () { tip(null); });
+    });
+  }
+
+  // ------------------------------------------------------------------ tabela
+  function chave(i, k) {
+    switch (k) {
+      case "rs": return norm(C.rs[i]);
+      case "m": case "co": case "fi": case "in": case "at": return norm(nomeD(k, i));
+      case "qx": return vazao(i);
+      default: return C[k][i];
+    }
+  }
+  function ordena() {
+    var k = ORDEM.k, d = ORDEM.d;
+    FILT.sort(function (a, b) {
+      var x = chave(a, k), y = chave(b, k);
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * d;
+    });
+  }
+  function desenhaTabela() {
+    var n = FILT.length, np = Math.max(1, Math.ceil(n / POR_PAG)); if (PAG >= np) PAG = np - 1;
+    document.getElementById("cr-cnt").textContent = fmt(n) + " interferências" + (n !== N ? " (de " + fmt(N) + ")" : "");
+    var L = FILT.slice(PAG * POR_PAG, (PAG + 1) * POR_PAG);
+    document.getElementById("cr-tb").innerHTML = L.length ? L.map(function (i) {
+      var s = SIT[SITV[i]], g = FG[C.fg[i]] || FG.out, df = C.df[i];
+      return "<tr" + (i === SEL ? " class='sel'" : "") + "><td><button type='button' class='nm' data-i='" + i + "'>" + esc(C.rs[i] || "Não informado") + "</button><small>" + esc(C.dc[i] || "") + (C.em[i] ? " · " + esc(C.em[i]) : "") + "</small></td>" +
+        "<td>" + esc(nomeD("m", i) || "–") + "<small>" + esc(ORIG[C.c[i]].curto) + "</small></td>" +
+        "<td class='ocm'>" + esc(nomeD("co", i) || (C.c[i] === "sub" ? "Poço" : "–")) + "</td>" +
+        "<td><span style='display:flex;align-items:baseline'><span class='cr-dot' style='background:" + g.c + ";flex:none'></span><span>" + esc(nomeD("fi", i) || "–") + "</span></span></td>" +
+        "<td class='ocm'>" + esc(nomeD("in", i) || "–") + "</td>" +
+        "<td class='ocm'>" + esc(nomeD("at", i) || "–") + (C.na[i] ? "<small>nº " + esc(C.na[i]) + "</small>" : "") + "</td>" +
+        "<td>" + (df ? (df >= 21000101 ? "indeterminada" : dataBR(df)) : C.sp && C.sp[i] ? "sem prazo" : "–") + "<small style='color:" + (s.c === "#dfe5eb" ? "#52606d" : s.c === "#f18a59" ? "#a14a1c" : s.c === "#0aac23" ? "#1d6b2a" : "#52606d") + "'>" + esc(s.n) + "</small></td>" +
+        "<td class='n'>" + fmtA(vazao(i)) + "</td><td class='n ocm'>" + fmt(C.va[i]) + "</td></tr>";
+    }).join("") : "<tr><td colspan='9'>Nenhuma interferência com estes filtros. <button type='button' class='cr-btn' data-limpa='1'>Limpar filtros</button></td></tr>";
+    document.getElementById("cr-pag").innerHTML = n > POR_PAG ? "<span>Página " + (PAG + 1) + " de " + fmt(np) + "</span>" +
+      "<button type='button' class='cr-btn' data-pg='0'" + (PAG ? "" : " disabled") + ">« Primeira</button><button type='button' class='cr-btn' data-pg='" + (PAG - 1) + "'" + (PAG ? "" : " disabled") + ">‹ Anterior</button>" +
+      "<button type='button' class='cr-btn' data-pg='" + (PAG + 1) + "'" + (PAG < np - 1 ? "" : " disabled") + ">Próxima ›</button><button type='button' class='cr-btn' data-pg='" + (np - 1) + "'" + (PAG < np - 1 ? "" : " disabled") + ">Última »</button>" : "";
+    Array.prototype.forEach.call(document.querySelectorAll(P + ".cr-t th button"), function (b) {
+      var k = b.getAttribute("data-ord"); b.querySelector("span").textContent = k === ORDEM.k ? (ORDEM.d > 0 ? "▲" : "▼") : "";
+      b.parentNode.setAttribute("aria-sort", k === ORDEM.k ? (ORDEM.d > 0 ? "ascending" : "descending") : "none");
+    });
+  }
+
+  // ------------------------------------------------------------------ CSV e "sobre"
+  function baixaCsv() {
+    var cab = ["codigo", "origem", "usuario (parcial)", "cpf_cnpj (parcial)", "tipo", "empreendimento (parcial)", "municipio", "rpga", "territorio", "latitude", "longitude", "corpo_hidrico",
+      "finalidade", "interferencia", "tipo_outorga", "situacao_cadastro", "tipo_ato", "numero_ato", "inicio", "fim", "situacao_hoje", "emitido_por", "vazao_media_m3h", "vazao_maxima_m3h", "volume_anual_m3"];
+    var L = [cab].concat(FILT.map(function (i) {
+      return [C.id[i], ORIG[C.c[i]].n, C.rs[i], C.dc[i], C.tp[i], C.em[i] || C.rs[i], nomeD("m", i), nomeD("rp", i), nomeD("te", i), C.la[i], C.lo[i], nomeD("co", i), nomeD("fi", i), nomeD("in", i), nomeD("to", i),
+        nomeD("si", i), nomeD("at", i), C.na[i], C.di[i] ? dataBR(C.di[i]) : "", C.df[i] ? dataBR(C.df[i]) : "", SIT[SITV[i]].n, nomeD("or", i), C.qm[i], C.qx[i], C.va[i]];
+    }));
+    var nome = "cadastro_usuarios_agua_bahia_" + HOJE + ".csv";
+    if (window.INEMA && INEMA.csv) { INEMA.csv(nome, L); return; }
+    var t = L.map(function (l) { return l.map(function (v) { if (v == null) return ""; if (typeof v === "number") return String(v).replace(".", ","); v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv;charset=utf-8" })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500);
+  }
+  function sobre() {
+    var q = D.qualidade || {}, cb = D.camadas_baixadas || {};
+    document.getElementById("cr-sobre-c").innerHTML =
+      "<ul><li><b>Fonte:</b> Cadastro Nacional de Usuários de Recursos Hídricos (CNARH 40), dados abertos da ANA publicados no SNIRH, filtrados para os municípios da Bahia. O cadastro estadual do INEMA alimenta o CNARH; as outorgas em rios da União (como o São Francisco) são da ANA.</li>" +
+      "<li><b>Camadas:</b> água subterrânea estadual (" + fmt(cb.sub) + " registros), água superficial estadual (" + fmt(cb.est) + ") e água superficial federal (" + fmt(cb.fed) + "). Cada registro é uma interferência (ponto de captação, lançamento, barragem ou poço); um mesmo usuário pode ter várias.</li>" +
+      "<li><b>Atualização:</b> o robô lê os dados abertos da ANA uma vez por semana. Dados de " + esc(dataBR(String(D.data_ref || "").replace(/-/g, ""))) + ".</li>" +
+      "<li><b>Privacidade (LGPD):</b> o arquivo publicado já sai com os dados parcialmente ocultos — CPF no formato ***.456.789-** (como a ANA divulga), CNPJ no formato **.411.864/****-**, e nomes com a primeira palavra inteira e só a inicial das demais (ex.: JOSÉ S*** DA C***). Números que apareçam dentro dos nomes são sempre ocultados.</li>" +
+      "<li><b>Situação hoje:</b> calculada na data de hoje pela data final do ato (vigente ou vencido). Pedidos indeferidos ou não outorgáveis e atos revogados, cancelados ou suspensos aparecem como “indeferido, revogado ou cancelado”, mesmo que a data final ainda não tenha passado. No CNARH, “inválido” quase sempre indica outorga já vencida ou substituída por outra: com data passada fica como vencido. Dispensas (uso insignificante) sem data final valem sem prazo. Datas finais depois de 2100 são tratadas como prazo indeterminado.</li>" +
+      "<li><b>Unidades:</b> vazões em m³/h, como no CNARH (1 m³/s = 3.600 m³/h); volume anual em m³. Os totais de vazão e volume não incluem lançamentos de efluentes. Barragens e pontos de referência em geral não têm vazão.</li>" +
+      "<li><b>Tipos de ato:</b> o cadastro traz " + fmt(q.tipos_de_ato_originais) + " grafias diferentes (ex.: “Declaração de Dispen”, “declaração de dipens”, “Dispensa”); o painel as agrupa em categorias como Portaria, Declaração de dispensa, Resolução (ANA), Notificação.</li></ul>" +
+      "<p><b>Conferência dos dados</b> (o que o robô encontrou ao gerar o arquivo):</p><table><tbody>" +
+      [["Registros fora da Bahia (descartados)", q.fora_da_bahia], ["Sem coordenadas (descartados)", q.sem_coordenada], ["Sem vazão informada", q.sem_vazao], ["Sem data final do ato", q.sem_data_fim],
+        ["Com prazo indeterminado (fim depois de 2100)", q.fim_indeterminado], ["Vazão média maior que a máxima", q.vazao_media_maior_que_maxima], ["Volume anual menor que 1 hora de vazão (vazão provavelmente preenchida com o volume)", q.volume_menor_que_uma_hora_de_vazao || 0],["Volume anual diferente da soma dos meses (> 5%)", q.volume_incoerente],
+        ["Pessoas físicas", q.pf], ["Pessoas jurídicas", q.pj]].map(function (l) { return "<tr><td>" + esc(l[0]) + "</td><td style='text-align:right'>" + fmt(l[1]) + "</td></tr>"; }).join("") +
+      "</tbody></table><p class='cr-nota'>Os dados são os declarados pelos usuários e registrados pelos órgãos gestores; podem ter erros de cadastro (coordenadas, vazões, datas). Para corrigir um cadastro, procure o INEMA (água estadual) ou a ANA (rios federais). Fontes: <a href='https://www.snirh.gov.br/' rel='noopener'>SNIRH</a> · <a href='https://www.gov.br/ana/pt-br/assuntos/regulacao-e-fiscalizacao/cadastro-nacional-de-usuarios-recursos-hidricos-cnarh' rel='noopener'>CNARH (ANA)</a>.</p>";
+  }
+
+  // ------------------------------------------------------------------ desenho geral e eventos
+  function desenhaTudo() {
+    kpis(); chips(); desenhaMapa(); graficos(); desenhaTabela();
+    if (SEL < 0) resumoLateral();
+  }
+  function eventos() {
+    var q = document.getElementById("cr-q");
+    q.addEventListener("input", function () { F.q = q.value; aplicaDepois(); });
+    document.getElementById("cr-orig").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; F.c = b.getAttribute("data-o"); sincronizaControles(); aplica(); });
+    [["cr-sit", "sit"], ["cr-fi", "fi"], ["cr-in", "in"], ["cr-atp", "at"], ["cr-m", "m"], ["cr-rp", "rp"], ["cr-te", "te"], ["cr-tp", "tp"]].forEach(function (x) {
+      document.getElementById(x[0]).addEventListener("change", function (e) { F[x[1]] = e.target.value; aplica(); });
+    });
+    ["cr-a0", "cr-a1"].forEach(function (id) { document.getElementById(id).addEventListener("input", function (e) { F[id === "cr-a0" ? "a0" : "a1"] = e.target.value; aplicaDepois(); }); });
+    document.getElementById("cr-limpa").addEventListener("click", limpa);
+    document.getElementById("cr-chips").addEventListener("click", function (e) { var b = e.target.closest("[data-tira]"); if (b) tira(b.getAttribute("data-tira")); });
+    document.getElementById("cr-csv").addEventListener("click", baixaCsv);
+    RAIZ.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-i],[data-pg],[data-ord],[data-mm],[data-gf],[data-lfg],[data-fm],[data-limpa],#cr-lmin");
+      if (!t) return;
+      if (t.hasAttribute("data-i")) { abre(+t.getAttribute("data-i"), true); document.getElementById("cr-ficha").focus({ preventScroll: true }); if (window.innerWidth < 900) document.getElementById("cr-ficha").scrollIntoView({ behavior: "smooth" }); }
+      else if (t.hasAttribute("data-pg")) { PAG = +t.getAttribute("data-pg"); desenhaTabela(); document.getElementById("cr-tab").scrollIntoView({ block: "start", behavior: "smooth" }); }
+      else if (t.hasAttribute("data-ord")) { var k = t.getAttribute("data-ord"); ORDEM = ORDEM.k === k ? { k: k, d: -ORDEM.d } : { k: k, d: k === "qx" || k === "va" || k === "df" ? -1 : 1 }; ordena(); PAG = 0; desenhaTabela(); }
+      else if (t.hasAttribute("data-mm")) { MODO_MAPA = t.getAttribute("data-mm"); Array.prototype.forEach.call(document.querySelectorAll(P + "[data-mm]"), function (b) { b.setAttribute("aria-pressed", String(b === t)); }); document.getElementById("cr-metw").hidden = MODO_MAPA !== "mun"; desenhaMapa(); }
+      else if (t.hasAttribute("data-gf")) { GRAF_FIN = t.getAttribute("data-gf"); Array.prototype.forEach.call(document.querySelectorAll(P + "[data-gf]"), function (b) { b.setAttribute("aria-pressed", String(b === t)); }); graficos(); }
+      else if (t.hasAttribute("data-lfg")) { var g = t.getAttribute("data-lfg"); if (F.fg[g]) delete F.fg[g]; else F.fg[g] = 1; if (Object.keys(F.fg).length === ORD_FG.length) F.fg = {}; aplica(); }
+      else if (t.hasAttribute("data-fm")) { F.m = t.getAttribute("data-fm"); sincronizaControles(); aplica(); }
+      else if (t.hasAttribute("data-limpa")) limpa();
+      else if (t.id === "cr-lmin") { var d = LEGM.getContainer(); d.classList.toggle("min"); legendaPts(); }
+    });
+    document.getElementById("cr-met").addEventListener("change", function (e) { MET_MUN = e.target.value; desenhaMapa(); });
+    document.getElementById("cr-pp").addEventListener("change", function (e) { POR_PAG = +e.target.value; PAG = 0; desenhaTabela(); });
+  }
+  function limpa() { F = { q: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" }; sincronizaControles(); aplica(); }
+
+  function inicia() {
+    monta();
+    var msg = document.getElementById("cr-msg");
+    if (window.INEMA && INEMA.carregando) INEMA.carregando(msg, "Carregando o cadastro de usuários de água (cerca de 30 mil registros)…");
+    else msg.innerHTML = "<p>Carregando o cadastro…</p>";
+    carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
+    var pl = window.L ? Promise.resolve() : carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js").catch(function () { /* segue sem mapa */ });
+    Promise.all([baseDados().then(function (b) { return json(b + "ceurh/usuarios.json"); }), pl]).then(function (r) {
+      D = r[0]; C = D.colunas; DIC = D.dic; N = D.n;
+      IN_LANC = DIC["in"].indexOf("Lançamento");
+      SITV = new Array(N); for (var i = 0; i < N; i++) { SITV[i] = sitDe(i); IDX_ID[C.id[i]] = i; }
+      msg.innerHTML = ""; document.getElementById("cr-corpo").hidden = false;
+      var g = D.gerado_em ? new Date(D.gerado_em) : null;
+      document.getElementById("cr-at").innerHTML = "<i></i>Dados da ANA lidos em " + (g ? g.toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) : "–");
+      preencheFiltros();
+      var uid = leUrl(); sincronizaControles();
+      iniciaMapa(); eventos(); sobre();
+      aplica();
+      if (uid && IDX_ID[uid] != null) abre(IDX_ID[uid], true);
+    }).catch(function (e) {
+      if (window.INEMA && INEMA.erro) INEMA.erro(msg, "Não foi possível carregar o cadastro agora (" + (e && e.message || e) + ").", function () { location.reload(); });
+      else msg.innerHTML = "<p>Não foi possível carregar o cadastro agora. Tente novamente em alguns minutos.</p>";
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", inicia); else inicia();
+})();
