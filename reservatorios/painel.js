@@ -13,6 +13,9 @@
   RAIZ.setAttribute("data-montado", "1");
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba", CDN = "https://cdn.jsdelivr.net/gh/" + REPO;
   var BASE = CDN + "@main/";
+  // arquivos do código (curvas dos operadores, referências): mesmo commit deste script
+  var SRC = (document.currentScript && document.currentScript.src) || "";
+  var CODE = window.INEMA_RES_CODIGO || (/reservatorios\/painel\.js/.test(SRC) ? SRC.replace(/reservatorios\/painel\.js.*$/, "") : BASE);
   var TESTE = window.INEMA_RES_BASE || null;
   var CAM = window.INEMA_RES_CAMADAS || (CDN + "@main/estacoes/camadas/");
   var RAMO = "dados-reservatorios";
@@ -76,7 +79,20 @@
     P + ".rs-frase{font-size:.9em;margin:6px 0}" +
     P + ".rs-gctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 4px;font-size:.88em}" + P + ".rs-gctl label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}" +
     P + ".rs-gctl input{width:18px;height:18px;accent-color:var(--az)}" +
-    P + ".rs-graf svg{display:block;width:100%;height:auto}" + P + ".rs-leg-g{font-size:.8em;color:var(--tx2);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}" +
+    P + ".rs-svgw>svg{display:block;width:100%;height:auto;touch-action:pan-y}" + P + ".rs-graf svg.rs-am{display:inline-block;width:24px;height:10px;vertical-align:-1px;margin-right:5px}" + P + ".rs-svgw>svg:focus-visible{outline:3px solid #0b2f55;outline-offset:2px}" +
+    P + ".rs-svgw{position:relative}" +
+    P + ".rs-dica{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid #9aa7b4;border-radius:8px;padding:6px 9px;font-size:.82em;line-height:1.4;box-shadow:0 2px 10px rgba(16,24,40,.18);white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums}" +
+    P + ".rs-dica b{display:block;color:var(--tx)}" + P + ".rs-dica small{color:var(--tx2)}" +
+    P + ".rs-gbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:6px 0 0}" +
+    P + ".rs-gacoes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}" + P + ".rs-gctl .rs-lab{margin-right:-4px}" +
+    P + ".rs-leit{background:var(--fd);border-radius:8px;padding:5px 9px;font-size:.84em;line-height:1.4;margin:4px 0 0;font-variant-numeric:tabular-nums;min-height:2.6em}" + P + ".rs-leit b{color:var(--tx)}" +
+    "html:has(dialog.rs-dlg[open]){overflow:hidden}" + "@media (max-width:600px){" + P + ".rs-dlg-xt{display:none}" + P + ".rs-dlg-h h3{font-size:1em}" + P + ".rs-dlg-c{padding:10px}}" +
+    P + ".rs-ibt,.rs-ibt.inema-bt-dl{border:1px solid #9aa7b4!important;background:#fff!important;color:var(--tx)!important;border-radius:10px!important;min-height:36px;padding:5px 12px!important;font-size:14px!important;font-weight:600!important;white-space:nowrap}" + P + ".rs-ibt:hover{background:var(--fd)}" +
+    P + ".rs-refs{font-size:.8em;color:var(--tx2);margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 14px}" + P + ".rs-refs b{flex:1 1 100%;color:var(--tx)}" +
+    P + ".rs-refs i{display:inline-block;width:20px;height:0;vertical-align:3px;margin-right:5px}" +
+    P + "dialog.rs-dlg{border:0;border-radius:14px;padding:0;width:min(1440px,96vw);max-width:96vw;max-height:94vh;box-shadow:0 12px 40px rgba(0,0,0,.35);color:var(--tx)}" +
+    P + "dialog.rs-dlg::backdrop{background:rgba(23,33,43,.6)}" + P + ".rs-dlg-c{padding:12px 18px 16px;max-height:94vh;overflow:auto}" +
+    P + ".rs-dlg-h{display:flex;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:-12px;background:#fff;padding:4px 0;z-index:6}" + P + ".rs-dlg-h h3{margin:0;font-size:1.15em}" + P + ".rs-leg-g{font-size:.8em;color:var(--tx2);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}" +
     P + ".rs-leg-g i{display:inline-block;width:18px;height:10px;vertical-align:-1px;margin-right:4px;border-radius:2px}" +
     P + ".rs-prev{background:var(--fd);border-radius:10px;padding:8px 10px;font-size:.88em;margin:8px 0}" + P + ".rs-prev b{color:var(--tx)}" +
     P + ".rs-prev table{border-collapse:collapse;margin:6px 0 0;font-size:.95em}" + P + ".rs-prev td," + P + ".rs-prev th{padding:2px 8px 2px 0;text-align:left;font-variant-numeric:tabular-nums}" +
@@ -147,13 +163,13 @@
   var FMT = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   function dh(d) { return FMT.format(d).replace(",", " às"); }
   function dias(n) { return n + (n === 1 ? " dia" : " dias"); }
-  function anun(t) { var a = document.getElementById("rs-anun"); if (a) { a.textContent = ""; setTimeout(function () { a.textContent = t; }, 50); } }
+  function anun(t) { var dl = document.getElementById("rs-dlg"), a = dl && dl.open ? document.getElementById("rs-anun-d") : document.getElementById("rs-anun"); if (a) { a.textContent = ""; setTimeout(function () { a.textContent = t; }, 50); } }
   function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function rpgaCurta(n) { return String(n || "").replace(/^RPGA d[aeo]s? /, ""); }
 
   // ------------------------------------------------------------------ estado
   var D = null, R = [], IDX = {}, SER = {}, mapa = null, MARC = {}, LEG = null;
-  var S = { q: "", rpga: "", fx: "", cor: "vol", sel: null, per: "12m", faixa: true, anos: true, ord: "pct", desc: false };
+  var S = { q: "", rpga: "", fx: "", cor: "vol", sel: null, per: "12m", faixa: true, anos: true, refs: true, un: "pct", ord: "pct", desc: false };
   var PREV_OK = true;   // previsão só se a rodada tiver até 2 dias
 
   function pctPrin(x) { return x.u ? x.u.pct : null; }
@@ -168,7 +184,7 @@
       "<span class='rs-at' id='rs-at' role='status'><i></i>Carregando…</span></div>" +
       "<div id='rs-banner'></div>" +
       "<div class='rs-sits' id='rs-sits' role='group' aria-label='Açudes do SAR por faixa de volume (clique para filtrar)'></div>" +
-      "<p class='rs-capt'>Contagem dos açudes do SAR/ANA com leitura nos últimos 7 dias, por faixa de volume em % da capacidade (volume total). Sobradinho, Itaparica e Pedra do Cavalo (ONS, % do volume útil) ficam à parte.</p>" +
+      "<p class='rs-capt'>Contagem dos açudes do SAR/ANA com leitura nos últimos 7 dias, por faixa de volume em % da capacidade de referência (o volume máximo operacional pela curva do operador, quando há; senão, a capacidade do SAR). Sobradinho, Itaparica e Pedra do Cavalo (ONS, % do volume útil) ficam à parte.</p>" +
       "<div class='rs-kpis' id='rs-kpis'></div>" +
       "<div class='rs-ctl'><label class='rs-sr' for='rs-q'>Buscar reservatório, rio ou município</label><input type='search' id='rs-q' placeholder='Buscar reservatório, rio ou município'>" +
       "<label class='rs-sr' for='rs-rpga'>RPGA</label><select id='rs-rpga'><option value=''>Todas as RPGA</option></select>" +
@@ -180,7 +196,7 @@
       "<div class='rs-sr' id='rs-anun' aria-live='polite'></div>" +
       "<div class='rs-card' id='rs-tabela' tabindex='-1'><div class='rs-exp'><span class='rs-cnt' id='rs-cnt'></span>" +
       "<button type='button' class='rs-btn' id='rs-limpa' hidden>Limpar filtros</button><span class='rs-lab'>Baixar dados:</span>" +
-      "<button type='button' class='rs-btn' id='rs-csv'>⤓ CSV da tabela</button></div><div class='rs-tabw' id='rs-tabw'></div>" +
+      "<button type='button' class='rs-btn' id='rs-csv'>⤓ CSV da tabela</button><button type='button' class='rs-btn' id='rs-mpng'>⤓ Mapa (PNG)</button></div><div class='rs-tabw' id='rs-tabw'></div>" +
       "<p class='rs-nota' style='padding:0 12px 10px'>Volume: % da capacidade (volume total) nos açudes do SAR/ANA; % do volume útil nos reservatórios do ONS. " +
       "Linhas em cinza: sem leitura nos últimos 7 dias (o valor é a última leitura disponível e não entra nas contagens por faixa). " +
       "p.p. = pontos percentuais. <abbr title='hectômetro cúbico = 1 bilhão de litros'>hm³</abbr> = hectômetro cúbico (1 bilhão de litros).</p></div>" +
@@ -294,8 +310,8 @@
         cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "rsLim", interactive: false, fill: false }, est)));
       });
     }
-    json(CAM + "rpga.json").then(function (c) { compacto(c, rp, { color: "#4a5a6a", weight: 1.1, opacity: .7, dashArray: "4 3" }); }).catch(function () { /* sem camada */ });
-    json(CAM + "limite.json").then(function (c) { compacto(c, lim, { color: "#17212b", weight: 1.6, opacity: .8 }); }).catch(function () { /* sem camada */ });
+    json(CAM + "rpga.json").then(function (c) { CAMC.rp = c; compacto(c, rp, { color: "#4a5a6a", weight: 1.1, opacity: .7, dashArray: "4 3" }); }).catch(function () { /* sem camada */ });
+    json(CAM + "limite.json").then(function (c) { CAMC.lim = c; compacto(c, lim, { color: "#17212b", weight: 1.6, opacity: .8 }); }).catch(function () { /* sem camada */ });
     L.control.layers(fundos, { "RPGA (regiões de gestão das águas)": rp, "Limite da Bahia": lim }, { collapsed: true, position: "topright" }).addTo(mapa);
     var pts = R.filter(function (x) { return x.lat != null; });
     var lim0 = L.latLngBounds(pts.map(function (x) { return [x.lat, x.lon]; })).pad(.08);
@@ -308,6 +324,13 @@
       d.firstChild.onclick = function (ev) { ev.preventDefault(); enquadra(); };
       return d; } });
     new Centro().addTo(mapa);
+    var Exp = L.Control.extend({ options: { position: "topright" }, onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar");
+      d.innerHTML = "<a href='#' role='button' title='Baixar o mapa em PNG' aria-label='Baixar o mapa em PNG' style='font-size:15px;line-height:30px;font-weight:700'>⤓</a>";
+      L.DomEvent.disableClickPropagation(d);
+      d.firstChild.onclick = function (ev) { ev.preventDefault(); mapaPng(); };
+      return d; } });
+    new Exp().addTo(mapa);
     var Leg = L.Control.extend({ options: { position: "bottomleft" }, onAdd: function () {
       var d = L.DomUtil.create("div", "leaflet-control rs-leg" + (window.innerWidth < 600 ? " min" : ""));
       L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
@@ -420,17 +443,19 @@
   function badge(c, txt) { return "<span class='rs-badge' style='background:" + c.c + ";color:" + c.t + "'>" + txt + "</span>"; }
   function ficha(x) {
     var el = document.getElementById("rs-ficha"), u = x.u || {}, ons = x.fonte === "ONS", p = pctPrin(x);
-    var meta = [x.rio, x.municipio, x.rpga, "fonte: " + (ons ? "ONS" : "SAR/ANA"), "capacidade " + hm3(x.capacidade_hm3) + " hm³"];
+    var meta = [x.rio, x.municipio, x.rpga, "fonte: " + (ons ? "ONS" : "SAR/ANA"), x.vol_util_curva ? "volume útil entre ≈ " + hm3(x.vol_util_curva[0]) + " e " + hm3(x.vol_util_curva[1]) + " hm³ (curva da CERB)" : (x.curva ? "100% = " : "capacidade ") + hm3(x.capacidade_hm3) + " hm³"];
     if (x.finalidade) meta.push("uso: " + x.finalidade); if (x.operador) meta.push("operador: " + x.operador);
     var h = "<h3 id='rs-ft' tabindex='-1'>" + esc(x.nome) + "</h3><div class='rs-meta'>" + meta.filter(Boolean).map(esc).join(" · ") + "</div>";
     if (!x.u) { el.innerHTML = h + "<p>Este reservatório ainda não tem leituras no SAR/ANA.</p>"; return; }
     if (x.est === "atual" || x.est === "defasado") h += badge(FX[x.fx] || SEM, FX[x.fx] ? FX[x.fx].r + " · " + FX[x.fx].n.toLowerCase() : "–");
     h += badge(velho(x) ? { c: "#eef1f4", t: "#17212b" } : { c: "#e8f1fa", t: "#0b4f8a" }, (velho(x) ? "⏱ Última leitura em " : "Leitura de ") + dBRa(u.d) + " (" + dias(x.idade) + ")");
-    if (p > 100) h += badge({ c: "#fff6dd", t: "#5c4400" }, "Acima da capacidade nominal (vertendo ou capacidade desatualizada)");
+    if (p > 100) { var c100 = x.curva && x.curva.cota100, fg = x.cod === "12354" || x.cod === "12189";
+      h += badge({ c: "#fff6dd", t: "#5c4400" }, ons ? (x.cod === "PGUCV" ? "Acima do volume útil: ocupando o volume de espera para cheias" : "Acima do volume útil") :
+        fg ? "Nível acima da referência, retido pelas fusegates (não é vertimento)" : c100 && u.cota > c100 ? "Vertendo: lâmina de " + nf((u.cota - c100) * 100, 0) + " cm acima de " + nf(c100, 2) + " m" : "Acima da capacidade de referência (vertendo ou capacidade desatualizada)"); }
     if (x.est === "parado") h += "<p class='rs-nota'>Sem medição recente: o valor é a última leitura enviada ao SAR. Este reservatório fica fora das contagens e das somas.</p>";
     var c = [];
-    c.push(["<b>" + nf(p, 1) + "%</b>", ons ? "% do volume útil (ONS) em " + dBR(u.d) : "% da capacidade (volume total) em " + dBR(u.d)]);
-    c.push(["<b>" + hm3(u.vol) + " hm³</b>", ons ? "volume total armazenado (calculado" + (u.pcap != null ? "; " + nf(u.pcap, 0) + "% da capacidade" : "") + ")" : "volume armazenado"]);
+    c.push(["<b>" + nf(p, 1) + "%</b>", ons ? "% do volume útil (ONS) em " + dBR(u.d) : (unidadeX(x) + " em ") + dBR(u.d)]);
+    c.push(["<b>" + hm3(u.vol) + " hm³</b>", ons ? (x.curva ? "volume total armazenado (curva da " + esc(x.curva.dono) + " na cota do ONS)" : "volume total armazenado (calculado" + (u.pcap != null ? "; " + nf(u.pcap, 0) + "% da capacidade" : "") + ")") : "volume armazenado" + (x.curva ? " (curva do operador)" : "")]);
     c.push(["<b>" + (u.cota != null ? nf(u.cota, 2) + " m" : "–") + "</b>", "cota (nível da água)"]);
     var vt = function (o, n) {
       if (!o || o.lacuna) return ["<b>–</b>", "variação em " + n + " dias (sem leitura perto de " + n + " dias atrás)"];
@@ -445,20 +470,18 @@
       h += "<p class='rs-frase'>Em " + dBR(u.d) + " dos anos anteriores (" + m.ini + "–" + m.fim + ", " + m.n + " anos com leitura), o volume ficou entre <b>" + nf(m.min, 0) + "%</b> (" + m.amin + ") e <b>" + nf(m.max, 0) + "%</b> (" + m.amax + "), com mediana de " + nf(m.med, 0) + "%." +
         (m.pctl != null ? " O volume atual é maior ou igual ao de <b>" + m.pctl + "%</b> desses anos." : m.n < 10 ? " (Com menos de 10 anos, não calculamos a posição do volume atual entre eles.)" : "") + "</p>";
     }
-    h += "<div class='rs-seg' id='rs-per' role='group' aria-label='Período do gráfico' style='margin:6px 0 0'>" +
-      [["3m", "3 meses"], ["12m", "12 meses"], ["5a", "5 anos"], ["tudo", "Tudo"]].map(function (b) { return "<button type='button' data-p='" + b[0] + "' aria-pressed='" + (S.per === b[0]) + "'>" + b[1] + "</button>"; }).join("") + "</div>" +
-      "<div class='rs-gctl'>" + (x.prev && PREV_OK ? "<label><input type='checkbox' id='rs-gfx'" + (S.faixa ? " checked" : "") + "> Faixa provável</label>" : "") +
-      "<label><input type='checkbox' id='rs-gan'" + (S.anos ? " checked" : "") + "> Anos anteriores</label></div>" +
-      "<div class='rs-graf' id='rs-graf'><p class='rs-nota'>Carregando a série…</p></div>";
+    if (x.curva) {
+      var vs = u.vol_sar, dif = vs != null && u.vol ? Math.abs(u.vol - vs) / u.vol : 0;
+      h += "<p class='rs-nota'>Volume calculado pela cota lida, com a curva cota–volume do operador (" + esc(x.curva.dono || "") + ")" + (ons ? " na cota do ONS; o % é o do volume útil do ONS" : "; 100% = " + esc((x.curva.cap_ref || "").replace(/ \(COCSB\/INEMA\)$/, "")) + " (" + hm3(x.capacidade_hm3) + " hm³)") + "." + (x.curva.aviso ? " Atenção: " + esc(x.curva.aviso) + "." : "") + (x.curva.nota ? " " + esc(x.curva.nota) : "") +
+        (dif > .01 ? " Pela curva do SAR/ANA, seriam " + hm3(vs) + " hm³" + (x.cap_sar ? " de " + hm3(x.cap_sar) + " hm³" : "") + "." : "") + (u.sem_cota ? " Esta leitura veio sem cota no SAR: a cota foi estimada pelo volume do SAR." : "") + "</p>";
+    } else if (REFS[x.cod] && REFS[x.cod].aviso) h += "<p class='rs-nota'>Atenção: " + esc(REFS[x.cod].aviso) + ".</p>";
+    h += "<div class='rs-graf' id='rs-graf'><p class='rs-nota'>Carregando a série…</p></div>";
     h += blocoPrev(x) + blocoChuva(x);
     h += "<div class='rs-acoes'><button type='button' class='rs-btn' id='rs-csvs'>⤓ CSV da série</button><button type='button' class='rs-btn' id='rs-link'>Copiar link deste reservatório</button>" +
       (ons ? "<a class='rs-btn' href='https://www.ons.org.br/paginas/energia-agora/reservatorios' target='_blank' rel='noopener'>Ver no ONS ↗</a>" : "<a class='rs-btn' href='https://www.ana.gov.br/sar/' target='_blank' rel='noopener'>Ver no SAR/ANA ↗</a>") +
       (x.cod === "SFSOBR" || x.cod === "PGUCV" || x.cod === "SFLGON" ? "<a class='rs-btn' href='" + RIOS_URL + "' >Estações a jusante no painel Rios →</a>" : "") + "</div>";
     el.innerHTML = h;
     el.scrollTop = 0;
-    el.querySelectorAll("#rs-per button").forEach(function (b) { b.onclick = function () { S.per = b.getAttribute("data-p"); el.querySelectorAll("#rs-per button").forEach(function (o) { o.setAttribute("aria-pressed", o === b); }); grafico(x); }; });
-    var gfx = el.querySelector("#rs-gfx"); if (gfx) gfx.onchange = function () { S.faixa = gfx.checked; grafico(x); };
-    el.querySelector("#rs-gan").onchange = function () { S.anos = this.checked; grafico(x); };
     el.querySelector("#rs-csvs").onclick = function () { csvSerie(x); };
     el.querySelector("#rs-link").onclick = function () {
       var b = this, link = location.href;
@@ -504,109 +527,472 @@
   }
 
   // ------------------------------------------------------------------ série e gráfico
+  // curvas cota–volume dos operadores e referências da COCSB/INEMA: arquivos do código (mesmo commit deste script)
+  var AUX = null, CURV = {}, REFS = {}, REF_FONTE = "";
+  function aux() {
+    return AUX || (AUX = Promise.all([
+      json(CODE + "reservatorios/curvas_donos.json").catch(function () { return {}; }),
+      json(CODE + "reservatorios/referencias.json").catch(function () { return {}; })
+    ]).then(function (r) { CURV = r[0].curvas || {}; REFS = r[1].reservatorios || {}; REF_FONTE = r[1].fonte || ""; }));
+  }
+  function naCurva(c, cota) {
+    var p = c.pts; if (cota == null || cota <= 0 || cota < p[0][0] - 3 || cota > (c.cota100 || p[p.length - 1][0]) + 4) return null;
+    if (cota <= p[0][0]) return p[0][1];
+    for (var i = 1; i < p.length; i++) if (p[i][0] >= cota || i === p.length - 1) { var a = p[i - 1], b = p[i]; return b[0] > a[0] ? Math.max(0, a[1] + (b[1] - a[1]) * (cota - a[0]) / (b[0] - a[0])) : b[1]; }
+    return null;
+  }
+  // pontos da série: [data, %, hm³, cota, 1 se o volume é o do SAR (dia sem cota válida)]
   function serie(x) {
     if (SER[x.cod]) return Promise.resolve(SER[x.cod]);
-    return dadosJ(RAMO, "reservatorios/serie/" + x.cod + ".json").then(function (j) {
-      var ip = j.campos.indexOf("pct"), M = {}, pts = [];
-      j.s.forEach(function (l) { if (l[ip] != null) pts.push([l[0], l[ip]]); });
+    return Promise.all([dadosJ(RAMO, "reservatorios/serie/" + x.cod + ".json"), aux()]).then(function (r) {
+      var j = r[0], cv = CURV[x.cod], ip = j.campos.indexOf("pct"), iv = j.campos.indexOf("vol"), ic = j.campos.indexOf("cota");
+      var ons = x.fonte === "ONS", cap = x.capacidade_hm3, vu = x.volume_util_hm3, vm = x.volume_morto_hm3, pts = [];
+      // mesma regra do robô: cota isolada (digitação) sai; dia sem cota usa a cota do volume do SAR (relação do próprio SAR)
+      var ruins = {}, rel = [];
+      if (cv && !ons) {
+        var xs = j.s.filter(function (l) { return l[ic] > 0; });
+        for (var i = 1; i < xs.length - 1; i++) {
+          var a = xs[i - 1], b = xs[i], c = xs[i + 1];
+          if ((dt(b[0]) - dt(a[0])) / 864e5 <= 62 && (dt(c[0]) - dt(b[0])) / 864e5 <= 62 && Math.abs(a[ic] - c[ic]) < 1 && Math.abs(b[ic] - a[ic]) > 1.5 && Math.abs(b[ic] - c[ic]) > 1.5) ruins[b[0]] = 1;
+        }
+        j.s.forEach(function (l) { if (!ruins[l[0]] && l[ic] > 0 && l[iv] > 0 && naCurva(cv, l[ic]) != null) rel.push([l[iv], l[ic]]); });
+        rel.sort(function (a, b) { return a[0] - b[0]; });
+      }
+      j.s.forEach(function (l) {
+        var cota = ic >= 0 && l[ic] > 0 ? l[ic] : null, p = ip >= 0 ? l[ip] : null, v = null, sar = 0;
+        if (ons) {
+          if (p == null) return;
+          v = cv ? naCurva(cv, cota) : (vu && vm != null ? vm + p / 100 * vu : null);
+        } else if (cv) {
+          if (ruins[l[0]]) return;
+          if (cota != null) v = naCurva(cv, cota);
+          else if (l[iv] > 0 && rel.length > 20) {
+            var vs = l[iv], k = 0; while (k < rel.length && rel[k][0] < vs) k++;
+            if (k > 0 && k < rel.length) { var r0 = rel[k - 1], r1 = rel[k]; cota = r1[0] > r0[0] ? r0[1] + (r1[1] - r0[1]) * (vs - r0[0]) / (r1[0] - r0[0]) : r0[1]; v = naCurva(cv, cota); sar = 1; }
+          }
+          if (v == null) return;
+          p = 100 * v / cap;
+        } else {
+          if (p == null) return;
+          v = iv >= 0 ? l[iv] : null;
+        }
+        pts.push([l[0], p, v, cota, sar]);
+      });
       // tira leituras isoladas que fogem das vizinhas (mesma regra do robô: erro de digitação no SAR)
       pts = pts.filter(function (p, i) {
         if (i === 0 || i === pts.length - 1) return true;
         var a = pts[i - 1], b = pts[i + 1], da = (dt(p[0]) - dt(a[0])) / 864e5, db = (dt(b[0]) - dt(p[0])) / 864e5;
         return !(da <= 5 && db <= 5 && Math.abs(a[1] - b[1]) < 5 && Math.abs(p[1] - a[1]) > 10 && Math.abs(p[1] - b[1]) > 10 && (p[1] - a[1]) * (p[1] - b[1]) > 0);
       });
-      pts.forEach(function (p) { M[p[0]] = p[1]; });
-      SER[x.cod] = { j: j, M: M, pts: pts }; return SER[x.cod];
+      var M = {}, nv = 0; pts.forEach(function (p) { M[p[0]] = p; if (p[2] != null) nv++; });
+      // % → hm³ (faixa provável, referências): exata no SAR (volume = % × capacidade) e com volume útil/morto do ONS;
+      // em Pedra do Cavalo (volume pela curva da CERB, % do ONS), reta ajustada aos pares da série
+      var p2v = null, v2p = null;
+      if (!ons) { p2v = function (p) { return p / 100 * cap; }; v2p = function (v) { return 100 * v / cap; }; }
+      else if (!cv && vu && vm != null) { p2v = function (p) { return vm + p / 100 * vu; }; v2p = function (v) { return 100 * (v - vm) / vu; }; }
+      else if (nv > 30) {
+        var n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+        pts.forEach(function (q) { if (q[2] != null) { n++; sx += q[1]; sy += q[2]; sxx += q[1] * q[1]; sxy += q[1] * q[2]; } });
+        var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n;
+        if (b > 0) { p2v = function (p) { return a + b * p; }; v2p = function (v) { return (v - a) / b; }; }
+      }
+      SER[x.cod] = { j: j, M: M, pts: pts, temVol: nv > pts.length / 2, p2v: p2v, v2p: v2p, curva: cv || null };
+      return SER[x.cod];
     });
   }
   function perto(M, d, tol) { for (var k = 0; k <= tol; k++) { var a = M[iso(new Date(d - k * 864e5))]; if (a != null) return a; if (k) { a = M[iso(new Date(+d + k * 864e5))]; if (a != null) return a; } } return null; }
   function anoMenos(d, k) { var x = new Date(d); x.setUTCFullYear(x.getUTCFullYear() - k); return x; }
   function mediana(a) { a = a.slice().sort(function (p, q) { return p - q; }); var n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; }
-  function grafico(x) {
-    var g = document.getElementById("rs-graf"), s = SER[x.cod]; if (!g || !s) return;
-    var pts = s.pts; if (!pts.length) { g.innerHTML = "<p class='rs-nota'>Sem série.</p>"; return; }
+  function passoBom(r) { var e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
+  function casasDe(st) { return st >= 1 ? 0 : st >= .1 ? 1 : 2; }
+  function vfmt(v) { return v == null ? "–" : nf(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2); }
+
+  // referências (COCSB/INEMA): cor, traço e rótulo curto (cores com contraste ≥ 4,5:1 no branco; sem rosa/roxo)
+  var REFE = {
+    vmax: ["#3b4754", "8 3", "Máx. operacional"], vmax_fg: ["#3b4754", "2 2", "Máx. com fusegate"], maxmax: ["#3b4754", "10 3 2 3", "Máx. maximorum"],
+    a1: ["#8a5a00", "6 3", "Alerta 1"], a2: ["#b4500f", "3 3", "Alerta 2"], a3: ["#9b2c14", "", "Alerta 3"], ana: ["#7a2a00", "1.5 2.5", "Alerta (ANA)"],
+    vmin_df: ["#5a6672", "1.5 2.5", "Mín. descarga de fundo"], vmin: ["#5a6672", "1.5 2.5", "Volume mínimo"], vmin_comp: ["#5a6672", "1.5 2.5", "Mín. comportas"],
+    adufa_inf: ["#5a6672", "5 2 1 2", "Adufa inferior"], cmin: ["#5a6672", "4 3", "Cota mín. operacional"]
+  };
+  function refsDe(x, s) {
+    var rf = REFS[x.cod]; if (!rf || !rf.refs) return [];
+    var out = [];
+    rf.refs.forEach(function (r) {
+      var e = REFE[r.k] || ["#5a6672", "4 2", r.n], h = /\(([^)]+)\)\s*$/.exec(r.n);
+      var o = { k: r.k, n: r.n, cur: e[2] + (h && /^a\d$/.test(r.k) ? " (" + h[1] + ")" : ""), cor: e[0], tr: e[1], v: r.v, cota: r.cota, pct: r.v != null && s.v2p ? s.v2p(r.v) : null };
+      // mesma linha (volumes iguais, ex.: cota mínima operacional = descarga de fundo): um item só
+      var ig = out.filter(function (q) { return (q.v != null && o.v != null && Math.abs(q.v - o.v) <= .005 * Math.max(q.v, o.v, .01)) || (q.cota != null && o.cota != null && Math.abs(q.cota - o.cota) < .05); })[0];
+      if (ig) { ig.n += " = " + o.n.charAt(0).toLowerCase() + o.n.slice(1); ig.cur += " = " + o.cur.charAt(0).toLowerCase() + o.cur.slice(1); if (ig.cota == null) ig.cota = o.cota; return; }
+      out.push(o);
+    });
+    return out;
+  }
+  var CAPT = { vmax_inf: "% do volume máximo operacional", cmax: "% do volume na cota máxima operacional", soleira: "% do volume na soleira do sangradouro", sar: "% da capacidade do SAR/ANA" };
+  function unidadeX(x) { return x.fonte === "ONS" ? "% do volume útil" : x.curva ? (CAPT[x.curva.cap_tipo] || "% da capacidade de referência") : "% da capacidade (volume total)"; }
+  function unidadeP(x) { return unidadeX(x); }
+  function suaviza(b) {   // média móvel de 3 pontos na faixa dos anos anteriores (a amostra de anos muda de um dia para outro)
+    return b.map(function (q, i) {
+      var a = b.slice(Math.max(0, i - 1), i + 2), m = function (j) { return a.reduce(function (s, r) { return s + r[j]; }, 0) / a.length; };
+      return [q[0], m(1), m(2), m(3), q[4]];
+    });
+  }
+
+  function figura(x, opc) {
+    var s = SER[x.cod], pts = s.pts, ons = x.fonte === "ONS", F = opc.fs || 1;
+    var fz = function (v) { return (v * F).toFixed(1); };
+    var modo = s.temVol ? S.un : "pct", ambos = modo === "ambos" && !!s.p2v, c0 = modo === "vol" ? "vol" : "pct";
+    var IX = { pct: 1, vol: 2 }, unP = unidadeP(x, s);
     var tEnd = dt(pts[pts.length - 1][0]), meses = { "3m": 3, "12m": 12, "5a": 60, tudo: 0 }[S.per];
     var t0 = meses ? new Date(Date.UTC(tEnd.getUTCFullYear(), tEnd.getUTCMonth() - meses, tEnd.getUTCDate())) : dt(pts[0][0]);
     var curto = S.per === "3m" || S.per === "12m";
     var comPrev = curto && S.faixa && PREV_OK && x.prev && x.prev.length;
     var tMax = comPrev ? dt(x.prev[x.prev.length - 1].d) : tEnd;
     var vis = pts.filter(function (p) { var d = dt(p[0]); return d >= t0 && d <= tEnd; });
-    var passo = Math.max(1, Math.ceil(vis.length / 900));
+    var passo = Math.max(1, Math.ceil(vis.length / (opc.W > 700 ? 1400 : 900)));
     if (passo > 1) vis = vis.filter(function (p, i) { return i % passo === 0 || i === vis.length - 1; });
     // anos anteriores (mínimo–máximo e mediana do mesmo dia), só nos períodos curtos
-    var banda = [];
+    var banda = { pct: [], vol: [] };
     if (curto && S.anos) {
       var y0 = dt(pts[0][0]).getUTCFullYear(), passoB = S.per === "3m" ? 2 : 5;
       for (var t = +t0; t <= +tMax; t += passoB * 864e5) {
-        var vs = [];
-        for (var k = 1; k <= tEnd.getUTCFullYear() - y0 + 1; k++) { var d = anoMenos(t, k); if (d.getUTCFullYear() < y0) break; if (+d > +tEnd - 300 * 864e5) continue; var v = perto(s.M, d, 3); if (v != null) vs.push(v); }
-        if (vs.length >= 3) banda.push([t, Math.min.apply(null, vs), mediana(vs), Math.max.apply(null, vs), vs.length]);
+        var vs = { pct: [], vol: [] };
+        for (var k = 1; k <= tEnd.getUTCFullYear() - y0 + 1; k++) {
+          var d = anoMenos(t, k); if (d.getUTCFullYear() < y0) break; if (+d > +tEnd - 300 * 864e5) continue;
+          var q = perto(s.M, d, 3); if (q) { vs.pct.push(q[1]); if (q[2] != null) vs.vol.push(q[2]); }
+        }
+        ["pct", "vol"].forEach(function (c) { var a = vs[c]; if (a.length >= 3) banda[c].push([t, Math.min.apply(null, a), mediana(a), Math.max.apply(null, a), a.length]); });
       }
+      banda.pct = suaviza(banda.pct); banda.vol = suaviza(banda.vol);
     }
-    var W = Math.round(Math.max(330, Math.min(620, g.clientWidth || 560))), H = W < 450 ? 230 : 250, ml = 40, mr = 10, mt = 14, mb = 28;   // 1 px do SVG ≈ 1 px da tela (rótulos legíveis no celular)
-    var vmax = 100;
-    vis.forEach(function (p) { vmax = Math.max(vmax, p[1]); }); banda.forEach(function (b) { vmax = Math.max(vmax, b[3]); });
-    if (comPrev) x.prev.forEach(function (r) { vmax = Math.max(vmax, r.p90); });
-    vmax = Math.ceil(vmax / 10) * 10;
-    var X = function (t) { return ml + (W - ml - mr) * (t - t0) / Math.max(1, tMax - t0); }, Y = function (v) { return mt + (H - mt - mb) * (1 - v / vmax); };
+    var prevV = function (p, c) { return c === "pct" ? p : (s.p2v ? s.p2v(p) : null); };
+    var refs = S.refs ? refsDe(x, s) : [];
+    var W = opc.W, alt = opc.hP, mt = opc.exp ? 70 : 12, mbX = Math.round(26 * F);
+    // escala (um só eixo de valores; em "os dois", o eixo da direita reescreve a mesma escala em hm³)
+    var ix = IX[c0], hi = 0, lo = Infinity, ref100 = c0 === "pct" ? 100 : (ons ? (s.p2v ? s.p2v(100) : null) : x.capacidade_hm3);
+    vis.forEach(function (p) { if (p[ix] != null) { hi = Math.max(hi, p[ix]); lo = Math.min(lo, p[ix]); } });
+    banda[c0].forEach(function (b) { hi = Math.max(hi, b[3]); lo = Math.min(lo, b[1]); });
+    if (comPrev) x.prev.forEach(function (r) { var a = prevV(r.p90, c0), b = prevV(r.p10, c0); if (a != null) { hi = Math.max(hi, a); lo = Math.min(lo, b); } });
+    var teto = Math.max(hi, ref100 || 0) * 1.15, rv = [];
+    if (ref100) hi = Math.max(hi, ref100);
+    refs.forEach(function (r) { var v = c0 === "pct" ? r.pct : r.v; if (v == null || v > teto) return; rv.push([r, v]); hi = Math.max(hi, v); lo = Math.min(lo, v); });
+    if (!isFinite(lo)) lo = 0;
+    var st = passoBom((hi || 1) / 5), top = Math.ceil(hi / st - 1e-9) * st, bot = 0;
+    if (c0 === "vol" && lo > .4 * top) { bot = Math.floor(lo * .97 / st) * st; st = passoBom((top - bot) / 5); bot = Math.floor(lo * .97 / st) * st; top = Math.ceil(hi / st - 1e-9) * st; }
+    if (c0 === "pct" && top < 100) top = 100;
+    var cs = casasDe(st), sufE = c0 === "pct" ? "%" : "";
+    var ticksY = []; for (var yv = bot; yv <= top + 1e-9; yv += st) ticksY.push(yv);
+    var cw = 6.6 * F, rotD = ambos ? ticksY.map(function (v) { return vfmt(s.p2v(v)); }) : [];
+    var ml = Math.max(40, 14 + cw * Math.max.apply(null, ticksY.map(function (v) { return (nf(v, cs) + sufE).length; })) + (c0 === "vol" || ambos ? 16 * F : 0));
+    var mr = ambos ? 12 + cw * Math.max.apply(null, rotD.map(function (t) { return t.length; })) + 16 * F : 12;
+    var X = function (tt) { return ml + (W - ml - mr) * (tt - t0) / Math.max(1, tMax - t0); };
+    var y1 = mt, y2 = mt + alt;
+    var Y = function (v) { return y1 + (y2 - y1) * (1 - (v - bot) / Math.max(1e-9, top - bot)); };
     var o = [];
-    for (var yv = 0; yv <= vmax; yv += vmax > 120 ? 25 : 20) o.push("<line x1='" + ml + "' x2='" + (W - mr) + "' y1='" + Y(yv) + "' y2='" + Y(yv) + "' stroke='#e4e9ee'/><text x='" + (ml - 6) + "' y='" + (Y(yv) + 4) + "' font-size='11' text-anchor='end' fill='#52606d'>" + yv + "%</text>");
-    if (vmax > 100) o.push("<line x1='" + ml + "' x2='" + (W - mr) + "' y1='" + Y(100) + "' y2='" + Y(100) + "' stroke='#8a96a3' stroke-dasharray='2 3'/>");
-    // marcas do eixo x
-    var ticks = [], dIni = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() + 1, 1));
-    var pm = S.per === "3m" ? 1 : S.per === "12m" ? 2 : S.per === "5a" ? 12 : Math.max(12, 12 * Math.ceil((tMax - t0) / 864e5 / 365 / 8));
-    if (pm >= 12) dIni = new Date(Date.UTC(t0.getUTCFullYear() + 1, 0, 1));
-    for (var tk = dIni; tk <= tMax; tk = new Date(Date.UTC(tk.getUTCFullYear(), tk.getUTCMonth() + pm, 1))) ticks.push(tk);
-    ticks.forEach(function (tk) { var xx = X(tk); o.push("<line x1='" + xx + "' x2='" + xx + "' y1='" + (H - mb) + "' y2='" + (H - mb + 4) + "' stroke='#9aa7b4'/><text x='" + xx + "' y='" + (H - 8) + "' font-size='11' text-anchor='middle' fill='#52606d'>" + (pm >= 12 ? tk.getUTCFullYear() : MES[tk.getUTCMonth()] + "/" + String(tk.getUTCFullYear()).slice(2)) + "</text>"); });
-    if (comPrev) o.push("<rect x='" + X(tEnd) + "' y='" + mt + "' width='" + (X(tMax) - X(tEnd)) + "' height='" + (H - mt - mb) + "' fill='#f4f7fa'/><text x='" + ((X(tEnd) + X(tMax)) / 2) + "' y='" + (mt + 12) + "' font-size='11' text-anchor='middle' fill='#52606d'>PREVISÃO</text>");
-    if (banda.length) {
-      o.push("<path d='M" + banda.map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[3]).toFixed(1); }).join(" L") + " L" + banda.slice().reverse().map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[1]).toFixed(1); }).join(" L") + " Z' fill='#e3e8ed'/>");
-      o.push("<path d='M" + banda.map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[2]).toFixed(1); }).join(" L") + "' fill='none' stroke='#8a96a3' stroke-width='1.5' stroke-dasharray='2 3'/>");
+    ticksY.forEach(function (v, i) {
+      o.push("<line x1='" + ml + "' x2='" + (W - mr) + "' y1='" + Y(v).toFixed(1) + "' y2='" + Y(v).toFixed(1) + "' stroke='#e4e9ee'/><text x='" + (ml - 6) + "' y='" + (Y(v) + 4).toFixed(1) + "' font-size='" + fz(11) + "' text-anchor='end' fill='#52606d'>" + nf(v, cs) + sufE + "</text>");
+      if (ambos) o.push("<text x='" + (W - mr + 6) + "' y='" + (Y(v) + 4).toFixed(1) + "' font-size='" + fz(11) + "' fill='#52606d'>" + rotD[i] + "</text>");
+    });
+    var unE = c0 === "pct" ? unP : "volume (hm³)";
+    if (c0 === "vol" || ambos) o.push("<text transform='translate(" + fz(11) + " " + ((y1 + y2) / 2).toFixed(1) + ") rotate(-90)' font-size='" + fz(11) + "' text-anchor='middle' fill='#52606d'>" + esc(unE) + "</text>");
+    if (ambos) o.push("<text transform='translate(" + (W - 15 * F).toFixed(1) + " " + ((y1 + y2) / 2).toFixed(1) + ") rotate(90)' font-size='" + fz(11) + "' text-anchor='middle' fill='#52606d'>volume (hm³)</text>");
+    if (c0 === "pct" && top > 100) o.push("<line x1='" + ml + "' x2='" + (W - mr) + "' y1='" + Y(100) + "' y2='" + Y(100) + "' stroke='#8a96a3' stroke-dasharray='2 3'/>");
+    if (comPrev) o.push("<rect x='" + X(tEnd).toFixed(1) + "' y='" + y1 + "' width='" + (X(tMax) - X(tEnd)).toFixed(1) + "' height='" + (y2 - y1) + "' fill='#f4f7fa'/><text x='" + ((X(tEnd) + X(tMax)) / 2).toFixed(1) + "' y='" + (y1 + 12 * F) + "' font-size='" + fz(11) + "' text-anchor='middle' fill='#52606d'>PREVISÃO</text>");
+    var bd = banda[c0];
+    if (bd.length) {
+      o.push("<path d='M" + bd.map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[3]).toFixed(1); }).join(" L") + " L" + bd.slice().reverse().map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[1]).toFixed(1); }).join(" L") + " Z' fill='#e3e8ed'/>");
+      o.push("<path d='M" + bd.map(function (b) { return X(b[0]).toFixed(1) + " " + Y(b[2]).toFixed(1); }).join(" L") + "' fill='none' stroke='#8a96a3' stroke-width='1.5' stroke-dasharray='2 3'/>");
     }
-    if (comPrev) {
-      var v0 = pts[pts.length - 1][1], P0 = [+tEnd, v0, v0, v0, v0, v0];
-      var pr = [P0].concat(x.prev.map(function (r) { return [+dt(r.d), r.p10, r.p25, r.p50, r.p75, r.p90]; }));
+    if (comPrev && (c0 === "pct" || s.p2v)) {
+      var lp = pts[pts.length - 1], v0 = c0 === "pct" ? lp[1] : (lp[2] != null ? lp[2] : prevV(lp[1], "vol"));
+      var pr = [[+tEnd, v0, v0, v0, v0, v0]].concat(x.prev.map(function (r) { return [+dt(r.d), prevV(r.p10, c0), prevV(r.p25, c0), prevV(r.p50, c0), prevV(r.p75, c0), prevV(r.p90, c0)]; }));
       var area = function (a, b) { return "M" + pr.map(function (q) { return X(q[0]).toFixed(1) + " " + Y(q[b]).toFixed(1); }).join(" L") + " L" + pr.slice().reverse().map(function (q) { return X(q[0]).toFixed(1) + " " + Y(q[a]).toFixed(1); }).join(" L") + " Z"; };
-      o.push("<path d='" + area(1, 5) + "' fill='var(--pvf)'/><path d='" + area(2, 4) + "' fill='var(--pvf2)'/>");
+      o.push("<path d='" + area(1, 5) + "' fill='rgba(11,79,138,.14)'/><path d='" + area(2, 4) + "' fill='rgba(11,79,138,.30)'/>");
       o.push("<path d='M" + pr.map(function (q) { return X(q[0]).toFixed(1) + " " + Y(q[3]).toFixed(1); }).join(" L") + "' fill='none' stroke='#0b4f8a' stroke-width='1.6' stroke-dasharray='5 4'/>");
     }
+    // linhas de referência; rótulos à esquerda, sempre do lado da própria linha (acima, ou abaixo se não couber)
+    var rot = [], lhR = 12 * F;
+    rv.forEach(function (a) {
+      var r = a[0], yy = Y(a[1]);
+      o.push("<line x1='" + ml + "' x2='" + (W - mr) + "' y1='" + yy.toFixed(1) + "' y2='" + yy.toFixed(1) + "' stroke='" + r.cor + "' stroke-width='" + (r.tr ? 1.5 : 1.7) + "'" + (r.tr ? " stroke-dasharray='" + r.tr + "'" : "") + "><title>" + esc(r.n + ": " + vfmt(r.v) + " hm³" + (r.cota != null ? ", cota " + nf(r.cota, 2) + " m" : "")) + "</title></line>");
+      rot.push({ yl: yy, r: r });
+    });
+    rot.sort(function (a, b) { return a.yl - b.yl; });   // de cima para baixo
+    var ocup = [];
+    rot.forEach(function (q) {
+      var cand = [q.yl - 3, q.yl + lhR - 1], ok = null;
+      for (var i = 0; i < cand.length && ok == null; i++) {
+        var y = cand[i]; if (y < y1 + lhR - 2 || y > y2 - 2) continue;
+        if (ocup.every(function (u) { return Math.abs(u - y) >= lhR; })) ok = y;
+      }
+      if (ok == null) return;   // sem lugar: fica só na lista da legenda
+      ocup.push(ok);
+      o.push("<text x='" + (ml + 5) + "' y='" + ok.toFixed(1) + "' font-size='" + fz(10.5) + "' fill='" + q.r.cor + "' stroke='#fff' stroke-width='3' stroke-linejoin='round' paint-order='stroke' font-weight='600'>" + esc(q.r.cur) + "</text>");
+    });
     // observado (quebra a linha em lacunas de mais de 45 dias)
     var dd = "", ant = null;
-    vis.forEach(function (p) { var d = dt(p[0]); dd += (ant && d - ant <= 45 * 864e5 ? " L" : " M") + X(d).toFixed(1) + " " + Y(p[1]).toFixed(1); ant = d; });
-    o.push("<path d='" + dd + "' fill='none' stroke='#17212b' stroke-width='2.2' stroke-linejoin='round'/>");
-    if (vis.length < 40) vis.forEach(function (p) { o.push("<circle cx='" + X(dt(p[0])).toFixed(1) + "' cy='" + Y(p[1]).toFixed(1) + "' r='2.2' fill='#17212b'/>"); });
-    o.push("<line x1='" + X(tEnd) + "' x2='" + X(tEnd) + "' y1='" + mt + "' y2='" + (H - mb) + "' stroke='#17212b' stroke-dasharray='3 3'/>");
-    var un = x.fonte === "ONS" ? "% do volume útil" : "% da capacidade";
-    var tit = "Volume de " + x.nome + " (" + un + "), " + { "3m": "últimos 3 meses", "12m": "últimos 12 meses", "5a": "últimos 5 anos", tudo: "toda a série" }[S.per] + (comPrev ? ", com a faixa provável para os próximos 3 meses" : "");
-    var desc = "Última leitura em " + dBRa(iso(tEnd)) + ": " + nf(pts[pts.length - 1][1], 1) + "%. ";
+    vis.forEach(function (p) { if (p[ix] == null) { ant = null; return; } var d = dt(p[0]); dd += (ant && d - ant <= 45 * 864e5 ? " L" : " M") + X(d).toFixed(1) + " " + Y(p[ix]).toFixed(1); ant = d; });
+    o.push("<path d='" + dd + "' fill='none' stroke='#17212b' stroke-width='2' stroke-linejoin='round'/>");
+    if (vis.length < 40) vis.forEach(function (p) { if (p[ix] != null) o.push("<circle cx='" + X(dt(p[0])).toFixed(1) + "' cy='" + Y(p[ix]).toFixed(1) + "' r='2.2' fill='#17212b'/>"); });
+    o.push("<line x1='" + X(tEnd).toFixed(1) + "' x2='" + X(tEnd).toFixed(1) + "' y1='" + y1 + "' y2='" + y2 + "' stroke='#17212b' stroke-dasharray='3 3'/>");
+    var ticks = [], dIni = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() + 1, 1)), larga = W / F > 700;
+    var pm = S.per === "3m" ? 1 : S.per === "12m" ? (larga ? 1 : 2) : S.per === "5a" ? (larga ? 6 : 12) : Math.max(12, 12 * Math.ceil((tMax - t0) / 864e5 / 365 / (larga ? 14 : 8)));
+    if (pm >= 12) dIni = new Date(Date.UTC(t0.getUTCFullYear() + 1, 0, 1));
+    for (var tk = dIni; tk <= tMax; tk = new Date(Date.UTC(tk.getUTCFullYear(), tk.getUTCMonth() + pm, 1))) ticks.push(tk);
+    ticks.forEach(function (tk) { var xx = X(tk).toFixed(1); o.push("<line x1='" + xx + "' x2='" + xx + "' y1='" + y2 + "' y2='" + (y2 + 4) + "' stroke='#9aa7b4'/><text x='" + xx + "' y='" + (y2 + 17 * F).toFixed(1) + "' font-size='" + fz(11) + "' text-anchor='middle' fill='#52606d'>" + (pm >= 12 ? tk.getUTCFullYear() : MES[tk.getUTCMonth()] + "/" + String(tk.getUTCFullYear()).slice(2)) + "</text>"); });
+    var H = y2 + mbX;
+    var cur = "<g class='rs-cur' visibility='hidden' pointer-events='none'><line stroke='#17212b' stroke-width='1' y1='" + y1 + "' y2='" + y2 + "'/><circle r='4.5' fill='#fff' stroke='#17212b' stroke-width='2'/></g>";
+    var un = modo === "vol" ? "volume em hm³" : ambos ? unP + " e hm³" : unP;
+    var perT = { "3m": "últimos 3 meses", "12m": "últimos 12 meses", "5a": "últimos 5 anos", tudo: "toda a série" }[S.per];
+    var tit = "Volume de " + x.nome + " (" + un + "), " + perT + (comPrev ? ", com a faixa provável para os próximos 3 meses" : "");
+    var lp2 = pts[pts.length - 1];
+    var desc = "Última leitura em " + dBRa(iso(tEnd)) + ": " + nf(lp2[1], 1) + " " + unP + (lp2[2] != null ? " (" + vfmt(lp2[2]) + " hm³)" : "") + (lp2[3] != null ? ", cota " + nf(lp2[3], 2) + " m" : "") + ". ";
     var m0 = vis.length ? vis[0] : null; if (m0) desc += "No início do período (" + dBRa(m0[0]) + "): " + nf(m0[1], 1) + "%. ";
-    if (banda.length) { var bl = banda.filter(function (b) { return b[0] <= +tEnd; }).pop(); if (bl) desc += "Na mesma data dos anos anteriores: mediana de " + nf(bl[2], 0) + "%, entre " + nf(bl[1], 0) + "% e " + nf(bl[3], 0) + "%. "; }
-    if (comPrev) { var q = x.prev[x.prev.length - 1]; desc += "Faixa provável (8 em cada 10 casos) para " + dBRa(q.d) + ": entre " + nf(q.p10, 0) + "% e " + nf(q.p90, 0) + "%."; }
-    g.innerHTML = "<figure style='margin:6px 0'><svg viewBox='0 0 " + W + " " + H + "' role='img' aria-labelledby='rs-gt rs-gd'><title id='rs-gt'>" + esc(tit) + "</title><desc id='rs-gd'>" + esc(desc) + "</desc>" + o.join("") + "</svg>" +
-      "<figcaption class='rs-leg-g'><span><i style='background:#17212b;height:3px;vertical-align:3px'></i>volume medido</span>" +
-      (banda.length ? "<span><i style='background:#e3e8ed'></i>mínimo a máximo dos anos anteriores</span><span><i style='background:none;border-top:2px dashed #8a96a3;height:0;vertical-align:3px'></i>mediana dos anos anteriores</span>" : "") +
-      (comPrev ? "<span><i style='background:var(--pvf2)'></i>faixa provável, 5 em 10 casos</span><span><i style='background:var(--pvf)'></i>8 em 10 casos</span><span><i style='background:none;border-top:2px dashed #0b4f8a;height:0;vertical-align:3px'></i>mediana prevista</span>" : "") +
-      "<span>linha tracejada vertical: última leitura</span></figcaption></figure>" + tabelaGraf(x, s, t0, tEnd, banda, comPrev);
-  }
-  function tabelaGraf(x, s, t0, tEnd, banda, comPrev) {
-    var lin = [], M = s.M;
-    for (var d = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() + 1, 1)); d <= tEnd; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (S.per === "tudo" || S.per === "5a" ? 12 : 1), 1))) {
-      var v = perto(M, d, 7), b = null;
-      banda.forEach(function (q) { if (!b || Math.abs(q[0] - d) < Math.abs(b[0] - d)) b = q; });
-      if (b && Math.abs(b[0] - d) > 6 * 864e5) b = null;
-      lin.push("<tr><td>" + dBRa(iso(d)) + "</td><td>" + (v != null ? nf(v, 1) + "%" : "–") + "</td><td>" + (b ? nf(b[2], 0) + "%" : "–") + "</td><td>" + (b ? nf(b[1], 0) + "–" + nf(b[3], 0) + "%" : "–") + "</td><td></td></tr>");
+    if (banda.pct.length) { var bl = banda.pct.filter(function (b) { return b[0] <= +tEnd; }).pop(); if (bl) desc += "Na mesma data dos anos anteriores: mediana de " + nf(bl[2], 0) + "%, entre " + nf(bl[1], 0) + "% e " + nf(bl[3], 0) + "%. "; }
+    if (comPrev) { var qq = x.prev[x.prev.length - 1]; desc += "Faixa provável (8 em cada 10 casos) para " + dBRa(qq.d) + ": entre " + nf(qq.p10, 0) + "% e " + nf(qq.p90, 0) + "%. "; }
+    var rr = refs.filter(function (r) { return r.v != null; });
+    if (rr.length) desc += "Referências: " + rr.map(function (r) { return r.n + " " + vfmt(r.v) + " hm³"; }).join("; ") + ".";
+    // legenda
+    var leg = [["linha", "#17212b", "", "volume medido"]];
+    if (bd.length) leg.push(["area", "#e3e8ed", "", "mínimo a máximo dos anos anteriores"], ["linha", "#8a96a3", "2 3", "mediana dos anos anteriores"]);
+    if (comPrev) leg.push(["area", "rgba(11,79,138,.30)", "", "faixa provável, 5 em 10 casos"], ["area", "rgba(11,79,138,.14)", "", "8 em 10 casos"], ["linha", "#0b4f8a", "5 4", "mediana prevista"]);
+    var refLeg = refs.map(function (r) {
+      var fora = rv.every(function (a) { return a[0] !== r; });
+      return ["linha", r.cor, r.tr, r.n + ": " + (r.v != null ? vfmt(r.v) + " hm³" : "–") + (r.pct != null ? " (" + nf(r.pct, 0) + "%)" : "") + (r.cota != null ? " · cota " + nf(r.cota, 2) + " m" : "") + (fora ? " (fora da escala)" : "")];
+    });
+    var amostra = function (l) {
+      return "<svg class='rs-am' width='24' height='10' viewBox='0 0 24 10' aria-hidden='true'>" + (l[0] === "area" ? "<rect width='24' height='10' rx='2' fill='" + l[1] + "'/>" :
+        "<line x1='0' x2='24' y1='5' y2='5' stroke='" + l[1] + "' stroke-width='2'" + (l[2] ? " stroke-dasharray='" + l[2] + "'" : "") + "/>") + "</svg>";
+    };
+    var svgIni = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'";
+    if (opc.exp) {
+      // figura para baixar: título, legenda e fonte dentro da própria imagem (largura dos textos medida num canvas)
+      var cx = document.createElement("canvas").getContext("2d"); cx.font = "11.5px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+      var linhas = [], lx = ml, ly = H + 10, lh = 18;
+      leg.concat(refLeg).forEach(function (l) { var w = 32 + cx.measureText(l[3]).width; if (lx + w > W - 12 && lx > ml) { lx = ml; ly += lh; } linhas.push([lx, ly, l]); lx += w + 16; });
+      var Hx = ly + 40;
+      var g = [svgIni.replace("viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "'", "viewBox='0 0 " + W + " " + Hx + "' width='" + W + "' height='" + Hx + "'") + "><rect width='100%' height='100%' fill='#fff'/>",
+        "<text x='" + ml + "' y='26' font-size='19' font-weight='700' fill='#0b4f8a'>" + esc(x.nome) + " — volume armazenado</text>",
+        "<text x='" + ml + "' y='48' font-size='13' fill='#52606d'>" + esc(un.charAt(0).toUpperCase() + un.slice(1) + " · " + perT + " · última leitura em " + dBRa(iso(tEnd)) + (x.municipio ? " · " + x.municipio : "")) + "</text>", o.join("")];
+      linhas.forEach(function (q) {
+        var l = q[2], xx = q[0], yy = q[1];
+        g.push(l[0] === "area" ? "<rect x='" + xx + "' y='" + (yy - 9) + "' width='24' height='11' rx='2' fill='" + l[1] + "'/>" : "<line x1='" + xx + "' x2='" + (xx + 24) + "' y1='" + (yy - 4) + "' y2='" + (yy - 4) + "' stroke='" + l[1] + "' stroke-width='2'" + (l[2] ? " stroke-dasharray='" + l[2] + "'" : "") + "/>");
+        g.push("<text x='" + (xx + 30) + "' y='" + yy + "' font-size='11.5' fill='#17212b'>" + esc(l[3]) + "</text>");
+      });
+      var fonte = (ons ? "ONS (dados hidrológicos abertos)" : "SAR/ANA (cota e leituras)") + (s.curva ? " · volume pela curva cota–volume do operador (" + (s.curva.dono || "") + ")" : "") + (refs.length ? " · referências: COCSB/INEMA, Informativo Barragens nº 35 (14/12/2026)" : "") + " · INEMA / Tempo e Clima · gerado em " + dBRa(iso(new Date()));
+      g.push("<text x='" + ml + "' y='" + (Hx - 12) + "' font-size='11' fill='#52606d'>" + esc(fonte) + "</text></svg>");
+      return { svg: g.join(""), W: W, H: Hx };
     }
-    if (comPrev) x.prev.forEach(function (r) { lin.push("<tr><td>" + dBRa(r.d) + " (previsão)</td><td>–</td><td></td><td></td><td>mediana " + nf(r.p50, 0) + "%; " + nf(r.p25, 0) + "–" + nf(r.p75, 0) + "% (5 em 10); " + nf(r.p10, 0) + "–" + nf(r.p90, 0) + "% (8 em 10)</td></tr>"); });
-    return "<details class='rs-dados'><summary>Ver os dados do gráfico em tabela</summary><table><thead><tr><th>Data</th><th>Medido</th><th>Mediana anos ant.</th><th>Mín–máx anos ant.</th><th>Faixa provável</th></tr></thead><tbody>" + lin.join("") + "</tbody></table></details>";
+    var svg = svgIni + " role='slider' aria-roledescription='gráfico' tabindex='0' aria-valuemin='0' aria-valuemax='" + Math.max(0, vis.length - 1) + "' aria-labelledby='" + opc.id + "-t' aria-describedby='" + opc.id + "-d'><title id='" + opc.id + "-t'>" + esc(tit) + "</title><desc id='" + opc.id + "-d'>" + esc(desc + " Use as setas para percorrer as leituras.") + "</desc>" + o.join("") + cur +
+      "<rect class='rs-hit' x='" + ml + "' y='" + y1 + "' width='" + (W - ml - mr) + "' height='" + (y2 - y1) + "' fill='transparent'/></svg>";
+    var legH = "<figcaption class='rs-leg-g'>" + leg.map(function (l) { return "<span>" + amostra(l) + l[3] + "</span>"; }).join("") +
+      "<span>linha tracejada vertical: última leitura</span></figcaption>" +
+      (refLeg.length ? "<div class='rs-refs'><b>Referências da COCSB/INEMA</b>" + refLeg.map(function (l) { return "<span>" + amostra(l) + esc(l[3]) + "</span>"; }).join("") + "</div>" : "");
+    return { svg: svg, leg: legH, W: W, H: H, X: X, Y: Y, ix: ix, c0: c0, t0: t0, tEnd: tEnd, tMax: tMax, vis: vis, banda: banda, comPrev: comPrev, modo: modo, ml: ml, mr: mr, mt: mt, y1: y1, y2: y2, mbX: mbX, refs: refs, unP: unP };
+  }
+
+  // controles do gráfico (na ficha e na janela ampliada): período e unidade em cima; o que mostrar; ações abaixo da legenda
+  function controles(x, s) {
+    var seg = function (nome, at, lst, chave) { return "<span class='rs-seg' role='group' aria-label='" + nome + "'>" + lst.map(function (b) { return "<button type='button' data-" + chave + "='" + b[0] + "' aria-pressed='" + (at === b[0]) + "'>" + b[1] + "</button>"; }).join("") + "</span>"; };
+    var temRef = REFS[x.cod] && REFS[x.cod].refs && REFS[x.cod].refs.length;
+    return "<div class='rs-gbar'>" + seg("Período do gráfico", S.per, [["3m", "3 meses"], ["12m", "12 meses"], ["5a", "5 anos"], ["tudo", "Tudo"]], "p") +
+      (s.temVol ? seg("Unidade do gráfico", S.un, [["pct", "%"], ["vol", "hm³"]].concat(s.p2v ? [["ambos", "% e hm³"]] : []), "u") : "") + "</div>" +
+      "<div class='rs-gctl'><span class='rs-lab'>Mostrar:</span>" + (x.prev && PREV_OK ? "<label><input type='checkbox' data-k='faixa'" + (S.faixa ? " checked" : "") + "> Faixa provável</label>" : "") +
+      "<label><input type='checkbox' data-k='anos'" + (S.anos ? " checked" : "") + "> Anos anteriores</label>" +
+      (temRef ? "<label><input type='checkbox' data-k='refs'" + (S.refs ? " checked" : "") + "> Referências</label>" : "") + "</div>";
+  }
+  function acoes(amp) {
+    return "<div class='rs-gacoes'>" + (amp ? "" : "<button type='button' class='rs-ibt' data-a='amplia'><span aria-hidden='true'>⤢ </span>Ampliar</button>") +
+      "<button type='button' class='rs-ibt' data-a='png' aria-label='Baixar PNG do gráfico'><span aria-hidden='true'>⤓ </span>PNG</button>" +
+      "<button type='button' class='rs-ibt' data-a='svg' aria-label='Baixar SVG do gráfico'><span aria-hidden='true'>⤓ </span>SVG</button></div>";
+  }
+  function desenhaEm(x, g, amp) {
+    var s = SER[x.cod]; if (!g || !s) return;
+    if (!s.pts.length) { g.innerHTML = "<p class='rs-nota'>Sem série.</p>"; return; }
+    if (S.un === "ambos" && !s.p2v) S.un = "pct";
+    var larg = g.clientWidth || (amp ? 1000 : 560);
+    var W = amp ? Math.round(Math.max(320, Math.min(1400, larg))) : Math.round(Math.max(330, Math.min(620, larg)));
+    var fs = amp ? Math.min(1.3, Math.max(1, W / 800)) : 1;
+    var hP = amp ? Math.round(Math.max(240, Math.min(560, window.innerHeight - 340))) : (W < 450 ? 220 : 240);
+    var f = figura(x, { W: W, hP: hP, id: amp ? "rs-ga" : "rs-gf", fs: fs });
+    g.innerHTML = controles(x, s) + "<figure class='rs-fig' style='margin:6px 0'><div class='rs-svgw'>" + f.svg + "<div class='rs-dica' hidden></div></div>" +
+      "<div class='rs-leit' aria-hidden='true'></div>" + f.leg + "</figure>" + acoes(amp) + tabelaGraf(x, s, f);
+    ligaGraf(x, g, f, amp);
+  }
+  function grafico(x) {
+    desenhaEm(x, document.getElementById("rs-graf"), false);
+    var dl = document.getElementById("rs-dlg"); if (dl && dl.open && dl.getAttribute("data-c") === x.cod) desenhaEm(x, document.getElementById("rs-dlg-g"), true);
+  }
+  function dicaTxt(x, s, f, p, prev) {
+    var cv = function (v) { return s.p2v ? " (" + vfmt(s.p2v(v)) + " hm³)" : ""; };
+    if (prev) return { h: "<b>Faixa provável para " + dBRa(prev.d) + "</b>Mediana: " + nf(prev.p50, 0) + "%" + cv(prev.p50) + "<br>5 em 10 casos: " + nf(prev.p25, 0) + "–" + nf(prev.p75, 0) + "%<br>8 em 10 casos: " + nf(prev.p10, 0) + "–" + nf(prev.p90, 0) + "%",
+      t: "Faixa provável para " + dBRa(prev.d) + ": mediana " + nf(prev.p50, 0) + "%, 8 em 10 casos entre " + nf(prev.p10, 0) + "% e " + nf(prev.p90, 0) + "%" };
+    var h = "<b>" + dBRa(p[0]) + "</b>Volume: " + (p[2] != null ? vfmt(p[2]) + " hm³<br>" : "") + nf(p[1], 1) + " " + f.unP + "<br>Cota: " + (p[3] != null ? nf(p[3], 2) + " m" : "–");
+    if (p[4]) h += "<br><small>sem cota no SAR: cota estimada pelo volume do SAR</small>";
+    var t = +dt(p[0]), b = null;
+    f.banda.pct.forEach(function (q) { if (!b || Math.abs(q[0] - t) < Math.abs(b[0] - t)) b = q; });
+    if (b && Math.abs(b[0] - t) > 6 * 864e5) b = null;
+    if (b) h += "<br>Anos anteriores: mediana " + nf(b[2], 0) + "% (" + nf(b[1], 0) + "–" + nf(b[3], 0) + "%)";
+    return { h: h, t: dBRa(p[0]) + ": " + (p[2] != null ? vfmt(p[2]) + " hm³, " : "") + nf(p[1], 1) + "%" + (p[3] != null ? ", cota " + nf(p[3], 2) + " m" : "") };
+  }
+  function ligaGraf(x, g, f, amp) {
+    var s = SER[x.cod], svg = g.querySelector("svg"), dica = g.querySelector(".rs-dica"), leit = g.querySelector(".rs-leit"), cur = svg.querySelector(".rs-cur"), wrap = g.querySelector(".rs-svgw");
+    var vis = f.vis, atual = -1, porPonteiro = false;
+    var alvos = vis.map(function (p) { return { t: +dt(p[0]), p: p }; });
+    if (f.comPrev) x.prev.forEach(function (r) { alvos.push({ t: +dt(r.d), prev: r }); });
+    var toque = function () { return window.innerWidth < 600 || wrap.clientWidth < 360 || (window.matchMedia && matchMedia("(pointer:coarse)").matches); };
+    function mostra(k) {
+      if (k < 0 || k >= alvos.length) return;
+      atual = k; var a = alvos[k], xx = f.X(a.t);
+      var ln = cur.querySelector("line"), c = cur.querySelector("circle"); ln.setAttribute("x1", xx); ln.setAttribute("x2", xx);
+      var v = a.prev ? (f.c0 === "pct" ? a.prev.p50 : (s.p2v ? s.p2v(a.prev.p50) : null)) : a.p[f.ix];
+      if (v == null) c.setAttribute("visibility", "hidden"); else { c.setAttribute("visibility", "visible"); c.setAttribute("cx", xx); c.setAttribute("cy", f.Y(v)); }
+      cur.setAttribute("visibility", "visible");
+      var d = dicaTxt(x, s, f, a.p, a.prev);
+      svg.setAttribute("aria-valuenow", Math.min(k, vis.length - 1)); svg.setAttribute("aria-valuetext", d.t);
+      if (toque()) { leit.innerHTML = d.h.replace(/<br>/g, " · ").replace(/<\/b>/, "</b> "); leit.hidden = false; dica.hidden = true; return; }
+      dica.innerHTML = d.h; dica.hidden = false; leit.hidden = true;
+      var k2 = wrap.clientWidth / f.W, px = xx * k2, dw = dica.offsetWidth, dh = dica.offsetHeight;
+      dica.style.left = Math.max(0, Math.min(wrap.clientWidth - dw, px + (px + dw + 14 > wrap.clientWidth ? -dw - 12 : 12))) + "px";
+      // do lado oposto ao ponto, para não cobrir a curva
+      var py = v == null ? 0 : f.Y(v) * k2, meio = (f.y1 + f.y2) / 2 * k2;
+      dica.style.top = (py < meio ? Math.max(0, f.y2 * k2 - dh - 4) : (f.y1 + 4) * k2) + "px";
+    }
+    function esconde() { cur.setAttribute("visibility", "hidden"); dica.hidden = true; }
+    function maisPerto(t) { var best = -1, bd = Infinity; alvos.forEach(function (a, k) { var d = Math.abs(a.t - t); if (d < bd) { bd = d; best = k; } }); return best; }
+    function evt(ev) {
+      var r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * f.W / r.width;
+      if (sx < f.ml - 4 || sx > f.W - f.mr + 4) { if (ev.pointerType === "mouse") esconde(); return; }
+      mostra(maisPerto(+f.t0 + (sx - f.ml) / (f.W - f.ml - f.mr) * (f.tMax - f.t0)));
+    }
+    svg.addEventListener("pointerdown", function () { porPonteiro = true; }, true);
+    svg.addEventListener("pointermove", evt); svg.addEventListener("pointerdown", evt);
+    svg.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") esconde(); });
+    svg.addEventListener("focus", function () { if (!porPonteiro) mostra(vis.length - 1); porPonteiro = false; });
+    svg.addEventListener("blur", esconde);
+    svg.addEventListener("keydown", function (ev) {
+      var k = atual < 0 ? vis.length - 1 : atual, salto = ev.shiftKey ? 30 : 1;
+      if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") k = Math.max(0, k - salto); else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") k = Math.min(alvos.length - 1, k + salto);
+      else if (ev.key === "PageDown") k = Math.max(0, k - 30); else if (ev.key === "PageUp") k = Math.min(alvos.length - 1, k + 30);
+      else if (ev.key === "Home") k = 0; else if (ev.key === "End") k = vis.length - 1;
+      else if (ev.key === "Escape") { if (!dica.hidden || cur.getAttribute("visibility") === "visible") { ev.preventDefault(); ev.stopPropagation(); esconde(); } return; } else return;
+      ev.preventDefault(); mostra(k);
+    });
+    if (toque()) mostra(vis.length - 1); else leit.hidden = true;
+    // controles
+    g.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { S.per = b.getAttribute("data-p"); grafico(x); foco(amp, "[data-p='" + S.per + "']"); }; });
+    g.querySelectorAll("[data-u]").forEach(function (b) { b.onclick = function () { S.un = b.getAttribute("data-u"); grafico(x); foco(amp, "[data-u='" + S.un + "']"); anun("Gráfico em " + b.textContent); }; });
+    g.querySelectorAll("input[data-k]").forEach(function (c) { c.onchange = function () { S[c.getAttribute("data-k")] = c.checked; grafico(x); foco(amp, "input[data-k='" + c.getAttribute("data-k") + "']"); }; });
+    g.querySelectorAll("[data-a]").forEach(function (b) {
+      b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "amplia") amplia(x); else baixaGraf(x, a); };
+    });
+  }
+  function foco(amp, sel) { var r = document.getElementById(amp ? "rs-dlg-g" : "rs-graf"); var e = r && r.querySelector(sel); if (e) e.focus(); }
+  function amplia(x) {
+    var dl = document.getElementById("rs-dlg");
+    if (!dl) {
+      dl = document.createElement("dialog"); dl.id = "rs-dlg"; dl.className = "rs-dlg"; dl.setAttribute("aria-labelledby", "rs-dlg-t");
+      dl.innerHTML = "<div class='rs-dlg-c'><div class='rs-dlg-h'><h3 id='rs-dlg-t'></h3><button type='button' class='rs-btn' id='rs-dlg-x' aria-label='Fechar o gráfico ampliado'><span aria-hidden='true'>✕</span><span class='rs-dlg-xt'> Fechar</span></button></div><div id='rs-dlg-g' class='rs-graf'></div><div class='rs-sr' id='rs-anun-d' aria-live='polite'></div></div>";
+      RAIZ.appendChild(dl);
+      dl.querySelector("#rs-dlg-x").onclick = function () { dl.close(); };
+      dl.addEventListener("click", function (ev) { if (ev.target === dl) dl.close(); });
+      dl.addEventListener("close", function () { var b = document.querySelector("#rs-graf [data-a='amplia']"); if (b) b.focus(); });
+      var tr = null; window.addEventListener("resize", function () { clearTimeout(tr); tr = setTimeout(function () { if (dl.open && IDX[dl.getAttribute("data-c")]) desenhaEm(IDX[dl.getAttribute("data-c")], document.getElementById("rs-dlg-g"), true); }, 200); });
+    }
+    dl.setAttribute("data-c", x.cod);
+    dl.querySelector("#rs-dlg-t").textContent = x.nome + " — volume armazenado";
+    if (dl.showModal) dl.showModal(); else dl.setAttribute("open", "");
+    desenhaEm(x, document.getElementById("rs-dlg-g"), true);
+    dl.querySelector("#rs-dlg-x").focus();
+  }
+  function nomeArq(s) { return norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function baixaUrl(nome, url) { var a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500); }
+  function svgPng(nome, xml, w, h) {
+    return new Promise(function (ok, erro) {
+      var img = new Image();
+      img.onload = function () { var c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); baixaUrl(nome, c.toDataURL("image/png")); ok(); };
+      img.onerror = function () { erro(new Error("não foi possível gerar a imagem")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);   // data: (o CSP do portal bloqueia blob: em img-src)
+    });
+  }
+  function baixaGraf(x, tipo) {
+    var f = figura(x, { W: 1000, hP: 360, exp: true }), nome = "reservatorio-" + nomeArq(x.nome) + "-" + { "3m": "3-meses", "12m": "12-meses", "5a": "5-anos", tudo: "serie" }[S.per] + "-" + ({ pct: "pct", vol: "hm3", ambos: "pct-hm3" }[SER[x.cod].temVol ? S.un : "pct"]);
+    if (tipo === "svg") baixaUrl(nome + ".svg", "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<?xml version='1.0' encoding='UTF-8'?>" + f.svg));
+    else svgPng(nome + ".png", f.svg, f.W, f.H).catch(function () { anun("Não foi possível gerar a imagem."); });
+  }
+  function tabelaGraf(x, s, f) {
+    var lin = [], M = s.M, t0 = f.t0, tEnd = f.tEnd;
+    for (var d = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() + 1, 1)); d <= tEnd; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (S.per === "tudo" || S.per === "5a" ? 12 : 1), 1))) {
+      var p = perto(M, d, 7), b = null;
+      f.banda.pct.forEach(function (q) { if (!b || Math.abs(q[0] - d) < Math.abs(b[0] - d)) b = q; });
+      if (b && Math.abs(b[0] - d) > 6 * 864e5) b = null;
+      lin.push("<tr><td>" + dBRa(iso(d)) + "</td><td>" + (p ? nf(p[1], 1) + "%" : "–") + "</td><td>" + (p && p[2] != null ? vfmt(p[2]) : "–") + "</td><td>" + (p && p[3] != null ? nf(p[3], 2) : "–") + "</td><td>" + (b ? nf(b[2], 0) + "%" : "–") + "</td><td>" + (b ? nf(b[1], 0) + "–" + nf(b[3], 0) + "%" : "–") + "</td><td></td></tr>");
+    }
+    if (f.comPrev) x.prev.forEach(function (r) { lin.push("<tr><td>" + dBRa(r.d) + " (previsão)</td><td>–</td><td>–</td><td>–</td><td></td><td></td><td>mediana " + nf(r.p50, 0) + "%; " + nf(r.p25, 0) + "–" + nf(r.p75, 0) + "% (5 em 10); " + nf(r.p10, 0) + "–" + nf(r.p90, 0) + "% (8 em 10)</td></tr>"); });
+    var refs = refsDe(x, s);
+    return "<details class='rs-dados'><summary>Ver os dados do gráfico em tabela</summary><table><thead><tr><th>Data</th><th>%</th><th>hm³</th><th>Cota (m)</th><th>Mediana anos ant.</th><th>Mín–máx anos ant.</th><th>Faixa provável</th></tr></thead><tbody>" + lin.join("") + "</tbody></table>" +
+      (refs.length ? "<table><thead><tr><th>Referência (COCSB/INEMA)</th><th>hm³</th><th>%</th><th>Cota (m)</th></tr></thead><tbody>" + refs.map(function (r) { return "<tr><td>" + esc(r.n) + "</td><td>" + vfmt(r.v) + "</td><td>" + (r.pct != null ? nf(r.pct, 1) + "%" : "–") + "</td><td>" + (r.cota != null ? nf(r.cota, 2) : "–") + "</td></tr>"; }).join("") + "</tbody></table>" : "") + "</details>";
   }
   function csvSerie(x) {
     serie(x).then(function (s) {
-      var j = s.j, cab = j.campos.map(function (c) { return { d: "data", cota: "cota (m)", vol: "volume (hm³)", pct: x.fonte === "ONS" ? "% do volume útil" : "% da capacidade", afl: "afluência (m³/s)", defl: "defluência (m³/s)" }[c] || c; });
-      var linhas = [cab].concat(j.s);
+      var ons = x.fonte === "ONS", j = s.j, ic = j.campos.indexOf("cota"), iv = j.campos.indexOf("vol"), ip = j.campos.indexOf("pct");
+      var cab = ["data", "cota (m)", s.curva ? "volume pela curva do operador (hm³)" : "volume (hm³)", ons ? "% do volume útil (ONS)" : (s.curva ? "% do volume máximo operacional" : "% da capacidade")];
+      if (s.curva && !ons) cab.push("volume do SAR/ANA (hm³)", "% do SAR/ANA", "cota estimada pelo volume do SAR (dia sem cota)");
+      if (ons) cab.push("afluência (m³/s)", "defluência (m³/s)");
+      var raw = {}; j.s.forEach(function (l) { raw[l[0]] = l; });
+      var linhas = [cab].concat(s.pts.map(function (p) {
+        var l = raw[p[0]], r = [p[0], p[3], p[2] != null ? +p[2].toFixed(3) : null, +p[1].toFixed(2)];
+        if (s.curva && !ons) r.push(iv >= 0 ? l[iv] : null, ip >= 0 ? l[ip] : null, p[4] ? "sim" : "");
+        if (ons) r.push(l[j.campos.indexOf("afl")], l[j.campos.indexOf("defl")]);
+        return r;
+      }));
       if (window.INEMA && INEMA.csv) return INEMA.csv("reservatorio_" + x.cod + ".csv", linhas);
       var t = linhas.map(function (l) { return l.map(function (v) { return v == null ? "" : String(v).replace(".", ","); }).join(";"); }).join("\r\n");
-      var a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent("﻿" + t); a.download = "reservatorio_" + x.cod + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+      baixaUrl("reservatorio_" + x.cod + ".csv", "data:text/csv;charset=utf-8," + encodeURIComponent("﻿" + t));
     });
+  }
+  // mapa em PNG: figura desenhada (limite, RPGA e marcadores com a cor do modo atual), sem o mapa de fundo
+  var CAMC = { lim: null, rp: null };
+  function mapaPng() {
+    var pts = R.filter(function (x) { return x.lat != null; }), bb = [-46.7, -18.4, -37.3, -8.5];
+    var lat0 = (bb[1] + bb[3]) / 2 * Math.PI / 180, MW = 900, k = MW / ((bb[2] - bb[0]) * Math.cos(lat0)), MH = Math.round((bb[3] - bb[1]) * k);
+    var W = 1100, top = 92, H = top + MH + 150, ox = 40;
+    var c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2; var g = c.getContext("2d"); g.scale(2, 2);
+    var X = function (lo) { return ox + (lo - bb[0]) * Math.cos(lat0) * k; }, Y = function (la) { return top + (bb[3] - la) * k; };
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b4f8a"; g.font = "bold 24px Arial, sans-serif"; g.fillText("Reservatórios da Bahia — " + (S.cor === "v30" ? "variação do volume em 30 dias" : S.cor === "prev" ? "faixa provável para 3 meses (mediana)" : "volume armazenado"), ox, 38);
+    var f = D.fontes || {};
+    g.fillStyle = "#52606d"; g.font = "15px Arial, sans-serif";
+    g.fillText("Leituras SAR/ANA até " + dBRa((f.sar || {}).ultima_leitura) + " · ONS até " + dBRa((f.ons || {}).ultima_leitura) + (S.rpga || S.q || S.fx ? " · em destaque: reservatórios do filtro atual" : ""), ox, 64);
+    var anel = function (cam, cor, lw, tr) {
+      if (!cam) return; g.strokeStyle = cor; g.lineWidth = lw; g.setLineDash(tr || []);
+      (cam.f || []).forEach(function (ft) { ft.g.forEach(function (a) { g.beginPath(); a.forEach(function (q, i) { if (i) g.lineTo(X(q[0]), Y(q[1])); else g.moveTo(X(q[0]), Y(q[1])); }); g.closePath(); g.stroke(); }); });
+      g.setLineDash([]);
+    };
+    anel(CAMC.rp, "#8a96a3", 1, [4, 3]); anel(CAMC.lim, "#17212b", 1.8);
+    pts.slice().sort(function (a, b) { return (b.capacidade_hm3 || 0) - (a.capacidade_hm3 || 0); }).forEach(function (x) {
+      var s = Math.round(tam(x) * 1.15), cx = X(x.lon), cy = Y(x.lat), cc = corMarc(x), p = pctPrin(x), h = p == null ? 0 : Math.max(4, Math.min(100, p));
+      if (S.cor === "prev") { var q = prev3(x); h = q ? Math.max(4, Math.min(100, q.p50)) : 0; }
+      g.globalAlpha = passa(x) ? 1 : .25;
+      var x0 = cx - s / 2, y0 = cy - s / 2, par = x.est === "parado" || x.est === "sem";
+      g.fillStyle = par ? "#dfe5eb" : "#fff"; g.fillRect(x0, y0, s, s);
+      if (!par) { g.fillStyle = cc.c; g.fillRect(x0, y0 + s * (1 - h / 100), s, s * h / 100); }
+      g.strokeStyle = "#17212b"; g.lineWidth = x.fonte === "ONS" ? 2.6 : 1.3; g.setLineDash(par ? [3, 2] : []); g.strokeRect(x0, y0, s, s); g.setLineDash([]);
+      if (x.fonte === "ONS" || (x.capacidade_hm3 || 0) >= 200) {
+        g.font = "bold 12px Arial"; g.lineWidth = 3; g.strokeStyle = "#fff"; var t = x.nome.replace(/ \(.*\)/, "") + (p != null ? " " + nf(p, 0) + "%" : "");
+        g.strokeText(t, cx + s / 2 + 4, cy + 4); g.fillStyle = "#17212b"; g.fillText(t, cx + s / 2 + 4, cy + 4);
+      }
+      g.globalAlpha = 1;
+    });
+    // legenda
+    var ly = top + MH + 26, lx = ox;
+    var itens = S.cor === "v30" ? VAR.map(function (v) { return [v[1], v[3]]; }) : ORD_FX.map(function (kk) { return [FX[kk].c, FX[kk].r]; });
+    itens.push(["#dfe5eb", "sem leitura há mais de 30 dias"]);
+    g.font = "14px Arial";
+    itens.forEach(function (it) { var w = g.measureText(it[1]).width + 34; if (lx + w > W - 30) { lx = ox; ly += 24; } g.fillStyle = it[0]; g.fillRect(lx, ly - 12, 16, 16); g.strokeStyle = "#17212b"; g.lineWidth = 1; g.strokeRect(lx, ly - 12, 16, 16); g.fillStyle = "#17212b"; g.fillText(it[1], lx + 22, ly + 1); lx += w; });
+    g.fillStyle = "#52606d"; g.font = "13px Arial";
+    g.fillText("Preenchimento = " + (S.cor === "prev" ? "volume provável (mediana)" : "% do volume") + " · tamanho = capacidade · borda grossa = ONS (% do volume útil)", ox, ly + 30);
+    g.fillText("Fontes: SAR/ANA, ONS; volume pela curva cota–volume do operador (CERB, DNOCS, Codevasf) quando disponível · Elaboração: INEMA / Tempo e Clima", ox, ly + 52);
+    baixaUrl("reservatorios-bahia-" + (S.cor === "v30" ? "variacao-30-dias" : S.cor === "prev" ? "previsao-3-meses" : "volume") + "-" + D.hoje + ".png", c.toDataURL("image/png"));
   }
   function csvTabela() {
     var lin = [["código", "reservatório", "fonte", "rio", "município", "RPGA", "latitude", "longitude", "capacidade (hm³)", "data da leitura", "idade (dias)", "situação da leitura",
@@ -614,7 +1000,7 @@
       "previsão 3 meses: data", "previsão: P10 (%)", "previsão: mediana (%)", "previsão: P90 (%)", "área de contribuição (km²)"]];
     R.filter(function (x) { return passa(x); }).forEach(function (x) {
       var u = x.u || {}, q = prev3(x);
-      lin.push([x.cod, x.nome, x.fonte, x.rio, x.municipio, x.rpga, x.lat, x.lon, x.capacidade_hm3, u.d, x.idade, x.est, u.pct, x.fonte === "ONS" ? "% do volume útil" : "% da capacidade",
+      lin.push([x.cod, x.nome, x.fonte, x.rio, x.municipio, x.rpga, x.lat, x.lon, x.capacidade_hm3, u.d, x.idade, x.est, u.pct, unidadeX(x),
         u.vol, u.cota, x.v7 ? x.v7.pp : null, x.v30 ? x.v30.pp : null, x.md ? x.md.med : null, x.md ? x.md.min : null, x.md ? x.md.max : null, x.md ? x.md.n : null,
         q ? q.d : null, q ? q.p10 : null, q ? q.p50 : null, q ? q.p90 : null, x.area_km2]);
     });
@@ -628,7 +1014,9 @@
     var val = R.filter(function (x) { return x.val; }).sort(function (a, b) { return (b.val.ok - a.val.ok) || a.nome.localeCompare(b.nome); });
     document.getElementById("rs-sobre-c").innerHTML = "<ul class='rs-nota' style='font-size:.9em;color:var(--tx)'>" +
       "<li><b>Fontes.</b> Açudes: Sistema de Acompanhamento de Reservatórios (SAR) da ANA, com leituras enviadas pelos operadores (INEMA, Embasa, DNOCS, Codevasf, Chesf e outros). Sobradinho, Itaparica (Luiz Gonzaga) e Pedra do Cavalo: dados hidrológicos abertos do ONS. O robô do INEMA lê as duas fontes duas vezes ao dia e guarda a série diária de cada reservatório.</li>" +
-      "<li><b>O que é o %.</b> No SAR, o “Volume (%)” é o volume armazenado dividido pela capacidade total (volume total, incluindo o volume morto), e não o volume útil. No ONS, é a % do volume útil (entre o nível mínimo operacional e o máximo). Por isso os dois grupos ficam separados na tabela e nas somas. Acima de 100%: o reservatório está vertendo ou a capacidade cadastrada está desatualizada.</li>" +
+      "<li><b>O que é o %.</b> No SAR, o “Volume (%)” é o volume armazenado dividido pela capacidade total (volume total, incluindo o volume morto), e não o volume útil. No ONS, é a % do volume útil (entre o nível mínimo operacional e o máximo). Por isso os dois grupos ficam separados na tabela e nas somas. Acima de 100%: nos açudes, o nível passou da cota de referência, em geral vertendo pelo sangradouro (volume passageiro); em França e Ponto Novo, as fusegates retêm água acima da soleira fixa. No ONS, acima de 100% do volume útil o reservatório ocupa o volume de espera para cheias (caso de Pedra do Cavalo).</li>" +
+      "<li><b>Curvas cota–volume dos operadores.</b> Nos açudes com curva enviada pela COCSB/INEMA (CERB, DNOCS e Codevasf; planilhas de 2024–2025), o volume é calculado pela cota lida no SAR com a curva do operador (cotas isoladas, típicas de erro de digitação, ficam de fora; num dia sem cota, ela é estimada pelo volume do SAR), e o % é o volume dividido pelo volume máximo operacional publicado no Informativo Barragens da COCSB/INEMA (sem esse valor, o volume na soleira do sangradouro ou a capacidade do SAR). É a mesma conta do Informativo; quando o volume publicado não bate com a curva do operador na cota máxima operacional (Pedras Altas, Ponto Novo, Ceraíma), o 100% é o volume da curva nessa cota. A curva do SAR/ANA dá volumes diferentes em alguns açudes (Pedras Altas, Ponto Novo, Champrão, Truvisco, Anagé, Luiz Vieira, Cocorobó). Em Pedra do Cavalo, o % continua o do volume útil do ONS e o volume em hm³ vem da curva da CERB. Nos demais (Embasa, Chesf, Morrinhos, Sohen, Quicé, Serrote e outros), ficam o volume e o % do SAR.</li>" +
+      "<li><b>Referências no gráfico.</b> Volumes máximos operacionais (com e sem fusegate), volume máximo maximorum, volumes mínimos (descarga de fundo, comportas), adufas e cotas de alerta 01, 02 e 03 (horizontes de atendimento) e de alerta da ANA, como publicados no Relatório de Monitoramento de Barragens e no Informativo Barragens nº 35 da COCSB/INEMA (14/12/2026). A cota de cada referência é a publicada ou, sem ela, a da curva do operador para o volume publicado.</li>" +
       "<li><b>Faixas de volume.</b> " + ["mb", "b", "mod", "med", "a", "ch"].map(function (k) { return FX[k].n + ": " + FX[k].r; }).join("; ") + ".</li>" +
       "<li><b>Leituras antigas.</b> Até 7 dias: atual. De 8 a 30 dias: mostrada com hachura e ainda entra nas somas. Mais de 30 dias: em cinza, fora das contagens e das somas (“sem medição recente”). Sem faixa provável para leitura com mais de 7 dias.</li>" +
       "<li><b>Variação em 7 e 30 dias.</b> Diferença em pontos percentuais (p.p.) para a leitura mais próxima de 7 ou 30 dias antes (até 3 dias de diferença); sem leitura nesse intervalo, aparece “lacuna”.</li>" +
@@ -636,11 +1024,11 @@
       "<li><b>Somas por RPGA.</b> Soma dos volumes dividida pela soma das capacidades, só com açudes do SAR com leitura de até 30 dias.</li>" +
       "<li><b>Faixa provável (experimental).</b> Para cada reservatório, o robô aplica ao volume atual as variações que ocorreram em anos anteriores na mesma época (janela de um mês para cada lado) e alarga a faixa conforme os erros que o método teria cometido no passado (calibração com dados anteriores a cada data). É publicada só para reservatórios com pelo menos 10 anos de série que, no teste, erraram em média pelo menos 10% menos que supor “fica como está” e cuja faixa de 8 em 10 casos conteve o valor real em pelo menos 75% das vezes. Não usa a previsão do tempo nem considera mudanças na operação. Não substitui as informações dos operadores, da ANA e do ONS.</li>" +
       "<li><b>Chuva na bacia.</b> Média dos municípios da área de contribuição, ponderada pela área de cada um dentro da bacia (base hidrográfica ottocodificada da ANA), com a chuva do CHIRPS por município do painel de Chuva e a normal 1991–2020. Área de contribuição aproximada.</li>" +
-      "<li><b>Limitações.</b> Coordenadas aproximadas (centro do espelho d’água; Bandeira de Melo e Gasparino pela sede do município). Capacidades e curvas cota–volume do SAR podem estar desatualizadas. Afluência e defluência só existem para os reservatórios do ONS.</li></ul>" +
+      "<li><b>Limitações.</b> Coordenadas aproximadas (centro do espelho d’água; Bandeira de Melo e Gasparino pela sede do município). Nos açudes sem curva do operador, a capacidade e a curva cota–volume são as do SAR/ANA e podem estar desatualizadas. Afluência e defluência só existem para os reservatórios do ONS.</li></ul>" +
       "<p class='rs-nota'><b>Validação da faixa provável</b> (ganho = quanto o erro médio diminui em relação a “fica como está”; cobertura = % de vezes em que o valor real caiu na faixa de 8 em 10 casos), em 1, 2 e 3 meses:</p>" +
       "<div style='overflow:auto'><table><thead><tr><th>Reservatório</th><th>Anos</th><th>Ganho (1/2/3 meses)</th><th>Cobertura (1/2/3 meses)</th><th>Faixa provável</th></tr></thead><tbody>" +
       val.map(function (x) { var v = x.val, f = function (a) { return a.map(function (q) { return q == null ? "–" : q + "%"; }).join(" / "); }; return "<tr><td>" + esc(x.nome) + "</td><td>" + v.anos + "</td><td>" + f(v.ganho) + "</td><td>" + f(v.cob80) + "</td><td>" + (v.ok ? (x.prev ? "publicada" : "aprovada (sem leitura recente)") : esc(v.motivo || "não")) + "</td></tr>"; }).join("") +
-      "</tbody></table></div><p class='rs-nota'>Dúvidas: Sala de Situação do INEMA. Painel em versão inicial; curvas cota–volume atualizadas serão incorporadas quando disponíveis.</p>";
+      "</tbody></table></div><p class='rs-nota'>Dúvidas: Sala de Situação do INEMA.</p>";
   }
 
   // ------------------------------------------------------------------ eventos
@@ -670,6 +1058,7 @@
     };
     document.getElementById("rs-limpa").onclick = limpa;
     document.getElementById("rs-csv").onclick = csvTabela;
+    document.getElementById("rs-mpng").onclick = function () { try { mapaPng(); } catch (e) { anun("Não foi possível gerar o mapa."); } };
     document.getElementById("rs-como").onclick = function () { document.getElementById("rs-sobre").open = true; };
   }
   function limpa() {
@@ -685,7 +1074,7 @@
     monta();
     carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
     var pl = window.L ? Promise.resolve() : carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js").catch(function () { /* segue sem mapa */ });
-    Promise.all([dadosJ(RAMO, "reservatorios/atual.json"), pl]).then(function (r) {
+    Promise.all([dadosJ(RAMO, "reservatorios/atual.json"), pl, aux()]).then(function (r) {
       D = r[0]; R = D.reservatorios || []; IDX = {};
       R.forEach(function (x) { IDX[x.cod] = x; });
       topo(); liga(); tabela(); totais(); sobre(); iniciaMapa();

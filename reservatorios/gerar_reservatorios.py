@@ -6,6 +6,10 @@ Fontes
             · situação atual: https://www.ana.gov.br/sar/restportal/api/retornaMedicoes?data=<Tue Dec 22 2026>&siglaUf=BA&tipoSistema=1
             · série histórica de cada reservatório: https://www.ana.gov.br/sar0/Medicao (tabela HTML; código do reservatório)
             "Volume (%)" do SAR = volume / capacidade (volume TOTAL, não o volume útil).
+  Curvas    reservatorios/curvas_donos.json (cav_donos.py, planilhas CAV da COCSB/INEMA): nos açudes com curva do operador
+            (CERB, DNOCS, Codevasf), volume = curva do operador na cota lida pelo SAR e % = volume / volume máximo
+            operacional do Informativo Barragens (COCSB/INEMA); a série guardada continua a do SAR (cota, volume, %).
+            Pedra do Cavalo: % do volume útil do ONS e volume (hm³) pela curva da CERB.
   ONS       dados abertos (bucket ons-aws-prod-opendata, dataset dados_hidrologicos_di, DADOS_HIDROLOGICOS_RES_<ano>.csv):
             Sobradinho (SFSOBR), Itaparica/Luiz Gonzaga (SFLGON) e Pedra do Cavalo (PGUCV): % do volume útil, cota,
             afluência e defluência diárias.
@@ -311,6 +315,71 @@ def mesma_data(busca, d0, v0):
     return o
 
 
+class Curva:
+    """curva cota -> volume (hm³) do operador do açude (reservatorios/curvas_donos.json, gerado por cav_donos.py).
+    Volume na cota por interpolação linear; abaixo do 1º ponto, o volume do 1º ponto; acima do último, prolonga o último
+    trecho. Cota implausível (mais de 3 m abaixo da curva ou mais de 4 m acima da cota de 100%): sem volume."""
+
+    def __init__(self, c):
+        self.pts = c["pts"]
+        self.c = [p[0] for p in self.pts]
+        self.cap = c["cap_hm3"]
+        self.teto = (c.get("cota100") or self.c[-1]) + 4.0
+        self.info = {k: c[k] for k in ("dono", "planilha", "cap_ref", "cap_tipo", "cota100", "aviso", "nota") if c.get(k) is not None}
+
+    def ok(self, cota):
+        return cota is not None and cota > 0 and self.c[0] - 3 <= cota <= self.teto
+
+    def vol(self, cota):
+        if not self.ok(cota):
+            return None
+        if cota <= self.c[0]:
+            return self.pts[0][1]
+        i = min(max(bisect.bisect_left(self.c, cota), 1), len(self.c) - 1)
+        (c0, v0), (c1, v1) = self.pts[i - 1], self.pts[i]
+        return max(0.0, v0 + (v1 - v0) * (cota - c0) / (c1 - c0)) if c1 > c0 else v1
+
+
+def cotas_ruins(dados, lim=1.5, conc=1.0, gap=62):
+    """datas com cota isolada (digitação): difere mais de `lim` m das duas vizinhas (até `gap` dias), que concordam entre si"""
+    xs = [(dia(d), v[0]) for d, v in sorted(dados.items()) if v[0] and v[0] > 0]
+    return {xs[i][0].isoformat() for i in range(1, len(xs) - 1)
+            if (xs[i][0] - xs[i - 1][0]).days <= gap and (xs[i + 1][0] - xs[i][0]).days <= gap
+            and abs(xs[i - 1][1] - xs[i + 1][1]) < conc and abs(xs[i][1] - xs[i - 1][1]) > lim and abs(xs[i][1] - xs[i + 1][1]) > lim}
+
+
+def pelo_dono(s, cv):
+    """série [(date, %), (date, hm³)] do açude pela curva do operador. Cota implausível ou isolada: o dia sai. Dia sem
+    cota: a cota vem do volume do SAR pela relação cota–volume do próprio SAR (pares da série) e então vai à curva do
+    operador; sem cota e sem volume (ou volume 0 sem cota, que o SAR grava quando falta o dado): sem dado.
+    Devolve também as datas cuja cota veio do volume do SAR."""
+    ruins = cotas_ruins(s.dados)
+    rel = sorted((v, c) for d, (c, v, _p) in s.dados.items() if d not in ruins and c and c > 0 and v and cv.ok(c))
+    vs = [r[0] for r in rel]
+    pct, vol, sar = [], [], set()
+    for d, (cota, v_sar, _p) in sorted(s.dados.items()):
+        if d in ruins:
+            continue
+        if cota and cota > 0:
+            v = cv.vol(cota)
+            if v is None:
+                continue
+        elif v_sar and len(rel) > 20:
+            i = bisect.bisect_left(vs, v_sar)
+            if not 0 < i < len(vs):
+                continue
+            (v0, c0), (v1, c1) = rel[i - 1], rel[i]
+            v = cv.vol(c0 + (c1 - c0) * (v_sar - v0) / (v1 - v0) if v1 > v0 else c0)
+            if v is None:
+                continue
+            sar.add(d)
+        else:
+            continue
+        dd = dia(d)
+        vol.append((dd, v))
+        pct.append((dd, 100 * v / cv.cap))
+    return pct, vol, sar
+
 def faixa(p):
     if p is None:
         return None
@@ -519,6 +588,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dados", default=".", help="pasta onde ficam reservatorios/atual.json e reservatorios/serie/")
     ap.add_argument("--cadastro", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "reservatorios.json"))
+    ap.add_argument("--curvas", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "curvas_donos.json"),
+                    help="curvas cota-volume dos operadores (sem o arquivo, usa o volume e o %% do SAR)")
     ap.add_argument("--chuva", default=".", help="pasta com chuva/mensal.json e chuva/diario.json (ramo dados-chuva)")
     ap.add_argument("--municipios", default="comum/municipios.json")
     ap.add_argument("--sem-rede", action="store_true", help="não consulta as fontes (só recalcula a partir das séries)")
@@ -531,6 +602,12 @@ def main():
     agora = dt.datetime.now(FUSO)
     hoje = dia(a.hoje) if a.hoje else agora.date()
     cad = json.load(open(a.cadastro, encoding="utf-8"))["reservatorios"]
+    CURVAS = {}
+    try:
+        CURVAS = {c: Curva(v) for c, v in json.load(open(a.curvas, encoding="utf-8"))["curvas"].items()}
+        log(f"curvas dos operadores: {len(CURVAS)} açudes")
+    except Exception as e:  # noqa: BLE001
+        log("sem curvas dos operadores (", type(e).__name__, "): volume e % do SAR")
     pasta = os.path.join(a.dados, "reservatorios")
     pserie = os.path.join(pasta, "serie")
     os.makedirs(pserie, exist_ok=True)
@@ -658,11 +735,21 @@ def main():
         s = S[r["cod"]]
         ons = r["fonte"] == "ONS"
         o = {k: r.get(k) for k in ("cod", "nome", "fonte", "municipio", "rpga", "rio", "bacia_sar", "lat", "lon", "coord",
-                                   "capacidade_hm3", "area_km2", "operador", "finalidade", "federal")}
+                                   "capacidade_hm3", "volume_util_hm3", "volume_morto_hm3", "area_km2", "operador", "finalidade", "federal")}
         o = {k: v for k, v in o.items() if v is not None}
         if s.dados:
             o["ini"] = min(s.dados)
-        pct = sem_picos(s.valores("pct"))
+        cv = CURVAS.get(r["cod"])
+        if cv and not ons:
+            # açude com curva do operador: volume pela cota (curva do dono) e % sobre a capacidade dessa curva
+            pct, vols, dias_sar = pelo_dono(s, cv)
+            pct = sem_picos(pct)
+            vol_de = {d: v for d, v in vols}
+            o["cap_sar"] = o.get("capacidade_hm3")
+            o["capacidade_hm3"] = r1(cv.cap, 2)
+            o["curva"] = cv.info
+        else:
+            pct = sem_picos(s.valores("pct"))
         if not pct:
             o["est"] = "sem"
             saida.append(o)
@@ -675,14 +762,35 @@ def main():
         bv = None
         if ons:
             vu, vm, vmax = r.get("volume_util_hm3"), r.get("volume_morto_hm3"), r.get("capacidade_hm3")
-            if vu and vm is not None and vmax:
+            if cv:
+                # Pedra do Cavalo: % do volume útil do ONS; volume (hm³) pela curva da CERB na cota do ONS
+                vc = [(d, cv.vol(s.dados[d.isoformat()][0])) for d, _ in pct]
+                vc = [(d, v) for d, v in vc if v is not None]
+                pv = {d: p for d, p in pct}
+                par = [(pv[d], v) for d, v in vc if d in pv]
+                if len(par) > 30:      # reta volume (curva da CERB) × % do volume útil (ONS): volumes de 0% e de 100%
+                    n = len(par); sx = sum(a for a, _ in par); sy = sum(b for _, b in par)
+                    sxx = sum(a * a for a, _ in par); sxy = sum(a * b for a, b in par)
+                    b = (n * sxy - sx * sy) / (n * sxx - sx * sx); a0 = (sy - b * sx) / n
+                    o["vol_util_curva"] = [r1(a0, 0), r1(a0 + 100 * b, 0)]
+                if vc and vc[-1][0] == d0:
+                    u["vol"] = r1(vc[-1][1], 1)
+                bv = Busca(vc) if vc else None
+                o["curva"] = cv.info
+            elif vu and vm is not None and vmax:
                 u["vol"] = r1(vm + v0 / 100 * vu, 1)
                 u["pcap"] = r1(100 * u["vol"] / vmax, 1)
+                bv = Busca([(d, (vm + v / 100 * vu)) for d, v in pct])
             for campo, nome in (("afl", "afl7"), ("defl", "defl7")):
                 xs = [v for d, v in s.valores(campo) if (d0 - d).days < 7]
                 if xs:
                     u[nome] = r1(sum(xs) / len(xs), 0)
-            bv = Busca([(d, (vm + v / 100 * vu)) for d, v in pct]) if (vu and vm is not None) else None
+        elif cv:
+            u["vol"] = r1(vol_de[d0], 2)
+            u["vol_sar"] = r1(lin[1], 2)
+            if d0.isoformat() in dias_sar:
+                u["sem_cota"] = True        # leitura sem cota válida: volume do SAR
+            bv = Busca(vols)
         else:
             u["vol"] = r1(lin[1], 2)
             vols = s.valores("vol")
