@@ -8,7 +8,8 @@
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba", CDN = "https://cdn.jsdelivr.net/gh/" + REPO;
   var BASE_INFO = (window.INEMA_RIOS_BASE || (CDN + "@fluvio-dados/")) + "fluvio/", BASE = BASE_INFO;
   var CAM = window.INEMA_RIOS_CAMADAS || (CDN + "@main/estacoes/camadas/");
-  var REFURL = window.INEMA_RIOS_REF || (CDN + "@main/fluvio/cotas_referencia.json");
+  // cotas de referência: da mesma pasta (mesmo commit) do painel.js, para a página fixada não depender do cache de @main
+  var REFURL = window.INEMA_RIOS_REF || (/\/painel\.js([?#].*)?$/.test((document.currentScript || {}).src || "") ? document.currentScript.src.replace(/painel\.js([?#].*)?$/, "cotas_referencia.json") : CDN + "@main/fluvio/cotas_referencia.json");
   var LOGO = window.INEMA_RIOS_LOGO || (CDN + "@main/pagina/logo-inema.png");
   var CAB = window.INEMA_RIOS_CAB || (CDN + "@main/fluvio/boletim_cabecalho.jpg");   // faixa do cabeçalho do boletim
   var CAPA = window.INEMA_RIOS_CAPA || (CDN + "@main/fluvio/capa_mensal.jpg");     // arte da capa do boletim mensal (faixa do mês em branco)
@@ -119,7 +120,7 @@
     alerta: { c: "#ff33cc", f: "FF33CC", r: "Acima da cota de alerta", k: "Alerta", b: "Acima da cota de alerta para inundação*" },
     atencao: { c: "#00b0f0", f: "00B0F0", r: "Acima da cota de atenção", k: "Atenção", b: "Acima da cota de atenção para inundação*" },
     normal: { c: "#92d050", f: "92D050", r: "Nível normal", k: "Normal", b: "Nível normal (entre a cota de estiagem* e a de atenção*)" },
-    seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem* (permanência de 90%)" },
+    seca: { c: "#e36c09", f: "E36C09", r: "Abaixo da cota de estiagem", k: "Estiagem", b: "Abaixo da cota de estiagem*" },
     semref: { c: "#90a4ae", f: "FFFFFF", r: "Sem cota de referência", k: "Sem referência", b: "Sem dado de referência" },
     semdado: { c: "#ffffff", f: "D9D9D9", r: "Sem dado nas últimas 48 h", k: "Sem dado", b: "Sem dado nas últimas 48 horas" }
   };
@@ -547,13 +548,13 @@
     return "<details class='ir-sobre'><summary>Sobre os dados e as cotas de referência</summary>" +
       "<p><b>Fonte:</b> Agência Nacional de Águas e Saneamento Básico (ANA), Hidro Webservice — estações fluviométricas telemétricas na Bahia, operadas pelo INEMA, pelo Serviço Geológico do Brasil (SGB) e por outras entidades. Dados brutos, transmitidos automaticamente e <b>sem consistência</b>: podem conter erros de sensor. Horários de Brasília. O robô consulta a ANA de hora em hora.</p>" +
       "<p><b>Cota</b> é a altura da água na régua da estação, em centímetros (não é a profundidade do rio): compare cada estação com ela mesma e com as suas cotas de referência. <b>Vazão</b> é estimada pela curva-chave e só existe onde a ANA a calcula. Estações de usinas (UHE, PCH) medem o reservatório ou um trecho controlado pela barragem.</p>" +
-      "<p><b>Situação</b>: compara a última cota (até 24 h) com as cotas de referência da Sala de Situação/INEMA — <b>estiagem</b> (cota de permanência de 90%), <b>atenção</b> (10%) e <b>alerta</b> (5%) para inundação, e <b>emergência</b>; nas estações do São Francisco, as cotas de alerta e emergência são do Sistema de Alerta (SACE/SGB). " + esc(REFINFO.fonte ? "Fonte das cotas: " + REFINFO.fonte + "." : "") + " As cotas não estão definidas para todas as estações.</p>" +
+      "<p><b>Situação</b>: compara a última cota (até 24 h) com as cotas de referência da Sala de Situação/INEMA — <b>estiagem</b>, <b>atenção</b> e <b>alerta</b> para inundação, e <b>emergência</b>. Conforme a estação, as cotas vêm da ANA (Hidrotelemetria), das vazões de permanência (90% para estiagem, 10% e 5% para atenção e alerta), do Sistema de Alerta do SGB (SACE, nas estações da calha do São Francisco) ou de estudos da Sala de Situação (Inema/Hydros); a origem de cada cota aparece na ficha da estação. " + esc(REFINFO.fonte ? "Fonte das cotas: " + REFINFO.fonte + "." : "") + " As cotas não estão definidas para todas as estações.</p>" +
       "<table class='ir-cls'><caption>Classificação dos níveis dos rios monitorados</caption><thead><tr><th>Classificação</th><th>Significado</th></tr></thead><tbody>" +
       [["emergencia", "Emergência para inundação", "Nível de enchente que pode causar danos e prejuízos, comprometendo parcialmente a capacidade de resposta do poder público do município atingido."],
         ["alerta", "Alerta para inundação", "Nível de enchente a partir do qual é preciso iniciar as ações de resposta ao desastre (emitir avisos, evacuar a população etc.). A cota de alerta, também chamada de cota de ação, foi definida para compatibilizar as ações iniciais da Defesa Civil com o tempo de resposta da bacia durante as cheias."],
         ["atencao", "Atenção para inundação", "Primeiro estágio do gerenciamento do evento: marca o início da cheia, quando o rio passa a escoar vazões com níveis acima dos normalmente observados, e exige mais atenção das equipes que acompanham os níveis e mantêm as estações telemétricas."],
         ["normal", "Normal", "Nível dentro da faixa normal para o período: acima da cota de estiagem e abaixo da cota de atenção."],
-        ["seca", "Crítica para estiagem", "Nível muito baixo, com risco de escassez hídrica e impacto no abastecimento. Adota-se a cota correspondente à vazão de permanência de 90%."],
+        ["seca", "Crítica para estiagem", "Nível muito baixo, com risco de escassez hídrica e impacto no abastecimento. Adota-se a cota correspondente à vazão de permanência de 90% ou a cota de estiagem da ANA (Hidrotelemetria)."],
         ["semref", "Sem classificação", "A estação não tem cotas de referência definidas."]].map(function (x) {
         return "<tr><td><i style='background:" + SIT[x[0]].c + "'></i>" + x[1] + "</td><td>" + x[2] + "</td></tr>";
       }).join("") + "</tbody></table>" +
@@ -969,7 +970,7 @@
       "<div class='ir-graf' id='ir-g'><p class='ir-nota'>Carregando a série…</p></div><p class='ir-nota' id='ir-gn'></p>" +
       (refs.length ? "<table class='ir-refs'><tbody>" + refs.map(function (x) {
         var d = e.cota != null ? e.cota - r[x[0]] : null;
-        return "<tr><td><i style='background:" + x[2] + "'></i>Cota de " + (x[0] === "estiagem" ? "estiagem" : x[1].toLowerCase()) + ((x[0] === "alerta" || x[0] === "emergencia") && r.fonte_inundacao ? " (" + esc(r.fonte_inundacao) + ")" : "") + "</td><td class='n'>" + cm(r[x[0]]) + "</td><td class='n' style='color:#52606d'>" + (d == null ? "" : d >= 0 ? sinal(d) + " cm acima" : nb(-d, 0) + " cm abaixo") + "</td></tr>";
+        return "<tr><td><i style='background:" + x[2] + "'></i>Cota de " + (x[0] === "estiagem" ? "estiagem" : x[1].toLowerCase()) + (fonteRef(x[0], r) ? " (" + esc(fonteRef(x[0], r)) + ")" : "") + "</td><td class='n'>" + cm(r[x[0]]) + "</td><td class='n' style='color:#52606d'>" + (d == null ? "" : d >= 0 ? sinal(d) + " cm acima" : nb(-d, 0) + " cm abaixo") + "</td></tr>";
       }).join("") + "</tbody></table>" : "<p class='ir-nota'>Esta estação ainda não tem cotas de referência.</p>") +
       "<div class='ir-acoes'><button type='button' class='ir-btn' id='ir-fmarca' aria-pressed='" + !!S.marc[c] + "'>" + (S.marc[c] ? "✓ Marcada para o boletim" : "☐ Marcar para o boletim") + "</button>" +
       "<button type='button' class='ir-btn' id='ir-fmapa'>◎ Ver no mapa</button><button type='button' class='ir-btn' id='ir-fpng'>Baixar gráfico (PNG)</button><button type='button' class='ir-btn' id='ir-fcsv'>Dados do gráfico (CSV)</button></div>";
@@ -1060,12 +1061,14 @@
   function passo(span, n) { var p = Math.pow(10, Math.floor(Math.log(span / n) / Math.LN10)), r = span / n / p; return p * (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10); }
   // Hidrograma + hietograma no modelo do boletim: nível em área preenchida (eixo à esquerda) e chuva horária em
   // barras penduradas do topo, num eixo invertido à direita que ocupa a altura toda, de modo que as barras cruzam o nível.
+  // origem da cota (cotas_referencia.json): fonte_estiagem / fonte_inundacao; sem ela, a cota é a de permanência (90%, 10%, 5%)
+  function fonteRef(k, r) { return (k === "estiagem" ? r.fonte_estiagem : r.fonte_inundacao) || null; }
   function rotRef(x, r) {
-    var v = " (" + nb(r[x[0]], 0) + " cm)", sace = r.fonte_inundacao && x[0] !== "estiagem" && x[0] !== "atencao";
-    if (x[0] === "estiagem") return "Cota de estiagem – 90%" + v;
-    if (x[0] === "atencao") return "Cota de atenção – 10%" + v;
-    if (x[0] === "alerta") return "Cota de alerta" + (sace ? v + " – " + r.fonte_inundacao : " – 5%" + v);
-    return "Cota de emergência" + v + (sace ? " – " + r.fonte_inundacao : "");
+    var v = " (" + nb(r[x[0]], 0) + " cm)", f = fonteRef(x[0], r);
+    if (x[0] === "estiagem") return "Cota de estiagem" + (f ? v + " – " + f : " – 90%" + v);
+    if (x[0] === "atencao") return "Cota de atenção" + (f ? v + " – " + f : " – 10%" + v);
+    if (x[0] === "alerta") return "Cota de alerta" + (f ? v + " – " + f : " – 5%" + v);
+    return "Cota de emergência" + v + (f ? " – " + f : "");
   }
   function grafico(P, s, e, o) {
     var W = o.W, H = o.H, fs = o.fs, len = s.cota.length, bol = !!o.boletim, ph = s.ph || 1, pdD = 24 / ph;
@@ -1865,7 +1868,7 @@
         "Símbolos: \u25B2" + ES + "atenção, alerta ou emergência para inundação; \u25CF" + ES + "normal; \u25BC" + ES + "abaixo da cota de estiagem; \u25CB" + ES + "sem cota de referência; \u2013" + ES + "sem dado. A cor da célula repete a situação.",
         "Chuva: acumulados até o último dado de chuva da estação (pluviômetro da própria estação). * = acumulado parcial (menos de 90% das horas com dado); \u201c-\u201d = estação sem dado de chuva.",
         "\u0394 24 h e \u0394 96 h: diferença entre o nível atual e o de 24 e 96 horas antes (\u25B2/\u25BC quando passa de 5 cm). Tendência: subida ou descida de pelo menos 5 cm nas últimas 6 horas (nas estações lidas poucas vezes ao dia, como os açudes lidos às 7 h e às 17 h, em relação à leitura anterior).Cota é o nível lido na régua, não a profundidade do rio.",
-        "Próxima cota acima: a primeira cota de referência (atenção, alerta ou emergência) acima do nível atual e quanto falta para atingi-la. Cota de estiagem: cota da vazão de permanência de 90%, com a distância do nível atual.",
+        "Próxima cota acima: a primeira cota de referência (atenção, alerta ou emergência) acima do nível atual e quanto falta para atingi-la. Cota de estiagem: cota da vazão de permanência de 90% ou a definida pela ANA, com a distância do nível atual.",
         "Potencial de cheia / de estiagem: aviso antecipado calculado pelo painel quando o nível está perto da cota e subindo (ou descendo) de forma consistente, ou após chuva forte. É um indicativo, não uma previsão.",
         "Estações a jusante de barragens refletem a operação do reservatório. Cotas de referência: " + (REFINFO.fonte || "Sala de Situação/INEMA") + ".",
         "Gerado em " + hh(agora.getDate()) + "/" + hh(agora.getMonth() + 1) + "/" + agora.getFullYear() + " às " + hh(agora.getHours()) + ":" + hh(agora.getMinutes()) + ", com dados até " + quandoAno(INFO.ultima_medicao) + "."
@@ -2224,13 +2227,13 @@
       f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano + (CAMS.regioes_hidro ? ", com o contorno da Bacia do Rio São Francisco (laranja) e das Bacias do Atlântico, Trecho Leste (verde)" : "")));
       f.push(h(2, "4.2 COTAS DE REFERÊNCIA"));
       ntab++;
-      f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Para definição da cota de inundação foram utilizados três critérios distintos: método estatístico, com base nas permanências das vazões máximas, da série de dados existentes no Sistema Hidroweb; as cotas já definidas pelo SGB no SACE (Sistema de Alerta de Eventos Críticos) para Rio São Francisco e estudos elaborados pela Sala de Situação (Inema/Hydros). Para a cota de estiagem foi adotado o valor da cota referente à vazão de permanência de 90% da série de dados existentes no Sistema Hidroweb. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
+      f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Para definição da cota de inundação foram utilizados quatro critérios distintos: as cotas definidas pela ANA no Sistema Hidrotelemetria; método estatístico, com base nas permanências das vazões máximas, da série de dados existentes no Sistema Hidroweb; as cotas já definidas pelo SGB no SACE (Sistema de Alerta de Eventos Críticos) para Rio São Francisco e estudos elaborados pela Sala de Situação (Inema/Hydros). Para a cota de estiagem foi adotada a cota definida pela ANA no Sistema Hidrotelemetria ou o valor da cota referente à vazão de permanência de 90% da série de dados existentes no Sistema Hidroweb. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
       f.push(legAcima("Tabela " + ntab + " - Classificação dos Níveis dos Rios Monitorados e seus Significados"));
       var CLT = [["emergencia", "O nível da enchente que pode causar danos e prejuízos, comprometendo parcialmente a capacidade de resposta do poder público do ente atingido."],
         ["alerta", "Caracteriza o nível de enchente, a partir do qual, é necessário dar início às ações de resposta ao desastre (emitir avisos, evacuar a população etc.). A Cota de Alerta, também denominada de Cota de Ação foi estabelecida de modo a compatibilizar a programação de ações iniciais de Defesa Civil com o tempo de resposta da bacia hidrográfica durante eventos de cheia."],
         ["atencao", "Representa o primeiro estágio do processo de gerenciamento do evento, o qual caracteriza o início do evento de cheia, momento quando o rio passa a escoar vazões com níveis acima daqueles normalmente observados, exigindo maior atenção das equipes responsáveis pelo monitoramento dos níveis e manutenção das estações telemétricas."],
         ["normal", "Níveis dentro da faixa de normalidade para o período, com valores acima da cota de estiagem e abaixo da cota de atenção."],
-        ["seca", "Níveis muito baixos, com risco de escassez hídrica e impacto no abastecimento, foi adotado o valor da cota referente a vazão de permanência de 90%."],
+        ["seca", "Níveis muito baixos, com risco de escassez hídrica e impacto no abastecimento, foi adotado o valor da cota referente a vazão de permanência de 90% ou a cota de estiagem definida pela ANA no Hidrotelemetria."],
         ["semref", "Sem dado de referência"]];
       f.push(tabela([new D.TableRow({ tableHeader: true, children: [cel("CLASSIFICAÇÃO", { b: true, sz: 18, fundo: "D9D9D9" }), cel("DESCRIÇÃO / SIGNIFICADO", { b: true, sz: 18, fundo: "D9D9D9" })] })].concat(CLT.map(function (x) {
         var fd = x[0] === "semref" ? "808080" : SIT[x[0]].f;
