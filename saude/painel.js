@@ -12,7 +12,7 @@
 
   // [nome, painéis, ramo, arquivo, workflow, frequência (texto), atrasado após (h), parado após (h)]
   var ROBOS = [
-    ["Previsão (cards, extremos, alertas, mar, IUV, agro)", "Previsão por município, Alertas, Ondas e marés, Radiação UV, Agrometeorologia", "dados-previsao", "info.json", "atualizar-previsao.yml", "várias vezes por dia", 8, 15],
+    ["Previsão (cards, extremos, alertas, mar, IUV, agro)", "Previsão por município, Alertas, Ondas e marés, Radiação UV, Agrometeorologia", "dados-previsao", "info.json", "atualizar-previsao.yml", "2 vezes por dia (~5h e ~17h)", 15, 24],   // só publica com rodada 00Z/12Z nova: 10–13 h entre a da manhã e a da tarde
     ["Resumo da página inicial", "Página inicial", "dados-inicio", "info.json", "resumo-inicio.yml", "de hora em hora", 2, 6],
     ["Rios (ANA)", "Rios, boletins dos rios, Ficha por RPGA", "fluvio-dados", "fluvio/info.json", "fluvio.yml", "de hora em hora", 3, 12],
     ["Focos de calor (INPE)", "Focos de calor", "focos", "meta.json", "focos-de-calor.yml", "a cada 3 horas", 4, 7],
