@@ -34,7 +34,7 @@
 
   // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
   // Sem a biblioteca na página, lê do ramo principal, como antes.
-  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE.replace("@main/", "@" + ramo + "/") + arq); }   // reserva sem o script comum: os dados ficam no ramo do robô (não no main desde 08/12/2026)
   function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
   function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var L_CHUVA = RAIZ.getAttribute("data-chuva") || "", L_VEG = RAIZ.getAttribute("data-veg") || "", L_PREV = RAIZ.getAttribute("data-previsao") || "";
@@ -242,7 +242,10 @@
 
   function prepara(r, geo) {
     R = r; GEO = geo; ND = r.datas.length;
-    IH = r.datas.indexOf(r.hoje); if (IH < 0) IH = Math.max(0, ND - 7);
+    // "Hoje" é a data de hoje na Bahia, não a do arquivo: antes, entre a meia-noite e a rodada do robô, o dia de ontem
+    // aparecia como "Hoje". Se hoje não estiver no arquivo (robô parado), vale o "hoje" gravado pelo robô (com aviso).
+    var hj = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    IH = r.datas.indexOf(hj); if (IH < 0) IH = r.datas.indexOf(r.hoje); if (IH < 0) IH = Math.max(0, ND - 7);
     S.d = IH;
     r.mun.forEach(function (nome, i) {
       var k = norm(nome), e = { id: "m:" + k, tipo: "m", nome: nome, k: k, i: i, r: r.r[i], t: r.t[i], mem: [i] };
@@ -328,7 +331,7 @@
     h += "<div class='ir-links'>" +
       (L_CHUVA ? "<a href='" + esc(L_CHUVA) + "'><b>Monitoramento da Chuva</b><span>Dias sem chuva, anomalias e SPI</span></a>" : "") +
       (L_VEG ? "<a href='" + esc(L_VEG) + "'><b>Monitoramento da Vegetação</b><span>Vegetação estressada (VHI) por satélite</span></a>" : "") +
-      "<a href='https://terrabrasilis.dpi.inpe.br/queimadas/situacao-atual/' target='_blank' rel='noopener'><b>Programa Queimadas (INPE)</b><span>Situação atual e risco de fogo do INPE</span></a></div>";
+      "<a href='https://data.inpe.br/queimadas/situacao_atual/' target='_blank' rel='noopener'><b>Programa Queimadas (INPE)</b><span>Situação atual e risco de fogo do INPE</span></a></div>";
     h += "<p class='ir-fonte' id='ir-fonte'></p>";
     RAIZ.innerHTML = h;
     liga(); render();
@@ -423,7 +426,11 @@
     var tp = R.tipo[S.d];
     RAIZ.querySelector("#ir-sub").textContent = "417 municípios · " + rotDia(S.d, true) + " · " + (tp === "p" ? "previsão" : tp === "a" ? "análise do modelo" : "reanálise (NASA POWER)") + " · atualizado em " + new Date(R.gerado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     var idade = (Date.now() - new Date(R.gerado_em).getTime()) / 36e5;
-    RAIZ.querySelector("#ir-avisos").innerHTML = idade > 36 ? "<div class='ir-aviso' role='status'>Atenção: este painel não é atualizado há " + Math.round(idade) + " horas.</div>" : "";
+    // o robô roda uma vez por dia: mais de 30 h sem atualizar é falha
+    RAIZ.querySelector("#ir-avisos").innerHTML = idade > 30 ? "<div class='ir-aviso' role='status'>Atenção: este painel não é atualizado há " +
+      (idade < 48 ? Math.round(idade) + " horas" : Math.floor(idade / 24) + " dias") + " (o normal é uma vez por dia). " +
+      (R.datas.indexOf(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())) < 0
+        ? "O dia de hoje ainda não está nos dados; \"Hoje\" mostra o último dia calculado." : "") + "</div>" : "";
     RAIZ.querySelector("#ir-tmapa").textContent = VARS[S.v].nome + " — " + rotDia(S.d, true) + (S.grp === "t" ? " · por território" : S.grp === "r" ? " · por região" : "");
     var selE = ENT[S.sel], selM = {};
     if (selE) selE.mem.forEach(function (i) { selM[MUNS[i].k] = 1; });

@@ -35,7 +35,7 @@
 
   // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
   // Sem a biblioteca na página, lê do ramo principal, como antes.
-  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE.replace("@main/", "@" + ramo + "/") + arq); }   // reserva sem o script comum: os dados ficam no ramo do robô (não no main desde 08/12/2026)
   function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
   function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var PREV_MUN = RAIZ.getAttribute("data-previsao") || "";
@@ -410,7 +410,8 @@
       nor += nd;
     }
     var sec = 0; for (var q = L; q >= 0; q--) { var x = e.d[q]; if (ok(x) && x < 1) sec++; else break; }
-    r.total = falta > rj / 3 ? NaN : t; r.normal = nor; r.pct = norOk >= 10 && ok(r.total) ? 100 * r.total / norOk : NaN;   // normal < 10 mm: % sem sentido (estação seca) r.seco = sec; r.seco_todo = sec > L; r.max = mx >= 0 ? mx : NaN; r.falta = falta;
+    r.total = falta > rj / 3 ? NaN : t; r.normal = nor; r.pct = norOk >= 10 && ok(r.total) ? 100 * r.total / norOk : NaN;   // normal < 10 mm: % sem sentido (estação seca)
+    r.seco = sec; r.seco_todo = sec > L; r.max = mx >= 0 ? mx : NaN; r.falta = falta;
     e.c[key] = r; return r;
   }
   function valor(e) {

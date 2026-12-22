@@ -10,7 +10,7 @@
   (function () {
     if (window.INEMA_PREV_PULA) { window.INEMA_PREV_PULA = 0; return; }
     /* ===== Configuração: endereço do previsao.json no GitHub via jsDelivr ===== */
-    var URL_JSON = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/previsao.json";
+    var URL_JSON = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@dados-previsao/previsao.json";   // reserva sem o script comum: ramo do robô
     var DIAS = 6;   /* hoje + 5 dias: 3 por linha no computador, 2 por linha no celular */
 
     var $ = function (id) { return document.getElementById(id); };
@@ -369,7 +369,7 @@
         '<li><b>De onde vem:</b> previsão numérica do modelo europeu ECMWF (resolução de cerca de 25 km), calculada para o ponto da sede do município. É gerada automaticamente, sem revisão de meteorologista.</li>' +
         '<li><b>Por período:</b> madrugada (0h–6h), manhã (6h–12h), tarde (12h–18h) e noite (18h–24h), no horário da Bahia. A temperatura é a menor da madrugada, a maior da tarde e a média da manhã e da noite; a chuva é o total do período. Os valores por período são aproximados.</li>' +
         '<li><b>Chuva:</b> as cores indicam a intensidade — <span style="color:#5aa0e0">fraca (até 5 mm)</span>, <span style="color:#2b7bd6">moderada (5 a 20 mm)</span>, <span style="color:#1a4f9c;font-weight:700">forte (20 a 50 mm)</span> e <span style="color:#5b2a9e;font-weight:700">muito forte (50 mm ou mais)</span>.</li>' +
-        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. Mesmos critérios da página de Alertas automáticos (amarelo, laranja e vermelho). São indicações do modelo, não substituem os avisos oficiais.</li>' +
+        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. Limiares parecidos com os da página de Alertas automáticos (amarelo, laranja e vermelho), mas aplicados à previsão na sede do município. A página de Alertas usa o valor mais extremo previsto em qualquer ponto do município e inclui chuva em 6 horas, índice de calor e tempestade; por isso pode mostrar alerta para um município que aqui aparece sem alerta. São indicações do modelo, não substituem os avisos oficiais.</li>' +
         '<li><b>Vento:</b> velocidade média a 10 m de altura; a seta indica para onde o vento sopra. Rajadas são os picos de curta duração.</li>' +
         '<li><b>Quanto mais distante o dia,</b> maior a incerteza da previsão.</li></ul></details>';
     }

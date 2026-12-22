@@ -396,17 +396,32 @@
     RADARES.forEach(function (rd) {
       var nw = projeta(rd[4], rd[3], r), ne = projeta(rd[5], rd[3], r), sw = projeta(rd[4], rd[2], r);
       var m = [ne[0] - nw[0], ne[1] - nw[1], sw[0] - nw[0], sw[1] - nw[1], nw[0], nw[1]].map(function (v) { return v.toFixed(2); }).join(" ");
+      // radar sem imagem: em vez de sumir (e parecer "sem chuva"), mostra a área do radar hachurada em cinza e o nome
+      // dele entra na lista "sem imagem" da legenda
       s += "<image href='" + NOWCAST + rd[0] + "~" + p + "/" + horaRadar(t) + "/full' x='0' y='0' width='1' height='1' preserveAspectRatio='none' transform='matrix(" + m + ")'" +
-        " onerror=\"this.style.display='none'\"><title>Radar " + esc(rd[1]) + "</title></image>";
+        " onload=\"window.__isRadar&&__isRadar('" + rd[0] + "',1)\" onerror=\"this.style.display='none';this.nextSibling.style.display='';window.__isRadar&&__isRadar('" + rd[0] + "',0)\"><title>Radar " + esc(rd[1]) + "</title></image>" +
+        "<rect x='0' y='0' width='1' height='1' transform='matrix(" + m + ")' fill='url(#is-rd-hach)' stroke='#6b7580' stroke-width='1.5' stroke-dasharray='6 4' vector-effect='non-scaling-stroke' style='display:none'><title>Radar " + esc(rd[1]) + ": sem imagem neste horário</title></rect>";
     });
-    return "<svg class='is-radar' viewBox='0 0 " + w + " " + h + "' preserveAspectRatio='none' aria-hidden='true'>" + s + "</svg>";
+    return "<svg class='is-radar' viewBox='0 0 " + w + " " + h + "' preserveAspectRatio='none' aria-hidden='true'>" +
+      "<defs><pattern id='is-rd-hach' width='10' height='10' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='10' height='10' fill='rgba(120,130,140,.12)'/><line x1='0' y1='0' x2='0' y2='10' stroke='rgba(90,100,110,.45)' stroke-width='3'/></pattern></defs>" + s + "</svg>";
+  }
+  // radares sem imagem no quadro mais recente que tentou carregar
+  var RADAR_FALTA = {};
+  window.__isRadar = function (id, ok) {
+    if (ok) delete RADAR_FALTA[id]; else RADAR_FALTA[id] = 1;
+    var el = document.getElementById("is-rfalta"); if (!el) return;
+    el.textContent = textoFalta();
+  };
+  function textoFalta() {
+    var nomes = RADARES.filter(function (rd) { return RADAR_FALTA[rd[0]]; }).map(function (rd) { return rd[1].replace(/ – .*$/, ""); });
+    return nomes.length ? "Sem imagem agora (área hachurada): " + nomes.join(", ") + ". Isso não significa ausência de chuva." : "";
   }
   function legendaRadar() {
     var p = rprod(), itens = p[4].split(" ").map(function (x) { return x.split("|"); }), n = itens.length;
     var marcas = [0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1].map(function (i) { return "<span>" + itens[i][0] + (i === n - 1 ? "+" : "") + "</span>"; }).join("");
     return "<div class='is-leg-radar'><span>Radar · " + esc(p[1]) + (p[3] ? " (" + p[3] + ")" : "") + "</span><div class='escala'><div class='barra' style='background:linear-gradient(90deg," +
       itens.map(function (x) { return x[1]; }).join(",") + ")'></div><div class='marcas'>" + marcas + "</div></div>" +
-      "<span class='fontes'>Radares CEMADEN e DECEA via Nowcasting CPTEC/INPE: Salvador, Petrolina, Maceió, São Francisco (MG), Santa Teresa (ES) e Gama (DF). Os radares guardam cerca de 3 horas de imagens.</span></div>";
+      "<span class='fontes'>Radares CEMADEN e DECEA via Nowcasting CPTEC/INPE: Salvador, Petrolina, Maceió, São Francisco (MG), Santa Teresa (ES) e Gama (DF). Os radares guardam cerca de 3 horas de imagens.</span><span class='fontes' id='is-rfalta' role='status' style='color:#8a1c12'>" + esc(textoFalta()) + "</span></div>";
   }
   // cidades para a camada "Nomes": [nome, longitude, latitude, 1 = capital (sempre) | 2 = Bahia (só nos recortes regionais)]
   var CIDADES = [
