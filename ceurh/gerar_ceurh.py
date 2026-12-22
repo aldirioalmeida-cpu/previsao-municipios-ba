@@ -205,6 +205,16 @@ def num(v, casas=3):
     return int(x) if x == int(x) else x
 
 
+def corpo_base(r):
+    """nome do trecho na base hidrográfica da ANA, só quando o cadastro informa outro nome e o da base não é genérico"""
+    alt, base = (r.get("int_nm_corpohidricoalterado") or "").strip(), (r.get("int_nm_corpohidrico") or "").strip()
+    if not alt or not base or re.search(r"sem nome", base, re.I):
+        return None
+    if sem_acento(re.sub(r"\s+", " ", alt)) == sem_acento(re.sub(r"\s+", " ", base)):
+        return None
+    return base
+
+
 class Dic:
     """lista de valores únicos -> índice (para o JSON compacto)"""
     def __init__(self):
@@ -295,7 +305,10 @@ def gera(bruto, municipios, hoje):
                 "nc": (r.get("int_nu_cnarh") or None),
                 "rs": nome_publico(r.get("emp_nm_responsavel"), tp), "em": nome_publico(r.get("emp_nm_empreendimento"), tp),
                 "dc": doc, "tp": tp,
+                # co: nome informado no cadastro (corpohidricoalterado) ou, sem ele, o do trecho na base hidrográfica da ANA;
+                # ch: o da base, quando difere do informado (ex.: "afluente sem nome do rio Guiné" x "Rio Guiné")
                 "co": d_corpo(r.get("int_nm_corpohidricoalterado") or r.get("int_nm_corpohidrico")),
+                "ch": d_corpo(corpo_base(r)),
                 "fi": d_fin(fin), "fg": grupo_finalidade(fin),
                 "in": d_int(r.get("tin_ds")), "si": d_sit(sit), "to": d_tpo(tpo),
                 "at": d_ato(tipo_ato(r.get("out_tp_ato"))), "na": (str(r.get("out_nu_ato")).strip() if r.get("out_nu_ato") else None),
@@ -397,7 +410,7 @@ def main():
     log("gravado:", out["n"], "pontos;", len(mensal), "com uso mensal; qualidade:", json.dumps(out["qualidade"], ensure_ascii=False)[:600])
 
 
-PRINC = ["id", "c", "la", "lo", "m", "rp", "te", "rs", "em", "dc", "tp", "co", "fi", "fg", "in", "si", "to", "at", "na", "di", "df", "an", "sp", "or", "qm", "qx", "va"]
+PRINC = ["id", "c", "la", "lo", "m", "rp", "te", "rs", "em", "dc", "tp", "co", "ch", "fi", "fg", "in", "si", "to", "at", "na", "di", "df", "an", "sp", "or", "qm", "qx", "va"]
 DET = ["nc", "pr", "cb", "op", "pt", "pf", "qt", "ne", "nd", "aq"]
 NPED = 16
 

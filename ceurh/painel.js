@@ -60,7 +60,7 @@
     P + ".cr-kpi b{display:block;font-size:1.45em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--tx)}" + P + ".cr-kpi span{font-size:.84em;color:var(--tx2);display:block;line-height:1.25}" +
     P + ".cr-ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px;padding:10px;background:var(--fd);border:1px solid var(--ln);border-radius:var(--r)}" +
     P + ".cr-ctl input," + P + ".cr-ctl select{font:inherit;font-size:.92em;border:1px solid #9aa7b4;border-radius:10px;padding:6px 10px;min-height:38px;background:#fff;color:var(--tx);min-width:0}" +
-    P + ".cr-ctl input[type=search]{flex:1 1 280px}" + P + ".cr-ctl select{max-width:250px;flex:0 1 auto}" + P + ".cr-ctl input[type=number]{width:92px}" +
+    P + ".cr-ctl input[type=search]{flex:1 1 280px}" + P + ".cr-ctl #cr-co{flex:0 1 300px;max-width:340px}" + P + ".cr-ctl select{max-width:250px;flex:0 1 auto}" + P + ".cr-ctl input[type=number]{width:92px}" +
     P + ".cr-lab{font-size:.86em;color:var(--tx2);display:inline-flex;align-items:center;gap:6px}" +
     P + ".cr-seg{display:inline-flex;border:1px solid #9aa7b4;border-radius:10px;overflow:hidden;background:#fff;max-width:100%;flex-wrap:wrap}" +
     P + ".cr-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap}" + P + ".cr-seg button+button{border-left:1px solid #c9d2db}" +
@@ -152,7 +152,7 @@
 
   // ------------------------------------------------------------------ estado
   var D, N = 0, C, DIC, HOJE = hojeN(), SITV, BUSCA = null, ANOS = null;
-  var F = { q: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" };
+  var F = { q: "", co: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" };
   var FILT = [], ORDEM = { k: "qx", d: -1 }, PAG = 0, POR_PAG = 50, SEL = -1;
   var mapa = null, camPts = null, camMun = null, MODO_MAPA = "pts", MET_MUN = "n", MKS = [], REND = null, LEGM = null, MUNGEO = null, IDX_ID = {};
   var GRAF_FIN = "n";
@@ -163,12 +163,34 @@
     if (!f) return C.sp && C.sp[i] ? "vig" : "sd";   // dispensa sem data final: vale sem prazo
     return f >= HOJE ? "vig" : "ven";
   }
-  function nomeD(k, i) { var v = C[k][i]; return v == null ? null : DIC[k][v]; }
+  // "ch" (trecho na base hidrográfica da ANA) usa o mesmo dicionário de "co" (corpo hídrico informado no cadastro)
+  function nomeD(k, i) { var col = C[k]; if (!col) return null; var v = col[i]; return v == null ? null : DIC[k === "ch" ? "co" : k][v]; }
+  var GENERICO = /sem nome/i;
+  // filtro de corpo hídrico: nome exato de uma opção da lista (no informado ou na base) ou, senão, parte do nome
+  function filtroCorpo(txt) {
+    var t = norm(txt).trim(); if (!t) return null;
+    var ex = {}, tem = false;
+    DIC.co.forEach(function (n, k) { if (norm(n) === t) { ex[k] = 1; tem = true; } });
+    if (tem) return function (i) { return ex[C.co[i]] === 1 || (C.ch && ex[C.ch[i]] === 1); };
+    var contem = DIC.co.map(function (n) { return norm(n).indexOf(t) >= 0; });
+    return function (i) { return (C.co[i] != null && contem[C.co[i]]) || (C.ch && C.ch[i] != null && contem[C.ch[i]]); };
+  }
+  function listaCorpos() {
+    var c = {};
+    for (var i = 0; i < N; i++) {
+      var a = C.co[i], b = C.ch ? C.ch[i] : null;
+      if (a != null) c[a] = (c[a] || 0) + 1;
+      if (b != null && b !== a) c[b] = (c[b] || 0) + 1;
+    }
+    var L = Object.keys(c).filter(function (k) { return !GENERICO.test(DIC.co[k]); }).map(function (k) { return [DIC.co[k], c[k]]; });
+    L.sort(function (x, y) { return y[1] - x[1] || x[0].localeCompare(y[0], "pt-BR"); });
+    document.getElementById("cr-co-l").innerHTML = L.map(function (p) { return "<option value='" + esc(p[0]) + "' label='" + esc(p[0] + " (" + fmt(p[1]) + ")") + "'></option>"; }).join("");
+  }
   function ano(i) { var d = C.di[i]; return d ? Math.floor(d / 10000) : null; }
   function vazao(i) { return C.qx[i] != null ? C.qx[i] : C.qm[i]; }   // m³/h
 
   function textoBusca(i) {
-    return norm([C.rs[i], C.em[i], C.dc[i], C.na[i], C.id[i], nomeD("m", i), nomeD("co", i)].join(" "));
+    return norm([C.rs[i], C.em[i], C.dc[i], C.na[i], C.id[i], nomeD("m", i), nomeD("co", i), nomeD("ch", i)].join(" "));
   }
 
   // ------------------------------------------------------------------ montagem
@@ -193,6 +215,7 @@
       "<select id='cr-m' aria-label='Município'></select>" +
       "<select id='cr-rp' aria-label='RPGA (região de planejamento e gestão das águas)'></select>" +
       "<select id='cr-te' aria-label='Território de identidade'></select>" +
+      "<label class='cr-sr' for='cr-co'>Corpo hídrico</label><input type='search' id='cr-co' list='cr-co-l' placeholder='Corpo hídrico (rio, riacho, reservatório…)' autocomplete='off' title='Escolha um nome da lista ou digite parte dele; vale o nome informado no cadastro e o do trecho na base da ANA'><datalist id='cr-co-l'></datalist>" +
       "<select id='cr-tp' aria-label='Tipo de usuário'><option value=''>Pessoa física e jurídica</option><option value='PF'>Pessoa física (CPF)</option><option value='PJ'>Pessoa jurídica (CNPJ)</option></select>" +
       "<span class='cr-lab'>Ano do ato <label class='cr-sr' for='cr-a0'>de</label><input type='number' id='cr-a0' inputmode='numeric' placeholder='de'> <label class='cr-sr' for='cr-a1'>até</label><input type='number' id='cr-a1' inputmode='numeric' placeholder='até'></span>" +
       "<button type='button' class='cr-btn' id='cr-limpa'>Limpar filtros</button></div>" +
@@ -236,12 +259,14 @@
       pares.sort(function (a, b) { return a[1].localeCompare(b[1], "pt-BR"); });
       opcoes(x[0], x[2], pares.map(function (p) { return [p[0], p[1] + " (" + fmt(p[2]) + ")"]; }));
     });
+    listaCorpos();
   }
   function aplica() {
     var q = norm(F.q).trim(), termos = q ? q.split(/\s+/) : [];
     if (termos.length && !BUSCA) { BUSCA = new Array(N); for (var j = 0; j < N; j++) BUSCA[j] = textoBusca(j); }
     var fi = F.fi === "" ? null : +F.fi, inn = F.in === "" ? null : +F.in, at = F.at === "" ? null : +F.at, m = F.m === "" ? null : +F.m,
-      rp = F.rp === "" ? null : +F.rp, te = F.te === "" ? null : +F.te, a0 = +F.a0 || 0, a1 = +F.a1 || 9999, temFg = Object.keys(F.fg).length;
+      rp = F.rp === "" ? null : +F.rp, te = F.te === "" ? null : +F.te, a0 = +F.a0 || 0, a1 = +F.a1 || 9999, temFg = Object.keys(F.fg).length,
+      fco = filtroCorpo(F.co || "");
     FILT = [];
     for (var i = 0; i < N; i++) {
       if (F.c && C.c[i] !== F.c) continue;
@@ -253,6 +278,7 @@
       if (rp != null && C.rp[i] !== rp) continue;
       if (te != null && C.te[i] !== te) continue;
       if (F.tp && C.tp[i] !== F.tp) continue;
+      if (fco && !fco(i)) continue;
       if (F.sit && SITV[i] !== F.sit) continue;
       if (F.a0 || F.a1) { var a = ano(i); if (a == null || a < a0 || a > a1) continue; }
       if (termos.length) { var t = BUSCA[i], ok = true; for (var k = 0; k < termos.length; k++) if (t.indexOf(termos[k]) < 0) { ok = false; break; } if (!ok) continue; }
@@ -267,11 +293,11 @@
   var LUGAR_ANT = "";
   function enquadra() {
     if (!mapa) return;
-    var lugar = [F.m, F.rp, F.te, F.q].join("|");
+    var lugar = [F.m, F.rp, F.te, F.q, F.co || ""].join("|");
     if (lugar === LUGAR_ANT) return;
     LUGAR_ANT = lugar;
     if (!FILT.length) return;
-    if (lugar === "|||") { mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]); return; }
+    if (lugar === "||||") { mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]); return; }
     var b = L.latLngBounds(FILT.slice(0, 5000).map(function (i) { return [C.la[i], C.lo[i]]; }));
     if (b.isValid()) mapa.fitBounds(b.pad(.1), { maxZoom: 12 });
   }
@@ -285,6 +311,7 @@
     Object.keys(F.fg).forEach(function (g) { L.push(["fg:" + g, FG[g].n]); });
     if (F.sit) L.push(["sit", SIT[F.sit].n]);
     [["fi", "fi"], ["in", "in"], ["at", "at"], ["m", "m"], ["rp", "rp"], ["te", "te"]].forEach(function (x) { if (F[x[0]] !== "") L.push([x[0], DIC[x[1]][+F[x[0]]]]); });
+    if (F.co) L.push(["co", "Corpo hídrico: " + F.co]);
     if (F.tp) L.push(["tp", F.tp === "PF" ? "Pessoa física" : "Pessoa jurídica"]);
     if (F.a0 || F.a1) L.push(["a", "Ano " + (F.a0 || "…") + "–" + (F.a1 || "…")]);
     document.getElementById("cr-chips").innerHTML = L.map(function (c) { return "<span class='cr-chip'>" + esc(c[1]) + "<button type='button' data-tira='" + esc(c[0]) + "' aria-label='Tirar o filtro " + esc(c[1]) + "'>×</button></span>"; }).join("");
@@ -297,14 +324,16 @@
   }
   function sincronizaControles() {
     document.getElementById("cr-q").value = F.q;
+    document.getElementById("cr-co").value = F.co || "";
     [["cr-sit", "sit"], ["cr-fi", "fi"], ["cr-in", "in"], ["cr-atp", "at"], ["cr-m", "m"], ["cr-rp", "rp"], ["cr-te", "te"], ["cr-tp", "tp"], ["cr-a0", "a0"], ["cr-a1", "a1"]].forEach(function (x) { document.getElementById(x[0]).value = F[x[1]]; });
     Array.prototype.forEach.call(document.querySelectorAll(P + "#cr-orig button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-o") === F.c)); });
   }
   function urlFiltros() {
     if (!window.history || !history.replaceState) return;
     var u = new URL(location.href);
-    ["mun", "origem", "fin", "usuario"].forEach(function (k) { u.searchParams.delete(k); });
+    ["mun", "origem", "fin", "usuario", "rio"].forEach(function (k) { u.searchParams.delete(k); });
     if (F.m !== "") u.searchParams.set("mun", DIC.m[+F.m]);
+    if (F.co) u.searchParams.set("rio", F.co);
     if (F.c) u.searchParams.set("origem", F.c);
     var g = Object.keys(F.fg); if (g.length === 1) u.searchParams.set("fin", g[0]);
     if (SEL >= 0) u.searchParams.set("usuario", C.id[SEL]);
@@ -314,6 +343,7 @@
     var u = new URL(location.href), m = u.searchParams.get("mun"), o = u.searchParams.get("origem"), g = u.searchParams.get("fin");
     if (m) { var k = DIC.m.map(norm).indexOf(norm(m)); if (k >= 0) F.m = String(k); }
     if (o && ORIG[o]) F.c = o;
+    if (u.searchParams.get("rio")) F.co = u.searchParams.get("rio");
     if (g && FG[g]) F.fg[g] = 1;
     return u.searchParams.get("usuario");
   }
@@ -408,6 +438,9 @@
   function desenhaMapa() {
     if (!mapa) return;
     document.getElementById("cr-mapn").textContent = MODO_MAPA === "pts" ? fmt(FILT.length) + " pontos no mapa" : "";
+    // o ponto sob o mouse pode sair do mapa com o filtro: limpa a dica e o "ponto em foco" do canvas
+    tip(null);
+    if (REND && REND._hoveredLayer) { REND._hoveredLayer = null; if (REND._container) L.DomUtil.removeClass(REND._container, "leaflet-interactive"); }
     if (MODO_MAPA === "pts") {
       if (mapa.hasLayer(camMun)) mapa.removeLayer(camMun);
       if (!mapa.hasLayer(camPts)) camPts.addTo(mapa);
@@ -500,7 +533,8 @@
       ["Município", (nomeD("m", i) || "–") + (nomeD("te", i) ? " · Território " + nomeD("te", i) : "")],
       ["RPGA", nomeD("rp", i)],
       ["Comitê de bacia", dd.cb != null ? DIC.cb[dd.cb] : null],
-      ["Corpo hídrico", nomeD("co", i)],
+      [nomeD("ch", i) ? "Corpo hídrico (informado no cadastro)" : "Corpo hídrico", nomeD("co", i)],
+      ["Trecho na base hidrográfica da ANA", nomeD("ch", i)],
       ["Coordenadas", fmt(C.la[i], 5) + "; " + fmt(C.lo[i], 5)],
       ["Finalidade", nomeD("fi", i)],
       ["Interferência", nomeD("in", i)],
@@ -672,7 +706,7 @@
       var s = SIT[SITV[i]], g = FG[C.fg[i]] || FG.out, df = C.df[i];
       return "<tr" + (i === SEL ? " class='sel'" : "") + "><td><button type='button' class='nm' data-i='" + i + "'>" + esc(C.rs[i] || "Não informado") + "</button><small>" + esc(C.dc[i] || "") + (C.em[i] ? " · " + esc(C.em[i]) : "") + "</small></td>" +
         "<td>" + esc(nomeD("m", i) || "–") + "<small>" + esc(ORIG[C.c[i]].curto) + "</small></td>" +
-        "<td class='ocm'>" + esc(nomeD("co", i) || (C.c[i] === "sub" ? "Poço" : "–")) + "</td>" +
+        "<td class='ocm'>" + esc(nomeD("co", i) || (C.c[i] === "sub" ? "Poço" : "–")) + (nomeD("ch", i) ? "<small>base ANA: " + esc(nomeD("ch", i)) + "</small>" : "") + "</td>" +
         "<td class='fi'><span style='display:flex;align-items:baseline'><span class='cr-dot' style='background:" + g.c + ";flex:none'></span><span>" + esc(nomeD("fi", i) || "–") + "</span></span></td>" +
         "<td class='ocm'>" + esc(nomeD("in", i) || "–") + "</td>" +
         "<td class='ocm'>" + esc(nomeD("at", i) || "–") + (C.na[i] ? "<small>nº " + esc(C.na[i]) + "</small>" : "") + "</td>" +
@@ -690,10 +724,10 @@
 
   // ------------------------------------------------------------------ CSV e "sobre"
   function baixaCsv() {
-    var cab = ["codigo", "origem", "usuario (parcial)", "cpf_cnpj (parcial)", "tipo", "empreendimento (parcial)", "municipio", "rpga", "territorio", "latitude", "longitude", "corpo_hidrico",
+    var cab = ["codigo", "origem", "usuario (parcial)", "cpf_cnpj (parcial)", "tipo", "empreendimento (parcial)", "municipio", "rpga", "territorio", "latitude", "longitude", "corpo_hidrico", "corpo_hidrico_base_ana",
       "finalidade", "interferencia", "tipo_outorga", "situacao_cadastro", "tipo_ato", "numero_ato", "inicio", "fim", "situacao_hoje", "emitido_por", "vazao_media_m3h", "vazao_maxima_m3h", "volume_anual_m3"];
     var L = [cab].concat(FILT.map(function (i) {
-      return [C.id[i], ORIG[C.c[i]].n, C.rs[i], C.dc[i], C.tp[i], C.em[i] || C.rs[i], nomeD("m", i), nomeD("rp", i), nomeD("te", i), C.la[i], C.lo[i], nomeD("co", i), nomeD("fi", i), nomeD("in", i), nomeD("to", i),
+      return [C.id[i], ORIG[C.c[i]].n, C.rs[i], C.dc[i], C.tp[i], C.em[i] || C.rs[i], nomeD("m", i), nomeD("rp", i), nomeD("te", i), C.la[i], C.lo[i], nomeD("co", i), nomeD("ch", i), nomeD("fi", i), nomeD("in", i), nomeD("to", i),
         nomeD("si", i), nomeD("at", i), C.na[i], C.di[i] ? dataBR(C.di[i]) : "", C.df[i] ? dataBR(C.df[i]) : "", SIT[SITV[i]].n, nomeD("or", i), C.qm[i], C.qx[i], C.va[i]];
     }));
     var nome = "cadastro_usuarios_agua_bahia_" + HOJE + ".csv";
@@ -709,6 +743,7 @@
       "<li><b>Atualização:</b> o robô lê os dados abertos da ANA uma vez por semana. Dados de " + esc(dataBR(String(D.data_ref || "").replace(/-/g, ""))) + ".</li>" +
       "<li><b>Privacidade (LGPD):</b> o arquivo publicado já sai com os dados parcialmente ocultos — CPF no formato ***.456.789-** (como a ANA divulga), CNPJ no formato **.411.864/****-**, e nomes de pessoas físicas com a primeira palavra inteira e só a inicial das demais (ex.: JOSÉ S*** DA C***). Empresas e órgãos públicos (CNPJ) aparecem com a razão social completa, que é pública; a exceção são os microempreendedores individuais cujo nome traz o CPF ou o CNPJ do titular, que ficam ocultos como pessoa física. Números dentro de nomes de pessoas são sempre ocultados.</li>" +
       "<li><b>Situação hoje:</b> calculada na data de hoje pela data final do ato (vigente ou vencido). Pedidos indeferidos ou não outorgáveis e atos revogados, cancelados ou suspensos aparecem como “indeferido, revogado ou cancelado”, mesmo que a data final ainda não tenha passado. No CNARH, “inválido” quase sempre indica outorga já vencida ou substituída por outra: com data passada fica como vencido. Dispensas (uso insignificante) sem data final valem sem prazo. Datas finais depois de 2100 são tratadas como prazo indeterminado.</li>" +
+      "<li><b>Corpo hídrico:</b> o CNARH traz dois nomes nas captações superficiais: o informado no cadastro e o do trecho de rio na base hidrográfica da ANA, achado pela coordenada. Quando diferem (em geral, captação num afluente sem nome que a base atribui ao rio maior), a ficha e a tabela mostram os dois, e o filtro e a busca valem para qualquer um deles. Poços não têm corpo hídrico (ver aquífero na ficha).</li>" +
       "<li><b>Unidades:</b> vazões em m³/h, como no CNARH (1 m³/s = 3.600 m³/h); volume anual em m³. Os totais de vazão e volume não incluem lançamentos de efluentes. Barragens e pontos de referência em geral não têm vazão.</li>" +
       "<li><b>Tipos de ato:</b> o cadastro traz " + fmt(q.tipos_de_ato_originais) + " grafias diferentes (ex.: “Declaração de Dispen”, “declaração de dipens”, “Dispensa”); o painel as agrupa em categorias como Portaria, Declaração de dispensa, Resolução (ANA), Notificação.</li></ul>" +
       "<p><b>Conferência dos dados</b> (o que o robô encontrou ao gerar o arquivo):</p><table><tbody>" +
@@ -726,6 +761,8 @@
   function eventos() {
     var q = document.getElementById("cr-q");
     q.addEventListener("input", function () { F.q = q.value; aplicaDepois(); });
+    var co = document.getElementById("cr-co");
+    co.addEventListener("input", function () { F.co = co.value; aplicaDepois(); });
     document.getElementById("cr-orig").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; F.c = b.getAttribute("data-o"); sincronizaControles(); aplica(); });
     [["cr-sit", "sit"], ["cr-fi", "fi"], ["cr-in", "in"], ["cr-atp", "at"], ["cr-m", "m"], ["cr-rp", "rp"], ["cr-te", "te"], ["cr-tp", "tp"]].forEach(function (x) {
       document.getElementById(x[0]).addEventListener("change", function (e) { F[x[1]] = e.target.value; aplica(); });
@@ -750,7 +787,7 @@
     document.getElementById("cr-met").addEventListener("change", function (e) { MET_MUN = e.target.value; desenhaMapa(); });
     document.getElementById("cr-pp").addEventListener("change", function (e) { POR_PAG = +e.target.value; PAG = 0; desenhaTabela(); });
   }
-  function limpa() { F = { q: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" }; sincronizaControles(); aplica(); }
+  function limpa() { F = { q: "", co: "", c: "", fg: {}, fi: "", in: "", sit: "", at: "", m: "", rp: "", te: "", tp: "", a0: "", a1: "" }; sincronizaControles(); aplica(); }
 
   function inicia() {
     monta();
