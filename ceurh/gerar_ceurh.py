@@ -15,7 +15,14 @@ Privacidade: o arquivo publicado NUNCA leva nome completo nem CPF/CNPJ completo.
   - Pessoas jurídicas (CNPJ): nome por inteiro (pedido do usuário em 22/12/2026), menos MEI com CPF/CNPJ no nome.
 Grava ceurh/usuarios.json (todos os pontos, compacto) e ceurh/mensal.json (uso mês a mês, lido só na ficha).
 Se alguma camada falhar, sai com erro e nada é gravado (o ramo de dados fica com a última versão boa)."""
-import argparse, datetime as dt, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
+import argparse, datetime as dt, json, os, re, socket, sys, time, unicodedata, urllib.parse, urllib.request
+
+# só IPv4: no GitHub o SNIRH às vezes resolve para um endereço IPv6 sem rota ("Network is unreachable", 22/12/2026)
+_gai = socket.getaddrinfo
+def _so_ipv4(host, port, family=0, *a, **k):
+    r = _gai(host, port, socket.AF_INET, *a, **k)
+    return r or _gai(host, port, family, *a, **k)
+socket.getaddrinfo = _so_ipv4
 
 CAMADAS = {
     "sub": "https://portal1.snirh.gov.br/server/rest/services/Hosted/outorgas_estaduais_subterraneas/FeatureServer/0",
