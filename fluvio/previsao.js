@@ -18,7 +18,7 @@
     var RAMO = "dados-previsao-rios";
     var CFG = null, DAD = null, REG = {}, HZ = 3;
     var esc = ctx.esc, nb = ctx.nb, S = ctx.S;
-    var AZ = "#0b4f8a", COR = { sobe: "#c0392b", estavel: "#5e8c4a", desce: "#1f6fb2", ref: "#7030a0" };
+    var AZ = "#0b4f8a", COR = { sobe: "#1f6fb2", estavel: "#5e8c4a", desce: "#c8541c", ref: "#7030a0" };   // azul: mais água; laranja: secando
     var SETA = { sobe: "↑", estavel: "→", desce: "↓", ref: "!" };
     var NOME = { sobe: "Subida provável", estavel: "Estável", desce: "Descida provável", ref: "Faixa alcança cota de inundação" };
     var CLS = { muito_abaixo: "muito abaixo do normal", abaixo: "abaixo do normal", normal: "dentro do normal", acima: "acima do normal", muito_acima: "muito acima do normal" };
@@ -272,7 +272,7 @@
       pts.forEach(function (p) { ys.push(p[1], p[5]); });
       var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), am = Math.max(hi - lo, 10);
       var refs = [], R = ctx.REF()[e.c] || {};
-      if (nivel === "A") [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]].forEach(function (x) {
+      [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]].forEach(function (x) {
         if (R[x[0]] != null && R[x[0]] > lo - am * .6 && R[x[0]] < hi + am * .6) { refs.push([R[x[0]], x[1], x[2]]); lo = Math.min(lo, R[x[0]]); hi = Math.max(hi, R[x[0]]); }
       });
       var pad = Math.max((hi - lo) * .08, 3); lo -= pad; hi += pad;
@@ -281,13 +281,14 @@
       var xT = px(r.T);
       o.push("<rect x='" + f(xT) + "' y='" + Y0 + "' width='" + f(X1 - xT) + "' height='" + (Y1 - Y0) + "' fill='#f4f7fa'/>");
       o.push("<text x='" + f((xT + X1) / 2) + "' y='" + (Y0 + 12) + "' font-size='10.5' text-anchor='middle' fill='#52606d'>" + (nivel === "A" ? "PREVISÃO (faixa provável)" : "INDICATIVO (só a direção)") + "</text>");
-      // grade e eixo (sem números no nível B)
+      // grade e eixo em cm (no nível B os números valem para a cota medida; a faixa hachurada continua só indicando a direção)
       var passo = [5, 10, 20, 25, 50, 100, 200, 250, 500][0], alvo = (hi - lo) / 4;
       [5, 10, 20, 25, 50, 100, 200, 250, 500].some(function (p) { passo = p; return p >= alvo; });
       for (v = Math.ceil(lo / passo) * passo; v <= hi; v += passo) {
         o.push("<line x1='" + X0 + "' y1='" + f(py(v)) + "' x2='" + X1 + "' y2='" + f(py(v)) + "' stroke='#e4e9ee'/>");
-        if (nivel === "A") o.push("<text x='" + (X0 - 4) + "' y='" + f(py(v) + 4) + "' font-size='11' text-anchor='end' fill='#52606d'>" + nb(v, 0) + "</text>");
+        o.push("<text x='" + (X0 - 4) + "' y='" + f(py(v) + 4) + "' font-size='11' text-anchor='end' fill='#52606d'>" + nb(v, 0) + "</text>");
       }
+      o.push("<text x='" + (X0 - 4) + "' y='" + (Y0 - 7) + "' font-size='10.5' text-anchor='end' fill='#52606d'>cm</text>");
       refs.forEach(function (x) {
         o.push("<line x1='" + X0 + "' y1='" + f(py(x[0])) + "' x2='" + X1 + "' y2='" + f(py(x[0])) + "' stroke='" + x[2] + "' stroke-width='1.5' stroke-dasharray='6 4'/>");
         o.push("<text x='" + (X0 + 4) + "' y='" + f(py(x[0]) - 4) + "' font-size='10.5' fill='#17212b' stroke='#fff' stroke-width='3' paint-order='stroke'>" + x[1] + " " + nb(x[0], 0) + " cm</text>");
@@ -311,7 +312,7 @@
       var desc = "Média das últimas 24 h: " + cmT(r.d0) + ". " + (nivel === "A" ? "Faixa prevista para " + dm(ul[0] + 432e5) + ": de " + cmT(ul[1]) + " a " + cmT(ul[5]) + " (8 em cada 10 casos)." : "Tendência de " + { sobe: "subida", desce: "descida", estavel: "estabilidade" }[classe(e, 3) ? classe(e, 3).dir : "estavel"] + ", sem valores.") +
         refs.map(function (x) { return " Cota de " + x[1].toLowerCase() + ": " + cmT(x[0]) + "."; }).join("");
       return "<svg viewBox='0 0 " + W + " " + (H - 22) + "' role='img' aria-labelledby='ir-pvgt ir-pvgd'><title id='ir-pvgt'>" + esc(tit) + "</title><desc id='ir-pvgd'>" + esc(desc) + "</desc>" + o.join("") + "</svg>" +
-        "<figcaption><b style='color:#17212b'>━</b> cota medida (horária) · " + (nivel === "A" ? "<span style='color:" + AZ + "'>╌</span> valor central · faixa escura: 5 em cada 10 casos · faixa clara: 8 em cada 10 casos (média de 24 h)" : "faixa hachurada: direção provável, sem linha central e sem valores") + "</figcaption>";
+        "<figcaption><b style='color:#17212b'>━</b> cota medida (horária) · " + (nivel === "A" ? "<span style='color:" + AZ + "'>╌</span> valor central · faixa escura: 5 em cada 10 casos · faixa clara: 8 em cada 10 casos (média de 24 h)" : "faixa hachurada: direção provável; a largura mostra a incerteza, grande nesta estação, por isso sem valor previsto") + "</figcaption>";
     }
 
     // ---------------------------------------------------------------- carga

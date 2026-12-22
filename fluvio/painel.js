@@ -128,8 +128,8 @@
   // linhas das cotas nos gráficos, nas cores oficiais do boletim da Sala de Situação (as mesmas das células da tabela do Word;
   // não usar a paleta do mapa: alerta laranja e atenção amarela ficam parecidos demais nas linhas tracejadas)
   var REFC = [["estiagem", "Estiagem", "#e36c09"], ["atencao", "Atenção", "#00b0f0"], ["alerta", "Alerta", "#ff33cc"], ["emergencia", "Emergência", "#7030a0"]];
-  var TEND = { sobe: ["#c0392b", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
-  var TENDD = { sobe: ["#c0392b", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#1f6fb2", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
+  var TEND = { sobe: ["#1f6fb2", "subindo (≥ +5 cm em 6 h)"], estavel: ["#5e8c4a", "estável"], desce: ["#c8541c", "descendo (≤ −5 cm em 6 h)"], velho: ["#b8c2cc", "sem dado recente (6 h)"] };
+  var TENDD = { sobe: ["#1f6fb2", "subiu (≥ +5 cm no dia)"], estavel: ["#5e8c4a", "estável"], desce: ["#c8541c", "desceu (≤ −5 cm no dia)"], velho: ["#b8c2cc", "sem dado no dia"] };
   var CORP = function (p) { return p == null ? "#b8c2cc" : p >= 90 ? "#08306b" : p >= 75 ? "#2171b5" : p > 25 ? "#5aae61" : p > 10 ? "#e6a23c" : "#b4471d"; };
 
   var S = { cor: "sit", q: "", rio: "", tipos: {}, redes: {}, rpga: "", sit: "", ord: "sit", desc: false, sel: null, dias: 7, chuva: true, refs: true, marc: {}, soMarc: false, de: "", ate: "", masc: true, vaz: false };
@@ -581,7 +581,7 @@
     var comRef = EST.filter(function (e) { return REF[e.c]; }).length;
     RAIZ.querySelector("#ir-kpis").innerHTML =
       "<span><b>" + EST.length + "</b> estações · <b>" + rec.length + "</b> " + (DATA ? "com média diária em " + dBR(DATA) : "com medição nas últimas 6 h") + "</span>" +
-      "<span><b style='color:#c0392b'>" + sobe.length + "</b> " + (DATA ? "subiram no dia" : "com o nível subindo") + "</span>" +
+      "<span><b style='color:#1f6fb2'>" + sobe.length + "</b> " + (DATA ? "subiram no dia" : "com o nível subindo") + "</span>" +
       (mx ? "<span>maior subida " + (DATA ? "no dia" : "em 24 h") + ": <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
       "<span><b>" + comRef + "</b> com cotas de referência</span>";
   }
@@ -915,7 +915,7 @@
       return "<tr data-c='" + e.c + "'" + (S.sel === e.c ? " class='sel'" : "") + "><td><input type='checkbox' data-m='" + e.c + "' aria-label='Marcar " + esc(e.n) + " para exportar'" + (S.marc[e.c] ? " checked" : "") + "></td>" +
         "<td><span class='ir-dot' style='background:" + SIT[e.sit].c + "'></span>" + SIT[e.sit].k + (e.pot ? " <span title='" + esc(potTxt(e)) + "' style='color:" + POTC[e.pot.tipo][0] + ";font-weight:700;white-space:nowrap'>" + POTC[e.pot.tipo][2] + " potencial</span>" : "") + "</td><td><b>" + esc(e.n) + "</b> <span style='color:#5f6b76'>" + e.c + "</span></td><td>" + esc(e.rio || "–") + "</td><td>" + esc(e.mun || "–") + "</td>" +
         "<td class='rp'>" + esc((e.rpga || "–").replace(/^RPGA d[aeo]s? /, "")) + "</td><td class='n'><b>" + nb(e.cota, 0) + "</b></td>" +
-        "<td class='n' style='color:" + (tend(e) === "sobe" ? "#c0392b" : tend(e) === "desce" ? "#1f6fb2" : "inherit") + "'" + (e.dth > 6 ? " title='desde a leitura anterior (" + e.dth + " h antes)'" : "") + ">" + sinal(e.d6) + (e.dth > 6 ? "<sup>*</sup>" : "") + "</td><td class='n'>" + sinal(e.d24) + "</td>" +
+        "<td class='n' style='color:" + (tend(e) === "sobe" ? "#1f6fb2" : tend(e) === "desce" ? "#c8541c" : "inherit") + "'" + (e.dth > 6 ? " title='desde a leitura anterior (" + e.dth + " h antes)'" : "") + ">" + sinal(e.d6) + (e.dth > 6 ? "<sup>*</sup>" : "") + "</td><td class='n'>" + sinal(e.d24) + "</td>" +
         "<td class='n'>" + (e.chuva24 ? nb(e.chuva24, 1) : e.chuva24 === 0 ? "0" : "–") + "</td><td class='n'>" + vaz(e.vazao) + "</td><td class='n'>" + nb(r.estiagem, 0) + "</td>" +
         "<td class='n'" + (de != null && de < 0 ? " style='color:#a0522d;font-weight:700'" : "") + ">" + (de == null ? "–" : sinal(de) + " (" + nb(de / r.estiagem * 100, 0) + "%)") + "</td>" +
         "<td" + (idadeH(e.t) > 6 ? " style='color:#9a5b00'" : "") + ">" + quando(e.t) + "</td></tr>";
