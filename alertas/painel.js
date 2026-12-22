@@ -8,7 +8,17 @@
 
   // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
   // Sem a biblioteca na página, lê do ramo principal, como antes.
-  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+
+  // Aviso de dado antigo (22/12/2026): se o robô parar, o painel continua mostrando o último arquivo, mas avisa.
+  function avisoIdade(g, limH, freq) {
+    var t = Date.parse(g || ""), h = (Date.now() - t) / 3600e3;
+    if (!(h > limH)) return "";
+    var q = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(",", " às");
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> A última atualização foi em " + q + " (há " + (h < 48 ? Math.round(h) + " horas" : Math.floor(h / 24) + " dias") +
+      "); o normal é " + freq + ". Os valores podem não refletir a previsão mais recente.</div>";
+  }
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE.replace("@main/", "@" + ramo + "/") + arq); }   // reserva sem o script comum: os dados ficam no ramo do robô (não no main desde 08/12/2026)
   function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
   function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var RAIZ = document.getElementById("inema-alertas");
@@ -235,12 +245,13 @@
     // dias a partir de hoje (horário da Bahia); se o arquivo for de ontem, descarta o primeiro dia
     var hoje = hojeBahia();
     D.datas.forEach(function (d, i) { if (d >= hoje && IDX.length < NDIAS) { IDX.push(i); DATAS.push(d); } });
-    if (!DATAS.length) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão disponível está desatualizada.</div>"; return; }
+    if (!DATAS.length) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão disponível está desatualizada (gerada em " + esc(String(D.gerado_em).slice(0, 10).split("-").reverse().join("/")) + "); o robô da previsão pode estar parado.</div>"; return; }
     if (S.d >= DATAS.length) S.d = 0;
     var porChave = {}; Object.keys(ec.municipios).forEach(function (n) { porChave[chave(n)] = ec.municipios[n]; });
     MUN.f.forEach(function (f) { f.m = porChave[chave(f.n)] || null; });
     var r = ec.rodada.match(/(\d+)-(\d+)-(\d+)T(\d+)Z/), g = D.gerado_em.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);
     $("ia-atual").textContent = "Previsão do modelo ECMWF, rodada de " + r[3] + "/" + r[2] + " às " + r[4] + " UTC · processada em " + g[3] + "/" + g[2] + "/" + g[1] + " às " + g[4] + ":" + g[5] + " (horário da Bahia).";
+    var av = avisoIdade(D.gerado_em, 18, "várias vezes por dia"); if (av) $("ia-atual").insertAdjacentHTML("afterend", av);
     montaMapa(); montaVars(); montaSobre(); desenha();
     if (S.mun) { var f = MUN.f.filter(function (x) { return chave(x.n) === chave(S.mun); })[0]; if (f) abre(f, true); }
     $("ia-busca").oninput = function () { S.busca = this.value; lista(); };
