@@ -2022,6 +2022,20 @@
       L.polygon(aneis, { interactive: false, color: "#0b4f8a", weight: 2.4 * z, fill: false }).addTo(g);
     }
     var tem = {};
+    if (op.loc) {   // só a localização: todas as estações iguais, sem a situação
+      var nloc = 0;
+      (op.todos || []).forEach(function (e) { if (e.la == null || e.lo == null) return; nloc++;
+        L.circleMarker([e.la, e.lo], { interactive: false, radius: 6.5 * z, weight: 1.3 * z, color: "#ffffff", fillColor: "#0b4f8a", fillOpacity: 1 }).addTo(g); });
+      var bbL = L.latLngBounds([[-18.4, -46.7], [-8.5, -37.3]]);
+      if (!o2.bb || !o2.bb.equals(bbL)) { m.fitBounds(bbL, { padding: [22 * z, 22 * z] }); o2.bb = bbL; }
+      return new Promise(function (ok) {
+        var t = setTimeout(ok, 15000), fim = function () { clearTimeout(t); setTimeout(ok, 200); };
+        if (!o2.base.isLoading()) fim(); else o2.base.once("load", fim);
+      }).then(function () {
+        return rasterMapa(o2.d, { z: z, k: 1, mapa: m, itens: [["#0b4f8a", "Estação fluviométrica telemétrica (" + nloc + ")"]], legT: "Rede de monitoramento", titulo: op.titulo, sub: op.sub, logo: op.logo,
+          rodape: "INEMA – Sala de Situação · dados: ANA · mapa base © Esri" });
+      });
+    }
     // demais estações da área, como no painel: cinza (sem cota de referência) ou branca (sem leitura no mês)
     (op.todos || []).forEach(function (e) { if (e.la == null || e.lo == null) return; var sd = !e.t || e.t < op.ini; if (sd) return; tem.semref = 1;
       L.circleMarker([e.la, e.lo], sd ? { interactive: false, radius: 4.5 * z, weight: 1.4 * z, color: "#3e4a56", fillColor: "#ffffff", fillOpacity: 1 } : { interactive: false, radius: 6.5 * z, weight: 1.1 * z, color: "#17212b", fillColor: SIT.semref.c, fillOpacity: .95 }).addTo(g); });
@@ -2087,7 +2101,7 @@
           });
           return cad.then(function () {
             aviso("Desenhando o mapa da rede de monitoramento…");
-            return figuraOff(off, { lst: it, ini: ini, todos: EST.filter(function (e) { return !noBol[e.c]; }), campo: "sMax", logo: logo, titulo: "Rede de monitoramento dos rios da Bahia", sub: "Situação da cota máxima · " + mesN + " de " + ano }).then(pngR);
+            return figuraOff(off, { loc: true, lst: it, ini: ini, todos: EST.filter(function (e) { return !noBol[e.c]; }), logo: logo, titulo: "Rede de monitoramento dos rios da Bahia", sub: "Localização das estações · " + mesN + " de " + ano }).then(pngR);
           }).then(function (mg) { off.fim(); return mg; }, function (er) { off.fim(); throw er; });
         }).then(function (mapaGeral) { aviso("Montando o documento…"); return docMensal(D, grupos, it, mapaGeral, capa, qr); });
       });
@@ -2234,9 +2248,9 @@
       f.push(h(1, "4. COMPORTAMENTO DOS RIOS"));
       f.push(h(2, "4.1 REDE DE MONITORAMENTO DOS RIOS"));
       nfig++;
-      f.push(par("A rede de monitoramento de alerta adotada pela Sala de Situação é composta por estações equipadas com Plataformas de Coleta de Dados (PCD`s) que transmitem os dados de chuva e nível (cotas), via satélite a cada hora. Estas estações são operadas pela ANA/SGB (RHN), Setor Elétrico (RES. ANA/ANEEL N. 03/2010), e Inema (RHN e açudes do semiárido). Os dados estão disponibilizados nos seguintes Sistemas: HIDRO – Telemetria (https://www.snirh.gov.br/hidrotelemetria), operado pela Agência Nacional das Águas e Saneamento Básico – ANA e SEIA Monitoramento (http://monitoramento.seia.ba.gov.br/login.xhtml) operado pelo Inema. A Figura " + nfig + " apresenta as estações que compõem a rede de monitoramento dos rios no estado da Bahia, com a situação da cota máxima registrada em " + mesN + "."));
+      f.push(par("A rede de monitoramento de alerta adotada pela Sala de Situação é composta por estações equipadas com Plataformas de Coleta de Dados (PCD`s) que transmitem os dados de chuva e nível (cotas), via satélite a cada hora. Estas estações são operadas pela ANA/SGB (RHN), Setor Elétrico (RES. ANA/ANEEL N. 03/2010), e Inema (RHN e açudes do semiárido). Os dados estão disponibilizados nos seguintes Sistemas: HIDRO – Telemetria (https://www.snirh.gov.br/hidrotelemetria), operado pela Agência Nacional das Águas e Saneamento Básico – ANA e SEIA Monitoramento (http://monitoramento.seia.ba.gov.br/login.xhtml) operado pelo Inema. A Figura " + nfig + " apresenta a localização das estações que compõem a rede de monitoramento dos rios no estado da Bahia."));
       f.push(img(mapaGeral.p, 430, Math.round(430 * mapaGeral.r)));
-      f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas e situação da cota máxima em " + mesN + " de " + ano + (CAMS.regioes_hidro ? ", com o contorno da Bacia do Rio São Francisco (laranja) e das Bacias do Atlântico, Trecho Leste (verde)" : "")));
+      f.push(leg("Figura " + nfig + " – Localização das estações hidrológicas da rede de monitoramento dos rios" + (CAMS.regioes_hidro ? ", com o contorno da Bacia do Rio São Francisco (laranja) e das Bacias do Atlântico, Trecho Leste (verde)" : "")));
       f.push(h(2, "4.2 COTAS DE REFERÊNCIA"));
       ntab++;
       f.push(par("As cotas de referência dos níveis d’água nos rios monitorados são classificadas conforme o risco potencial de inundação ou de estiagem. Os valores das referências para a Calha do São Francisco são as definidas pela SGB no sistema SACE/São Francisco (https://sace.sgb.gov.br/index_bacias_monitoradas.php?getbacia=bsaofrancisco). Para as estações Usina Altamira e Ferradas foram obtidas no Estudo de cota de referência de inundações contratado pelo INEMA, e para as demais estações foram determinados com as séries históricas de vazões consistidas até o ano de 2023 para a bacia 5 e até 1996 para bacia 4, disponíveis no Hidro Webservice (ANA), sendo Q10 (Atenção), Q05 (Alerta) e para estiagem a Q90, fazendo a conversão em cota (h) utilizando a curva-chave atualizada da estação. As cotas não estão definidas para todas as estações. A Tabela " + ntab + " apresenta as classificações utilizadas, com seus respectivos significados e códigos de cor."));
