@@ -348,7 +348,7 @@
     var g = new Date((EXT || j).gerado_em || "");
     $("ip-meta").innerHTML = "Tabela: <b>ECMWF IFS 0,25° (Open-Meteo, na sede)</b>" +
       (EXT ? " · Extremos: <b>maior/menor valor da grade no município</b>, rodada <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "") +
-      " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") +
+      " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") +
       "</b> · " + nomes.length + " municípios · " + datas.length + " dias" + avisoIdade((EXT || j).gerado_em, 18, "várias vezes por dia");
     if (!EXT || !EXT.modelos[modExt]) modExt = "ecmwf";
     desenhaModelos();
