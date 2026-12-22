@@ -390,17 +390,74 @@
     // padrão (pedido do usuário em 22/12/2026): mapa claro + contorno da Bahia + RPGA; municípios e bacias opcionais
     var lim = L.layerGroup().addTo(mapa), rp = L.layerGroup().addTo(mapa), mu = L.layerGroup(), ba = L.layerGroup(), ri = L.layerGroup();
     var LIMR = L.canvas({ pane: "crLim", padding: .4 });   // contornos num canvas próprio, sem capturar o mouse (pane sem pointer-events)
+    var IDXC = [];   // feições com nome de cada camada, para mostrar o nome sob o mouse (o canvas das camadas não recebe o mouse)
     function compacto(c, cam, est) {
+      var ix = { cam: cam, rot: est.rot, ordem: est.ordem, linha: !!est.linha, fs: [] };
+      if (est.rot != null) IDXC.push(ix);
+      var sty = L.extend({}, est); delete sty.rot; delete sty.ordem; delete sty.linha;
       (c.f || []).forEach(function (f) {
+        var ll = f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); });
+        if (f.n && est.rot != null) {
+          var b = [90, 180, -90, -180];
+          ll.forEach(function (a) { a.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; }); });
+          ix.fs.push({ n: f.n, t: f.t || "", g: ll, b: b });
+        }
         if (est.linha) {   // rios: linhas (permanentes cheias, intermitentes tracejadas), sem capturar o mouse
           var inter = /Intermitente/.test(f.t || "");
-          cam.addLayer(L.polyline(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }),
-            { pane: "crLim", renderer: LIMR, interactive: false, color: est.color, weight: inter ? .8 : 1.4, opacity: inter ? .6 : .85, dashArray: inter ? "4 3" : null }));
+          cam.addLayer(L.polyline(ll, { pane: "crLim", renderer: LIMR, interactive: false, color: est.color, weight: inter ? .8 : 1.4, opacity: inter ? .6 : .85, dashArray: inter ? "4 3" : null }));
           return;
         }
-        cam.addLayer(L.polygon(f.g.map(function (a) { return a.map(function (p) { return [p[1], p[0]]; }); }), L.extend({ pane: "crLim", renderer: LIMR, interactive: false, fill: false }, est)));
+        cam.addLayer(L.polygon(ll, L.extend({ pane: "crLim", renderer: LIMR, interactive: false, fill: false }, sty)));
       });
     }
+    // ponto dentro do polígono (par-ímpar em todos os anéis: vale para ilhas e buracos)
+    function dentro(g, y, x) {
+      var c = false;
+      g.forEach(function (a) { for (var i = 0, j = a.length - 1; i < a.length; j = i++) { var yi = a[i][0], xi = a[i][1], yj = a[j][0], xj = a[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } });
+      return c;
+    }
+    // rio mais perto do mouse, até 7 px
+    function rioPerto(ix, px, ll) {
+      var q = mapa.containerPointToLatLng(px.add([7, 7])), dy = Math.abs(q.lat - ll.lat), dx = Math.abs(q.lng - ll.lng), best = null, bd = 7.01;
+      ix.fs.forEach(function (f) {
+        var b = f.b; if (ll.lat < b[0] - dy || ll.lat > b[2] + dy || ll.lng < b[1] - dx || ll.lng > b[3] + dx) return;
+        f.g.forEach(function (a) {
+          var p0 = null;
+          a.forEach(function (p) {
+            var p1 = mapa.latLngToContainerPoint(p);
+            if (p0) { var d = L.LineUtil.pointToSegmentDistance(px, p0, p1); if (d < bd) { bd = d; best = f; } }
+            p0 = p1;
+          });
+        });
+      });
+      return best;
+    }
+    var TIPCAM = false, pend = null;
+    function nomesSob(e) {
+      if (REND._hoveredLayer) { TIPCAM = false; return; }   // ponto (ou município do mapa por município) já mostra a sua dica
+      var ll = e.latlng, lin = [];
+      IDXC.forEach(function (ix) {
+        if (!mapa.hasLayer(ix.cam) || !ix.fs.length) return;
+        if (ix.linha) {
+          var r = rioPerto(ix, e.containerPoint, ll);
+          if (r) lin.push([ix.ordem, "<b>" + esc(r.n) + "</b>" + (r.t ? " <span style='opacity:.8'>· " + esc(r.t.toLowerCase()) + "</span>" : "")]);
+          return;
+        }
+        for (var k = 0; k < ix.fs.length; k++) {
+          var f = ix.fs[k], b = f.b;
+          if (ll.lat < b[0] || ll.lat > b[2] || ll.lng < b[1] || ll.lng > b[3] || !dentro(f.g, ll.lat, ll.lng)) continue;
+          lin.push([ix.ordem, (ix.rot ? "<span style='opacity:.8'>" + ix.rot + ":</span> " : "") + esc(f.n)]);
+          break;
+        }
+      });
+      if (lin.length) { lin.sort(function (a, b) { return a[0] - b[0]; }); tip(lin.map(function (x) { return x[1]; }).join("<br>"), e.originalEvent); TIPCAM = true; }
+      else if (TIPCAM) { tip(null); TIPCAM = false; }
+    }
+    mapa.on("mousemove", function (e) {
+      if (!pend) requestAnimationFrame(function () { var ev = pend; pend = null; if (ev) nomesSob(ev); });
+      pend = e;
+    });
+    mapa.on("mouseout", function () { pend = null; if (TIPCAM) { tip(null); TIPCAM = false; } });
     // carrega na hora em que a camada é ligada (municípios e bacias são arquivos maiores)
     function sobDemanda(cam, arq, est) {
       var feito = false;
@@ -409,10 +466,10 @@
       cam.on("add", carrega);
     }
     sobDemanda(lim, "limite.json", { color: "#17212b", weight: 1.6, opacity: .8 });
-    sobDemanda(rp, "rpga.json", { color: "#4a5a6a", weight: 1.1, opacity: .75, dashArray: "4 3" });
-    sobDemanda(mu, "municipios.json", { color: "#8a949e", weight: .6, opacity: .8 });
-    sobDemanda(ba, "bacias.json", { color: "#1b64be", weight: .9, opacity: .7 });
-    sobDemanda(ri, "rios_principais.json", { linha: true, color: "#1565c0" });   // ~1,2 MB: só ao ligar
+    sobDemanda(rp, "rpga.json", { color: "#4a5a6a", weight: 1.1, opacity: .75, dashArray: "4 3", rot: "", ordem: 4 });   // nomes já começam com "RPGA"
+    sobDemanda(mu, "municipios.json", { color: "#8a949e", weight: .6, opacity: .8, rot: "Município", ordem: 2 });
+    sobDemanda(ba, "bacias.json", { color: "#1b64be", weight: .9, opacity: .7, rot: "Bacia", ordem: 3 });
+    sobDemanda(ri, "rios_principais.json", { linha: true, color: "#1565c0", rot: "", ordem: 1 });   // ~1,2 MB: só ao ligar
     L.control.layers(fundos, { "Limite da Bahia": lim, "RPGA (regiões de gestão das águas)": rp, "Municípios": mu, "Bacias hidrográficas": ba, "Rios": ri }, { collapsed: true, position: "topright" }).addTo(mapa);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(mapa);
     mapa.fitBounds([[-18.4, -46.6], [-8.5, -37.3]]);
