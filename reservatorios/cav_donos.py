@@ -61,8 +61,10 @@ NAO = {"12284": "cota do SAR em outro referencial (cerca de 284 m abaixo do da p
 VMAX_INF = {"12020": 255.63, "12024": 108.69, "12040": 111.59, "12121": 5.98, "12189": 33.17, "12540": 48.62,
             "12258": 105.00, "12322": 38.45, "12332": 16.88, "12333": 15.22, "12354": 38.94, "12344": 37.00, "12382": 146.819,
             "12411": 357.00, "12468": 23.75, "12472": 38.95}
-NOTA_R = {"12354": "Ponto Novo tem fusegates: elas retêm água acima da soleira fixa, e o nível pode passar de 100% por meses sem que seja vertimento. O volume máximo com fusegate ainda não foi informado em número pela COCSB/INEMA.",
+NOTA_R = {"12354": "Ponto Novo tem fusegates: o 100% é o volume máximo operacional com fusegate (50,55 hm³); sem fusegate, o máximo é 38,94 hm³.",
           "12189": "França tem fusegates: o 100% é o volume máximo operacional com fusegate."}
+# açudes com fusegate: 100% = volume máximo operacional com fusegate (COCSB/INEMA; Ponto Novo informado pelo INEMA em 22/12/2026)
+FUSE = {"12189": 33.17, "12354": 50.55}
 cad = {r["cod"]: r for r in json.load(open(ATUAL, encoding="utf8"))["reservatorios"]}
 cur = {}
 for cod, (nome, fonte, aba, dono, cmax, cmin) in CURVA.items():
@@ -81,6 +83,8 @@ for cod, (nome, fonte, aba, dono, cmax, cmin) in CURVA.items():
     aviso = None
     if cod == "PGUCV":
         cap, ref, tipo = cad[cod]["capacidade_hm3"], "não usado: o % é o do volume útil do ONS", "ons"
+    elif cod in FUSE:
+        cap, ref, tipo = FUSE[cod], "volume máximo operacional com fusegate (COCSB/INEMA)", "vmax_fg"
     elif vpub is not None and (vcm is None or abs(vpub - vcm) / vpub <= .02):
         cap, ref, tipo = vpub, "volume máximo operacional publicado no Informativo Barragens nº 35 (COCSB/INEMA)", "vmax_inf"
     elif vcm is not None:
@@ -93,7 +97,7 @@ for cod, (nome, fonte, aba, dono, cmax, cmin) in CURVA.items():
         cap, ref, tipo = interp(pts, sol), f"volume da curva na soleira do sangradouro ({sol:.2f} m)".replace(".", ","), "soleira"
     else:
         cap, ref, tipo = cad[cod]["capacidade_hm3"], "capacidade do SAR/ANA", "sar"
-    c100 = None if tipo == "ons" else cmax if tipo in ("vmax_inf", "cmax") and cmax is not None else sol if tipo == "soleira" else cota_de_vol(pts, cap)
+    c100 = cota_de_vol(pts, cap) if tipo == "vmax_fg" else None if tipo == "ons" else cmax if tipo in ("vmax_inf", "cmax") and cmax is not None else sol if tipo == "soleira" else cota_de_vol(pts, cap)
     cur[cod] = {"nome": nome, "dono": dono, "planilha": PLAN[fonte] + ", aba " + aba, "cap_hm3": round(cap, 3), "cap_ref": ref,
                 "cap_tipo": tipo, "cota100": None if c100 is None else round(c100, 2), "aviso": aviso, "nota": NOTA_R.get(cod),
                 "cap_sar": cad[cod].get("capacidade_hm3"), "cota_max_op": cmax, "cota_min_op": cmin,
@@ -121,7 +125,7 @@ REF = {   # cod: [(chave, rótulo, volume publicado (hm³), cota publicada)]
     "12322": [("vmax", "Volume máximo operacional", 38.45, None), ("vmin_df", "Volume mínimo – descarga de fundo", 0.04, None)],
     "12332": [("vmax", "Volume máximo operacional", 16.88, None), ("vmin_df", "Volume mínimo – descarga de fundo", 0.02, None),
               ("a1", A1 + " (2 anos)", 12.79, None), ("a2", A2 + " (1 ano)", 6.57, None), ("a3", A3 + " (6 meses)", 3.46, None)],
-    "12354": [("vmax", "Volume máximo operacional", 38.94, None), ("vmin_df", "Volume mínimo – descarga de fundo", 4.67, None),
+    "12354": [("vmax_fg", "Volume máximo operacional com fusegate", 50.55, None), ("vmax", "Volume máximo operacional sem fusegate", 38.94, None), ("vmin_df", "Volume mínimo – descarga de fundo", 4.67, None),
               ("a1", A1 + " (2 anos)", 20.88, None), ("a2", A2 + " (1 ano)", 12.26, None), ("a3", A3 + " (6 meses)", 7.96, None)],
     "12382": [("vmax", "Volume máximo operacional", 146.819, None), ("vmin_df", "Volume mínimo – descarga de fundo", 2.343, None)],
     "12020": [("vmax", "Volume máximo operacional", 255.63, None), ("vmin_df", "Volume mínimo – descarga de fundo", 8.73, None), ("ana", "Cota de alerta (ANA)", 71.31, None)],
@@ -147,8 +151,7 @@ REF = {   # cod: [(chave, rótulo, volume publicado (hm³), cota publicada)]
 }
 COTAS = {"12136": (496.28, 478.00), "12279": (532.00, 502.00), "12127": (58.00, 54.00), "12213": (29.30, 23.00), "12214": (60.50, 48.43),
          "12238": (16.00, 14.50), "12239": (30.50, 24.90), "12338": (11.08, 9.00), "12394": (20.00, 16.00), "12320": (228.00, 205.00)}   # Morrinhos fora: cotas da COCSB noutro referencial que o do SAR
-PEND = {"12354": "volume máximo operacional com fusegate (só no gráfico do relatório, sem valor no texto)",
-        "PGUCV": "volume da adufa superior (só no gráfico do relatório, sem valor no texto)",
+PEND = {"PGUCV": "volume da adufa superior (só no gráfico do relatório, sem valor no texto)",
         "12320": "estados hidrológicos verde, amarelo e vermelho (alocação de água ANA/INEMA, Resolução Conjunta 591/2017; só no gráfico do relatório)"}
 ref = {}
 for cod, lst in REF.items():
@@ -162,7 +165,7 @@ for cod, lst in REF.items():
         if cota is None and v is not None:
             cota = cota_de_vol(pts, v) if pts else (cota_de_vol(sar, v) if sar else None)
         r = {"k": k, "n": rot}
-        if k == "vmax" and cmax is not None and pts and interp(pts, cmax) is not None:
+        if k == "vmax" and cod not in FUSE and cmax is not None and pts and interp(pts, cmax) is not None:
             vc = interp(pts, cmax)
             if v is not None and abs(v - vc) / v > .02:      # publicado diverge da curva na cota máx.: linha pela curva
                 r["n"] = rot + f" (publicado: {v:.2f} hm³)".replace(".", ",")
