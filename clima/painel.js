@@ -128,9 +128,11 @@
 
   var LOCAL = RAIZ.getAttribute("data-dados");
   // sem o script comum: tendencia.json vem do ramo do robô (não fica mais no main); pesos.json é fixo, no main
+  // camadas de contorno são opcionais: se uma falhar, o painel abre sem ela (antes o painel inteiro caía)
+  function opc(u) { return json(u).catch(function () { return { features: [] }; }); }
   Promise.all([LOCAL ? json(DADOS + "tendencia.json") : !window.INEMA ? json(REPO + "dados-clima/clima/tendencia.json") : INEMA.dados("dados-clima", "clima/tendencia.json"), json(DADOS + "pesos.json"),
     window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"),
-    json(BASE + "mapas/uf_br.geojson"), json(BASE + "focos/ti_ba.geojson"), json(BASE + "mapas/rpga_ba.geojson"), json(BASE + "mapas/regioes_ba.geojson")])
+    opc(BASE + "mapas/uf_br.geojson"), opc(BASE + "focos/ti_ba.geojson"), opc(BASE + "mapas/rpga_ba.geojson"), opc(BASE + "mapas/regioes_ba.geojson")])
     .then(function (r) {
       T = r[0]; P = r[1]; GEO.mun = r[2]; GEO.uf = r[3]; GEO.ti = r[4]; GEO.rpga = r[5]; GEO.reg = r[6];
       if (!T.nmme) S.f = "seas5";
@@ -443,7 +445,7 @@
     RAIZ.querySelector("#tc-smapa").textContent = (S.f === "nmme" ? "NMME, rodada de " + mesAno(T.nmme.inicio) + " · média de " + (T.nmme.modelos || []).length + " modelos · células de 1°" : "ECMWF " + (h.tipo === "sem" ? "EC46" : "SEAS5") + " · pontos de 0,5°") +
       " · por " + UNID[S.e].toLowerCase();
     RAIZ.querySelector("#tc-leg").innerHTML = legenda();
-    RAIZ.querySelector("#tc-sub").textContent = "Rodada do NMME de " + mesAno(T.nmme && T.nmme.inicio) + " · atualizado em " + new Date(T.gerado.replace("Z", ":00Z")).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) + (T.proxima ? " · próxima rodada por volta de " + T.proxima : "") + " · confiabilidade verificada em " + (T.skill_nmme ? T.skill_nmme.anos : "—");
+    RAIZ.querySelector("#tc-sub").textContent = "Rodada do NMME de " + mesAno(T.nmme && T.nmme.inicio) + " · atualizado em " + new Date(T.gerado.replace("Z", ":00Z")).toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) + (T.proxima ? " · próxima rodada por volta de " + T.proxima : "") + " · confiabilidade verificada em " + (T.skill_nmme ? T.skill_nmme.anos : "—");
     RAIZ.querySelector("#tc-fonte").innerHTML = "Fontes: NMME — North American Multi-Model Ensemble (NOAA/CPC: " + esc((T.nmme && T.nmme.modelos || []).join(", ")) +
       "), probabilidades ajustadas pela skill; observações PREC/L e GHCN-CAMS (NOAA) para a verificação; ECMWF SEAS5 e EC46 via Open-Meteo (Source: www.ecmwf.int; sem verificação de skill no painel, pois a API não fornece os hindcasts); malhas IBGE e INEMA. " +
       "Previsões climáticas indicam tendência; não substituem a previsão do tempo nem os avisos da Defesa Civil.";
