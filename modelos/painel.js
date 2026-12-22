@@ -90,8 +90,8 @@
 
   raiz.innerHTML =
     "<h2>Mapas dos modelos</h2>" +
-    "<div class='im-nav'><b>Meteorologia:</b><a href='/inema/meteorologia/previsao-temperaturas'>Previsão de temperaturas e extremos</a>" +
-    "<a href='/inema/meteorologia/satelite'>Satélite</a></div>" +
+    "<div class='im-nav'><b>Meteorologia:</b><a href='/inema/tempo-e-clima/previsao-por-municipio'>Previsão por município</a>" +
+    "<a href='/inema/tempo-e-clima/satelite-e-radar'>Satélite e radar</a></div>" +
     "<div class='im-meta' id='im-meta'></div>" +
     "<div class='im-status' id='im-status'>Buscando os mapas…</div>" +
     "<div id='im-conteudo' hidden>" +
