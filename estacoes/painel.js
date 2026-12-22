@@ -206,7 +206,14 @@
 
   RAIZ.innerHTML = "<style>" + CSS + "</style><p class='ie-status'>Carregando o painel de chuva das estações…</p>";
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
-  var infoP = json(BASE_INFO + "info.json?t=" + Date.now()).catch(function (e) { if (!BASE_RESERVA) throw e; BASE = BASE_INFO = BASE_RESERVA; return json(BASE_INFO + "info.json?t=" + Date.now()); })
+  // reserva: 2ª tentativa no jsDelivr depois de 3 s (falha passageira); o raw.githubusercontent só fora do ba.gov.br,
+  // porque a política de segurança (CSP) do ba.gov.br bloqueia esse endereço
+  var infoP = json(BASE_INFO + "info.json?t=" + Date.now()).catch(function () {
+    return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return json(BASE_INFO + "info.json?t=" + Date.now()); });
+  }).catch(function (e) {
+    if (!BASE_RESERVA || /(^|\.)ba\.gov\.br$/.test(location.hostname)) throw e;
+    BASE = BASE_INFO = BASE_RESERVA; return json(BASE_INFO + "info.json?t=" + Date.now());
+  })
     .then(function (j) {
       if (j.commit && /^[0-9a-f]{40}$/.test(j.commit)) BASE = BASE_INFO.indexOf("cdn.jsdelivr.net") >= 0
         ? "https://cdn.jsdelivr.net/gh/" + REPO + "@" + j.commit + "/estacoes/" : BASE_INFO.replace("/estacoes-dados/", "/" + j.commit + "/");
