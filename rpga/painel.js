@@ -255,6 +255,16 @@
     else { var a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(txt); a.download = "rpga_resumo.csv"; document.body.appendChild(a); a.click(); a.remove(); }
   }
 
+  // aviso quando o resumo não foi renovado (ele é gerado junto com a previsão, várias vezes por dia)
+  function avisoIdade(g, limH, freq) {
+    var t = Date.parse(g || ""), h = (Date.now() - t) / 3600e3;
+    if (!(h > limH)) return "";
+    var q = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(",", " às");
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> A última atualização foi em " + q + " (há " + (h < 48 ? Math.round(h) + " horas" : Math.floor(h / 24) + " dias") +
+      "); o normal é " + freq + ". A previsão e os rios podem não refletir a situação atual.</div>";
+  }
+
   function montar() {
     var opts = R.rpga.slice().sort(function (a, b) { return curto(a.nome).localeCompare(curto(b.nome), "pt-BR"); })
       .map(function (f) { return "<option value='" + esc(f.nome) + "'>" + esc(curto(f.nome)) + (f.codigo ? " (" + esc(f.codigo) + ")" : "") + "</option>"; }).join("");
@@ -262,6 +272,7 @@
       "<div class='inema-cab'><div><h2 class='inema-tit'>Ficha por região hidrográfica (RPGA)</h2>" +
       "<p class='inema-atual'>Atualizado em " + esc(I.dataHora ? I.dataHora(R.gerado_em) : R.gerado_em) + " · previsão, chuva, rios, seca, vegetação, fogo e tendência em cada uma das 25 RPGA</p></div>" +
       "<div class='inema-dl'><button type='button' class='inema-bt-dl rp-csv'>Baixar tabela (CSV)</button></div></div>" +
+      avisoIdade(R.gerado_em, 18, "várias vezes por dia, junto com a previsão") +
       "<div class='rp-esc'><label for='rp-sel'>Escolha a RPGA:</label> <select id='rp-sel'>" + opts + "</select></div>" +
       "<div class='rp-grade'><div><div class='rp-ind' role='group' aria-label='Colorir o mapa por'>" +
       IND.map(function (x) { return "<button type='button' data-i='" + x.id + "' aria-pressed='" + (x === IN) + "'>" + esc(x.nome) + "</button>"; }).join("") +
