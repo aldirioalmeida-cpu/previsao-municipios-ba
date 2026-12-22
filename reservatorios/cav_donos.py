@@ -20,7 +20,35 @@ sys.argv = ["x", U, ATUAL, os.path.join(PASTA, "_cav.tmp")]
 exec(open(GERAL, encoding="utf8").read().split("# ---------- comparação")[0])   # SARN, DONO, interp, cota_de_vol, ARQ
 
 PLAN = {"maio24": "Açudes BA - CAV - maio de 2024.xlsx", "jun25": "CAV de Açudes BA - junho 2025.xlsx",
-        "cerb": "CAVS Barragens Cerb.xlsx", "cocsb": "RESPOSTA-006-COCSB-COMON (CAV) BARRAGENS.xlsx"}
+        "cerb": "CAVS Barragens Cerb.xlsx", "cocsb": "RESPOSTA-006-COCSB-COMON (CAV) BARRAGENS.xlsx",
+        "embasa": "RESPOSTA - EMBASA TMSB - Curva CAV - Barragem.xlsx", "codevasf": "CAV Estreito e Cova da Mandioca atual.xlsx"}
+
+
+def _planilhas_novas():
+    """curvas que não passam pelo leitor geral: Embasa (cota, m³) e Codevasf atual (cota de 1 em 1 cm, hm³ na 5ª coluna)"""
+    import glob, pandas as pd
+    def acha(p):
+        f = sorted(glob.glob(os.path.join(U, p)))
+        if not f:
+            raise SystemExit(f"planilha não encontrada: {p}")
+        return f[-1]
+    x = pd.read_excel(acha("*EMBASA_TMSB*Curva_CAV*.xlsx"), sheet_name=None, header=None)
+    for aba, nome in (("Ipitanga I", "Ipitanga I"),):
+        pts = []
+        for _, r in x[aba].iterrows():
+            try: pts.append((float(r[0]), float(r[1]) / 1e6))
+            except (TypeError, ValueError): pass
+        DONO.setdefault(nome, []).append({"fonte": "embasa", "aba": aba, "pts": pts, "notaveis": {}})
+    x = pd.read_excel(acha("*CAV_Estreito_e_Cova_da_Mandioca_atual*.xlsx"), sheet_name=None, header=None)
+    for aba, nome in (("CAV COVA MANDIOCA", "Cova da Mandioca"), ("CAV ESTREITO", "Estreito")):
+        pts = []
+        for _, r in x[aba].iloc[1:].iterrows():
+            try: pts.append((float(r[0]), float(r[4])))
+            except (TypeError, ValueError): pass
+        DONO.setdefault(nome, []).append({"fonte": "codevasf", "aba": aba, "pts": pts, "notaveis": {}})
+
+
+_planilhas_novas()
 # cod: (nome no painel, planilha, aba, dono, cota máx. operacional, cota mín. operacional)  — cotas do Informativo nº 35
 CURVA = {
     "12007": ("Adustina", "jun25", "ADUSTINA (2)", "DNOCS", None, None),
@@ -34,6 +62,9 @@ CURVA = {
     "12121": ("Champrão", "jun25", "Champrão (2)", "DNOCS", 700.00, 694.00),
     "12129": ("Cocorobó", "jun25", "Cocorobó", "DNOCS", None, None),
     "12541": ("Cristalândia", "jun25", "Cristalândia", "DNOCS", None, None),
+    "12136": ("Cova da Mandioca", "codevasf", "CAV COVA MANDIOCA", "CODEVASF", 496.00, 479.00),   # máximo e mínimo da planilha
+    "12176": ("Estreito", "codevasf", "CAV ESTREITO", "CODEVASF", 496.00, 484.00),
+    "12213": ("Ipitanga I", "embasa", "Ipitanga I", "EMBASA", 29.30, 23.00),
     "12189": ("França", "cerb", "CAV Franca", "CERB", 513.5, 501.00),
     "12540": ("Gasparino", "cerb", "CAV Gasparino", "CERB", 206.00, None),
     "12258": ("Luiz Vieira (Brumado)", "jun25", "Brumado", "DNOCS", 1026.00, 999.00),
@@ -60,9 +91,11 @@ NAO = {"12284": "cota do SAR em outro referencial (cerca de 284 m abaixo do da p
 # informativo publica 58 hm³, acima do topo da curva da Codevasf (51,09 hm³ na cota máxima operacional de 515 m)
 VMAX_INF = {"12020": 255.63, "12024": 108.69, "12040": 111.59, "12121": 5.98, "12189": 33.17, "12540": 48.62,
             "12258": 105.00, "12322": 38.45, "12332": 16.88, "12333": 15.22, "12354": 38.94, "12344": 37.00, "12382": 146.819,
-            "12411": 357.00, "12468": 23.75, "12472": 38.95}
+            "12411": 357.00, "12468": 23.75, "12472": 38.95, "12213": 6.14}
 NOTA_R = {"12354": "Ponto Novo tem fusegates: o 100% é o volume máximo operacional com fusegate (50,55 hm³); sem fusegate, o máximo é 38,94 hm³.",
-          "12189": "França tem fusegates: o 100% é o volume máximo operacional com fusegate."}
+          "12189": "França tem fusegates: o 100% é o volume máximo operacional com fusegate.",
+          "12136": "Curva atual da Codevasf (2025): o máximo é 496,00 m (131,48 hm³); o Informativo publica 126,01 hm³ em 496,28 m, da curva anterior.",
+          "12213": "A curva da Embasa vai até 30 m (6,93 hm³); a capacidade do SAR/ANA (4,88 hm³) fica abaixo do volume máximo operacional publicado (6,14 hm³ em 29,30 m)."}
 # açudes com fusegate: 100% = volume máximo operacional com fusegate (COCSB/INEMA; Ponto Novo informado pelo INEMA em 22/12/2026)
 FUSE = {"12189": 33.17, "12354": 50.55}
 cad = {r["cod"]: r for r in json.load(open(ATUAL, encoding="utf8"))["reservatorios"]}
@@ -119,7 +152,12 @@ REF = {   # cod: [(chave, rótulo, volume publicado (hm³), cota publicada)]
               ("vmin_df", "Volume mínimo – descarga de fundo", 0.3, None),
               ("a1", A1 + " (2 anos)", 6.10, None), ("a2", A2 + " (1 ano)", 3.51, None), ("a3", A3 + " (6 meses)", 2.22, None)],
     "PGUCV": [("maxmax", "Volume máximo maximorum", 5329.88, 124.00), ("vmin_comp", "Volume mínimo (comportas)", 2765.65, None),
-              ("a1", A1 + " (15 meses)", 3608.51, None), ("a2", A2 + " (1 ano)", 3534.19, None), ("a3", A3 + " (6 meses)", 3375.11, None)],
+              ("a1", A1 + " (15 meses)", 3608.51, None), ("a2", A2 + " (1 ano)", 3534.19, None), ("a3", A3 + " (6 meses)", 3375.11, None),
+              # Regra Operativa Provisória da UHE Pedra do Cavalo (INEMA, dez/2019) e níveis característicos
+              ("nmaxn", "Nível de água máximo normal", None, 120.00),
+              ("cheia_dm", "Limite para o volume de espera de cheias, dezembro a março (novembro 119,0 m; abril 119,5 m)", None, 114.50),
+              ("faixa_a", "Regra operativa: abaixo de 113,5 m, vazão média de 12 m³/s (40 m³/s por 7,2 h)", None, 113.50),
+              ("faixa_b", "Regra operativa: abaixo de 112,5 m, vazão média de 3 m³/s (40 m³/s por 1,8 h)", None, 112.50)],
     "12411": [("vmax", "Volume máximo operacional", 357.00, None), ("vmin_df", "Volume mínimo – descarga de fundo", 7.50, None),
               ("a1", A1 + " (2 anos)", 41.57, None), ("a2", A2 + " (1 ano)", 24.50, None), ("a3", A3 + " (6 meses)", 16.00, None)],
     "12322": [("vmax", "Volume máximo operacional", 38.45, None), ("vmin_df", "Volume mínimo – descarga de fundo", 0.04, None)],
@@ -136,7 +174,10 @@ REF = {   # cod: [(chave, rótulo, volume publicado (hm³), cota publicada)]
     "12468": [("vmax", "Volume máximo operacional", 23.75, None), ("vmin", "Volume mínimo", 0.71, None), ("ana", "Cota de alerta (ANA)", 5.45, None)],
     "12472": [("vmax", "Volume máximo operacional", 38.95, None), ("vmin_df", "Volume mínimo – descarga de fundo", 0.95883, None), ("ana", "Cota de alerta (ANA)", 8.4295, None)],
     "12119": [("vmax", "Volume máximo operacional", 58.00, None)],
-    "12136": [("vmax", "Volume máximo operacional", 126.01, 496.28)],
+    "12136": [("vmax", "Volume máximo operacional", 126.01, 496.28), ("comporta_canal", "Soleira da comporta do canal (Codevasf)", None, 491.27),
+              ("soleira_canal", "Soleira do canal (Codevasf)", None, 488.50)],
+    "12176": [("vmax", "Volume máximo (Codevasf)", None, 496.00), ("comporta_canal", "Soleira da comporta do canal (Codevasf)", None, 491.27),
+              ("soleira_canal", "Soleira do canal (Codevasf)", None, 488.50)],
     "12279": [("vmax", "Volume máximo operacional", 158.40, 532.00)],
     "12333": [("vmax", "Volume máximo operacional", 15.22, None)],
     "12344": [("vmax", "Volume máximo operacional", 37.00, None)],
@@ -149,7 +190,7 @@ REF = {   # cod: [(chave, rótulo, volume publicado (hm³), cota publicada)]
     "12338": [("vmax", "Volume máximo operacional", 2.34, 11.08)],
     "12394": [("vmax", "Volume máximo operacional", 241.0, 20.00), ("vmin_comp", "Volume mínimo (comportas)", 133.0, None), ("adufa_inf", "Volume da adufa inferior", 115.3, None)],
 }
-COTAS = {"12136": (496.28, 478.00), "12279": (532.00, 502.00), "12127": (58.00, 54.00), "12213": (29.30, 23.00), "12214": (60.50, 48.43),
+COTAS = {"12279": (532.00, 502.00), "12127": (58.00, 54.00), "12214": (60.50, 48.43),
          "12238": (16.00, 14.50), "12239": (30.50, 24.90), "12338": (11.08, 9.00), "12394": (20.00, 16.00), "12320": (228.00, 205.00)}   # Morrinhos fora: cotas da COCSB noutro referencial que o do SAR
 PEND = {"PGUCV": "volume da adufa superior (só no gráfico do relatório, sem valor no texto)",
         "12320": "estados hidrológicos verde, amarelo e vermelho (alocação de água ANA/INEMA, Resolução Conjunta 591/2017; só no gráfico do relatório)"}
