@@ -1,0 +1,61 @@
+name: Previsão dos rios (experimental)
+
+# Uma vez por dia: tendência da GloFAS (Copernicus EMS, via Open-Meteo) nas 11 estações cobertas, registro das
+# previsões emitidas e placar dos últimos 90 dias. Publica previsao.json e historico.json no ramo "dados-previsao-rios".
+# A faixa de 1 a 3 dias NÃO depende deste robô: o painel (fluvio/previsao.js) calcula com as leituras horárias do
+# ramo fluvio-dados e os coeficientes fixos de fluvio/previsao_config.json (gerado por fluvio/calibrar_previsao.py).
+# Disparado pelo Disparador (Apps Script) por volta das 10:30 UTC, depois da rodada 00 UTC da GloFAS no Open-Meteo;
+# o cron abaixo é só reserva. Só biblioteca padrão do Python: nada a instalar.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 11 * * *"   # reserva, caso o Disparador não chame
+
+permissions:
+  contents: write
+
+concurrency:
+  group: previsao-rios
+  cancel-in-progress: false
+
+jobs:
+  previsao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dados anteriores (previsão publicada) e leituras horárias (fluvio-dados)
+        run: |
+          mkdir -p anterior dados_fluvio saida
+          (cd anterior && bash ../comum/restaura_dados.sh dados-previsao-rios)
+          (cd dados_fluvio && bash ../comum/restaura_dados.sh fluvio-dados)
+          ls dados_fluvio/fluvio/serie | wc -l
+
+      - name: Gerar a previsão
+        id: gerar
+        run: |
+          set +e
+          python fluvio/gerar_previsao.py --fluvio dados_fluvio --anterior anterior --saida saida
+          cod=$?
+          set -e
+          echo "codigo=$cod" >> "$GITHUB_OUTPUT"
+          # 3 = GloFAS indisponível: os arquivos saem com a tendência da rodada anterior e o histórico conferido
+          if [ "$cod" != "0" ] && [ "$cod" != "3" ]; then exit "$cod"; fi
+
+      - name: Publicar no ramo dados-previsao-rios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd saida
+          bash ../comum/publica_dados.sh dados-previsao-rios previsao.json historico.json
+
+      - name: Avisar se a GloFAS falhou
+        if: steps.gerar.outputs.codigo == '3'
+        run: |
+          echo "::error::GloFAS (Open-Meteo) indisponível; ficou a tendência da rodada anterior"
+          exit 1
