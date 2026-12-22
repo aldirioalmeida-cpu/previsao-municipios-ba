@@ -28,8 +28,12 @@ ANOS_PCT = 30                # percentis mensais calculados com os últimos 30 a
 MESES_ARQ = 3                # meses guardados em fluvio/mensal (o corrente e os 2 anteriores são completados)
 ORC_MES = 10                 # consultas de telemetria antiga por execução para completar os meses anteriores
 PRAZO_CARGA = 30 * 60        # execução de carga (--carga-dias): tempo máximo para completar os meses anteriores
-ORC_LAC = 12                # janelas de 30 dias de telemetria antiga por execução (preenche a lacuna do histórico)
-ANOS_TELE = 4                # até quantos anos para trás a lacuna é preenchida com telemetria
+ORC_LAC = 60                # janelas de 30 dias de telemetria antiga por execução normal (preenche a lacuna do histórico)
+EXTRA_LAC = 12 * 60         # tempo (s) além de PRAZO_S que a execução normal pode usar só na telemetria antiga
+LOTE_LAC = 5                # estações por janela de 30 dias
+PAR_LAC = 3                 # janelas consultadas ao mesmo tempo
+TELE_DESDE = dt.date(1999, 12, 31)   # piso da busca da telemetria antiga (a busca para antes, quando acaba o dado)
+VAZIAS_FIM = 12             # janelas seguidas sem dado para dar a telemetria antiga da estação por encerrada
 PRAZO_TEL = 10 * 60         # até aqui (s) a telemetria pode completar a série de 30 dias
 PRAZO_S = 18 * 60            # tempo máximo de consultas por execução (o histórico usa o que sobrar)
 
@@ -428,6 +432,7 @@ def percentil_de(v, p):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--dados", required=True)
     ap.add_argument("--carga-dias", type=int, default=0, help="completa o arquivo mensal horário dos últimos N dias (execução manual)")
+    ap.add_argument("--carga-hist", type=int, default=0, help="minutos extras só para a telemetria antiga do histórico (execução manual)")
     A = ap.parse_args()
     P = os.path.join(A.dados, "fluvio")
     t_ini = time.time()
@@ -659,34 +664,42 @@ def main():
         salva(hp, h)
     log(f"histórico: {gastos} consultas nesta execução")
 
-    # lacuna entre o fim do histórico e os últimos 30 dias: busca a telemetria antiga em janelas de 30 dias,
-    # para trás, e guarda só as médias diárias (sem sobrescrever dado convencional/consistido)
-    lim_tele = (agora - dt.timedelta(days=365 * ANOS_TELE)).date()
+    # lacuna entre o fim do histórico e os últimos 30 dias: busca a telemetria antiga em janelas de 30 dias, para trás,
+    # até onde a ANA tiver dado (para depois de VAZIAS_FIM janelas seguidas sem nada), e guarda só as médias diárias
+    # (sem sobrescrever dado convencional/consistido). Várias janelas por vez, em paralelo.
+    from concurrent.futures import ThreadPoolExecutor
+    piso = TELE_DESDE.isoformat()
     hs, pend = {}, []
     for e in EST:
         hp = os.path.join(P, "hist", e["c"] + ".json")
         h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
         lac = h.get("lacuna") or {}
+        if lac and lac.get("v") != 2:
+            # versão anterior: parava 4 anos atrás (ini fora do histórico) ou depois de 6 janelas vazias
+            chegou = lac["fim"] <= lac["ini"]
+            limitado = lac["ini"] not in h["diario"]
+            if limitado or (not chegou and lac.get("vazias", 0) >= 6):
+                fim = lac["ini"] if chegou else lac["fim"]
+                velhos = [d for d in h["diario"] if d < fim]
+                lac.update({"ini": max(velhos) if velhos else piso, "fim": fim, "ok": False})
+            lac["v"] = 2
+            salva(hp, h)
         if lac.get("ok"):
             continue
         if not lac:
             corte = (agora - dt.timedelta(days=DIAS)).date().isoformat()
             velhos = [d for d in h["diario"] if d < corte]
-            ini = max(dt.date.fromisoformat(max(velhos)) if velhos else lim_tele, lim_tele)
-            lac = h["lacuna"] = {"ini": ini.isoformat(), "fim": (agora - dt.timedelta(days=DIAS - 2)).date().isoformat(), "vazias": 0}
+            lac = h["lacuna"] = {"ini": max(velhos) if velhos else piso,
+                                 "fim": (agora - dt.timedelta(days=DIAS - 2)).date().isoformat(), "vazias": 0, "v": 2}
         hs[e["c"]] = (hp, h)
         pend.append((lac["fim"], e["c"]))
     pend.sort(reverse=True)
-    nlac = 0
-    while pend and nlac < ORC_LAC and time.time() - t_ini < PRAZO_S:
-        fim = pend[0][0]
-        lote = [c for f, c in pend if f == fim][:5]
-        nlac += 1
-        try:
-            regs = api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
-                           "Data de Busca (yyyy-MM-dd)": fim, "Range Intervalo de busca": "DIAS_30"}, tentativas=1, timeout=150)
-        except Exception as ex:  # noqa
-            log(f"lacuna: janela até {fim} ({len(lote)} estações) falhou: {ex}"); break   # ANA instável: tenta na próxima execução
+
+    def janela(fim, lote):
+        return api.get("HidroinfoanaSerieTelemetricaAdotada/v2", {"Codigos_Estacoes": ",".join(lote), "Tipo Filtro Data": "DATA_LEITURA",
+                       "Data de Busca (yyyy-MM-dd)": fim, "Range Intervalo de busca": "DIAS_30"}, tentativas=1, timeout=150)
+
+    def guarda(fim, lote, regs):
         por = {}
         for r in regs:
             por.setdefault(str(r.get("codigoestacao")), []).append(r)
@@ -718,15 +731,40 @@ def main():
             lac["vazias"] = 0 if dc else lac.get("vazias", 0) + 1
             novo = dt.date.fromisoformat(fim) - dt.timedelta(days=29)
             lac["fim"] = novo.isoformat()
-            if novo <= dt.date.fromisoformat(lac["ini"]) or lac["vazias"] >= 6:   # chegou ao histórico, ou 6 meses sem nada
+            if novo <= dt.date.fromisoformat(lac["ini"]) or lac["vazias"] >= VAZIAS_FIM:   # chegou ao histórico, ou um ano sem nada
                 lac["ok"] = True
             h["diario"] = dict(sorted(h["diario"].items()))
             if h.get("vazao"):
                 h["vazao"] = dict(sorted(h["vazao"].items()))
             h["pct"] = percentis(h["diario"], ano_min)
             salva(hp, h)
-        pend = sorted([(hs[c][1]["lacuna"]["fim"], c) for f, c in pend if not hs[c][1]["lacuna"].get("ok")], reverse=True)
-    log(f"lacuna do histórico: {nlac} janelas de 30 dias; {len(pend)} estações ainda por completar")
+
+    orc = 10 ** 6 if A.carga_hist > 0 else ORC_LAC
+    prazo = t_ini + PRAZO_S + (60 * min(A.carga_hist, 120) if A.carga_hist > 0 else EXTRA_LAC)
+    nlac = falhas = 0
+    while pend and nlac < orc and time.time() < prazo and falhas < 4:
+        lotes, grupos = [], {}
+        for f_, c in pend:
+            grupos.setdefault(f_, []).append(c)
+        for f_ in sorted(grupos, reverse=True):
+            cs = grupos[f_]
+            for k in range(0, len(cs), LOTE_LAC):
+                if len(lotes) < PAR_LAC and nlac + len(lotes) < orc:
+                    lotes.append((f_, cs[k:k + LOTE_LAC]))
+        api.autentica()
+        with ThreadPoolExecutor(len(lotes)) as ex:
+            futs = [(f_, lote, ex.submit(janela, f_, lote)) for f_, lote in lotes]
+        for f_, lote, fu in futs:
+            nlac += 1
+            try:
+                regs = fu.result()
+            except Exception as ex_:  # noqa
+                falhas += 1
+                log(f"lacuna: janela até {f_} ({len(lote)} estações) falhou: {ex_}"); continue   # ANA instável: tenta de novo depois
+            guarda(f_, lote, regs)
+        pend = sorted([(hs[c][1]["lacuna"]["fim"], c) for f_, c in pend if not hs[c][1]["lacuna"].get("ok")], reverse=True)
+    mais_velho = min((hs[c][1]["lacuna"]["fim"] for _f, c in pend), default="-")
+    log(f"lacuna do histórico: {nlac} janelas de 30 dias ({falhas} falhas); {len(pend)} estações ainda por completar; a mais adiantada já está em {mais_velho}")
 
     # médias diárias da telemetria entram no histórico (sem sobrescrever dado convencional/consistido),
     # para que o período livre do painel não tenha lacuna entre o fim do histórico e os últimos 30 dias
