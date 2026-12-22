@@ -291,7 +291,9 @@
   // previsão hidrológica: estado do módulo, estações cobertas (lista completa e níveis em fluvio/previsao_config.json),
   // carga sob demanda, troca de modo (?modo=previsao) e bloco na ficha
   var PREV = null, PREVP = null, PREVERRO = false;
-  var PREV_COB = { "45298000": 1, "45480000": 1, "46360000": 1, "46998000": 1, "51240000": 1, "51280000": 1, "46650000": 1, "46902000": 1, "50465000": 1, "50520000": 1, "50595000": 1 };
+  // (repete as estações de previsao_config.json, para não carregar o módulo nas fichas das outras: manter as duas listas iguais)
+  var PREV_COB = { "45298000": 1, "45480000": 1, "46360000": 1, "46998000": 1, "51240000": 1, "51280000": 1, "46650000": 1, "46902000": 1, "50465000": 1, "50520000": 1, "50595000": 1,
+    "45960001": 1, "46870000": 1, "53880000": 1, "53950000": 1, "54945000": 1 };   // 22/12/2026: só GloFAS
   function prevCarrega() {
     if (!PREVP) {
       PREVP = (window.INEMA_RIOS_PREV ? Promise.resolve() : carregaScript(PREV_JS)).then(function () {

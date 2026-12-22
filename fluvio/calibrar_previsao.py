@@ -42,12 +42,28 @@ ESTACOES = {
     "50465000": dict(nivel="B", grupo="Itapicuru", mon=None, glofas=True),
     "50520000": dict(nivel="B", grupo="Itapicuru", mon="50465000", glofas=True),
     "50595000": dict(nivel="B", grupo="Itapicuru", mon="50520000", glofas=True),
+    # ampliação de 22/12/2026 (pedido do usuário): só a tendência da GloFAS, nas estações de rio com leitura no painel que
+    # passaram no mesmo teste contra a vazão medida de 2000 a 2026 (glofas.py/glofas_ext.py): correlação diária >= 0,6,
+    # anomalia mensal >= 0,55, cheias acompanhadas >= 6 em 10 e alarmes falsos <= 0,32. Ficaram de fora 22 das 32 testadas
+    # fora da lista acima (bacias pequenas do oeste, Juazeiro abaixo de Sobradinho, Pardo alto, Real, Pojuca, Inhambupe etc.).
+    "45960001": dict(nivel="B", grupo="Rio Corrente", mon=None, glofas=True,
+                     nota="Só a tendência da GloFAS, sem a faixa de 1 a 3 dias. No teste com a vazão medida de 2000 a 2026, o modelo acompanhou as cheias em 6 de cada 10 casos."),
+    "46870000": dict(nivel="B", grupo="Rio Grande", mon=None, glofas=True,
+                     nota="Só a tendência da GloFAS, sem a faixa de 1 a 3 dias. No teste com a vazão medida de 2000 a 2026, o modelo acompanhou as cheias em 6 de cada 10 casos."),
+    "53880000": dict(nivel="B", grupo="Pardo", mon=None, glofas=True,
+                     nota="Só a tendência da GloFAS, sem a faixa de 1 a 3 dias. No teste com a vazão medida de 2000 a 2026, o modelo acompanhou as cheias em 7 de cada 10 casos."),
+    "53950000": dict(nivel="B", grupo="Pardo", mon=None, glofas=True,
+                     nota="Só a tendência da GloFAS, sem a faixa de 1 a 3 dias. No teste com a vazão medida de 2000 a 2026, o modelo acompanhou as cheias em 7 de cada 10 casos."),
+    "54945000": dict(nivel="B", grupo="Jequitinhonha", mon=None, glofas=True,
+                     nota="Só a tendência da GloFAS, sem a faixa de 1 a 3 dias. No teste com a vazão medida de 2000 a 2026, o modelo acompanhou as cheias em 8 de cada 10 casos. A estação fica logo abaixo da UHE Itapebi: a operação da usina muda o nível rapidamente e não entra no modelo."),
 }
 # célula GloFAS v4 (0,05°) escolhida pela área de drenagem (estudo glofas.py de 21/12): centro devolvido pela API
 CELULAS = {
     "45298000": (-14.325, -43.825), "45480000": (-13.275, -43.475), "46360000": (-11.575, -43.325), "46998000": (-11.075, -43.175),
     "51240000": (-12.975, -41.025), "51280000": (-12.775, -40.275), "46650000": (-11.725, -44.575), "46902000": (-11.325, -43.875),
     "50465000": (-10.975, -39.675), "50520000": (-11.075, -38.925), "50595000": (-11.725, -37.875),
+    "45960001": (-13.275, -43.975), "46870000": (-11.225, -43.975), "53880000": (-15.625, -39.575), "53950000": (-15.575, -39.375),
+    "54945000": (-15.925, -39.575),
 }
 HS = (1, 2, 3)
 FIM_TREINO = "2016-12-31"

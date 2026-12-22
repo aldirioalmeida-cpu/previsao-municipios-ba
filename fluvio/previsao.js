@@ -212,7 +212,7 @@
       if (!g) return "<p><b>Próximas semanas:</b> tendência da GloFAS indisponível no momento.</p>";
       var t = { sobe: "subida", desce: "descida", estavel: "estabilidade" };
       return "<div class='ir-pvt'><b>Agora</b><span>vazão do modelo " + CLS[g.classe] + " para a época" + (g.pct != null ? " (percentil " + g.pct + " da climatologia do modelo)" : "") + "</span>" +
-        (g.t15 ? "<b>2 semanas</b><span>" + SETA[g.t15] + " tendência de " + t[g.t15] + (g.classe15 && g.classe15 !== g.classe ? ", chegando a " + CLS[g.classe15] : ", seguindo " + CLS[g.classe]) + (ce.nivel === "A" ? "" : " (indicativo)") + "</span>" : "") +
+        (g.t15 ? "<b>2 semanas</b><span>" + SETA[g.t15] + " tendência de " + t[g.t15] + (g.classe15 && g.classe15 !== g.classe ? (g.classe15 === "normal" ? ", voltando ao normal" : ", chegando a " + CLS[g.classe15]) : ", seguindo " + CLS[g.classe]) + (ce.nivel === "A" ? "" : " (indicativo)") + "</span>" : "") +
         (g.t30 ? "<b>16 a 30 dias</b><span>" + SETA[g.t30] + (g.t30_sazonal ? " " + t[g.t30] + " típica da época" : " " + t[g.t30]) + " (só a direção; confiança baixa)</span>" : "") + "</div>";
     }
     function emDez(p) { return p >= 100 ? 10 : Math.min(9, Math.round(p / 10)); }   // "N de cada 10" sem arredondar 96% para 10
