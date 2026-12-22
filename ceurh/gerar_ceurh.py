@@ -10,8 +10,9 @@ Só Python padrão (sem pip). Uso:
 Privacidade: o arquivo publicado NUNCA leva nome completo nem CPF/CNPJ completo.
   - CPF: a ANA já entrega mascarado (***.456.789-**); se vier completo, é mascarado aqui do mesmo jeito.
   - CNPJ: **.411.864/****-** (só os 6 dígitos do meio, como no CPF).
-  - Nomes (responsável e empreendimento): 1ª palavra inteira; nas demais, só a inicial e "***";
-    preposições (DE, DA, DOS...) e sufixos de empresa (LTDA, S/A, ME...) ficam como estão.
+  - Nomes de pessoas físicas (responsável e empreendimento): 1ª palavra inteira; nas demais, só a inicial e "***";
+    preposições (DE, DA, DOS...) ficam como estão; números nunca aparecem.
+  - Pessoas jurídicas (CNPJ): nome por inteiro (pedido do usuário em 22/12/2026), menos MEI com CPF/CNPJ no nome.
 Grava ceurh/usuarios.json (todos os pontos, compacto) e ceurh/mensal.json (uso mês a mês, lido só na ficha).
 Se alguma camada falhar, sai com erro e nada é gravado (o ramo de dados fica com a última versão boa)."""
 import argparse, datetime as dt, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
@@ -81,6 +82,17 @@ def mascara_nome(s):
             out.append(p); primeira = False; continue
         out.append(p[0] + "***")
     return " ".join(out)
+
+
+def nome_publico(s, tp):
+    """pessoa jurídica (CNPJ): nome por inteiro (razão social é pública), a pedido do usuário em 22/12/2026;
+    exceto se o nome tiver um número longo (MEI: a razão social leva o CPF ou o CNPJ do titular) -> mascara como pessoa.
+    pessoa física ou documento desconhecido: mascarado."""
+    if not s or not str(s).strip():
+        return None
+    if tp == "PJ" and not re.search(r"\d{5,}", re.sub(r"[.\-/\s]", "", str(s))):
+        return re.sub(r"\s+", " ", str(s).strip().upper())
+    return mascara_nome(s)
 
 
 def mascara_doc(s):
@@ -274,7 +286,7 @@ def gera(bruto, municipios, hoje):
                 "m": d_mun(mm["n"] if mm else mun.title()),
                 "rp": d_rpga(mm.get("rpga")) if mm else None, "te": d_ter(mm.get("ter")) if mm else None,
                 "nc": (r.get("int_nu_cnarh") or None),
-                "rs": mascara_nome(r.get("emp_nm_responsavel")), "em": mascara_nome(r.get("emp_nm_empreendimento")),
+                "rs": nome_publico(r.get("emp_nm_responsavel"), tp), "em": nome_publico(r.get("emp_nm_empreendimento"), tp),
                 "dc": doc, "tp": tp,
                 "co": d_corpo(r.get("int_nm_corpohidricoalterado") or r.get("int_nm_corpohidrico")),
                 "fi": d_fin(fin), "fg": grupo_finalidade(fin),
@@ -302,7 +314,7 @@ def gera(bruto, municipios, hoje):
         "fontes_url": CAMADAS,
         "gerado_em": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "data_ref": hoje,
-        "privacidade": "Nomes e CPF/CNPJ parcialmente ocultos (LGPD). CPF: ***.456.789-**; CNPJ: **.411.864/****-**; nomes: primeira palavra e iniciais.",
+        "privacidade": "CPF/CNPJ e nomes de pessoas físicas parcialmente ocultos (LGPD). CPF: ***.456.789-**; CNPJ: **.411.864/****-**; nomes de pessoas: primeira palavra e iniciais; empresas e órgãos: nome por inteiro.",
         "unidades": {"qm": "m³/h", "qx": "m³/h", "va": "m³/ano", "pf": "m", "qt": "m³/h", "ne": "m", "nd": "m", "mensal": "m³/mês"},
         "camadas_baixadas": camadas_info,
         "qualidade": qual,
@@ -322,8 +334,15 @@ def confere_privacidade(out):
     for x in out["r"]:
         for c in ("rs", "em", "dc"):
             v = x.get(c) or ""
-            if re.search(r"\d{4,}", v.replace(".", "").replace("-", "").replace("/", "")) and c != "dc" or c == "dc" and re.search(r"\d{7,}", re.sub(r"\D", "", v)):
-                raise SystemExit(f"ERRO: número longo no campo {c} de {x['id']}; nada gravado")
+            limpo = re.sub(r"[.\-/\s]", "", v)
+            if c == "dc":
+                ruim = re.search(r"\d{7,}", re.sub(r"\D", "", v))
+            elif x.get("tp") == "PJ":          # nome de empresa: pode ter números curtos, nunca um CPF/CNPJ
+                ruim = re.search(r"\d{8,}", limpo)
+            else:                              # pessoa física: nenhum número
+                ruim = re.search(r"\d", v)
+            if ruim:
+                raise SystemExit(f"ERRO: número suspeito no campo {c} de {x['id']}; nada gravado")
 
 
 def main():
