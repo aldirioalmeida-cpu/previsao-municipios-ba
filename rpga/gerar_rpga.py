@@ -205,7 +205,13 @@ def veg():
     v = ler("vegetacao/semanal.json")
     j = len(v["datas"]) - 1
     vals = [s[j] for s in v["vhi"]]
-    est = [None if x is None else (1.0 if x < 40 else 0.0) for x in vals]
+    # % da área estressada = fração de pixels com VHI < 40 (campo "est" do robô da vegetação), o mesmo cálculo do
+    # painel de vegetação e da página inicial. Antes contava o município inteiro quando a MÉDIA do VHI era < 40
+    # (RPGA Rio Real: 100% aqui contra 73% no painel de vegetação).
+    if "est" in v:
+        est = [None if s[j] is None else s[j] / 100 for s in v["est"]]
+    else:
+        est = [None if x is None else (1.0 if x < 40 else 0.0) for x in vals]
     gv, ge = por_rpga(v["mun"], vals, v["area"]), por_rpga(v["mun"], est, v["area"])
     out = {}
     for r in NOMES:
