@@ -11,10 +11,10 @@
 
   // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
   // Sem a biblioteca na página, lê do ramo principal, como antes.
-  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE.replace("@main/", "@" + ramo + "/") + arq); }   // reserva sem o script comum: os dados ficam no ramo do robô (não no main desde 08/12/2026)
   function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
   var BSECAS = BASE;   // base do ramo dados-secas (secas.json e os traçados mensais), resolvida na primeira carga
-  function baseSecas() { return (window.INEMA ? INEMA.base("dados-secas") : Promise.resolve(BASE)).then(function (b) { BSECAS = b; return b; }); }
+  function baseSecas() { return (window.INEMA ? INEMA.base("dados-secas") : Promise.resolve(BASE.replace("@main/", "@dados-secas/"))).then(function (b) { BSECAS = b; return b; }); }
   function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var RAIZ = document.getElementById("inema-secas");
   // acessibilidade (trecho comum aos painéis do INEMA): foco do teclado visível (contraste 8,6:1), mapa que não prende
