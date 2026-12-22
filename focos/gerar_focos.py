@@ -26,6 +26,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 SAT_REF = "AQUA_M-T"
 ANO_INI_REF = 2003
 DIAS_PONTOS_TODOS = 60
+DIAS_ASSENTAR = 4     # um mês só vai para o cache 4 dias depois de fechado: o INPE ainda completa o arquivo nesse prazo
 
 
 def log(*a):
@@ -210,6 +211,27 @@ def main():
     seat = np.array([[m["lo"], m["la"]] for m in muns])
     sem_nome = {}
 
+    # ---- arquivos mensais
+    # Antes, o mês anterior ia para o cache já no dia 1º, com o arquivo do INPE ainda incompleto, e o último dia
+    # do mês sumia para sempre (30/11/2026: 0 focos no painel, 683 no INPE). Agora um mês só entra no cache
+    # DIAS_ASSENTAR dias depois de fechado; até lá é baixado de novo a cada execução. O cache antigo (mes_AAAAMM)
+    # tinha esse defeito e é apagado: os meses são baixados de novo com o nome novo (mensal_AAAAMM).
+    for n in os.listdir(a.cache):
+        if n.startswith("mes_"):
+            os.remove(os.path.join(a.cache, n))
+    memo = {}
+
+    def mensal(y, mm):
+        if (y, mm) not in memo:
+            u = f"mensal/Brasil/focos_mensal_br_{y}{mm:02d}.csv"
+            fim = dt.date(y + mm // 12, mm % 12 + 1, 1)       # 1º dia do mês seguinte
+            if hoje >= fim + dt.timedelta(days=DIAS_ASSENTAR):
+                memo[(y, mm)] = com_cache(a.cache, f"mensal_{y}{mm:02d}", [u]) or []
+            else:
+                log("baixando (mês recém-fechado, sem cache)", u)
+                memo[(y, mm)] = ler_url(BASE + u) or []
+        return memo[(y, mm)]
+
     def mun_idx(r):
         i = chave.get(norm(r["mun"]))
         if i is None:  # nome não reconhecido: município da sede mais próxima
@@ -240,8 +262,7 @@ def main():
         if regs is None:   # ano passado ainda sem arquivo anual de referência: usa os mensais
             regs = []
             for mm in range(1, 13):
-                r2 = com_cache(a.cache, f"mes_{y}{mm:02d}", [f"mensal/Brasil/focos_mensal_br_{y}{mm:02d}.csv"]) or []
-                regs += [r for r in r2 if r["sat"] == SAT_REF]
+                regs += [r for r in mensal(y, mm) if r["sat"] == SAT_REF]
         ref_por_ano[y] = regs
         log(f"ref {y}: {len(regs)} focos")
 
@@ -250,21 +271,34 @@ def main():
     if todos is None:
         todos = []
         for mm in range(1, 13):
-            todos += com_cache(a.cache, f"mes_{ano - 1}{mm:02d}", [f"mensal/Brasil/focos_mensal_br_{ano - 1}{mm:02d}.csv"]) or []
+            todos += mensal(ano - 1, mm)
     log(f"todos {ano - 1}: {len(todos)} focos")
 
     # ---- ano atual: meses fechados (cache) + mês corrente + diários de ontem e hoje
     atual = []
     for mm in range(1, mes):
-        atual += com_cache(a.cache, f"mes_{ano}{mm:02d}", [f"mensal/Brasil/focos_mensal_br_{ano}{mm:02d}.csv"]) or []
+        atual += mensal(ano, mm)
     log("baixando mês corrente"); atual += ler_url(BASE + f"mensal/Brasil/focos_mensal_br_{ano}{mes:02d}.csv") or []
-    for d in (hoje - dt.timedelta(days=1), hoje):
+    for k in (2, 1, 0):      # diários dos últimos 3 dias (o INPE costuma manter só ontem e hoje; os outros dão 404)
+        d = hoje - dt.timedelta(days=k)
         atual += ler_url(BASE + f"diario/Brasil/focos_diario_br_{d:%Y%m%d}.csv") or []
     vistos, uniq = set(), []
     for r in atual:
         if r["id"] not in vistos:
             vistos.add(r["id"]); uniq.append(r)
     atual = [r for r in uniq if r["data"][:4] == str(ano)]
+    # Virada do ano: o fim de dezembro que só está nos diários vai para o ano passado (antes era descartado).
+    # Comparação por data, hora, posição e satélite, porque o arquivo anual pode usar outro identificador.
+    ant = [r for r in uniq if r["data"][:4] == str(ano - 1)]
+    if ant:
+        def ch(r):
+            return (r["data"], r["hora"], r["lat"], r["lon"], r["sat"])
+        ja = {ch(r) for r in todos}
+        novos = [r for r in ant if ch(r) not in ja]
+        todos = todos + novos
+        ja = {ch(r) for r in ref_por_ano[ano - 1]}
+        ref_por_ano[ano - 1] = ref_por_ano[ano - 1] + [r for r in novos if r["sat"] == SAT_REF and ch(r) not in ja]
+        log(f"virada do ano: {len(novos)} focos de {ano - 1} que só estavam nos diários")
     log(f"ano atual {ano}: {len(atual)} focos (todos os satélites)")
     ref_por_ano[ano] = [r for r in atual if r["sat"] == SAT_REF]
     todos_total = [r for r in todos if r["data"][:4] == str(ano - 1)] + atual
@@ -343,7 +377,7 @@ def main():
                                  r["uc"][0] if r["uc"] else -1]
                                 for r in todos_total if dt.date.fromisoformat(r["data"]) >= corte])
 
-    ultimo = max((r["data"] + " " + r["hora"] for r in atual), default=None)
+    ultimo = max((r["data"] + " " + r["hora"] for r in atual + ant), default=None)
     grava("meta.json", {
         "gerado_em": agora.astimezone(dt.timezone(dt.timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M-03:00"),
         "ultimo_foco_utc": ultimo, "hoje_utc": hoje.isoformat(), "sat_ref": SAT_REF,
