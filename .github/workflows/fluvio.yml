@@ -16,6 +16,10 @@ on:
         description: "Carga do arquivo mensal horário: completar os últimos N dias (0 = execução normal)"
         type: string
         default: "0"
+      carga_hist:
+        description: "Minutos extras só para buscar a telemetria antiga do histórico (0 = execução normal; até 120)"
+        type: string
+        default: "0"
 
 permissions:
   contents: write
@@ -27,7 +31,7 @@ concurrency:
 jobs:
   rios:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ (inputs.carga_hist != '' && inputs.carga_hist != '0') && 170 || 60 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +58,7 @@ jobs:
         env:
           ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
           ANA_SENHA: ${{ secrets.ANA_SENHA }}
-        run: python3 fluvio/atualizar_ana.py --dados dados --carga-dias "${{ inputs.carga_dias || 0 }}"
+        run: python3 fluvio/atualizar_ana.py --dados dados --carga-dias "${{ inputs.carga_dias || 0 }}" --carga-hist "${{ inputs.carga_hist || 0 }}"
 
       - name: Publicar no ramo fluvio-dados (substitui o anterior)
         if: ${{ !inputs.descobrir }}
