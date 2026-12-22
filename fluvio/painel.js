@@ -476,7 +476,8 @@
     if (INTERNO) ligaModal();
     var q = new URLSearchParams(location.search).get("estacao");
     if (q && porCod(q)) abre(q);
-    if (new URLSearchParams(location.search).get("modo") === "previsao") { var bpv = RAIZ.querySelector("#ir-cor [data-c=prev]"); if (bpv) bpv.click(); }   // previsão hidrológica
+    // página "Previsão dos rios": <div id="inema-rios" data-modo="previsao"> abre já no modo Previsão
+    if (new URLSearchParams(location.search).get("modo") === "previsao" || RAIZ.getAttribute("data-modo") === "previsao") { var bpv = RAIZ.querySelector("#ir-cor [data-c=prev]"); if (bpv) bpv.click(); }   // previsão hidrológica
   }
   function seg(sel, chave, fn) {
     var bs = RAIZ.querySelectorAll(sel + " button");
