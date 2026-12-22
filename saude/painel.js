@@ -19,6 +19,8 @@
     ["Chuva nas estações (SEIA)", "Chuva nas estações, Boletins de chuva", "estacoes-dados", "estacoes/info.json", "chuva-estacoes.yml", "4 vezes por dia (00h, 09h, 10h e 12h)", 13, 30],
     ["Rede telemétrica (PCDs)", "Uso interno: Rede telemétrica", "dados-telemetria", "info.json", "telemetria.yml", "de hora em hora", 2, 4],
     ["Qualidade do ar (MonitorAr)", "Qualidade do ar", "dados-ar", "info.json", "qualidade-ar.yml", "de hora em hora", 2, 4],
+    ["Previsão dos rios (GloFAS)", "Rios (modo Previsão)", "dados-previsao-rios", "info.json", "previsao-rios.yml", "uma vez por dia (por volta das 08h40)", 26, 30],
+    ["Reservatórios (SAR/ANA e ONS)", "Reservatórios", "dados-reservatorios", "info.json", "reservatorios.yml", "1 a 2 vezes por dia (09h40; 08h30 e 16h30 quando estiver no disparador)", 26, 36],
     ["Mapas dos modelos", "Mapas dos modelos, Mapa de aviso", "mapas-dados", "info.json", "mapas-modelos.yml", "a cada rodada (4 por dia)", 9, 16],
     ["Risco de incêndio", "Focos de calor (aba Risco), página inicial", "dados-risco", "info.json", "risco.yml", "uma vez por dia (05h20)", 26, 30],
     ["Chuva por satélite (CHIRPS)", "Chuva por satélite, Vegetação, Ficha por RPGA", "dados-chuva", "info.json", "chuva.yml", "uma vez por dia (10h17)", 26, 30],
