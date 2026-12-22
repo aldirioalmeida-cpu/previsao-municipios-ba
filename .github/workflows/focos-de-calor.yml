@@ -1,7 +1,8 @@
 name: Focos de calor
 
 # Baixa os focos de calor do INPE (Programa Queimadas), separa os da Bahia e publica no ramo "focos".
-# A cada 3 horas, no minuto 37 (fora da hora cheia). Anos e meses fechados ficam em cache.
+# A cada 3 horas, no minuto 37 (fora da hora cheia). Anos e meses fechados ficam em cache
+# (um mês só entra no cache 4 dias depois de fechado; ver DIAS_ASSENTAR em gerar_focos.py).
 on:
   schedule:
     - cron: "37 */3 * * *"
@@ -64,7 +65,8 @@ jobs:
         run: |
           for espera in 15 120; do
             sleep $espera
-            for f in painel.js meta.json ref.json todos.json uc.json uc_ba_mapa.geojson pontos_todos.json pontos_ref_$(date -u +%Y).json; do
+            # o ano passado também: na virada do ano o fim de dezembro ainda entra no arquivo dele
+            for f in painel.js meta.json ref.json todos.json uc.json uc_ba_mapa.geojson pontos_todos.json pontos_ref_$(date -u +%Y).json pontos_ref_$(( $(date -u +%Y) - 1 )).json; do
               curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@focos/$f" > /dev/null || echo "purge de $f falhou"
             done
           done
