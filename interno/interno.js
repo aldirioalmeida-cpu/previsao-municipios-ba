@@ -39,6 +39,12 @@
       abre: function (area) {
         area.innerHTML = "<div id='inema-telemetria'></div>";
         var s = document.createElement("script"); s.src = BASE + "telemetria/painel.js"; document.body.appendChild(s);
+      } },
+    { id: "saude", nome: "Saúde dos dados", ic: "M3 12h4l2-5 4 10 2-5h6",
+      desc: "Idade da última publicação de cada robô comparada à frequência esperada: em dia, atrasado ou parado.",
+      abre: function (area) {
+        area.innerHTML = "<div id='inema-saude'></div>";
+        carrega(BASE + "saude/painel.js");
       } }
   ];
 
