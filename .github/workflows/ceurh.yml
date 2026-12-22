@@ -1,0 +1,35 @@
+name: CEURH (cadastro de usuários de água)
+
+# Painel ba.gov.br/inema/ceurh: Cadastro Estadual de Usuários de Recursos Hídricos.
+# Robô ceurh/gerar_ceurh.py (só Python padrão, sem pip): lê os dados abertos do CNARH 40 (ANA/SNIRH) dos municípios
+# da Bahia, mascara nomes e CPF/CNPJ (o arquivo publicado nunca leva o documento completo) e grava
+# ceurh/usuarios.json + ceurh/detalhe/NN.json. Se a ANA falhar, sai com erro e o ramo fica com a última versão boa.
+# Dados no ramo dados-ceurh (info.json com o commit; o painel lê pelo jsDelivr).
+# Se o SNIRH recusar conexões dos servidores do GitHub (fora do Brasil), trocar runs-on por [self-hosted, linux, seia].
+on:
+  schedule:
+    - cron: "20 10 * * 1"   # segundas, 07h20 da Bahia
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ceurh
+  cancel-in-progress: false
+
+jobs:
+  ceurh:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar ceurh/usuarios.json e os detalhes
+        run: python3 ceurh/gerar_ceurh.py --saida . --municipios comum/municipios.json
+
+      - name: Publicar no ramo dados-ceurh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-ceurh ceurh/usuarios.json ceurh/detalhe
