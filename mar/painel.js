@@ -8,7 +8,17 @@
 
   // dados (comum/inema.js): versão atual pelo info.json do ramo de dados de cada robô e malha única dos municípios.
   // Sem a biblioteca na página, lê do ramo principal, como antes.
-  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE + arq); }
+
+  // Aviso de dado antigo (22/12/2026): se o robô parar, o painel continua mostrando o último arquivo, mas avisa.
+  function avisoIdade(g, limH, freq) {
+    var t = Date.parse(g || ""), h = (Date.now() - t) / 3600e3;
+    if (!(h > limH)) return "";
+    var q = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(",", " às");
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> A última atualização foi em " + q + " (há " + (h < 48 ? Math.round(h) + " horas" : Math.floor(h / 24) + " dias") +
+      "); o normal é " + freq + ". Os valores podem não refletir a previsão mais recente.</div>";
+  }
+  function dadosJ(ramo, arq) { return window.INEMA ? INEMA.dados(ramo, arq) : json(BASE.replace("@main/", "@" + ramo + "/") + arq); }   // reserva sem o script comum: os dados ficam no ramo do robô (não no main desde 08/12/2026)
   function munJ() { return window.INEMA ? INEMA.municipios() : json(BASE + "estacoes/camadas/municipios.json"); }
   function munGeoJ() { return window.INEMA ? INEMA.municipiosGeo() : json(BASE + "extremos/municipios_ba.geojson"); }
   var RAIZ = document.getElementById("inema-mar");
@@ -157,6 +167,7 @@
     if (S.p == null || !P.filter(function (p) { return p.id === S.p; }).length) S.p = (P.filter(function (p) { return p.n === "Porto da Barra"; })[0] || P[0]).id;
     var g = D.gerado_em.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);
     $("im2-atual").textContent = "Atualizado em " + g[3] + "/" + g[2] + "/" + g[1] + " às " + g[4] + ":" + g[5] + " · " + P.length + " praias e pontos de orla em " + contaMun() + " municípios litorâneos.";
+    var av = avisoIdade(D.gerado_em, 18, "várias vezes por dia"); if (av) $("im2-atual").insertAdjacentHTML("afterend", av);
     $("im2-rodape").textContent = "Fontes: ondas Météo-France MFWAM; nível do mar e temperatura da água Copernicus Marine (Mercator SMOC); vento ECMWF IFS — via Open-Meteo. Praias: OpenStreetMap. Processado pelo INEMA.";
     montaMapa(); montaControles(); montaSobre(); desenha();
   }
