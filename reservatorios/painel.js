@@ -596,6 +596,8 @@
         var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n;
         if (b > 0) { p2v = function (p) { return a + b * p; }; v2p = function (v) { return (v - a) / b; }; }
       }
+      // ONS com curva: dia sem cota válida ganha o volume estimado pelo % (mesma reta), para a linha em hm³ não ter buraco
+      if (ons && cv && p2v) pts.forEach(function (q) { if (q[2] == null && q[1] != null) { q[2] = p2v(q[1]); q[4] = 2; } });
       SER[x.cod] = { j: j, M: M, pts: pts, temVol: nv > pts.length / 2, p2v: p2v, v2p: v2p, curva: cv || null };
       return SER[x.cod];
     });
@@ -786,7 +788,7 @@
       "<rect class='rs-hit' x='" + ml + "' y='" + y1 + "' width='" + (W - ml - mr) + "' height='" + (y2 - y1) + "' fill='transparent'/></svg>";
     var legH = "<figcaption class='rs-leg-g'>" + leg.map(function (l) { return "<span>" + amostra(l) + l[3] + "</span>"; }).join("") +
       "<span>linha tracejada vertical: última leitura</span></figcaption>" +
-      (refLeg.length ? "<div class='rs-refs'><b>Referências da COCSB/INEMA</b>" + refLeg.map(function (l) { return "<span>" + amostra(l) + esc(l[3]) + "</span>"; }).join("") + "</div>" : "");
+      (refLeg.length ? "<div class='rs-refs'>" + refLeg.map(function (l) { return "<span>" + amostra(l) + esc(l[3]) + "</span>"; }).join("") + "</div>" : "");
     return { svg: svg, leg: legH, W: W, H: H, X: X, Y: Y, ix: ix, c0: c0, t0: t0, tEnd: tEnd, tMax: tMax, vis: vis, banda: banda, comPrev: comPrev, modo: modo, ml: ml, mr: mr, mt: mt, y1: y1, y2: y2, mbX: mbX, refs: refs, unP: unP };
   }
 
@@ -827,7 +829,7 @@
     if (prev) return { h: "<b>Faixa provável para " + dBRa(prev.d) + "</b>Mediana: " + nf(prev.p50, 0) + "%" + cv(prev.p50) + "<br>5 em 10 casos: " + nf(prev.p25, 0) + "–" + nf(prev.p75, 0) + "%<br>8 em 10 casos: " + nf(prev.p10, 0) + "–" + nf(prev.p90, 0) + "%",
       t: "Faixa provável para " + dBRa(prev.d) + ": mediana " + nf(prev.p50, 0) + "%, 8 em 10 casos entre " + nf(prev.p10, 0) + "% e " + nf(prev.p90, 0) + "%" };
     var h = "<b>" + dBRa(p[0]) + "</b>Volume: " + (p[2] != null ? vfmt(p[2]) + " hm³<br>" : "") + nf(p[1], 1) + " " + f.unP + "<br>Cota: " + (p[3] != null ? nf(p[3], 2) + " m" : "–");
-    if (p[4]) h += "<br><small>sem cota no SAR: cota estimada pelo volume do SAR</small>";
+    if (p[4] === 2) h += "<br><small>sem cota válida: volume estimado pelo % do ONS</small>"; else if (p[4]) h += "<br><small>sem cota no SAR: cota estimada pelo volume do SAR</small>";
     var t = +dt(p[0]), b = null;
     f.banda.pct.forEach(function (q) { if (!b || Math.abs(q[0] - t) < Math.abs(b[0] - t)) b = q; });
     if (b && Math.abs(b[0] - t) > 6 * 864e5) b = null;

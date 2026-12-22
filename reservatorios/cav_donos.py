@@ -93,7 +93,7 @@ for cod, (nome, fonte, aba, dono, cmax, cmin) in CURVA.items():
         cap, ref, tipo = interp(pts, sol), f"volume da curva na soleira do sangradouro ({sol:.2f} m)".replace(".", ","), "soleira"
     else:
         cap, ref, tipo = cad[cod]["capacidade_hm3"], "capacidade do SAR/ANA", "sar"
-    c100 = cmax if tipo in ("vmax_inf", "cmax") and cmax is not None else sol if tipo == "soleira" else cota_de_vol(pts, cap)
+    c100 = None if tipo == "ons" else cmax if tipo in ("vmax_inf", "cmax") and cmax is not None else sol if tipo == "soleira" else cota_de_vol(pts, cap)
     cur[cod] = {"nome": nome, "dono": dono, "planilha": PLAN[fonte] + ", aba " + aba, "cap_hm3": round(cap, 3), "cap_ref": ref,
                 "cap_tipo": tipo, "cota100": None if c100 is None else round(c100, 2), "aviso": aviso, "nota": NOTA_R.get(cod),
                 "cap_sar": cad[cod].get("capacidade_hm3"), "cota_max_op": cmax, "cota_min_op": cmin,
