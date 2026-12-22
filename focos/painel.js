@@ -859,6 +859,16 @@
   }
 
   // ---------- início
+
+  // Aviso de dado antigo (22/12/2026): se o robô parar, o painel continua mostrando o último arquivo, mas avisa.
+  function avisoIdade(g, limH, freq) {
+    var t = Date.parse(g || ""), h = (Date.now() - t) / 3600e3;
+    if (!(h > limH)) return "";
+    var q = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(",", " às");
+    return "<div class='inema-idade' role='status' style='margin:8px 0;padding:9px 12px;border-left:4px solid #b3261e;background:#fdecea;color:#5c1a13;border-radius:6px;font-size:.92rem;line-height:1.4'>" +
+      "<b>Atenção: dados desatualizados.</b> A última atualização foi em " + q + " (há " + (h < 48 ? Math.round(h) + " horas" : Math.floor(h / 24) + " dias") +
+      "); o normal é " + freq + ". Os valores podem não refletir a previsão mais recente.</div>";
+  }
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
   Promise.all([json("meta.json"), json("ref.json"),
     carregaScript("https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"),
@@ -868,7 +878,7 @@
       REF = prepara(r[1], false); D0REF = REF.d0; D0TODOS = d2n(META.todos_desde);
       var g = META.gerado_em ? new Date(META.gerado_em) : null, u = META.ultimo_foco_utc;
       $("fc-atual").innerHTML = "Atualizado em <b>" + (g ? g.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–") + "</b>" +
-        (u ? " · último foco: <b>" + br(u.slice(0, 10)) + " " + u.slice(11, 13) + ":" + u.slice(13, 15) + " UTC</b>" : "");
+        (u ? " · último foco: <b>" + br(u.slice(0, 10)) + " " + u.slice(11, 13) + ":" + u.slice(13, 15) + " UTC</b>" : "") + avisoIdade(META.gerado_em, 8, "a cada 3 horas").replace("a previsão mais recente", "os focos mais recentes do INPE");
       if (window.Chart) { Chart.defaults.font.family = getComputedStyle(raiz).fontFamily; Chart.defaults.color = "#5b6773"; }
       montaEstrutura(); ligaEventos();
       if (sel.serie === "todos") carregaTodos(); else atualiza();
