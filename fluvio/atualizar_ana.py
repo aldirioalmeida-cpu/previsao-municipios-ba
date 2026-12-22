@@ -751,7 +751,11 @@ def main():
             for k in range(0, len(cs), LOTE_LAC):
                 if len(lotes) < PAR_LAC and nlac + len(lotes) < orc:
                     lotes.append((f_, cs[k:k + LOTE_LAC]))
-        api.autentica()
+        try:
+            api.autentica()
+        except Exception as ex_:  # noqa
+            falhas = 8; erros.append("login: " + str(ex_)[:70])
+            log(f"lacuna: sem login na ANA ({ex_}); fica para a próxima execução"); break
         with ThreadPoolExecutor(len(lotes)) as ex:
             futs = [(f_, lote, ex.submit(janela, f_, lote)) for f_, lote in lotes]
         for f_, lote, fu in futs:
