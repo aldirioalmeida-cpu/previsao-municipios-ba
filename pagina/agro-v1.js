@@ -224,10 +224,14 @@
   var CHUVOSO_MM = 50;   // mês da estação chuvosa: normal 1991–2020 (CHIRPS) de pelo menos 50 mm no município
   function mesAtual() { return dt(A.datas[0]).getMonth(); }
   function chuvoso(m) { var nm = m.d.nm; return nm ? (nm[mesAtual()] != null && nm[mesAtual()] >= CHUVOSO_MM) : null; }
-  function obsSeco(m) {   // dias seguidos sem chuva observados (CHIRPS) até A.seco_ate, se o dado tiver até 15 dias
+  function obsSeco(m) {   // dias seguidos sem chuva até ontem (A.obs_ate): CHIRPS e, nos dias que ele ainda não tem, estações ou modelo
+    if (A.obs_ate) return m.d.seco_o == null ? null : m.d.seco_o;
+    // agro.json antigo, sem a contagem até ontem: só o CHIRPS, se tiver até 15 dias
     if (m.d.seco == null || !A.seco_ate) return null;
     return (dt(A.datas[0]) - dt(A.seco_ate)) / 864e5 <= 15 ? m.d.seco : null;
   }
+  function obsAte() { return dataBR(A.obs_ate || A.seco_ate); }
+  function obsFonte(m) { return !A.obs_ate ? "CHIRPS" : m.d.seco_f === "e" ? "satélite e estações do município" : "satélite e, nos últimos dias, modelo"; }
   function secoPrev(m) { var c = m.d.chuva, n = 0; for (var i = 0; i < c.length; i++) { if (c[i] != null && c[i] < 1) n++; else break; } return n; }
   function veranico(m) {
     var ch = chuvoso(m); if (ch == null) return null; if (!ch) return 3;
@@ -342,7 +346,7 @@
     if (S.v === "ver") {
       if (v === 3) return VER.nomes[3] + " (" + MESES[mesAtual()] + ")";
       var o = obsSeco(m);
-      return VER.nomes[v] + " · " + secoPrev(m) + " de 7 dias previstos sem chuva" + (o != null ? " · " + o + (o === 1 ? " dia seco observado até " : " dias secos observados até ") + "" + dataBR(A.seco_ate) : "");
+      return VER.nomes[v] + " · " + secoPrev(m) + " de 7 dias previstos sem chuva" + (o != null ? " · " + o + (o === 1 ? " dia seco observado até " : " dias secos observados até ") + obsAte() : "");
     }
     if (S.v === "plant") return PLANT.nomes[v] + (v === 3 ? " (" + MESES[mesAtual()] + ")" : " · chuva 7 dias " + n1(soma(m.d.chuva)) + " mm, balanço " + sinal(soma(m.d.bal)) + " mm, solo " + n1(media(m.solo)) + "%");
     if (S.v === "man") {
@@ -390,7 +394,7 @@
       "<li><b>Chuva</b>: “Padrão” é a previsão do Open-Meteo na sede do município (mesma dos cards de previsão). ECMWF, GFS e ICON mostram a chuva <b>média</b> de cada modelo no município: média dos pixels de 0,25° (≈ 27 km) que cobrem o município, cada um pesando conforme a área do município dentro dele — úteis para comparar e avaliar a incerteza.</li>" +
       "<li><b>Estação chuvosa</b> de cada município: meses cuja chuva normal (1991–2020, CHIRPS) é de pelo menos " + CHUVOSO_MM + " mm. Fora dela, Plantio e Veranico aparecem em cinza.</li>" +
       "<li><b>Plantio de sequeiro</b> (indicativo): <b style='color:" + PLANT.cores[0] + "'>Favorável</b> com 25 mm ou mais previstos em 7 dias, balanço hídrico ≥ 0 e umidade do solo ≥ 20%; <b style='color:#b08400'>Atenção</b> com 15 mm ou mais (ou solo úmido e alguma chuva); <b style='color:" + PLANT.cores[2] + "'>Desfavorável</b> abaixo disso. A época de plantio de cada cultura deve seguir o Zoneamento Agrícola de Risco Climático (ZARC/MAPA).</li>" +
-      "<li><b>Veranico</b>: sequência de dias sem chuva (< 1 mm) na estação chuvosa. Soma os dias secos observados (CHIRPS, até a data indicada) e os previstos a partir de hoje. <b style='color:" + VER.cores[1] + "'>Atenção</b>: 5 ou mais dias previstos sem chuva, ou 10 ou mais no total; <b style='color:" + VER.cores[2] + "'>Alerta</b>: a semana inteira sem chuva prevista após dias secos, ou 15 ou mais no total.</li>" +
+      "<li><b>Veranico</b>: sequência de dias sem chuva (< 1 mm) na estação chuvosa. Soma os dias secos já ocorridos, até ontem, e os previstos a partir de hoje. Os dias que o satélite (CHIRPS) ainda não tem vêm das estações do município ou, sem estação, do modelo. <b style='color:" + VER.cores[1] + "'>Atenção</b>: 5 ou mais dias previstos sem chuva, ou 10 ou mais no total; <b style='color:" + VER.cores[2] + "'>Alerta</b>: a semana inteira sem chuva prevista após dias secos, ou 15 ou mais no total.</li>" +
       "<li><b>Época de plantio (ZARC)</b>: no mapa, onde a cultura escolhida tem plantio indicado no decêndio atual pelo Zoneamento Agrícola de Risco Climático (MAPA), e com que risco (20%, 30% ou 40% de perda por clima). " +
       "No detalhe do município, o calendário mostra as janelas de plantio de todas as culturas zoneadas (1ª e 2ª safra, sequeiro e irrigado) e a colheita aproximada pelo ciclo médio. A tábua é atualizada uma vez por mês a partir dos dados abertos do MAPA.</li>" +
       "<li><b>Graus-dia</b> (no detalhe do município): soma térmica desde o plantio, útil para acompanhar o desenvolvimento da cultura. As temperaturas são buscadas na hora, no Open-Meteo.</li>" +
@@ -692,7 +696,7 @@
     var est = nm ? "Estação chuvosa no município: " + MESES.filter(function (x, i) { return nm[i] != null && nm[i] >= CHUVOSO_MM; }).map(function (x) { return x.slice(0, 3); }).join(", ") + " (meses com normal ≥ " + CHUVOSO_MM + " mm)." : "";
     if (v == null && p == null) return "<p class='ia-nota'>Indicadores de veranico e plantio disponíveis após a próxima atualização dos dados.</p>";
     return card("", "Veranico", VER.nomes[v], VER.cores[v],
-        v === 3 ? "Fora da estação chuvosa (normal de " + MESES[mes] + ": " + n0(nm[mes]) + " mm)." : secoPrev(m) + " de 7 dias previstos sem chuva (< 1 mm)" + (o != null ? "; " + o + (o === 1 ? " dia sem chuva observado até " : " dias seguidos sem chuva observados até ") + dataBR(A.seco_ate) + " (CHIRPS)" : "") + ".") +
+        v === 3 ? "Fora da estação chuvosa (normal de " + MESES[mes] + ": " + n0(nm[mes]) + " mm)." : secoPrev(m) + " de 7 dias previstos sem chuva (< 1 mm)" + (o != null ? "; " + o + (o === 1 ? " dia sem chuva até " : " dias seguidos sem chuva até ") + obsAte() + " (" + obsFonte(m) + ")" : "") + ".") +
       card("", "Plantio de sequeiro", PLANT.nomes[p], PLANT.cores[p],
         p === 3 ? "Fora da estação chuvosa. Para a época de plantio de cada cultura, consulte o calendário (ZARC)." : "Chuva prevista em 7 dias: " + n1(soma(m.d.chuva)) + " mm; balanço " + sinal(soma(m.d.bal)) + " mm; umidade do solo média " + n1(media(m.solo)) + "%.") +
       (est ? "<p class='ia-nota' style='grid-column:1/-1'>" + est + "</p>" : "");

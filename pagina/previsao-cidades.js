@@ -229,8 +229,8 @@
 
     /* ---------- Alertas automáticos (limites ajustáveis) ---------- */
     /* Limiares parecidos com os da página de Alertas automáticos (www.ba.gov.br/inema/tempo-e-clima/alertas),
-       aplicados à previsão na SEDE do município (lá: valor extremo em todo o município, mais chuva em 6 h,
-       índice de calor e tempestade). Amarelo / laranja / vermelho; o valor é arredondado para o inteiro. */
+       aplicados à previsão na SEDE do município e, por alertasParte, ao pior valor do município inteiro (lá: também
+       chuva em 6 h, índice de calor e tempestade). Amarelo / laranja / vermelho; o valor é arredondado para o inteiro. */
     var ALERTAS = [
       { cls: "calor", txt: "Temperatura elevada", campo: "max", sobe: true, lim: [36, 37, 41], un: "°C", dica: "máxima de 36 °C ou mais" },
       { cls: "seco", txt: "Umidade reduzida", campo: "urmin", sobe: false, lim: [30, 20, 12], un: "%", dica: "umidade mínima de 30% ou menos" },
@@ -245,7 +245,17 @@
       return v < a.lim[2] ? 2 : v <= a.lim[1] ? 1 : v <= a.lim[0] ? 0 : -1;
     }
     function alertasDia(m, i) {
-      return ALERTAS.map(function (a) { var s = m[a.campo], n = s ? nivelAlerta(a, s[i]) : -1; return n < 0 ? null : { cls: a.cls, n: n, nome: a.txt, txt: a.txt + " (" + NIVEIS[n] + ")", dica: a.txt + " – " + NIVNOME[n].toLowerCase() + " (" + NIVEIS[n] + "): " + a.dica + "; " + NIVEIS[n] + ": " + (a.sobe ? (n === 0 ? a.lim[0] + "–" + a.lim[1] : n === 1 ? (a.lim[1] + 1) + "–" + a.lim[2] : "acima de " + a.lim[2]) : (n === 0 ? (a.lim[1] + 1) + "–" + a.lim[0] : n === 1 ? a.lim[2] + "–" + a.lim[1] : "abaixo de " + a.lim[2])) + " " + a.un }; }).filter(Boolean);
+      return ALERTAS.map(function (a) { var s = m[a.campo], n = s ? nivelAlerta(a, s[i]) : -1; return n < 0 ? null : { cls: a.cls, n: n, nome: a.txt, txt: a.txt + " (" + NIVEIS[n] + ")", dica: a.txt + " – " + NIVNOME[n].toLowerCase() + " (" + NIVEIS[n] + "): " + a.dica + "; " + NIVEIS[n] + ": " + (a.sobe ? (n === 0 ? a.lim[0] + "–" + a.lim[1] : n === 1 ? (a.lim[1] + 1) + "–" + a.lim[2] : "acima de " + a.lim[2]) : (n === 0 ? (a.lim[1] + 1) + "–" + a.lim[0] : n === 1 ? a.lim[2] + "–" + a.lim[1] : "abaixo de " + a.lim[2])) + " " + a.un }; }).filter(Boolean).concat(alertasParte(m, i));
+    }
+    /* a sede não atinge o limiar, mas outra parte do município sim (m.am: pior valor do município, gravado por une_sede.py) */
+    function alertasParte(m, i) {
+      if (!m.am) return [];
+      return ALERTAS.map(function (a) {
+        var s = m[a.campo], p = m.am[a.campo]; if (!s || !p || p[i] == null) return null;
+        var n = nivelAlerta(a, p[i]); if (n < 0 || n <= nivelAlerta(a, s[i])) return null;
+        var v = (a.sobe ? "até " : "mín. ") + num(p[i]) + (a.un === "%" ? "%" : " " + a.un), t = a.txt + " em parte do município: " + v;
+        return { cls: a.cls, n: n, nome: t, txt: t + " (" + NIVEIS[n] + ")", dica: t + ". Na sede, o valor previsto não atinge esse nível." };
+      }).filter(Boolean);
     }
 
     /* ---------- Previsão por período (protótipo: dados horários do Open-Meteo, ECMWF, na sede) ---------- */
@@ -312,7 +322,7 @@
       else if (ps.length) s += "Sem chuva significativa prevista" + (ehHoje ? " no restante do dia" : "") + ". ";
       else if (m.mm[i] >= LIM_DIA) s += "Chuva prevista: " + num(m.mm[i], 1) + " mm. ";
       var al = alertasDia(m, i);
-      if (al.length) s += '<span class="ip-res-alerta">Atenção: ' + al.map(function (a) { return a.txt.toLowerCase(); }).join(", ") + ".</span>";
+      if (al.length) s += '<span class="ip-res-alerta">Atenção: ' + al.map(function (a) { return a.txt.charAt(0).toLowerCase() + a.txt.slice(1); }).join(", ") + ".</span>";
       return s;
     }
 
@@ -370,7 +380,7 @@
         '<li><b>De onde vem:</b> previsão numérica do modelo europeu ECMWF (resolução de cerca de 25 km), calculada para o ponto da sede do município. É gerada automaticamente, sem revisão de meteorologista.</li>' +
         '<li><b>Por período:</b> madrugada (0h–6h), manhã (6h–12h), tarde (12h–18h) e noite (18h–24h), no horário da Bahia. A temperatura é a menor da madrugada, a maior da tarde e a média da manhã e da noite; a chuva é o total do período. Os valores por período são aproximados.</li>' +
         '<li><b>Chuva:</b> as cores indicam a intensidade — <span style="color:#5aa0e0">fraca (até 5 mm)</span>, <span style="color:#2b7bd6">moderada (5 a 20 mm)</span>, <span style="color:#1a4f9c;font-weight:700">forte (20 a 50 mm)</span> e <span style="color:#5b2a9e;font-weight:700">muito forte (50 mm ou mais)</span>.</li>' +
-        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. Limiares parecidos com os da página de Alertas automáticos (amarelo, laranja e vermelho), mas aplicados à previsão na sede do município. A página de Alertas usa o valor mais extremo previsto em qualquer ponto do município e inclui chuva em 6 horas, índice de calor e tempestade; por isso pode mostrar alerta para um município que aqui aparece sem alerta. São indicações do modelo, não substituem os avisos oficiais.</li>' +
+        '<li><b>Alertas automáticos:</b> ' + ALERTAS.map(function (a) { return a.txt.toLowerCase() + " (" + a.dica + ")"; }).join("; ") + '. Limiares parecidos com os da página de Alertas automáticos (amarelo, laranja e vermelho), aplicados à previsão na sede. Quando só outra parte do município atinge o limiar, o cartão diz “em parte do município” e mostra o valor previsto lá. A página de Alertas inclui também chuva em 6 horas, índice de calor e tempestade; por isso pode mostrar alerta para um município que aqui aparece sem alerta. São indicações do modelo, não substituem os avisos oficiais.</li>' +
         '<li><b>Vento:</b> velocidade média a 10 m de altura; a seta indica para onde o vento sopra. Rajadas são os picos de curta duração.</li>' +
         '<li><b>Quanto mais distante o dia,</b> maior a incerteza da previsão.</li></ul></details>';
     }

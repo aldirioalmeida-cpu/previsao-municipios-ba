@@ -847,6 +847,14 @@
     var completos = anos.map(serie).filter(function (x) { return x.completo; });
     var seco = null, umido = null; completos.forEach(function (x) { if (!seco || x.total < seco.total) seco = x; if (!umido || x.total > umido.total) umido = x; });
     var nor = [], an = 0; for (var k = 0; k < 12; k++) { an += normalMes(e, (m0 + k) % 12); nor.push(an); }
+    // normal acumulada até o mesmo dia: no mês incompleto entra só a parte da normal proporcional aos dias já observados
+    function norAte(p) {
+      var q = p.j >= N ? (M.parciais || [])[p.j - N] : null, cheio = nor[p.k];
+      if (!q || q.completo || !q.ate) return cheio;
+      var a = String(q.ate).slice(0, 10).split("-"), nd = new Date(+a[0], +a[1], 0).getDate(), ant = p.k ? nor[p.k - 1] : 0;
+      return ant + (cheio - ant) * Math.min(1, +a[2] / nd);
+    }
+    function pcNor(p) { var b = norAte(p); return b > 0 ? n0(100 * p.ac / b) + "%" : "–"; }
     var refs = S.anosRef.filter(function (y) { return anos.indexOf(y) >= 0 && y !== ano; }).slice(0, 3);
     var sel = serie(ano), series = refs.map(serie);
     var W = RAIZ.clientWidth < 640 ? 440 : 900, H = W < 600 ? 240 : 200, top = 18, left = 40, right = 60, bot = 24, w = W - left - right, dx = w / 12;
@@ -862,7 +870,7 @@
       if (fin.length > 1) out += "<polyline points='" + fin.map(function (p) { return px(p.k) + "," + py(p.ac); }).join(" ") + "' fill='none' stroke='" + cor0 + "' stroke-width='" + larg0 + "'/>";
       var par = sr.pts.filter(function (p) { return p.par; });
       if (par.length) { var ant = fin.length ? [fin[fin.length - 1]] : []; out += "<polyline points='" + ant.concat(par).map(function (p) { return px(p.k) + "," + py(p.ac); }).join(" ") + "' fill='none' stroke='" + cor0 + "' stroke-width='" + larg0 + "' stroke-dasharray='4 3'/>"; }
-      sr.pts.forEach(function (p) { out += "<circle cx='" + px(p.k) + "' cy='" + py(p.ac) + "' r='" + (larg0 > 2 ? 3.2 : 2.2) + "' fill='" + (p.par ? "#fff" : cor0) + "' stroke='" + cor0 + "'><title>" + rot + " · até " + MESL[(m0 + p.k) % 12] + ": " + n0(p.ac) + " mm (" + n0(100 * p.ac / nor[p.k]) + "% da normal acumulada)" + (p.par ? " — mês parcial" : "") + "</title></circle>"; });
+      sr.pts.forEach(function (p) { out += "<circle cx='" + px(p.k) + "' cy='" + py(p.ac) + "' r='" + (larg0 > 2 ? 3.2 : 2.2) + "' fill='" + (p.par ? "#fff" : cor0) + "' stroke='" + cor0 + "'><title>" + rot + " · até " + MESL[(m0 + p.k) % 12] + ": " + n0(p.ac) + " mm (" + pcNor(p) + " da normal acumulada" + (p.par ? " até o mesmo dia) — mês parcial" : ")") + "</title></circle>"; });
       var u = sr.pts[sr.pts.length - 1]; out += "<text x='" + (+px(u.k) + 6) + "' y='" + (+py(u.ac) + 4) + "' font-size='10.5' font-weight='" + (larg0 > 2 ? 700 : 500) + "' fill='" + cor0 + "'>" + rot + "</text>";
       return out;
     }
@@ -870,7 +878,7 @@
     s += linha(sel, "#0b4f8a", 2.8, rotAno(ano));
     s += "</svg>";
     var u = sel.pts[sel.pts.length - 1];
-    var resumo = u ? rotAno(ano) + ": <b>" + n0(u.ac) + " mm</b> até " + MESL[(m0 + u.k) % 12] + (u.par ? " (parcial)" : "") + " — <b>" + n0(100 * u.ac / nor[u.k]) + "%</b> da normal acumulada no mesmo ponto do ano (" + n0(nor[u.k]) + " mm). Normal do ano inteiro: " + n0(nor[11]) + " mm." : "Sem dados para este ano.";
+    var resumo = u ? rotAno(ano) + ": <b>" + n0(u.ac) + " mm</b> até " + MESL[(m0 + u.k) % 12] + (u.par && M.parciais[u.j - N] && M.parciais[u.j - N].ate && !M.parciais[u.j - N].completo ? " (parcial, até " + dBR(iso2d(M.parciais[u.j - N].ate)) + ")" : "") + " — <b>" + pcNor(u) + "</b> da normal acumulada até o mesmo dia do ano (" + n0(norAte(u)) + " mm). Normal do ano inteiro: " + n0(nor[11]) + " mm." : "Sem dados para este ano.";
     var opsAno = anos.slice().reverse().map(function (y) { return "<option value='" + y + "'" + (y === ano ? " selected" : "") + ">" + rotAno(y) + "</option>"; }).join("");
     var opsRef = "<option value=''>+ adicionar ano</option>" + anos.slice().reverse().filter(function (y) { return y !== ano && refs.indexOf(y) < 0; }).map(function (y) { return "<option value='" + y + "'>" + rotAno(y) + "</option>"; }).join("");
     var chips = refs.map(function (y, i) { return "<button class='ic-b' data-refdel='" + y + "' type='button' title='Remover'><i style='display:inline-block;width:10px;height:3px;background:" + CORES_REF[i] + ";vertical-align:3px;margin-right:5px'></i>" + rotAno(y) + " ×</button>"; }).join("");

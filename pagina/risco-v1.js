@@ -171,15 +171,16 @@
   // ---------- escalas (sequenciais, seguras para daltonismo) ----------
   var CL = ["#ffffb2", "#fecc5c", "#fd8d3c", "#e31a1c", "#800026"];
   var FWI_E = { thr: [5, 10, 20, 30, 40, 50], c: ["#fff7bc", "#fee391", "#fec44f", "#fe9929", "#ec7014", "#cc4c02", "#8c2d04"] };
-  var FCL_N = ["Abaixo da mediana", "Mediana a P75", "P75 a P90", "P90 a P97", "Acima de P97"];
+  var FCL_N = ["Baixo (abaixo da mediana)", "Moderado (mediana a P75)", "Alto (P75 a P90)", "Muito alto (P90 a P97)", "Extremo (acima de P97)"];
+  var PER_N = ["Baixo", "Moderado", "Alto", "Muito alto", "Extremo"];   // mesmas faixas, nome curto
   var SECO_E = { thr: [5, 10, 20, 40, 60, 90, 120], c: ["#edf5fb", "#f7f2d8", "#f6e2a4", "#f4c56b", "#ef9b3d", "#dc6a22", "#b54313", "#6e2209"] };
   var UR_E = { thr: [20, 30, 40, 50, 60, 70], c: ["#7f2704", "#d94801", "#fd8d3c", "#fdd0a2", "#deebf7", "#9ecae1", "#3182bd"] };
   var VT_E = { thr: [5, 10, 15, 20, 25, 30], c: ["#f7fcfd", "#e0ecf4", "#bfd3e6", "#9ebcda", "#8c96c6", "#8856a7", "#810f7c"] };
   var FOC_E = { thr: [1, 3, 10, 30, 100], c: ["#f2f2f2", "#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"] };
   var VARS = {
-    risco: { nome: "Risco de incêndio (calibrado com os focos)", curto: "Risco calibrado" },
+    risco: { nome: "Chance de foco de calor (calibrada com os focos do INPE)", curto: "Chance de foco" },
+    fcl: { nome: "Perigo pelo tempo (FWI em relação ao clima do próprio município)", curto: "Perigo pelo tempo" },
     fwi: { nome: "FWI — Índice Meteorológico de Perigo de Incêndio", curto: "FWI" },
-    fcl: { nome: "FWI em relação ao clima do próprio município", curto: "FWI × clima local" },
     seco: { nome: "Dias seguidos sem chuva (< 2 mm)", curto: "Dias sem chuva" },
     ur: { nome: "Umidade relativa mínima (%)", curto: "Umidade" },
     vento: { nome: "Vento médio (km/h)", curto: "Vento" },
@@ -293,6 +294,7 @@
     return n0(x);
   }
   function badge(c) { if (c < 0) return "<span class='ir-badge'>–</span>"; return "<span class='ir-badge' style='background:" + CL[c] + ";color:" + corTexto(CL[c]) + "'>" + R.classes[c] + "</span>"; }
+  function badgeT(c) { return c >= 0 ? "<span class='ir-badge' style='background:" + CL[c] + ";color:" + corTexto(CL[c]) + "'>" + PER_N[c] + "</span>" : "<span class='ir-badge'>–</span>"; }
   function grupoDe(m) { return S.grp === "t" ? ENT["t:" + m.t] : S.grp === "r" ? ENT["r:" + m.r] : m; }
   function rotDia(d, longo) {
     var dd = dIso(R.datas[d]), rel = d - IH;
@@ -307,6 +309,7 @@
     var h = "<div class='ir-topo'><div><h2 class='ir-tit' id='ir-titulo'>Risco de incêndio em vegetação</h2><p class='ir-sub' id='ir-sub'></p></div>" +
       (val0 && ok(val0.auc_modelo) ? "<span class='ir-selo' title='Área sob a curva ROC em anos não usados na calibração'>Calibrado com os focos do INPE desde 2003 · acerto (AUC) " + n2(val0.auc_modelo) + "</span>" : "") + "</div>";
     h += "<div id='ir-avisos'></div>";
+    h += "<div class='ir-aviso' role='note'><b>São duas medidas diferentes.</b> A <b>chance de foco</b> diz se o satélite deve detectar fogo no município naquele dia. O <b>perigo pelo tempo</b> diz se calor, ar seco, vento e falta de chuva favorecem o fogo. A chance pode ser baixa com perigo extremo. Nenhuma das duas autoriza queima.</div>";
     h += "<div class='ir-dias' id='ir-dias' role='group' aria-label='Escolha o dia'></div>";
     h += "<div class='ir-kpis' id='ir-kpis' aria-live='polite'></div>";
     h += "<div class='ir-ctl' id='ir-ctl'>" +
@@ -316,15 +319,15 @@
       MUNS.concat(TERR, REGS).map(function (e) { return "<option value='" + esc(e.nome) + "'>" + (e.tipo === "t" ? "Território" : e.tipo === "r" ? "Região" : "") + "</option>"; }).join("") + "</datalist></div></div>";
     h += "<div class='ir-corpo'><div class='ir-cx'><div class='ir-cxh'><h3 id='ir-tmapa'></h3><span style='display:flex;gap:14px'><button class='ir-lnk' id='ir-png' type='button'>Baixar mapa (PNG)</button><button class='ir-lnk' id='ir-csv' type='button'>Baixar tabela (CSV)</button></span></div>" +
       "<div class='ir-mapa' id='ir-mapa'>" + svgMapa() + "<div class='ir-tip' id='ir-tip' aria-hidden='true'></div></div><div class='ir-leg' id='ir-leg'></div></div>" +
-      "<div class='ir-lado'><div class='ir-cx'><h3>Semana por região</h3><div id='ir-semana'></div></div>" +
-      "<div class='ir-cx'><h3 id='ir-trank'>Maior risco</h3><ol class='ir-rank' id='ir-rank'></ol></div></div></div>";
+      "<div class='ir-lado'><div class='ir-cx'><h3>Chance de foco na semana, por região</h3><div id='ir-semana'></div></div>" +
+      "<div class='ir-cx'><h3 id='ir-trank'>Maior chance de foco</h3><ol class='ir-rank' id='ir-rank'></ol></div></div></div>";
     h += "<div class='ir-cx ir-det' id='ir-det' tabindex='-1'></div>";
     h += "<details class='ir-dt' id='ir-tabela'><summary>Tabela com todos os municípios (alternativa ao mapa)</summary><div class='ir-tab' id='ir-tab'></div></details>";
     h += "<details class='ir-dt'><summary>Precisão do índice — como foi calibrado e quanto acerta</summary>" + validacao() + "</details>";
     h += "<details class='ir-dt'><summary>Como ler este painel</summary><ul>" +
-      "<li><b>Risco calibrado</b>: combina os índices meteorológicos de perigo de incêndio, o histórico de focos de cada município naquele mês e os focos dos 7 dias anteriores (nos dias de previsão, a última semana observada). O modelo estima, para cada dia, a chance de o satélite de referência do INPE detectar foco no município; as 5 classes seguem a distribuição dessas chances na Bahia desde 2003: <b>Baixo</b> (metade dos dias com menor chance), <b>Moderado</b> (próximos 25%), <b>Alto</b> (próximos 15%), <b>Muito alto</b> (próximos 7%) e <b>Extremo</b> (os 3% de dias com maior chance).</li>" +
+      "<li><b>Chance de foco</b>: combina os índices meteorológicos de perigo de incêndio, o histórico de focos de cada município naquele mês e os focos dos 7 dias anteriores (nos dias de previsão, a última semana observada). O modelo estima, para cada dia, a chance de o satélite de referência do INPE detectar foco no município; as 5 classes seguem a distribuição dessas chances na Bahia desde 2003: <b>Baixo</b> (metade dos dias com menor chance), <b>Moderado</b> (próximos 25%), <b>Alto</b> (próximos 15%), <b>Muito alto</b> (próximos 7%) e <b>Extremo</b> (os 3% de dias com maior chance).</li>" +
       "<li><b>FWI</b> (Fire Weather Index, sistema canadense usado pelo Copernicus/EFFIS e pelo GWIS): combina a secura do material fino (FFMC), da camada intermediária (DMC) e profunda (DC) com o vento (ISI) e o combustível disponível (BUI). Valores mais altos = condições mais favoráveis à ignição e à propagação do fogo.</li>" +
-      "<li><b>FWI × clima local</b>: compara o FWI do dia com a distribuição do próprio município desde 2003 (percentis). Útil para identificar condições incomuns para o lugar.</li>" +
+      "<li><b>Perigo pelo tempo</b>: compara o FWI do dia com todos os dias do próprio município desde 2003. <b>Extremo</b> quer dizer que o dia está entre os 3% com condições mais favoráveis ao fogo naquele lugar.</li>" +
       "<li><b>FMA+</b> (Fórmula de Monte Alegre alterada, índice brasileiro) aparece no detalhe do município.</li>" +
       "<li>Os dias passados usam a reanálise da NASA POWER; os mais recentes e os próximos 7 dias usam a análise e a previsão do Open-Meteo, corrigidas em cada município para o padrão da NASA POWER (para manter a coerência com a calibração). As previsões ficam menos confiáveis a partir do 4º–5º dia.</li>" +
       "<li>O índice indica o <b>perigo meteorológico e histórico</b>. A ocorrência de incêndio depende também de fontes de ignição (uso do fogo, queimadas para manejo), combustível e combate.</li></ul></details>";
@@ -342,7 +345,7 @@
     if (!v || !v.bahia) return "<p>Validação indisponível.</p>";
     var b = v.bahia, h = "<p>O modelo foi ajustado com os anos de <b>" + v.anos_treino[0] + " a " + v.anos_treino[1] + "</b> e testado em <b>" + (v.anos_teste ? v.anos_teste[0] + " a " + v.anos_teste[1] : "–") +
       "</b>, anos que ele não viu. A tabela mostra a <b>AUC</b> (área sob a curva ROC): a chance de o índice dar valor maior a um dia com foco do que a um dia sem foco no mesmo conjunto (0,5 = sorteio; 1 = perfeito).</p>";
-    h += "<div style='overflow-x:auto'><table class='ir-val'><caption class='sr'>Acerto de cada índice no período de teste</caption><thead><tr><th>Região</th><th>Risco calibrado</th><th>Calibrado só com meteorologia</th><th>Só histórico do mês</th><th>FWI</th><th>FMA+</th><th>Dias sem chuva</th></tr></thead><tbody>";
+    h += "<div style='overflow-x:auto'><table class='ir-val'><caption class='sr'>Acerto de cada índice no período de teste</caption><thead><tr><th>Região</th><th>Chance de foco</th><th>Calibrado só com meteorologia</th><th>Só histórico do mês</th><th>FWI</th><th>FMA+</th><th>Dias sem chuva</th></tr></thead><tbody>";
     function linha(nome, x) {
       var vals = [x.auc_modelo, x.auc_meteo, x.auc_linha_base, x.auc_fwi, x.auc_fma, x.auc_dias_secos], mx = Math.max.apply(null, vals.filter(ok));
       return "<tr><td>" + esc(nome) + "</td>" + vals.map(function (a) { return "<td" + (a === mx ? " class='melhor'" : "") + ">" + n2(a) + "</td>"; }).join("") + "</tr>";
@@ -378,7 +381,7 @@
       var p = ev.target.closest ? ev.target.closest("path.m") : null, m = p && ENT["m:" + p.getAttribute("data-k")];
       if (!m) { tip.style.display = "none"; return; }
       var g = grupoDe(m) || m, r = mapa.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, c = classeE(g, S.d);
-      tip.innerHTML = "<b>" + esc(g.nome) + "</b>" + (g !== m ? " <span style='opacity:.75'>(" + esc(m.nome) + ")</span>" : "") + "<br>Risco: " + (c >= 0 ? R.classes[c] : "–") +
+      tip.innerHTML = "<b>" + esc(g.nome) + "</b>" + (g !== m ? " <span style='opacity:.75'>(" + esc(m.nome) + ")</span>" : "") + "<br>Chance de foco: " + (c >= 0 ? R.classes[c].toLowerCase() : "–") + "<br>Perigo pelo tempo: " + (ok(val(g, "fcl")) ? PER_N[val(g, "fcl")].toLowerCase() : "–") +
         " · FWI " + n1(val(g, "fwi")) + "<br>" + n0(val(g, "seco")) + " dias sem chuva · UR " + n0(val(g, "ur")) + "% · vento " + n0(val(g, "vento")) + " km/h";
       tip.style.display = "block";
       tip.style.left = Math.max(4, Math.min(x + 14, r.width - tip.offsetWidth - 4)) + "px";
@@ -415,7 +418,7 @@
     var h = "";
     for (var d = 0; d < ND; d++) {
       var c = contaClasses(d), tot = c.reduce(function (a, b) { return a + b; }, 0) || 1, alto = c[3] + c[4];
-      h += "<button class='ir-dia" + (d < IH ? " passado" : "") + "' data-d='" + d + "' aria-pressed='" + (d === S.d) + "' aria-label='" + rotDia(d, true) + ": " + alto + " municípios com risco muito alto ou extremo'>" +
+      h += "<button class='ir-dia" + (d < IH ? " passado" : "") + "' data-d='" + d + "' aria-pressed='" + (d === S.d) + "' aria-label='" + rotDia(d, true) + ": " + alto + " municípios com chance de foco muito alta ou extrema'>" +
         "<b>" + rotDia(d) + "</b><small>" + dCurta(R.datas[d]) + (R.tipo[d] === "p" ? " · previsão" : "") + "</small><span class='barra' aria-hidden='true'>" +
         c.map(function (n, k) { return n ? "<i style='width:" + (100 * n / tot).toFixed(1) + "%;background:" + CL[k] + "'></i>" : ""; }).join("") + "</span></button>";
     }
@@ -469,15 +472,16 @@
     var f24 = 0, f7 = 0, ultObs = d; while (ultObs > 0 && R.tipo[ultObs] === "p") ultObs--;
     MUNS.forEach(function (m) { f24 += R.focos_todos[m.i][ultObs] || 0; f7 += focos7(m.i, ultObs); });
     RAIZ.querySelector("#ir-kpis").innerHTML =
-      kpi(CL[4], "Risco muito alto ou extremo", n0(alto) + " <span style='font-size:.6em;color:var(--tx2)'>municípios</span>", c[4] + " em risco extremo · " + rotDia(d, true)) +
-      kpi(CL[3], "Região mais crítica", regMax ? esc(regMax.nome) : "–", n0(100 * regV) + "% dos municípios em risco muito alto ou extremo") +
-      kpi(pior ? CL[Math.max(0, R.classe[pior.i][d])] : "#999", "Maior risco", pior ? esc(pior.nome) : "–", pior ? "FWI " + n1(R.fwi[pior.i][d]) + " · " + n0(R.dias_secos[pior.i][d]) + (R.dias_secos[pior.i][d] === 1 ? " dia" : " dias") + " sem chuva" : "") +
-      kpi("#7a1a12", "Dia mais crítico da semana", rotDia(diaMax, true), n0(diaN) + " municípios em risco muito alto ou extremo") +
+      kpi(CL[4], "Chance de foco muito alta ou extrema", n0(alto) + " <span style='font-size:.6em;color:var(--tx2)'>municípios</span>", c[4] + " em chance extrema · " + rotDia(d, true)) +
+      kpi("#800026", "Perigo pelo tempo extremo", n0(MUNS.filter(function (m) { return R.fwi_cl[m.i][d] === 4; }).length) + " <span style='font-size:.6em;color:var(--tx2)'>municípios</span>", "entre os 3% de dias mais favoráveis ao fogo no próprio município") +
+      kpi(CL[3], "Região mais crítica", regMax ? esc(regMax.nome) : "–", n0(100 * regV) + "% dos municípios com chance muito alta ou extrema") +
+      kpi(pior ? CL[Math.max(0, R.classe[pior.i][d])] : "#999", "Maior chance de foco", pior ? esc(pior.nome) : "–", pior ? "FWI " + n1(R.fwi[pior.i][d]) + " · " + n0(R.dias_secos[pior.i][d]) + (R.dias_secos[pior.i][d] === 1 ? " dia" : " dias") + " sem chuva" : "") +
+      kpi("#7a1a12", "Dia mais crítico da semana", rotDia(diaMax, true), n0(diaN) + " municípios com chance muito alta ou extrema") +
       kpi("#de2d26", "Focos detectados", n0(f24) + " <span style='font-size:.6em;color:var(--tx2)'>em " + dCurta(R.datas[ultObs]) + "</span>", n0(f7) + " nos 7 dias até " + dCurta(R.datas[ultObs]) + " (todos os satélites)");
   }
 
   function semana() {
-    var grupos = S.grp === "t" ? TERR : REGS, h = "<div style='overflow-x:auto'><table class='ir-semana'><caption class='sr'>Classe de risco média por " + (S.grp === "t" ? "território" : "região") + " e dia</caption><thead><tr><th class='n' scope='col'>" + (S.grp === "t" ? "Território" : "Região") + "</th>";
+    var grupos = S.grp === "t" ? TERR : REGS, h = "<div style='overflow-x:auto'><table class='ir-semana'><caption class='sr'>Classe média da chance de foco por " + (S.grp === "t" ? "território" : "região") + " e dia</caption><thead><tr><th class='n' scope='col'>" + (S.grp === "t" ? "Território" : "Região") + "</th>";
     for (var d = IH; d < ND; d++) { var ds = DSEM[dIso(R.datas[d]).getUTCDay()]; h += "<th scope='col'>" + (d === IH ? "Hoje" : ds.charAt(0).toUpperCase() + ds.slice(1)) + "<br><span style='font-weight:400'>" + dCurta(R.datas[d]).slice(0, 2) + "</span></th>"; }
     h += "</tr></thead><tbody>";
     grupos.forEach(function (g) {
@@ -496,7 +500,7 @@
     var base = S.grp === "m" ? MUNS : S.grp === "t" ? TERR : REGS, d = S.d;
     var arr = base.map(function (e) { return { e: e, p: probE(e, d) }; }).filter(function (x) { return ok(x.p); });
     arr.sort(function (a, b) { return b.p - a.p; });
-    RAIZ.querySelector("#ir-trank").textContent = "Maior risco" + (S.grp === "t" ? " (territórios)" : S.grp === "r" ? " (regiões)" : "") + " · " + rotDia(d, true);
+    RAIZ.querySelector("#ir-trank").textContent = "Maior chance de foco" + (S.grp === "t" ? " (territórios)" : S.grp === "r" ? " (regiões)" : "") + " · " + rotDia(d, true);
     RAIZ.querySelector("#ir-rank").innerHTML = arr.slice(0, 12).map(function (x, i) {
       var sem = ""; for (var j = IH; j < ND; j++) { var c = classeE(x.e, j); sem += "<i style='background:" + (c >= 0 ? CL[c] : "#eee") + "' title='" + rotDia(j, true) + ": " + (c >= 0 ? R.classes[c] : "–") + "'></i>"; }
       return "<li><button data-id='" + x.e.id + "'><span>" + (i + 1) + ".</span><span class='nm'>" + esc(x.e.nome) + "</span>" + badge(classeE(x.e, d)) + "<span class='ir-sem' aria-hidden='true'>" + sem + "</span></button></li>";
@@ -513,11 +517,11 @@
       (e.tipo === "m" && L_CHUVA ? "<a href='" + esc(L_CHUVA) + "?municipio=" + encodeURIComponent(e.nome) + "&modo=recente'>Chuva observada →</a>" : "") +
       (e.tipo === "m" && L_VEG ? "<a href='" + esc(L_VEG) + "?municipio=" + encodeURIComponent(e.nome) + "'>Vegetação →</a>" : "") +
       (e.tipo !== "e" ? "<button class='ir-lnk' id='ir-volta' type='button'>Ver Bahia</button>" : "") + "</span></div>";
-    h += "<div class='ir-prev' role='list' aria-label='Risco nos próximos 7 dias'>";
+    h += "<div class='ir-prev' role='list' aria-label='Chance de foco e perigo pelo tempo nos próximos 7 dias'>";
     for (var d = IH; d < ND; d++) {
       var c = classeE(e, d), bg = c >= 0 ? CL[c] : "#eee", g = function (k) { return e.tipo === "m" ? R[k][e.i][d] : media(e, k, d); };
-      h += "<div class='ir-pd' role='listitem'" + (d === S.d ? " style='box-shadow:0 0 0 2px #000'" : "") + "><div class='c' style='background:" + bg + ";color:" + corTexto(bg) + "'><small>" + rotDia(d, true) + "</small>" + (c >= 0 ? R.classes[c] : "–") + "</div>" +
-        "<dl><dt>FWI</dt><dd>" + n1(g("fwi")) + "</dd><dt>Máx.</dt><dd>" + n0(g("tmax")) + " °C</dd><dt>UR mín.</dt><dd>" + n0(g("ur")) + "%</dd><dt>Vento</dt><dd>" + n0(g("vento")) + " km/h</dd><dt>Chuva</dt><dd>" + n1(g("chuva")) + " mm</dd></dl></div>";
+      h += "<div class='ir-pd' role='listitem'" + (d === S.d ? " style='box-shadow:0 0 0 2px #000'" : "") + "><div class='c' style='background:" + bg + ";color:" + corTexto(bg) + "'><small>" + rotDia(d, true) + "</small><span style='display:block;font-size:.72em;font-weight:400'>chance de foco</span>" + (c >= 0 ? R.classes[c] : "–") + "</div>" +
+        "<dl><dt>Perigo do tempo</dt><dd>" + badgeT(val(e, "fcl", d)) + "</dd><dt>FWI</dt><dd>" + n1(g("fwi")) + "</dd><dt>Máx.</dt><dd>" + n0(g("tmax")) + " °C</dd><dt>UR mín.</dt><dd>" + n0(g("ur")) + "%</dd><dt>Vento</dt><dd>" + n0(g("vento")) + " km/h</dd><dt>Chuva</dt><dd>" + n1(g("chuva")) + " mm</dd></dl></div>";
     }
     h += "</div>";
     h += "<div class='ir-graf'><div>" + grafico(e) + "</div><div>" + componentes(e) + "</div></div>";
@@ -544,7 +548,7 @@
     fwi.forEach(function (f, k) { if (ok(f)) s += "<circle cx='" + (left + (k + 0.5) * bw).toFixed(1) + "' cy='" + (top + H - f / mxF * H).toFixed(1) + "' r='" + (k === S.d ? 4.5 : 2.2) + "' fill='" + (k === S.d ? "#000" : "#1d2733") + "'><title>" + dCurta(R.datas[k]) + ": FWI " + n1(f) + "</title></circle>"; });
     for (var k = 0; k < ND; k += 2) s += "<text x='" + (left + (k + 0.5) * bw).toFixed(1) + "' y='" + (top + H + 13) + "' font-size='9' text-anchor='middle' fill='#55616d'>" + dCurta(R.datas[k]) + "</text>";
     s += "</svg>";
-    return "<h4>FWI e focos — " + ND + " dias (fundo = classe de risco)</h4>" + s +
+    return "<h4>FWI e focos — " + ND + " dias (fundo = chance de foco)</h4>" + s +
       "<div class='ir-glg'><span><b style='display:inline-block;width:16px;border-top:2px solid #1d2733;vertical-align:3px'></b> FWI (eixo esq.)</span><span><b style='display:inline-block;width:10px;height:10px;background:#a50f15;vertical-align:-1px'></b> focos detectados, todos os satélites (eixo dir.)</span></div>";
   }
   function componentes(e) {
@@ -557,22 +561,22 @@
 
   // ---------- tabela acessível ----------
   function tabela() {
-    var d = S.d, cols = [["nome", "Município"], ["reg", "Região"], ["prob", "Risco"], ["fwi", "FWI"], ["seco", "Dias sem chuva"], ["ur", "UR mín."], ["vento", "Vento"], ["focos", "Focos 7 dias"]];
-    var arr = MUNS.map(function (m) { return { m: m, nome: m.nome, reg: R.regioes[m.r] || "", prob: R.prob[m.i][d], fwi: R.fwi[m.i][d], seco: R.dias_secos[m.i][d], ur: R.ur[m.i][d], vento: R.vento[m.i][d], focos: focos7(m.i, d) }; });
+    var d = S.d, cols = [["nome", "Município"], ["reg", "Região"], ["prob", "Chance de foco"], ["fcl", "Perigo pelo tempo"], ["fwi", "FWI"], ["seco", "Dias sem chuva"], ["ur", "UR mín."], ["vento", "Vento"], ["focos", "Focos 7 dias"]];
+    var arr = MUNS.map(function (m) { return { m: m, nome: m.nome, reg: R.regioes[m.r] || "", prob: R.prob[m.i][d], fcl: R.fwi_cl[m.i][d], fwi: R.fwi[m.i][d], seco: R.dias_secos[m.i][d], ur: R.ur[m.i][d], vento: R.vento[m.i][d], focos: focos7(m.i, d) }; });
     arr.sort(function (a, b) { var x = a[S.ord], y = b[S.ord]; var r = typeof x === "string" ? x.localeCompare(y, "pt-BR") : (x || 0) - (y || 0); return S.asc ? r : -r; });
     var h = "<table><caption class='sr'>Risco de incêndio por município, " + rotDia(d, true) + "</caption><thead><tr>" + cols.map(function (c) {
       return "<th scope='col' aria-sort='" + (S.ord === c[0] ? (S.asc ? "ascending" : "descending") : "none") + "'><button data-ord='" + c[0] + "'>" + c[1] + (S.ord === c[0] ? (S.asc ? " ▲" : " ▼") : "") + "</button></th>";
     }).join("") + "</tr></thead><tbody>";
     arr.forEach(function (x) {
-      h += "<tr><td><button class='ir-lnk' style='color:var(--tx)' data-id='" + x.m.id + "'>" + esc(x.nome) + "</button></td><td>" + esc(x.reg) + "</td><td>" + badge(R.classe[x.m.i][d]) + "</td><td class='v'>" + n1(x.fwi) + "</td><td class='v'>" + n0(x.seco) + "</td><td class='v'>" + n0(x.ur) + "%</td><td class='v'>" + n0(x.vento) + " km/h</td><td class='v'>" + n0(x.focos) + "</td></tr>";
+      h += "<tr><td><button class='ir-lnk' style='color:var(--tx)' data-id='" + x.m.id + "'>" + esc(x.nome) + "</button></td><td>" + esc(x.reg) + "</td><td>" + badge(R.classe[x.m.i][d]) + "</td><td>" + badgeT(x.fcl) + "</td><td class='v'>" + n1(x.fwi) + "</td><td class='v'>" + n0(x.seco) + "</td><td class='v'>" + n0(x.ur) + "%</td><td class='v'>" + n0(x.vento) + " km/h</td><td class='v'>" + n0(x.focos) + "</td></tr>";
     });
     RAIZ.querySelector("#ir-tab").innerHTML = h + "</tbody></table>";
   }
   function baixaCsv() {
-    var d = S.d, l = [["municipio", "regiao", "territorio", "data", "tipo", "classe_risco", "fwi", "ffmc", "dmc", "dc", "isi", "bui", "fma_mais", "dias_sem_chuva", "tmax", "ur_min", "vento_kmh", "chuva_mm", "focos_7dias"].join(";")];
+    var d = S.d, l = [["municipio", "regiao", "territorio", "data", "tipo", "chance_de_foco", "perigo_pelo_tempo", "fwi", "ffmc", "dmc", "dc", "isi", "bui", "fma_mais", "dias_sem_chuva", "tmax", "ur_min", "vento_kmh", "chuva_mm", "focos_7dias"].join(";")];
     MUNS.forEach(function (m) {
       var i = m.i, c = R.classe[i][d];
-      l.push([m.nome, R.regioes[m.r] || "", R.territorios[m.t] || "", R.datas[d], R.tipo[d] === "p" ? "previsao" : "observado", c >= 0 ? R.classes[c] : "", R.fwi[i][d], R.ffmc[i][d], R.dmc[i][d], R.dc[i][d], R.isi[i][d], R.bui[i][d], R.fma[i][d], R.dias_secos[i][d], R.tmax[i][d], R.ur[i][d], R.vento[i][d], R.chuva[i][d], focos7(i, d)]
+      l.push([m.nome, R.regioes[m.r] || "", R.territorios[m.t] || "", R.datas[d], R.tipo[d] === "p" ? "previsao" : "observado", c >= 0 ? R.classes[c] : "", PER_N[R.fwi_cl[i][d]] || "", R.fwi[i][d], R.ffmc[i][d], R.dmc[i][d], R.dc[i][d], R.isi[i][d], R.bui[i][d], R.fma[i][d], R.dias_secos[i][d], R.tmax[i][d], R.ur[i][d], R.vento[i][d], R.chuva[i][d], focos7(i, d)]
         .map(function (x) { return x == null ? "" : String(x).replace(".", ","); }).join(";"));
     });
     var blob = new Blob(["﻿" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
