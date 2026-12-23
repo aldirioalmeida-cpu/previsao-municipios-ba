@@ -9,6 +9,7 @@ Uso: python municipio/gerar_municipio.py   (na raiz do repositório)
 import datetime
 import json
 import os
+import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -129,15 +130,31 @@ def rios():
                                        s["t"][:16], (s.get("obs") or {}).get("k") if isinstance(s.get("obs"), dict) else bool(s.get("obs"))])
 
 
+def municipios_de(txt):
+    """registros dos municípios de um açude: "Sobradinho/Casa Nova/Remanso", "Anagé-Caraíbas", "Glória/Rodelas (BA) e Petrolândia (PE)" """
+    r = reg(txt or "")
+    if r:
+        return [r]                      # inclui nomes com hífen, como Xique-Xique
+    out = []
+    for p in re.split(r"/|-| e ", re.sub(r"\((?!PE)[^)]*\)", "", txt or "")):
+        r = reg({"livramento": "Livramento de Nossa Senhora"}.get(G.chave(p), p)) if "(" not in p else None
+        if r and r not in out:
+            out.append(r)
+    return out
+
+
 @G.parte("reservatorios")
 def reservatorios():
     a = dados("dados-reservatorios", "reservatorios/atual.json")
     nomes = {f[0]: f[1] for f in a["faixas"]}
     for s in a["reservatorios"]:
-        r = reg(s.get("municipio"))
         u = s.get("u")
-        if r and u and u.get("pct") is not None and s.get("est") != "parado":     # sem leitura há mais de 30 dias: fica de fora
-            r.setdefault("re", []).append([s["cod"], s["nome"], round(u["pct"], 1), u["d"], nomes.get(s.get("fx")), (s.get("v30") or {}).get("pp"), s.get("est")])
+        if u and u.get("pct") is not None and s.get("est") != "parado":     # sem leitura há mais de 30 dias: fica de fora
+            achou = municipios_de(s.get("municipio"))
+            if not achou:
+                print("aviso: município não reconhecido no açude %s: %s" % (s["nome"], s.get("municipio")), file=sys.stderr)
+            for r in achou:     # o último campo diz se a % é do volume útil (ONS) ou do volume total (SAR)
+                r.setdefault("re", []).append([s["cod"], s["nome"], round(u["pct"], 1), u["d"], nomes.get(s.get("fx")), (s.get("v30") or {}).get("pp"), s.get("est"), 1 if s.get("fonte") == "ONS" else 0])
 
 
 @G.parte("chuva24")

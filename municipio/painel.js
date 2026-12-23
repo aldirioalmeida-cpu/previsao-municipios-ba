@@ -139,7 +139,7 @@
   function cRes(m) {
     if (!m.re) return "";
     return card("Reservatórios", "<ul class='mm-l'>" + m.re.map(function (r) {
-      return "<li><a href='" + TC + "reservatorios?reservatorio=" + encodeURIComponent(r[0]) + "'>" + esc(r[1]) + "</a><br><b>" + nb(r[2], 1) + "%</b> do volume · " + esc((r[4] || "").toLowerCase()) + " <small>em " + dm(r[3]) + (r[3].slice(0, 4) !== hoje().slice(0, 4) ? "/" + r[3].slice(0, 4) : "") + "</small>" +
+      return "<li><a href='" + TC + "reservatorios?reservatorio=" + encodeURIComponent(r[0]) + "'>" + esc(r[1]) + "</a><br><b>" + nb(r[2], 1) + "%</b> do volume" + (r[7] ? " útil" : "") + " · " + esc((r[4] || "").toLowerCase()) + " <small>em " + dm(r[3]) + (r[3].slice(0, 4) !== hoje().slice(0, 4) ? "/" + r[3].slice(0, 4) : "") + "</small>" +
         (r[5] != null ? "<br><small>" + (r[5] > 0 ? "+" : "") + nb(r[5], 1) + " pontos em 30 dias</small>" : "") + "</li>";
     }).join("") + "</ul>", link("reservatorios", "Ver os reservatórios"));
   }
