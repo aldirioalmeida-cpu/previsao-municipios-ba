@@ -453,6 +453,7 @@
       h += badge({ c: "#fff6dd", t: "#5c4400" }, ons ? (x.cod === "PGUCV" ? "Acima do volume útil: ocupando o volume de espera para cheias" : "Acima do volume útil") :
         fg && !(x.curva && x.curva.cap_tipo === "vmax_fg") ? "Nível acima da referência, retido pelas fusegates (não é vertimento)" : c100 && u.cota > c100 ? "Vertendo: lâmina de " + nf((u.cota - c100) * 100, 0) + " cm acima de " + nf(c100, 2) + " m" : "Acima da capacidade de referência (vertendo ou capacidade desatualizada)"); }
     if (x.est === "parado") h += "<p class='rs-nota'>Sem medição recente: o valor é a última leitura enviada ao SAR. Este reservatório fica fora das contagens e das somas.</p>";
+    if (u.tele) h += "<p class='rs-nota'>Cota da telemetria da ANA (estação " + esc(u.tele) + "): este reservatório não tem leitura recente no SAR.</p>";
     var c = [];
     c.push(["<b>" + nf(p, 1) + "%</b>", ons ? "% do volume útil (ONS) em " + dBR(u.d) : (unidadeX(x) + " em ") + dBR(u.d)]);
     c.push(["<b>" + hm3(u.vol) + " hm³</b>", ons ? (x.curva ? "volume total armazenado (curva da " + esc(x.curva.dono) + " na cota do ONS)" : "volume total armazenado (calculado" + (u.pcap != null ? "; " + nf(u.pcap, 0) + "% da capacidade" : "") + ")") : "volume armazenado" + (x.curva ? " (curva do operador)" : "")]);

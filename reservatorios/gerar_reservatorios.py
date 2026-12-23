@@ -61,6 +61,10 @@ SAR_HIST = ("https://www.ana.gov.br/sar0/Medicao?dropDownListEstados=6&dropDownL
 ONS_CSV = "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/dados_hidrologicos_di/DADOS_HIDROLOGICOS_RES_{ano}.csv"
 ONS_COD = ("SFSOBR", "SFLGON", "PGUCV")
 
+# açudes que pararam no SAR mas têm régua na telemetria da ANA (ramo fluvio-dados, robô dos rios), na mesma referência de
+# altitude: conferido nos dias em comum, diferença mediana de 0,00 m (França, 1.971 dias; Poço do Magro, 163 dias).
+# Araci fica de fora: falta confirmar a referência da régua.
+TELE = {"12189": "51460200", "12344": "45299200"}
 IDADE_ATUAL, IDADE_DEFASADA = 7, 30          # dias: até 7 atual; 8–30 defasado (hachurado); > 30 parado (fora dos totais)
 JANELA_VAR = 3                               # variação 7/30 dias: leitura mais próxima da data-alvo, ± 3 dias
 JANELA_MESMA_DATA = 7                        # mesma data em anos anteriores: ± 7 dias
@@ -222,6 +226,21 @@ def sar_historico(cod, ini, fim, tempo=150):
     out = []
     for cap, cota, vol, pct, d in ROW.findall(x):
         out.append((d_iso(html.unescape(d)), num_br(cota), num_br(vol), num_br(pct), num_br(cap)))
+    return out
+
+
+def cotas_telemetria(pasta, est):
+    """{data ISO: cota (m)} da telemetria da ANA: última leitura de cada dia nas séries horárias do robô dos rios (cm)"""
+    base, out = os.path.join(pasta, "fluvio"), {}
+    arqs = [os.path.join(base, "mensal", m, est + ".json") for m in sorted(os.listdir(os.path.join(base, "mensal")))] if os.path.isdir(os.path.join(base, "mensal")) else []
+    for p in arqs + [os.path.join(base, "serie", est + ".json")]:
+        if not os.path.exists(p):
+            continue
+        j = json.load(open(p, encoding="utf-8"))
+        t0 = dt.datetime.strptime(j["t0"], "%Y-%m-%dT%H:%M")
+        for k, v in enumerate(j.get("cota") or []):
+            if v is not None:
+                out[(t0 + dt.timedelta(hours=k * (j.get("passo_h") or 1))).date().isoformat()] = round(v / 100, 2)
     return out
 
 
@@ -591,6 +610,7 @@ def main():
     ap.add_argument("--curvas", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "curvas_donos.json"),
                     help="curvas cota-volume dos operadores (sem o arquivo, usa o volume e o %% do SAR)")
     ap.add_argument("--chuva", default=".", help="pasta com chuva/mensal.json e chuva/diario.json (ramo dados-chuva)")
+    ap.add_argument("--telemetria", default=".", help="pasta com fluvio/serie e fluvio/mensal (ramo fluvio-dados)")
     ap.add_argument("--municipios", default="comum/municipios.json")
     ap.add_argument("--sem-rede", action="store_true", help="não consulta as fontes (só recalcula a partir das séries)")
     ap.add_argument("--semente-sar", help="sar_hist.json do estudo (carga inicial local, sem baixar)")
@@ -694,6 +714,21 @@ def main():
         fs["hist_ok"] = agora.isoformat(timespec="minutes") if falhas < 6 else fs.get("hist_ok")
     fontes["sar"] = fs
 
+    # ---- telemetria da ANA, só nos dias que o SAR não tem (o SAR manda sempre que tiver leitura)
+    for cod, est in TELE.items():
+        cv, s = CURVAS.get(cod), S.get(cod)
+        if not cv or s is None:
+            continue
+        try:
+            n = 0
+            for d, cota in cotas_telemetria(a.telemetria, est).items():
+                ant_d = s.dados.get(d)
+                if dia(d) <= hoje and cv.ok(cota) and (ant_d is None or (ant_d[1] is None and ant_d[2] is None)):
+                    s.poe(d, [cota, None, None]); n += 1
+            log(f"telemetria da ANA: {cod} (estação {est}), {n} dias")
+        except Exception as e:  # noqa: BLE001
+            log(f"telemetria da ANA: {cod} falhou ({type(e).__name__}: {e})")
+
     # ---- ONS
     fo = fontes.get("ons") or {}
     if not a.sem_rede:
@@ -788,6 +823,8 @@ def main():
         elif cv:
             u["vol"] = r1(vol_de[d0], 2)
             u["vol_sar"] = r1(lin[1], 2)
+            if r["cod"] in TELE and lin[1] is None and lin[2] is None:
+                u["tele"] = TELE[r["cod"]]  # cota da telemetria da ANA (o SAR não tem leitura nesse dia)
             if d0.isoformat() in dias_sar:
                 u["sem_cota"] = True        # leitura sem cota válida: volume do SAR
             bv = Busca(vols)
