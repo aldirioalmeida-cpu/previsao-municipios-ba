@@ -1,0 +1,35 @@
+name: Umidade do solo (GRACE)
+
+# Percentil da água subterrânea e da umidade do solo por município (NASA GRACE-FO, um arquivo por semana, sai às terças ou quartas).
+# Confere todo dia; se não há semana nova, termina em segundos. A primeira rodada busca também o passado (cerca de 15 min).
+# Resultado: solo/atual.json e solo/serie.json no ramo dados-solo.
+on:
+  schedule:
+    - cron: "50 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solo-grace
+  cancel-in-progress: false
+
+jobs:
+  solo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy netCDF4
+      - name: Gerar os arquivos
+        id: gera
+        run: python solo/gerar_solo.py
+      - name: Publicar no ramo dados-solo
+        if: steps.gera.outputs.mudou == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-solo solo/atual.json solo/serie.json
