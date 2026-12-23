@@ -9,15 +9,17 @@ Gera em <dados>/fluvio/:
   estacoes.json     uma linha por estação: cadastro + situação atual (cota, vazão, variação em 6 e 24 h, tendência,
                     extremos de 30 dias e, quando já houver histórico, o percentil da cota no mês)
   serie/<cod>.json  série horária dos últimos 30 dias (cota em cm, vazão em m³/s, chuva em mm)
-  hist/<cod>.json   histórico diário de cotas das estações convencionais (montado aos poucos) e percentis mensais
+  hist/<cod>.json   histórico diário de cotas (série convencional e telemetria antiga) e percentis mensais, já sem os
+                    valores impossíveis; formato compacto e regra de limpeza em historico.py
   inventario.json   cadastro das estações (renovado uma vez por semana)
 
 Horários: os da ANA (hora de Brasília). Dados telemétricos brutos, sem consistência.
 Só biblioteca padrão.
 """
-import argparse, calendar, datetime as dt, gzip, json, os, re, sys, time
+import argparse, calendar, datetime as dt, glob, gzip, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ana import ANA, log
+import historico as hz
 
 FUSO = dt.timezone(dt.timedelta(hours=-3))
 DIAS = 30                    # dias guardados na série horária
@@ -617,13 +619,19 @@ def main():
             BASE = json.load(g)
     except FileNotFoundError:
         BASE = {"est": {}}
+    TIPO = {e["c"]: tipo_estacao(e.get("n")) for e in inv["est"]}
+
+    def grava_h(hp, h):
+        """grava o histórico: tira os valores impossíveis, recalcula os percentis e compacta (historico.py)"""
+        c = os.path.basename(hp)[:-5]; ini = (h.get("lacuna") or {}).get("ini"); b = (BASE["est"].get(c) or {}).get("cota") or {}
+        return hz.salva(hp, h, TIPO.get(c, "rio"), lambda d: ini is not None and d > ini and d not in b, lambda x: percentis(x, ano_min))
     nb = 0
     for e in EST:
         b = BASE["est"].get(e["c"])
         if not b:
             continue
         hp = os.path.join(P, "hist", e["c"] + ".json")
-        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        h = hz.le(hp)
         if h.get("base") == BASE.get("versao"):
             continue
         h["diario"].update(b.get("cota") or {})            # consistido do banco prevalece sobre o que veio da API
@@ -632,8 +640,7 @@ def main():
         anos_b = {int(d[:4]) for d in (b.get("cota") or {})}
         h["anos"] = sorted(set(h["anos"]) | anos_b); h["sem"] = [a for a in h["sem"] if a not in anos_b]
         h["base"] = BASE.get("versao"); h["fonte_base"] = BASE.get("fonte")
-        h["pct"] = percentis(h["diario"], ano_min)
-        salva(hp, h); nb += 1
+        grava_h(hp, h); nb += 1
     if nb:
         log(f"histórico do banco Hidro incorporado em {nb} estações")
 
@@ -643,7 +650,7 @@ def main():
         if gastos >= ORC_HIST or time.time() - t_ini > PRAZO_S:
             break
         hp = os.path.join(P, "hist", e["c"] + ".json")
-        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        h = hz.le(hp)
         falta = [a for a in range(agora.year - ANOS_HIST, agora.year) if a not in h["anos"] and a not in h["sem"]]
         if not falta or len(h["sem"]) >= 4 and not h["anos"]:   # estação sem histórico convencional: desiste
             continue
@@ -661,8 +668,7 @@ def main():
                 log(f"histórico {e['c']} {a}: formato não reconhecido; campos: {', '.join(sorted(itens[0].keys()))[:300]}")
             (h["anos"] if d else h["sem"]).append(a)
             h["diario"].update(d)
-        h["pct"] = percentis(h["diario"], ano_min)
-        salva(hp, h)
+        grava_h(hp, h)
     log(f"histórico: {gastos} consultas nesta execução")
 
     # lacuna entre o fim do histórico e os últimos 30 dias: busca a telemetria antiga em janelas de 30 dias, para trás,
@@ -673,7 +679,7 @@ def main():
     hs, pend = {}, []
     for e in EST:
         hp = os.path.join(P, "hist", e["c"] + ".json")
-        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        h = hz.le(hp)
         lac = h.get("lacuna") or {}
         if lac and (lac.get("v") or 0) < 2:
             # versão anterior: parava 4 anos atrás (ini fora do histórico) ou depois de 6 janelas vazias
@@ -684,13 +690,13 @@ def main():
                 velhos = [d for d in h["diario"] if d < fim]
                 lac.update({"ini": max(velhos) if velhos else piso, "fim": fim, "ok": False})
             lac["v"] = 2
-            salva(hp, h)
+            grava_h(hp, h)
         if lac and lac["v"] == 2:
             # estações que fecharam sem nenhum dado (um ano vazio): procura mais MAIS_VAZIAS janelas para trás
             if lac.get("ok") and not h["diario"] and lac.get("vazias", 0) >= VAZIAS_FIM:
                 lac.update({"ok": False, "lim": lac["vazias"] + MAIS_VAZIAS})
             lac["v"] = 3
-            salva(hp, h)
+            grava_h(hp, h)
         if lac.get("ok"):
             continue
         if not lac:
@@ -745,8 +751,7 @@ def main():
             h["diario"] = dict(sorted(h["diario"].items()))
             if h.get("vazao"):
                 h["vazao"] = dict(sorted(h["vazao"].items()))
-            h["pct"] = percentis(h["diario"], ano_min)
-            salva(hp, h)
+            grava_h(hp, h)
 
     orc = 10 ** 6 if A.carga_hist > 0 else ORC_LAC
     prazo = t_ini + PRAZO_S + (60 * min(A.carga_hist, 120) if A.carga_hist > 0 else EXTRA_LAC)
@@ -795,23 +800,35 @@ def main():
             if v is not None:
                 dias.setdefault((t0 + dt.timedelta(hours=k)).date().isoformat(), []).append(v)
         hp = os.path.join(P, "hist", e["c"] + ".json")
-        h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
+        h = hz.le(hp)
         add = {d: round(sum(v) / len(v), 1) for d, v in dias.items() if d < hoje and len(v) >= 12 and d not in h["diario"]}
         if add:
             h["diario"].update(add); h["diario"] = dict(sorted(h["diario"].items()))
-            salva(hp, h); ntele += 1
+            grava_h(hp, h); ntele += 1
     if ntele:
         log(f"médias diárias da telemetria acrescentadas ao histórico de {ntele} estações")
 
+    # arquivos que ainda estão no formato ou na regra de limpeza anteriores: regrava todos de uma vez
+    n_reg = n_fora = 0
+    for hp in glob.glob(os.path.join(P, "hist", "*.json")):
+        if not hz.atual(hp):
+            try:
+                n_fora += grava_h(hp, hz.le(hp, estrito=True))[0]; n_reg += 1
+            except Exception as ex:  # noqa - arquivo ilegível fica como está
+                log(f"histórico {os.path.basename(hp)}: não regravado ({ex})")
+    if n_reg:
+        log(f"histórico regravado em {n_reg} estações: {n_fora} dias com valor impossível fora da série e dos percentis")
+
     # situação por data (painel: escolher o dia no mapa): fluvio/dia/AAAA-MM.json com a média diária da cota de cada
-    # estação e os percentis do mês. O mês corrente e o anterior são refeitos a cada execução; os outros, só se faltarem.
+    # estação e os percentis do mês. O mês corrente e o anterior são refeitos a cada execução; os outros, só se faltarem
+    # ou se a regra de limpeza do histórico mudou.
     try:
-        hs = {e["c"]: carrega(os.path.join(P, "hist", e["c"] + ".json"), {}) for e in EST}
+        hs = {e["c"]: hz.le_limpo(os.path.join(P, "hist", e["c"] + ".json")) for e in EST}
         nd = 0
         for k in range(13):
             a, m = meses_atras(agora, k)
             arq = os.path.join(P, "dia", f"{a:04d}-{m:02d}.json")
-            if k > 1 and os.path.exists(arq):
+            if k > 1 and carrega(arq, {}).get("v") == hz.FORMATO:
                 continue
             nd_mes = calendar.monthrange(a, m)[1]
             est = {}
@@ -821,7 +838,7 @@ def main():
                 p = (h.get("pct") or {}).get(str(m))
                 if any(x is not None for x in v):
                     est[c] = {"v": v, "p": p}
-            salva(arq, {"mes": f"{a:04d}-{m:02d}", "gerado_em": agora.isoformat(timespec="minutes"), "est": est})
+            salva(arq, {"mes": f"{a:04d}-{m:02d}", "v": hz.FORMATO, "gerado_em": agora.isoformat(timespec="minutes"), "est": est})
             nd += 1
         log(f"situação por data: {nd} meses gravados em fluvio/dia")
     except Exception as ex:  # noqa - não impede o resumo
