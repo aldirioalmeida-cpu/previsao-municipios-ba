@@ -17,6 +17,7 @@
   var DOCX = "https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";
   // previsão hidrológica: módulo fluvio/previsao.js, da mesma pasta (e do mesmo commit) deste arquivo, carregado só quando pedido
   var PREV_JS = window.INEMA_RIOS_PREV_JS || (/\/painel\.js([?#].*)?$/.test((document.currentScript || {}).src || "") ? document.currentScript.src.replace(/painel\.js([?#].*)?$/, "previsao.js") : CDN + "@main/fluvio/previsao.js");
+  var AQUI = /^(.*\/)fluvio\/painel\.js/.exec((document.currentScript || {}).src || "");   // mesma versão (commit) deste arquivo
   var RAIZ = document.getElementById("inema-rios");
   // boletins em Word só na área de uso interno (página com senha, que define INEMA_RIOS_INTERNO antes de carregar este arquivo)
   // (ou quem entrou na página "Uso interno": chave "inema-interno" no sessionStorage, que vale até fechar a aba)
@@ -30,6 +31,7 @@
     "#inema-rios *{box-sizing:border-box}" +
     "#inema-rios :focus-visible{outline:3px solid #0b4f8a!important;outline-offset:2px!important}" +
     "#inema-rios button{font:inherit;cursor:pointer}" +
+    "#inema-rios .ir-exc,#inema-rios .ir-exf{border-left:4px solid #8a5a00;background:#fff8e6;border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:.93em}#inema-rios .ir-exc ul{margin:4px 0 0;padding-left:18px}#inema-rios .ir-exc button{border:0;background:none;padding:0;color:var(--az);text-decoration:underline;text-align:left}#inema-rios .ir-exc>button{margin-top:6px;font-weight:600}#inema-rios .ir-exf{margin:8px 0;padding:7px 11px}" +
     "#inema-rios .ir-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin:0 0 14px}" +
     "#inema-rios h2{margin:0;color:var(--az);font-size:1.3em;line-height:1.15;letter-spacing:-.01em}" +
     "#inema-rios .ir-nav{margin:4px 0 0;font-size:.86em;display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--tx2)}#inema-rios .ir-nav a{color:var(--az)}" +
@@ -403,8 +405,10 @@
       "<div class='ir-top'><div><h2>Rios da Bahia — nível, chuva e vazão</h2>" +
       "</div>" +
       "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='ir-at' id='ir-at'></span>" + (INTERNO ? "<button type='button' class='ir-btn pri' id='ir-bexp'>Boletim diário (Word)</button><button type='button' class='ir-btn' id='ir-bmes'>Boletim mensal (Word)</button>" : "") + "</div></div>" +
+      "<section id='ir-perg' aria-label='Perguntas sobre os rios'></section>" +
       "<div class='ir-sits' id='ir-sits' role='group' aria-label='Situação dos rios (clique para filtrar)'></div>" +
       "<div class='ir-kpis' id='ir-kpis'></div>" +
+      "<div class='ir-exc' id='ir-exc' hidden></div>" +
       "<div class='ir-ctl'><input type='search' id='ir-q' placeholder='Buscar estação, rio, município ou código' aria-label='Buscar estação, rio, município ou código'>" +
       "<select id='ir-rpga' aria-label='Filtrar por RPGA ou sub-bacia'><option value=''>Todas as RPGA e sub-bacias</option><optgroup label='RPGA'>" + ops(rpgas) + "</optgroup>" +
       (CAMS.subbacias && CAMS.subbacias.f.length ? "<optgroup label='Sub-bacias'>" + CAMS.subbacias.f.map(function (f) { return "<option value='sb:" + esc(f.n) + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>" : "") +
@@ -481,8 +485,51 @@
     if (INTERNO) ligaModal();
     var q = new URLSearchParams(location.search).get("estacao");
     if (q && porCod(q)) abre(q);
+    montaPerguntas();
+    idxPerg().then(function (j) { EXC = j; faixaExc(); if (S.sel && excDe(S.sel)) abre(S.sel, true); }).catch(function () { /* robô ainda não gerou */ });
     // página "Previsão dos rios": <div id="inema-rios" data-modo="previsao"> abre já no modo Previsão
     if (new URLSearchParams(location.search).get("modo") === "previsao" || RAIZ.getAttribute("data-modo") === "previsao") { var bpv = RAIZ.querySelector("#ir-cor [data-c=prev]"); if (bpv) bpv.click(); }   // previsão hidrológica
+  }
+  // ------------------------------------------------------------------ perguntas em linguagem comum (comum/perguntas.js e fluvio/perguntas.js)
+  var IDXP = null;
+  function idxPerg() { return IDXP = IDXP || json(BASE + "perguntas.json").catch(function (e) { IDXP = null; throw e; }); }
+  // "Fora do comum": menor ou maior vazão (ou nível) em muitos anos, calculado pelo robô (fluvio/resume_perguntas.py); não vale para data passada
+  var EXC = null;
+  function excDe(c) { return !DATA && EXC && EXC.est[c] && EXC.est[c].exc || null; }
+  function excVal(x) { return x.k === "q" ? vaz(x.v) + " m³/s" : cm(x.v); }
+  function faixaExc() {
+    var el = RAIZ.querySelector("#ir-exc"), V = EST.filter(function (e) { return excDe(e.c) && excDe(e.c).k === "q"; }).sort(function (a, b) { var x = excDe(a.c), y = excDe(b.c); return y.g - x.g || y.a - x.a; });   // na faixa, só pela vazão, que não depende da régua
+    el.hidden = !V.length; if (!V.length) { el.innerHTML = ""; return; }
+    el.innerHTML = "<b>Fora do comum agora</b><ul>" + V.slice(0, 3).map(function (e) { var x = excDe(e.c); return "<li><button type='button' data-c='" + e.c + "'>" + esc(e.n) + (semAc(e.n) === semAc(e.rio) ? "" : ", " + esc(e.rio)) + "</button>: " + esc(x.t) + " (" + excVal(x) + ")</li>"; }).join("") + "</ul>" +
+      (V.length > 3 ? "<button type='button' data-todos='1'>Ver as " + V.length + " estações</button>" : "");
+    el.onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; if (b.dataset.c) { abre(b.dataset.c); RAIZ.querySelector("#ir-ficha").scrollIntoView({ behavior: "smooth", block: "start" }); } else if (window.__irPerg) window.__irPerg.pergunta("O que está fora do comum agora?", true); };
+  }
+  // histórico diário com os últimos 30 dias da telemetria completados pela média do dia
+  function histCheio(c) {
+    return Promise.all([hist(c), serie(c).catch(function () { return null; })]).then(function (r) {
+      var h = r[0], s = r[1]; if (!s || h.cheio) return h; h.cheio = true; h.vazao = h.vazao || {}; var t0 = ms(s.t0), a = {};
+      s.cota.forEach(function (v, i) { var d = new Date(t0 + i * 36e5 - 3 * 36e5).toISOString().slice(0, 10), x = a[d] = a[d] || [0, 0, 0, 0], q = (s.vazao || [])[i]; if (v != null) { x[0] += v; x[1]++; } if (q != null) { x[2] += q; x[3]++; } });
+      Object.keys(a).forEach(function (d) { var x = a[d]; if (h.diario[d] == null && x[1] >= 2) h.diario[d] = Math.round(10 * x[0] / x[1]) / 10; if (h.vazao[d] == null && x[3] >= 2) h.vazao[d] = Math.round(100 * x[2] / x[3]) / 100; });
+      return h;
+    });
+  }
+  function montaPerguntas() {
+    var el = RAIZ.querySelector("#ir-perg"), base = AQUI ? AQUI[1] : CDN + "@main/"; if (!el) return;
+    var clica = function (c) { var b = RAIZ.querySelector("#ir-cor [data-c=" + c + "]"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, rola = function (s) { RAIZ.querySelector(s).scrollIntoView({ behavior: "smooth", block: "start" }); };
+    carregaScript(base + "comum/perguntas.js").then(function () { return carregaScript(base + "fluvio/perguntas.js"); }).then(function () {
+      var C = window.INEMA_PERGUNTAS_RIOS({ el: el, INFO: INFO, REF: REF, SIT: SIT, EST: function () { return EST; }, idadeH: idadeH, sitValor: sitValor, idx: idxPerg, hist: histCheio, temPrev: function (c) { return !!PREV_COB[c]; },
+        baixa: function (nome, linhas) { baixa(csv(linhas), nome); },
+        abre: function (c) { if (S.cor === "prev") clica("sit"); abre(c); rola("#ir-ficha"); },
+        prev: function (c) { clica("prev"); if (c) abre(c); rola(c ? "#ir-ficha" : "#ir-map"); },
+        data: function (d) { if (S.cor === "prev") clica("sit"); mudaData(d); rola("#ir-map"); },
+        filtra: function (o) {
+          var $ = function (s) { return RAIZ.querySelector(s); }; S.sit = o.sit || ""; S.q = o.q || ""; $("#ir-q").value = $("#ir-q2").value = S.q;
+          $("#ir-rio").value = o.rio || ""; S.rio = $("#ir-rio").value; $("#ir-rpga").value = o.rpga || ""; S.rpga = $("#ir-rpga").value;
+          clica(o.cor || "sit"); situacoes(); atualiza(true); mascara(!!S.rpga); rola("#ir-map");
+        },
+        url: function (p) { try { var u = new URL(location.href); if (p) u.searchParams.set("pergunta", p); else u.searchParams.delete("pergunta"); history.replaceState(null, "", u); } catch (er) { /* ignora */ } } });
+      window.__irPerg = C; var q = new URLSearchParams(location.search).get("pergunta"); if (q) C.pergunta(q.slice(0, 200), false);
+    }).catch(function (e) { if (window.console) console.error(e); el.hidden = true; });
   }
   function seg(sel, chave, fn) {
     var bs = RAIZ.querySelectorAll(sel + " button");
@@ -524,7 +571,7 @@
     dti.value = d;
     RAIZ.querySelector("#ir-dta").hidden = d === h0;
     RAIZ.querySelector("#ir-dtp").disabled = d === h0;
-    var aplica = function () { selo(); situacoes(); kpis(); pinta(); legenda(); atualiza(); if (S.sel) abre(S.sel, true); };
+    var aplica = function () { selo(); situacoes(); kpis(); faixaExc(); pinta(); legenda(); atualiza(); if (S.sel) abre(S.sel, true); };
     if (d === h0) {   // volta para a leitura mais recente
       if (DATA) { EST.forEach(function (e) { if (e._v) { var v = e._v; Object.keys(e).forEach(function (k) { delete e[k]; }); Object.keys(v).forEach(function (k) { e[k] = v[k]; }); } }); DATA = null; aplica(); }
       return;
@@ -972,6 +1019,7 @@
       " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
       (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : e.sit === "emergencia" || e.sit === "semref" ? "" : "color:#1a1a1a") + "'>" + s.r + "</span>" +
+      (excDe(c) ? "<p class='ir-exf'><b>Fora do comum:</b> " + esc(excDe(c).t) + " (" + excVal(excDe(c)) + " na média de 24 h).</p>" : "") +
       (e.obs ? "<p class='ir-nota ir-obs'>" + esc(obsTxt(e)) + "</p>" : "") +
       "<span id='ir-prevs'></span>" +   // previsão hidrológica: selo das estações cobertas
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>" + (e.dth > 6 ? "desde a leitura anterior (" + e.dth + " h)" : "variação em 6 h") + "</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
