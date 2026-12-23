@@ -496,6 +496,10 @@ def clima():
             cnt[k] += w
         dom = max(cnt, key=lambda k: cnt[k]) if tot else None
         out["tend"] = {"mes": H.get("nome", "").split(" (")[0], "dom": dom, "pct": round(100 * cnt[dom] / tot) if dom else None}
+        # o robô da tendência testa se os acertos do modelo no estado passam do que a sorte daria; se não, o cartão não aponta cenário
+        campo = (((t.get("skill_nmme") or {}).get("campo") or {}).get("prate") or {}).get(H["id"])
+        if dom and campo and campo.get("ok") is False:
+            out["tend"].update({"dom": "s", "pct": 100, "sinal": False})
     except Exception as ex:
         ERROS["tendencia"] = "%s: %s" % (type(ex).__name__, ex)
     if not out:
