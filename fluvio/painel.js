@@ -55,7 +55,8 @@
     "#inema-rios .ir-seg button{border:0;background:none;padding:6px 12px;min-height:36px;font-size:.88em;color:var(--tx);white-space:nowrap;flex:1 1 auto}#inema-rios .ir-seg button+button{border-left:1px solid #c9d2db}" +
     "#inema-rios #ir-dias{display:flex;width:100%;max-width:420px}#inema-rios #ir-dias button{flex:1 1 0;padding:6px 4px;min-width:0}" +
     "#inema-rios .ir-dt{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}#inema-rios .ir-dt .ir-btn{padding:4px 0;min-width:38px;justify-content:center;font-size:1.1em}#inema-rios .ir-dt .ir-btn.ag{font-size:.9em;padding:4px 12px}#inema-rios .ir-dt input{min-width:0;width:150px}#inema-rios .ir-btn[hidden]{display:none}" +
-    "#inema-rios .ir-at.pas{background:#fff6dd;border-color:#e3c46b;color:#5c4400}#inema-rios .ir-at.pas i{background:#b8860b}" +
+    "#inema-rios .ir-at.pas{background:#fff6dd;border-color:#e3c46b;color:#5c4400}#inema-rios .ir-at.pas i{background:#b8860b}#inema-rios .ir-at.velho{background:#fdecea;border-color:#e0a49c;color:#7a1c12}#inema-rios .ir-at.velho i{background:#c0392b}" +
+    "#inema-rios .ir-obs{background:#fff6dd;border:1px solid #e3c46b;border-radius:10px;padding:6px 10px;color:#5c4400}" +
     "#inema-rios .ir-ck[hidden]{display:none}" +
     "@media (max-width:600px){#inema-rios #ir-cor{display:flex;width:100%}#inema-rios #ir-cor button{padding:6px 7px}#inema-rios .ir-dt{width:100%}#inema-rios .ir-dt input{flex:1 1 auto;width:auto}#inema-rios .ir-ctl .ir-lab{flex:0 0 100%;margin:2px 0 -4px}}" +
     "@media (max-width:600px){#inema-rios #ir-cor{flex-wrap:wrap}#inema-rios #ir-cor button{border-top:1px solid #c9d2db;margin-top:-1px}}" +   // previsão hidrológica: o 6º botão de "Cor no mapa" quebra a linha no celular
@@ -503,7 +504,10 @@
   function selo() {
     var at = RAIZ.querySelector("#ir-at");
     at.className = "ir-at" + (DATA ? " pas" : "");
-    at.innerHTML = DATA ? "<i></i>Situação em " + dBR(DATA) + " (média do dia)" : "<i></i>Última medição " + quando(INFO.ultima_medicao) + " · atualizado " + quando((INFO.gerado_em || "").slice(0, 16));
+    var hs = idadeH(INFO.ultima_medicao), parou = !DATA && hs > 3;   // o robô pode ter rodado agora e a ANA não ter leitura nova
+    at.className += parou ? " velho" : "";
+    at.innerHTML = DATA ? "<i></i>Situação em " + dBR(DATA) + " (média do dia)" : "<i></i>Última medição " + quando(INFO.ultima_medicao) +
+      (parou ? " · <b>a ANA não envia leituras novas há " + (hs < 48 ? Math.round(hs) + " h" : Math.floor(hs / 24) + " dias") + "</b>" : "");
     var bt = RAIZ.querySelector("#ir-cor [data-c=tend]"); if (bt) bt.textContent = DATA ? "Variação no dia" : "Tendência 6 h";
     // numa data passada só existe a variação do dia: esconde 24 e 48 h (e volta para ela se uma das duas estava escolhida)
     ["tend24", "tend48"].forEach(function (k) { var b = RAIZ.querySelector("#ir-cor [data-c=" + k + "]"); if (b) b.hidden = !!DATA; });
@@ -532,7 +536,7 @@
       EST.forEach(function (e) {
         if (!e._v) { e._v = {}; Object.keys(e).forEach(function (x) { if (x !== "_v") e._v[x] = e[x]; }); }
         var v = e._v, a = A[e.c], cota = a ? a.v[k] : null, ant = a ? (k ? a.v[k - 1] : (B[e.c] ? B[e.c].v[B[e.c].v.length - 1] : null)) : null;
-        ["vazao", "d6", "chuva24", "nchuva24", "max30", "min30", "pot", "pct", "ref", "anos_ref"].forEach(function (x) { e[x] = null; });
+        ["vazao", "d6", "m24", "chuva24", "nchuva24", "max30", "min30", "pot", "pct", "ref", "anos_ref"].forEach(function (x) { e[x] = null; });
         e.cota = cota == null ? null : cota; e.t = cota == null ? null : d + "T12:00";
         e.d24 = cota != null && ant != null ? Math.round((cota - ant) * 10) / 10 : null;
         e.tend = e.d24 == null ? null : e.d24 >= 5 ? "sobe" : e.d24 <= -5 ? "desce" : "estavel";
@@ -559,7 +563,7 @@
         return "<tr><td><i style='background:" + SIT[x[0]].c + "'></i>" + x[1] + "</td><td>" + x[2] + "</td></tr>";
       }).join("") + "</tbody></table>" +
       "<p><b>Potencial de cheia / de estiagem</b> (anel colorido no ponto): aviso antecipado para as estações com cotas de referência e leitura recente (até 6 h). <b>Cheia</b>: a estação está abaixo da cota de atenção (ou, se já em atenção, abaixo da de alerta) e, nas últimas 3 horas seguidas, está a até 25% da faixa normal (cota de atenção − cota de estiagem) subindo o bastante para cruzar em até 48 h, ou a até 5% da faixa e subindo, ou choveu ao menos 30 mm em 24 h (ou 50 mm em 48 h) com o nível a até 35% da faixa e sem descer. <b>Estiagem</b>: a estação está normal, a até 10% da faixa acima da cota de estiagem e descendo (tendência das medianas diárias dos últimos 8 dias de pelo menos 0,3 cm/dia), com cruzamento estimado em até 7 dias, por dois dias seguidos. A taxa usa a mediana das inclinações (Theil-Sen), que ignora picos isolados de leitura. No histórico 2010–2026, a regra de estiagem avisou 76% dos cruzamentos com antecedência mediana de 4 dias; a de cheia avisou 82% dos que não ocorreram de um dia para o outro (cheias súbitas de rios costeiros não dão aviso na escala diária). É um indicativo, não uma previsão.</p>" +
-      "<p><b>Tendência</b>: variação da cota nas últimas 6, 24 ou 48 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos); em 24 e 48 h, só para estações com leitura nas últimas 26 h. <b>Ocultar sem dado (48 h)</b> tira do mapa e da tabela as estações sem leitura nas últimas 48 horas. <b>Comparado ao histórico</b>: posição da cota (a mais recente, ou a média do dia escolhido) entre as cotas diárias do mesmo mês nos anos anteriores (até 30 anos, com pelo menos 5 anos de dado): muito abaixo é menor que 90% dos dias do mês no histórico; muito acima, maior que 90%. <b>Situação em</b>: escolha uma data dos últimos 12 meses para ver o mapa com a média diária da cota naquele dia; a variação passa a ser a do dia anterior para o dia escolhido.</p>" +
+      "<p><b>Tendência</b>: variação da cota nas últimas 6, 24 ou 48 horas (subindo: +5 cm ou mais; descendo: −5 cm ou menos); em 24 e 48 h, só para estações com leitura nas últimas 26 h. <b>Ocultar sem dado (48 h)</b> tira do mapa e da tabela as estações sem leitura nas últimas 48 horas. <b>Comparado ao histórico</b>: posição da média das últimas 24 horas (ou da média do dia escolhido) entre as cotas diárias do mesmo mês nos anos anteriores (até 30 anos, com pelo menos 5 anos de dado): muito abaixo é menor que 90% dos dias do mês no histórico; muito acima, maior que 90%. A situação e os avisos de cheia usam a leitura do momento, não a média." + (EST.some(function (e) { return e.obs; }) ? " <b>Usina, maré e leitura em verificação</b>: as estações logo abaixo de usinas, as que sentem a maré e as que têm leitura de padrão incomum trazem um aviso na ficha e não contam em “nível subindo” nem em “maior subida”; o nível e os avisos de cheia delas continuam aparecendo." : "") + " <b>Situação em</b>: escolha uma data dos últimos 12 meses para ver o mapa com a média diária da cota naquele dia; a variação passa a ser a do dia anterior para o dia escolhido.</p>" +
       "<p><b>Mapa</b>: no botão de camadas (canto superior direito) escolha o mapa de fundo (claro, satélite ou topográfico) e ligue RPGA, bacias, municípios e rios principais. Ao filtrar uma RPGA ou uma sub-bacia (no mesmo seletor), o mapa enquadra a área inteira e, com <b>Destacar a área</b> marcado, esmaece o restante do estado; no boletim, a sub-bacia filtrada aparece contornada no mapa. Os botões à esquerda centralizam o mapa na Bahia, na estação escolhida ou nas estações da lista.</p>" +
       (INTERNO ? "<p><b>Exportar</b>: marque as estações na tabela (ou na ficha) e gere o <b>boletim diário</b> em Word, com mapa, tabela por RPGA e gráficos de nível e chuva, ou baixe os dados em CSV (abre no Excel). O <b>boletim mensal</b> monta o esqueleto do boletim do mês (tabelas de mínimas e máximas, mapas e gráficos por RPGA), com campos em amarelo para completar." : "<p><b>Baixar dados</b>: marque as estações na tabela (ou na ficha) e baixe os dados em CSV (abre no Excel).") + " O botão ⤓ no mapa baixa a imagem da vista atual. As marcações ficam guardadas neste navegador.</p></details>";
   }
@@ -579,14 +583,22 @@
   }
   function kpis() {
     var rec = EST.filter(function (e) { return idadeH(e.t) <= 6; });
-    var sobe = rec.filter(function (e) { return e.tend === "sobe"; });
-    var mx = rec.filter(function (e) { return e.d24 != null; }).sort(function (a, b) { return b.d24 - a.d24; })[0];
+    // usina, maré e leitura em verificação (e.obs, gravado pelo robô) ficam fora do destaque: sobem e descem sem ser cheia
+    var sobeT = rec.filter(function (e) { return e.tend === "sobe"; }), sobe = sobeT.filter(function (e) { return !e.obs; }), fora = sobeT.length - sobe.length;
+    var mx = rec.filter(function (e) { return e.d24 != null && !e.obs; }).sort(function (a, b) { return b.d24 - a.d24; })[0];
     var comRef = EST.filter(function (e) { return REF[e.c]; }).length;
     RAIZ.querySelector("#ir-kpis").innerHTML =
       "<span><b>" + EST.length + "</b> estações · <b>" + rec.length + "</b> " + (DATA ? "com média diária em " + dBR(DATA) : "com medição nas últimas 6 h") + "</span>" +
-      "<span><b style='color:#1f6fb2'>" + sobe.length + "</b> " + (DATA ? "subiram no dia" : "com o nível subindo") + "</span>" +
-      (mx ? "<span>maior subida " + (DATA ? "no dia" : "em 24 h") + ": <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
+      "<span><b style='color:#1f6fb2'>" + sobe.length + "</b> " + (DATA ? "subiram no dia" : "com o nível subindo") + (fora ? " <small title='Estações abaixo de usinas, com influência da maré ou com leitura em verificação'>(mais " + fora + " por usina, maré ou em verificação)</small>" : "") + "</span>" +
+      (mx && mx.d24 > 0 ? "<span>maior subida " + (DATA ? "no dia" : "em 24 h") + ": <b>" + sinal(mx.d24) + " cm</b> em " + esc(mx.n) + "</span>" : "") +
       "<span><b>" + comRef + "</b> com cotas de referência</span>";
+  }
+  // ressalva da estação: usina, maré ou leitura em verificação
+  var OBSN = { usina: "Nível controlado por usina", mare: "Influência da maré", verif: "Leitura em verificação" };
+  function obsTxt(e) {
+    if (!e.obs) return "";
+    if (e.obs.k !== "verif") return OBSN[e.obs.k] + ": sobe e desce " + (e.obs.k === "mare" ? "todos os dias" : "com a operação") + ", sem que seja cheia do rio.";
+    return "Leitura em verificação: " + e.obs.m + ". Pode ser problema no sensor ou na régua; confirme com a operadora antes de usar" + (e.sit === "atencao" || e.sit === "alerta" || e.sit === "emergencia" ? " este aviso de cheia" : "") + ".";
   }
   // tipo de estação (gravado pelo robô; para dados antigos, deduzido do nome como no robô)
   var TIPOS = { rio: "Rio", montante: "Rio a montante de açude/barragem", jusante: "Rio a jusante de açude/barragem", reservatorio: "Nível de açude/reservatório" };
@@ -682,7 +694,7 @@
       var m = L.circleMarker([e.la, e.lo], estilo(e)).addTo(mapa);
       m.bindTooltip(function () {
         return "<b>" + esc(e.n) + "</b> <span style='color:#52606d'>(" + e.c + ")</span><br>" + esc(e.rio || "") + (e.mun ? " · " + esc(e.mun) : "") +
-          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm" + (S.cor === "tend48" && !DATA ? " &middot; 48 h: " + sinal(e.d48) + " cm" : "") + "<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + (e.pot ? "<br><b style='color:" + POTC[e.pot.tipo][0] + "'>" + POTC[e.pot.tipo][2] + " " + esc(potTxt(e)) + "</b>" : "") + (S.cor === "prev" && PREV ? PREV.dica(e) : "") /* previsão hidrológica */ + "<br>" + quando(e.t);
+          "<br>Cota <b>" + cm(e.cota) + "</b> · 24 h: " + sinal(e.d24) + " cm" + (S.cor === "tend48" && !DATA ? " &middot; 48 h: " + sinal(e.d48) + " cm" : "") + (S.cor === "hist" && !DATA && e.m24 != null ? "<br>Média de 24 h: " + cm(e.m24) : "") + (e.obs ? "<br><i>" + OBSN[e.obs.k] + "</i>" : "") + "<br><span style='color:" + (e.sit === "semdado" ? "#3e4a56'>○" : SIT[e.sit].c + "'>●") + "</span> " + SIT[e.sit].r + (e.pot ? "<br><b style='color:" + POTC[e.pot.tipo][0] + "'>" + POTC[e.pot.tipo][2] + " " + esc(potTxt(e)) + "</b>" : "") + (S.cor === "prev" && PREV ? PREV.dica(e) : "") /* previsão hidrológica */ + "<br>" + quando(e.t);
       });
       m.on("click", function () { abre(e.c); });
       m.on("mouseover", function () { abreLeque(e); });
@@ -959,6 +971,7 @@
       " · " + TIPOS[tipoDe(e)].toLowerCase().replace(/^rio$/, "estação de rio") + (e.rede ? " (rede " + esc(NREDE[e.rede] || e.rede) + ")" : "") +
       (e.cota > 5000 ? "<br>Cota informada pela ANA como altitude da água: " + nb(e.cota / 100, 2) + " m" : "") + (e.op ? " · operadora " + esc(e.op) : "") + (e.area ? " · área de drenagem " + nb(e.area, 0) + " km²" : "") + (e.rpga ? "<br>" + esc(e.rpga) : "") + ((e.sbs || []).length ? " · " + esc(e.sbs.join(", ")) : "") + "</div>" +
       "<span class='ir-badge' style='--c:" + s.c + ";" + (e.sit === "semdado" ? "color:#17212b;border:1px solid #8a96a3" : e.sit === "emergencia" || e.sit === "semref" ? "" : "color:#1a1a1a") + "'>" + s.r + "</span>" +
+      (e.obs ? "<p class='ir-nota ir-obs'>" + esc(obsTxt(e)) + "</p>" : "") +
       "<span id='ir-prevs'></span>" +   // previsão hidrológica: selo das estações cobertas
       "<div class='ir-num'><div><b>" + cm(e.cota) + "</b><span>cota em " + quando(e.t) + "</span></div><div><b>" + sinal(e.d6) + " cm</b><span>" + (e.dth > 6 ? "desde a leitura anterior (" + e.dth + " h)" : "variação em 6 h") + "</span></div><div><b>" + sinal(e.d24) + " cm</b><span>variação em 24 h</span></div>" +
       "<div><b>" + (e.chuva24 != null ? nb(e.chuva24, 1) + " mm" : "–") + "</b><span>chuva em 24 h</span></div><div><b>" + (e.vazao != null ? vaz(e.vazao) + " m³/s" : "–") + "</b><span>vazão</span></div><div><b>" + cm(e.max30) + "</b><span>máxima em 30 dias</span></div></div>" +
@@ -1773,7 +1786,7 @@
       if (resumeSeca) dest.push([SIMB.seca + ES + secas.length + " estações abaixo da cota de estiagem", "; as mais distantes da cota: " + secas.slice(0, 3).map(function (x, i) { return nomeR(x) + ", " + nb(-x.pc.est.d, 0) + " cm" + (i ? "" : " abaixo"); }).join("; ") + "."]);
       R.filter(function (x) { return x.pot; }).forEach(function (x) { dest.push([POTC[x.pot.tipo][2] + ES + POTC[x.pot.tipo][1] + " – " + nomeR(x) + ": ", x.pot.motivo + (x.pot.horas != null ? " (\u2248 " + x.pot.horas + " h para cruzar a cota)" : "") + "."]); });
       if (!dest.length) dest.push(["", "Nenhuma estação deste boletim está acima da cota de atenção, abaixo da cota de estiagem ou com potencial de cheia ou de estiagem."]);
-      var sub = R.filter(function (x) { return x.d24 != null && !x.velho; }).sort(function (a, b) { return b.d24 - a.d24; })[0];
+      var sub = R.filter(function (x) { return x.d24 != null && !x.velho && !x.e.obs; }).sort(function (a, b) { return b.d24 - a.d24; })[0];
       if (sub && sub.d24 >= 5) dest.push(["Maior subida em 24 h: ", nomeR(sub) + ", " + sinal(sub.d24) + " cm."]);
       var chx = R.filter(function (x) { return x.rs.ch24 != null; }).sort(function (a, b) { return b.rs.ch24 - a.rs.ch24; })[0];
       dest.push(["Maior chuva em 24 h: ", chx && chx.rs.ch24 > 0 ? chx.e.n + ", " + nb(chx.rs.ch24, 1) + " mm." : "sem chuva registrada nas estações deste boletim."]);

@@ -20,6 +20,7 @@ import argparse, calendar, datetime as dt, glob, gzip, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ana import ANA, log
 import historico as hz
+import sinais
 
 FUSO = dt.timezone(dt.timedelta(hours=-3))
 DIAS = 30                    # dias guardados na série horária
@@ -407,13 +408,15 @@ def resumo(serie):
     tend = None
     if d6 is not None:
         tend = "sobe" if d6 >= 5 else "desce" if d6 <= -5 else "estavel"
+    ult24 = [cota[k] for k in idx if k > u - 24]           # média das últimas 24 h até a última leitura: é ela que se compara
+    m24 = round(sum(ult24) / len(ult24), 1)                # ao histórico, que é de médias diárias (a leitura do momento oscila)
     vz = serie["vazao"][u]
     jan = [v for v in serie["chuva"][max(0, u - 23):u + 1] if v is not None]
     ch24 = round(sum(jan), 1) if jan else None          # sem nenhum dado de chuva: nulo, não zero
     th = (t0 + dt.timedelta(hours=u)).strftime("%Y-%m-%dT%H:%M")
     tu = serie.get("tu")
     t = tu if tu and tu[:13] == th[:13] else th        # hora exata da última leitura, quando disponível
-    return {"t": t, "cota": cota[u], "vazao": vz,
+    return {"t": t, "cota": cota[u], "m24": m24, "vazao": vz,
             "d6": d6, "dth": dth, "d24": d24, "d48": d48, "tend": tend, "max30": max(vals), "min30": min(vals), "chuva24": ch24,
             "nchuva24": len(jan)}
 
@@ -895,6 +898,13 @@ def main():
     except Exception as ex:  # noqa - não impede o resumo
         log(f"situação por data: falhou ({ex})")
 
+    # marcas de usina, maré e leitura em verificação (sinais.py)
+    MARCAS = carrega(os.path.join(os.path.dirname(os.path.abspath(__file__)), "marcas_estacoes.json"), {})
+    por_rio = {}
+    for e in EST:
+        if e.get("rio"):
+            por_rio.setdefault(e["rio"], []).append((dict(e, tipo=tipo_estacao(e.get("n"))), series.get(e["c"])))
+
     # resumo
     linhas, ultimo, n_extra = [], None, 0
     for e in EST:
@@ -911,10 +921,17 @@ def main():
             r["rede"] = rede
         if s:
             r.update(resumo(s))
+        if MARCAS.get("ativo"):
+            try:
+                obs = sinais.marca(r, s, [x for x in por_rio.get(r.get("rio"), []) if x[0]["c"] != r["c"]], MARCAS)
+                if obs:
+                    r["obs"] = obs
+            except Exception as ex:  # noqa - a marca é só informativa
+                log(f"marcas {e['c']}: falhou ({ex})")
         h = carrega(os.path.join(P, "hist", e["c"] + ".json"), {})
         pm = (h.get("pct") or {}).get(str(agora.month))
         if pm and r.get("cota") is not None and not hz.outra_regua(os.path.join(P, "hist", e["c"] + ".json"), r["cota"]):
-            r["ref"] = pm[:5]; r["anos_ref"] = pm[5]; r["pct"] = percentil_de(r["cota"], pm)
+            r["ref"] = pm[:5]; r["anos_ref"] = pm[5]; r["pct"] = percentil_de(r["m24"], pm)   # média de 24 h x médias diárias
         if r.get("t") and (ultimo is None or r["t"] > ultimo):
             ultimo = r["t"]
         linhas.append(r)

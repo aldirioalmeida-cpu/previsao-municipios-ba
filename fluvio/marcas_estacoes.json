@@ -1,0 +1,22 @@
+{
+ "_leia": "Marcas das estações no painel Rios (ver sinais.py). k: usina | mare | verif | ok (ok = nunca marcar). ativo=false: o robô não grava nenhuma marca.",
+ "ativo": false,
+ "estacoes": {
+  "48020000": {
+   "k": "usina",
+   "n": "Juazeiro (abaixo de Sobradinho)"
+  },
+  "48570000": {
+   "k": "usina",
+   "n": "Uhe Luiz Gonzaga Montante 4, em Juazeiro (abaixo de Sobradinho)"
+  },
+  "52680010": {
+   "k": "usina",
+   "n": "Uhe Funil Montante 2, em Itagibá (entre as usinas Pedra e Funil)"
+  },
+  "51890000": {
+   "k": "mare",
+   "n": "Nilo Peçanha"
+  }
+ }
+}
