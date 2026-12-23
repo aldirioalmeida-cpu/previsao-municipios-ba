@@ -307,9 +307,10 @@
   function monta() {
     var val0 = R.calibracao && R.calibracao.validacao && R.calibracao.validacao.bahia;
     var h = "<div class='ir-topo'><div><h2 class='ir-tit' id='ir-titulo'>Risco de incêndio em vegetação</h2><p class='ir-sub' id='ir-sub'></p></div>" +
-      (val0 && ok(val0.auc_modelo) ? "<span class='ir-selo' title='Área sob a curva ROC em anos não usados na calibração'>Calibrado com os focos do INPE desde 2003 · acerto (AUC) " + n2(val0.auc_modelo) + "</span>" : "") + "</div>";
+      (val0 && ok(val0.auc_modelo) ? "<span class='ir-selo'>Calibrado com os focos do INPE desde 2003</span>" : "") + "</div>";
     h += "<div id='ir-avisos'></div>";
     h += "<div class='ir-aviso' role='note'><b>São duas medidas diferentes.</b> A <b>chance de foco</b> diz se o satélite deve detectar fogo no município naquele dia. O <b>perigo pelo tempo</b> diz se calor, ar seco, vento e falta de chuva favorecem o fogo. A chance pode ser baixa com perigo extremo. Nenhuma das duas autoriza queima.</div>";
+    h += acertoTxt("<p class='ir-sub' style='margin:0 0 12px;max-width:72em'>", "</p>");
     h += "<div class='ir-dias' id='ir-dias' role='group' aria-label='Escolha o dia'></div>";
     h += "<div class='ir-kpis' id='ir-kpis' aria-live='polite'></div>";
     h += "<div class='ir-ctl' id='ir-ctl'>" +
@@ -340,6 +341,12 @@
     liga(); render();
   }
 
+  // quanto o índice acerta, em linguagem simples (texto aprovado em 23/12/2026 no lugar do selo "acerto (AUC) 0,88")
+  function acertoTxt(a, b) {
+    var v = R.calibracao && R.calibracao.validacao && R.calibracao.validacao.bahia; if (!v || !ok(v.auc_modelo) || !ok(v.auc_linha_base)) return "";
+    return a + "<b>Quanto o índice acerta?</b> Comparando um dia com foco e um dia sem foco, o índice dá nota maior ao dia com foco em " + n0(100 * v.auc_modelo) + " de cada 100 vezes. Só o histórico do lugar e do mês já acertaria " + n0(100 * v.auc_linha_base) +
+      "; o tempo (chuva, calor, umidade e vento) acrescenta o resto. Serve para comparar lugares e dias, não para dizer se vai haver fogo." + b;
+  }
   function validacao() {
     var cal = R.calibracao, v = cal && cal.validacao;
     if (!v || !v.bahia) return "<p>Validação indisponível.</p>";
