@@ -5,10 +5,13 @@ Fonte: Open-Meteo (melhor modelo disponível para cada variável), fuso America/
   - Evapotranspiração de referência (ET0 FAO-56) diária, mm
   - Chuva diária prevista, mm  ->  balanço hídrico = chuva - ET0
   - Umidade do solo 0-7 cm e 7-28 cm (m³/m³), média do dia
-  - Condições para manejo (pulverização/aplicação), a partir dos dados horários das 6h às 18h:
-      hora boa = sem chuva (< 0,1 mm), vento 3-10 km/h, umidade >= 55% e temperatura <= 30 °C
+  - Pulverização, hora a hora nas 24 h do dia:
+      hora boa = sem chuva na hora (< 0,1 mm) nem nas 4 seguintes (< 0,5 mm no total), vento a 2 m de 3 a 10 km/h,
+      umidade >= 55%, temperatura <= 30 °C e sem inversão térmica (ar a 80 m mais quente que a 2 m em 0,5 °C ou mais)
       0 Favorável (>= 4 h boas) | 1 Razoável (2-3 h) | 2 Desfavorável (1 h) | 3 Crítico (nenhuma)
-      e a maior janela contínua de horas boas (ex.: "06h–10h").
+      e a maior janela contínua de horas boas (ex.: "03h–07h"). "pv": uma letra por hora com o motivo.
+  - Calor no rebanho: índice de temperatura e umidade, ITU = (1,8 T + 32) - (0,55 - 0,0055 UR)(1,8 T - 26)
+      classes: 0 conforto (< 75) | 1 alerta (75-78) | 2 perigo (79-83) | 3 emergência (>= 84)
 Só biblioteca padrão do Python.
 """
 import csv, json, os, sys, time, urllib.parse, urllib.request
@@ -126,7 +129,7 @@ def dias_secos(muns, seco, seco_ate, hoje):
     return out, ontem.isoformat()
 
 
-HORARIAS = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation", "soil_moisture_0_to_7cm", "soil_moisture_7_to_28cm"]
+HORARIAS = ["temperature_2m", "temperature_80m", "relative_humidity_2m", "wind_speed_10m", "precipitation", "soil_moisture_0_to_7cm", "soil_moisture_7_to_28cm"]
 
 
 def baixar(lote, tentativas=4):
@@ -152,32 +155,59 @@ def r1(v):
     return None if v is None else round(v, 1)
 
 
-def manejo(h, k):
-    """Classe de manejo e janela do dia k a partir dos dados horários."""
-    boas = []
-    for x in range(6, 19):
-        i = k * 24 + x
-        try:
-            t, ur, v, ch = h["temperature_2m"][i], h["relative_humidity_2m"][i], h["wind_speed_10m"][i], h["precipitation"][i]
-        except (IndexError, KeyError):
-            return None, 0, None
-        if None in (t, ur, v, ch):
-            return None, 0, None
-        boas.append(ch < 0.1 and 3 <= v <= 10 and ur >= 55 and t <= 30)
-    n = sum(boas)
-    classe = 0 if n >= 4 else 1 if n >= 2 else 2 if n == 1 else 3
-    melhor, ini, atual, ini_at = 0, None, 0, None
-    for j, ok in enumerate(boas):
-        if ok:
-            if atual == 0:
-                ini_at = j
-            atual += 1
-            if atual > melhor:
-                melhor, ini = atual, ini_at
+V2 = 0.748   # vento a 2 m = 0,748 x vento a 10 m (FAO-56, eq. 47)
+
+
+def pulveriza(h):
+    """Uma letra por hora: "." boa | "c" chuva na hora ou nas 4 seguintes | "i" inversão térmica | "v" vento forte | "f" vento fraco
+    | "s" ar seco ou quente | "-" sem dado. Quando há mais de um motivo, vale o primeiro desta ordem."""
+    T, U, V, P = h["temperature_2m"], h["relative_humidity_2m"], h["wind_speed_10m"], h["precipitation"]
+    A = h.get("temperature_80m") or [None] * len(T)
+    out = []
+    for i in range(len(T)):
+        if None in (T[i], U[i], V[i], P[i]):
+            out.append("-"); continue
+        v = V[i] * V2
+        noite = i % 24 >= 18 or i % 24 < 6
+        if P[i] >= 0.1 or sum(x or 0 for x in P[i + 1:i + 5]) >= 0.5:
+            c = "c"
+        elif (A[i] - T[i] >= 0.5) if A[i] is not None else noite:   # sem a temperatura a 80 m, a noite não conta como hora boa
+            c = "i"
+        elif v > 10:
+            c = "v"
+        elif v < 3:
+            c = "f"
+        elif U[i] < 55 or T[i] > 30:
+            c = "s"
         else:
-            atual = 0
-    janela = f"{6 + ini:02d}h–{6 + ini + melhor:02d}h" if melhor else None
-    return classe, n, janela
+            c = "."
+        out.append(c)
+    return "".join(out)
+
+
+def manejo(cod):
+    """Classe, número de horas boas e maior janela contínua das 24 h de um dia (cod = as letras do dia)."""
+    if len(cod) < 24 or cod.count("-") > 3:
+        return None, 0, None
+    n = cod.count(".")
+    classe = 0 if n >= 4 else 1 if n >= 2 else 2 if n == 1 else 3
+    melhor, ini, atual = 0, None, 0
+    for j, c in enumerate(cod):
+        atual = atual + 1 if c == "." else 0
+        if atual > melhor:
+            melhor, ini = atual, j - atual + 1
+    return classe, n, f"{ini:02d}h–{ini + melhor:02d}h" if melhor else None
+
+
+def itu(h):
+    """Índice de temperatura e umidade de cada hora."""
+    return [None if t is None or u is None else (1.8 * t + 32) - (0.55 - 0.0055 * u) * (1.8 * t - 26)
+            for t, u in zip(h["temperature_2m"], h["relative_humidity_2m"])]
+
+
+def classe_itu(x):
+    x = round(x)
+    return 0 if x < 75 else 1 if x < 79 else 2 if x < 84 else 3
 
 
 def media(lst):
@@ -207,13 +237,22 @@ def main():
                 m["seco"] = seco[k_n]
             if k_n in seco_o:
                 m["seco_o"], m["seco_f"] = seco_o[k_n]
+            pv, tu = pulveriza(h), itu(h)
+            m["pv"] = pv
+            m["ic"] = "".join("-" if x is None else str(classe_itu(x)) for x in tu)
+            m["it"], m["ih"], m["ia"] = [], [], []         # ITU máximo, horas em perigo ou emergência, horas de alívio (ITU até 72)
             for k in range(len(d["time"])):
+                q = [x for x in tu[k * 24:(k + 1) * 24] if x is not None]
+                bom = len(q) >= 21
+                m["it"].append(round(max(q)) if bom else None)
+                m["ih"].append(sum(round(x) >= 79 for x in q) if bom else None)
+                m["ia"].append(sum(round(x) <= 72 for x in q) if bom else None)
                 et0, ch = d["et0_fao_evapotranspiration"][k], d["precipitation_sum"][k]
                 m["et0"].append(r1(et0)); m["chuva"].append(r1(max(0.0, ch)) if ch is not None else None)
                 m["bal"].append(r1(ch - et0) if ch is not None and et0 is not None else None)
                 m["sm1"].append(media(h["soil_moisture_0_to_7cm"][k * 24:(k + 1) * 24]))
                 m["sm2"].append(media(h["soil_moisture_7_to_28cm"][k * 24:(k + 1) * 24]))
-                c, n, jan = manejo(h, k)
+                c, n, jan = manejo(pv[k * 24:(k + 1) * 24])
                 m["man"].append(c); m["horas"].append(n); m["jan"].append(jan)
             saida[nome] = m
         time.sleep(20)
@@ -221,7 +260,8 @@ def main():
         raise SystemExit(f"incompleto: {len(saida)} de {len(muns)}")
     doc = {"gerado_em": datetime.now(FUSO).isoformat(timespec="minutes"), "datas": datas,
            "fonte": "Open-Meteo (melhor modelo disponível), na sede de cada município",
-           "regra_manejo": "Hora boa (6h–18h): sem chuva, vento de 3 a 10 km/h, umidade ≥ 55% e temperatura ≤ 30 °C. "
+           "regra_manejo": "Hora boa (24 h): sem chuva na hora nem nas 4 seguintes, vento a 2 m de 3 a 10 km/h, umidade ≥ 55%, "
+                           "temperatura ≤ 30 °C e sem inversão térmica. "
                            "Favorável: 4 h ou mais; Razoável: 2–3 h; Desfavorável: 1 h; Crítico: nenhuma.",
            "seco_ate": seco_ate, "obs_ate": obs_ate,
            "municipios": saida}
