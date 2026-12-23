@@ -210,6 +210,19 @@ def focos():
     ref = ler("focos", "ref.json")
     d0ref = datetime.date.fromisoformat(ref["d0"])
     munn = meta["municipios"]
+    # O satélite de referência passa uma vez à tarde e o INPE publica horas depois. Entre a hora da passagem de ontem e a chegada da
+    # de hoje, as "últimas 24 h" ficavam vazias e o cartão mostrava 0 focos. Por isso, se a última passagem com foco tem até 36 h, a conta é
+    # a do dia dela (UTC; a passagem é sempre entre 17h e 20h UTC) contra a do dia anterior. Mais que isso, não houve foco mesmo.
+    ult_ref = None
+    for arr in pts:
+        for p in arr:
+            d = d0ref + datetime.timedelta(days=p[2])
+            t = datetime.datetime(d.year, d.month, d.day, p[3] // 100, p[3] % 100)
+            if t <= t1 and (ult_ref is None or t > ult_ref):
+                ult_ref = t
+    if ult_ref and t1 - ult_ref <= datetime.timedelta(hours=36):
+        t1 = ult_ref.replace(hour=23, minute=59)
+        g = ult_ref.replace(tzinfo=datetime.timezone.utc)
     janelas = [(t1 - datetime.timedelta(hours=24), t1), (t1 - datetime.timedelta(hours=48), t1 - datetime.timedelta(hours=24))]
     cont = [0, 0]
     por = {}
