@@ -66,6 +66,66 @@ def climatologia():
     except Exception as e:  # noqa
         print("  sem chuva diária observada:", e, file=sys.stderr)
     return nm, seco, ate
+
+
+def dias_secos(muns, seco, seco_ate, hoje):
+    """Dias seguidos sem chuva (< 1 mm) até ontem, contados de trás para a frente. O CHIRPS atrasa cerca de uma semana: os dias
+    entre o último dele e ontem vêm da mediana das estações do município (rede do INEMA/SEIA e parceiros, ramo estacoes-dados)
+    e, onde não há estação com dado no dia, da análise do Open-Meteo. Devolve {município: (dias, "e" ou "m")} e a data final."""
+    ontem = hoje - timedelta(days=1)
+    if not seco_ate:
+        return {}, None
+    ini = datetime.strptime(seco_ate, "%Y-%m-%d").date() + timedelta(days=1)
+    dias = [ini + timedelta(days=k) for k in range((ontem - ini).days + 1)]
+    if len(dias) > 20:
+        print("  dias secos: CHIRPS parado há mais de 20 dias; sem a contagem até ontem", file=sys.stderr)
+        return {}, None
+    est = {}                                     # {município: {dia: [mm, ...]}}
+    raw = "https://raw.githubusercontent.com/%s/estacoes-dados/estacoes/" % os.environ.get("GITHUB_REPOSITORY", "aldirioalmeida-cpu/previsao-municipios-ba")
+
+    def pega(url):
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "inema-agro/1.0 (github actions)"}), timeout=120) as r:
+            return json.load(r)
+    try:
+        cad = {e["c"]: normaliza(e.get("mun")) for e in pega(raw + "estacoes.json")}
+        for ano in sorted({d.year for d in dias}):
+            for c, v in pega(raw + f"diario/{ano}.json")["est"].items():
+                for d in dias:
+                    j = d.timetuple().tm_yday - 1
+                    if d.year == ano and c in cad and j < len(v) and v[j] is not None:
+                        est.setdefault(cad[c], {}).setdefault(d, []).append(v[j])
+    except Exception as e:  # noqa
+        print("  dias secos: sem as estações:", e, file=sys.stderr)
+    mod = {}                                     # {município: {dia: mm}} do modelo
+    try:
+        for i in range(0, len(muns) if dias else 0, LOTE):
+            lote = muns[i:i + LOTE]
+            q = {"latitude": ",".join(f"{m[1]:.4f}" for m in lote), "longitude": ",".join(f"{m[2]:.4f}" for m in lote),
+                 "daily": "precipitation_sum", "timezone": "America/Bahia", "past_days": len(dias) + 1, "forecast_days": 1}
+            r = pega(URL + "?" + urllib.parse.urlencode(q))
+            for (nome, _la, _lo), x in zip(lote, r if isinstance(r, list) else [r]):
+                mod[normaliza(nome)] = {datetime.strptime(t, "%Y-%m-%d").date(): v for t, v in zip(x["daily"]["time"], x["daily"]["precipitation_sum"])}
+            time.sleep(5)
+    except Exception as e:  # noqa
+        print("  dias secos: sem o modelo:", e, file=sys.stderr)
+    out = {}
+    for nome, _la, _lo in muns:
+        k = normaliza(nome); n = ne = 0; seca = True
+        for d in reversed(dias):
+            xs = sorted((est.get(k) or {}).get(d) or [])
+            v = (xs[len(xs) // 2] + xs[(len(xs) - 1) // 2]) / 2 if xs else (mod.get(k) or {}).get(d)
+            if v is None:
+                n = None; break                  # dia sem nenhuma fonte: não inventa a sequência
+            if v >= 1:
+                seca = False; break
+            n += 1; ne += bool(xs)
+        if n is None or (seca and k not in seco):
+            continue
+        out[k] = (n + (seco[k] if seca else 0), "e" if ne * 2 >= max(1, len(dias)) else "m")
+    print(f"  dias secos até {ontem}: {len(out)} municípios, {sum(1 for x in out.values() if x[1] == 'e')} com estações")
+    return out, ontem.isoformat()
+
+
 HORARIAS = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation", "soil_moisture_0_to_7cm", "soil_moisture_7_to_28cm"]
 
 
@@ -130,6 +190,7 @@ def main():
         muns = [(r["nome"], float(r["latitude"]), float(r["longitude"])) for r in csv.DictReader(f)]
     saida, datas = {}, None
     nm, seco, seco_ate = climatologia()
+    seco_o, obs_ate = dias_secos(muns, seco, seco_ate, datetime.now(FUSO).date())
     for i in range(0, len(muns), LOTE):
         lote = muns[i:i + LOTE]
         print(f"Baixando {i + 1}-{i + len(lote)}...", flush=True)
@@ -144,6 +205,8 @@ def main():
                 m["nm"] = nm[k_n]
             if k_n in seco:
                 m["seco"] = seco[k_n]
+            if k_n in seco_o:
+                m["seco_o"], m["seco_f"] = seco_o[k_n]
             for k in range(len(d["time"])):
                 et0, ch = d["et0_fao_evapotranspiration"][k], d["precipitation_sum"][k]
                 m["et0"].append(r1(et0)); m["chuva"].append(r1(max(0.0, ch)) if ch is not None else None)
@@ -160,7 +223,7 @@ def main():
            "fonte": "Open-Meteo (melhor modelo disponível), na sede de cada município",
            "regra_manejo": "Hora boa (6h–18h): sem chuva, vento de 3 a 10 km/h, umidade ≥ 55% e temperatura ≤ 30 °C. "
                            "Favorável: 4 h ou mais; Razoável: 2–3 h; Desfavorável: 1 h; Crítico: nenhuma.",
-           "seco_ate": seco_ate,
+           "seco_ate": seco_ate, "obs_ate": obs_ate,
            "municipios": saida}
     destino = os.path.join(PASTA, "agro.json")
     with open(destino + ".tmp", "w", encoding="utf-8") as f:
