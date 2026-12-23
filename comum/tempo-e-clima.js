@@ -501,14 +501,14 @@
         : "Sem El Niño nem La Niña no momento.";
       var regua = "";
       if (EI) {
-        var v = Math.max(-3, Math.min(3, EI.v)), pos = (v + 3) / 6 * 100, sv = (EI.v > 0 ? "+" : "") + nb(EI.v, 1) + " °C";
+        var v = Math.max(-3, Math.min(3, EI.v)), pos = (v + 3) / 6 * 100, sv = (EI.v > 0 ? "+" : "") + nb(EI.v, 2) + " °C";
         // 12 trechos de 0,5 °C de −3 a +3: muito forte (|x| ≥ 2), forte, moderado, fraco e neutro (−0,5 a +0,5, os dois do meio)
         var cores = ["#2166ac", "#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#e0e0e0", "#e0e0e0", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#b2182b"];
         var segs = ""; for (var j = 0; j < 12; j++) segs += "<i style='width:" + (100 / 12).toFixed(3) + "%;background:" + cores[j] + "'></i>";
         regua = "<span class='tc-enos' role='img' aria-label='Índice " + EI.nome + " " + sv + ": de La Niña (azul, à esquerda) a El Niño (vermelho, à direita)'>" +
           "<span class='tc-barra tc-enos-b'>" + segs + "</span><b class='tc-enos-m' style='left:" + pos.toFixed(1) + "%'></b>" +
           "<span class='tc-enos-l' aria-hidden='true'><span>La Niña</span><span>Neutro</span><span>El Niño</span></span></span>" +
-          "Índice " + EI.nome + " (temperatura do Pacífico equatorial em relação à média): " + sv + " em " + esc(EI.per) + ". ";
+          "Índice " + EI.nome + (EI.nome === "RONI" ? ", que já desconta o aquecimento geral dos oceanos" : "") + ": " + sv + " em " + esc(EI.per) + ". ";
       }
       return "<a class='tc-ind' href='" + RAIZ + "/oceanos-el-nino'><span class='r'>Oceano Pacífico · El Niño / La Niña</span><span class='v' style='color:" + cor + "'>" + esc(val) + "</span>" +
         "<span class='d'>" + regua + esc(det) + "</span></a>";
