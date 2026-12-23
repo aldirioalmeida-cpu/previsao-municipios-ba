@@ -1010,7 +1010,7 @@
         var diario = d.s.ph === 24;
         if (d.h) {
           var ks = Object.keys(d.h.diario || {}).sort(), inf = RAIZ.querySelector("#ir-pinfo");
-          if (ks.length) { RAIZ.querySelector("#ir-de").min = ks[0]; inf.textContent = "Histórico diário desde " + ks[0].split("-").reverse().join("/") + "."; }
+          if (ks.length) { RAIZ.querySelector("#ir-de").min = ks[0]; inf.textContent = "Histórico diário desde " + ks[0].split("-").reverse().join("/") + "." + (d.h.nfora ? " " + d.h.nfora.toLocaleString("pt-BR") + (d.h.nfora > 1 ? " dias com valor impossível (zero falso, fora de escala, sensor travado) foram retirados." : " dia com valor impossível foi retirado.") : ""); }
           else inf.textContent = "Sem histórico diário: só os últimos 30 dias da telemetria.";
         }
         RAIZ.querySelector("#ir-gn").textContent = (diario ? "Nível diário em cm (média do dia; antes dos últimos 30 dias, cota diária do histórico da ANA)" : "Nível horário (última leitura de cada hora) em cm" +
@@ -1249,8 +1249,20 @@
     }
     baixa(new Blob(["\ufeff" + L2.join("\r\n")], { type: "text/csv;charset=utf-8" }), "dados_" + e.c + "_" + (d.o.periodo ? S.de + "_a_" + S.ate : S.dias + "dias") + ".csv");
   }
+  // séries diárias do histórico: blocos de dias seguidos [["AAAA-MM-DD",[v,v,…]],…] (formato compacto, fluvio/historico.py)
+  // ou, no formato antigo, {dia: valor}
+  function abreDias(x) {
+    if (!Array.isArray(x)) return x || {};
+    var o = {};
+    x.forEach(function (b) { var t = Date.parse(b[0] + "T12:00:00Z"); b[1].forEach(function (v, i) { if (v != null) o[new Date(t + i * 864e5).toISOString().slice(0, 10)] = v; }); });
+    return o;
+  }
   function hist(c) {
-    return HIST[c] ? Promise.resolve(HIST[c]) : json(BASE + "hist/" + c + ".json").then(function (h) { HIST[c] = h; return h; }).catch(function () { HIST[c] = { diario: {} }; return HIST[c]; });
+    return HIST[c] ? Promise.resolve(HIST[c]) : json(BASE + "hist/" + c + ".json").then(function (h) {
+      h.diario = abreDias(h.diario); h.vazao = abreDias(h.vazao); h.nfora = 0;
+      Object.keys(h.fora || {}).forEach(function (k) { if (k !== "metros") h.fora[k].forEach(function (b) { b[1].forEach(function (v) { if (v != null) h.nfora++; }); }); });
+      HIST[c] = h; return h;
+    }).catch(function () { HIST[c] = { diario: {} }; return HIST[c]; });
   }
   // série de um período livre: horária quando cabe em 62 dias (telemetria + cota diária do histórico ao meio-dia), senão diária
   function montaPeriodo(sr, h, de, ate) {
