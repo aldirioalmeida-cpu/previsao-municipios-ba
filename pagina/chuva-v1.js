@@ -236,22 +236,38 @@
     max: { nome: "Maior chuva em um dia (mm)", curto: "Maior chuva diária" }
   };
   var ESCALAS = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36, 48];
-  var JANELAS = [7, 15, 30, 60, 90, 180];
+  var MES_ATUAL = 999, JANELAS = [1, MES_ATUAL, 7, 15, 30, 60, 90, 180];   // 999 = do dia 1º até o último dia com dado
+  // Chuva recente: MERGE (CPTEC/INPE, até hoje cedo) ou CHIRPS (cerca de uma semana de atraso, mas comparável com a média desde 1981)
+  var FD = {}, FONTES = { merge: "MERGE (até " , chirps: "CHIRPS (até " };
+  function mg() { return S.modo === "r" && S.fd === "merge"; }
+  function RJ() { return S.rj === MES_ATUAL ? (L >= 0 ? DIAS[L].getUTCDate() : 1) : S.rj; }
+  function txtRJ() {
+    if (S.rj === MES_ATUAL) return "neste mês" + (L >= 0 ? " (1º a " + dCurta(DIAS[L]) + ")" : "");
+    if (S.rj === 1) return mg() ? "nas 24 h até as 9h de " + dCurta(DIAS[L]) : "no último dia (" + (L >= 0 ? dCurta(DIAS[L]) : "–") + ")";
+    return "nos últimos " + S.rj + " dias";
+  }
+  function usaFonte(k) {
+    if (!FD[k]) k = FD.merge ? "merge" : "chirps";
+    S.fd = k; if (!FD[k]) return;
+    D = FD[k].D; DIAS = FD[k].DIAS; L = FD[k].L;
+    Object.keys(ENT).forEach(function (id) { var e = ENT[id]; e.d = (e.dd || {})[k]; Object.keys(e.c).forEach(function (c) { if (c.charAt(0) === "r") delete e.c[c]; }); });
+    if (k === "merge" && S.rv === "pct") S.rv = "total";   // a média histórica é do CHIRPS; o MERGE mede um pouco menos, e a comparação enganaria
+  }
 
   // ---------- estado ----------
   // ks: escala do gráfico de SPI (0 = a mesma do período); anoIni: 0 = ano civil (jan–dez), 9 = ano hidrológico (out–set);
   // ano: ano do gráfico de comparação (null = o do mês final); anosRef: anos de comparação (até 3)
-  var S = { modo: "m", k: 3, fim: null, v: "spi", grp: "m", sel: "e", rv: "total", rj: 30, rk: "seco", span: 10, ks: 0, anoIni: 0, ano: null, anosRef: [] };
+  var S = { modo: "m", k: 3, fim: null, v: "spi", grp: "m", sel: "e", rv: "total", rj: 30, rk: "seco", span: 10, ks: 0, anoIni: 0, ano: null, anosRef: [], fd: "merge" };
   var SPI_ESC = [1, 3, 6, 12, 24, 48];
   try {
     var g0 = JSON.parse(localStorage.getItem("inemaChuva1") || "{}");
-    ["modo", "v", "grp", "rv", "rk"].forEach(function (c) { if (typeof g0[c] === "string") S[c] = g0[c]; });
+    ["modo", "v", "grp", "rv", "rk", "fd"].forEach(function (c) { if (typeof g0[c] === "string") S[c] = g0[c]; });
     ["k", "rj", "span", "ks", "anoIni"].forEach(function (c) { if (typeof g0[c] === "number") S[c] = g0[c]; });
   } catch (e) { /* sem armazenamento */ }
   var K_SALVO = ESCALAS.indexOf(S.k) >= 0 ? S.k : 3;   // período livre não fica guardado: ao voltar, abre na última escala padrão
   function guarda() {
     if (ESCALAS.indexOf(S.k) >= 0) K_SALVO = S.k;
-    try { localStorage.setItem("inemaChuva1", JSON.stringify({ modo: S.modo, k: K_SALVO, v: S.v, grp: S.grp, rv: S.rv, rj: S.rj, rk: S.rk, span: S.span, ks: S.ks, anoIni: S.anoIni })); } catch (e) { /* ignora */ }
+    try { localStorage.setItem("inemaChuva1", JSON.stringify({ modo: S.modo, k: K_SALVO, v: S.v, grp: S.grp, rv: S.rv, rj: S.rj, rk: S.rk, span: S.span, ks: S.ks, anoIni: S.anoIni, fd: S.fd })); } catch (e) { /* ignora */ }
   }
   // Endereço da página: guarda município (ou território/região), período, escala, variável do mapa, agrupamento e aba.
   var qs = new URLSearchParams(location.search);
@@ -260,7 +276,8 @@
   if (VARS_M[qs.get("mapa")]) S.v = qs.get("mapa");
   if (VARS_R[qs.get("mapa_recente")]) S.rv = qs.get("mapa_recente");
   if (/^(m|t|r)$/.test(qs.get("agrupar") || "")) S.grp = qs.get("agrupar");
-  if (JANELAS.indexOf(+qs.get("dias")) >= 0) S.rj = +qs.get("dias");
+  if (JANELAS.indexOf(+qs.get("dias")) >= 0) S.rj = +qs.get("dias"); else if (qs.get("dias") === "mes") S.rj = MES_ATUAL;
+  if (qs.get("fonte") === "chirps" || qs.get("fonte") === "merge") S.fd = qs.get("fonte"); else if (qs.get("mapa_recente") === "pct") S.fd = "chirps";   // links antigos
   var QMUN = qs.get("municipio"), QTER = qs.get("territorio"), QREG = qs.get("regiao"), QFIM = qs.get("fim"), QINI = qs.get("inicio");
   if (SPI_ESC.indexOf(S.ks) < 0) S.ks = 0;
   if (S.anoIni !== 9) S.anoIni = 0;
@@ -275,8 +292,9 @@
     dadosJ("dados-chuva", "chuva/mensal.json"),
     dadosJ("dados-chuva", "chuva/diario.json").catch(function () { return null; }),
     munGeoJ(),
-    json(BASE + "focos/municipios.json").catch(function () { return null; })
-  ]).then(function (r) { prepara(r[0], r[1], r[2], r[3]); monta(); }).catch(function (e) {
+    json(BASE + "focos/municipios.json").catch(function () { return null; }),
+    dadosJ("dados-merge", "chuva/merge.json").catch(function () { return null; })   // sem ele, a chuva recente fica só no CHIRPS
+  ]).then(function (r) { prepara(r[0], r[1], r[2], r[3], r[4]); monta(); }).catch(function (e) {
     RAIZ.innerHTML = "<div class='ic-aviso'>Não foi possível carregar os dados do painel agora (" + esc(e.message || e) + "). Tente novamente em alguns minutos.</div>";
   });
 
@@ -305,7 +323,7 @@
     e.cs = cs; e.cn = cn;
   }
 
-  function prepara(men, dia, geo, focos) {
+  function prepara(men, dia, geo, focos, merge) {
     M = men; D = dia; GEO = geo;
     var p = men.inicio.split("-"); Y0 = +p[0]; M0 = +p[1] - 1; N = men.v[0].length;
     // Meses já completos no CHIRPS diário preliminar entram na série mensal (antes o mapa parava no último mês FINAL,
@@ -322,34 +340,40 @@
       NOMES_R = focos.regioes || []; NOMES_T = focos.territorios || [];
       focos.municipios.forEach(function (m) { meta[norm(m.n)] = m; });
     }
-    var idxDia = {};
-    if (dia) dia.mun.forEach(function (n, i) { idxDia[n] = i; });
-    var ND = dia ? dia.tipo.length : 0;
-    if (dia) {
-      for (var j = ND - 1; j >= 0; j--) if (dia.tipo[j] !== "-") { L = j; break; }
-      var d0 = iso2d(dia.inicio);
-      for (var q = 0; q < ND; q++) DIAS.push(new Date(d0.getTime() + q * 864e5));
-    }
+    [["chirps", dia], ["merge", merge]].forEach(function (x) {
+      var d = x[1]; if (!d || !d.tipo) return;
+      var f = FD[x[0]] = { D: d, ND: d.tipo.length, L: -1, DIAS: [], idx: {} };
+      d.mun.forEach(function (n, i) { f.idx[norm(n)] = i; });
+      for (var j = f.ND - 1; j >= 0; j--) if (d.tipo[j] !== "-") { f.L = j; break; }
+      var d0 = iso2d(d.inicio);
+      for (var q = 0; q < f.ND; q++) f.DIAS.push(new Date(d0.getTime() + q * 864e5));
+    });
     men.mun.forEach(function (nome, i) {
       var k = norm(nome), mt = meta[k] || {};
       var e = novaEnt("m:" + k, "m", nome, [i]);
       e.k = k; e.r = mt.r; e.t = mt.t; e.i = i;
       e.s = new Float64Array(N); for (var j = 0; j < N; j++) { var v = men.v[i][j]; e.s[j] = v == null ? NaN : v; }
       e.p = (men.parciais || []).map(function (pp) { var v = pp.v[i]; return v == null ? NaN : v; });
-      if (dia && idxDia[nome] != null) { var di = idxDia[nome]; e.d = new Float64Array(ND); for (var jj = 0; jj < ND; jj++) { var x = dia.v[di][jj]; e.d[jj] = x == null ? NaN : x; } }
+      e.dd = {};
+      Object.keys(FD).forEach(function (kf) {
+        var f = FD[kf], di = f.idx[k]; if (di == null) return;
+        var s = e.dd[kf] = new Float64Array(f.ND); for (var jj = 0; jj < f.ND; jj++) { var x = f.D.v[di][jj]; s[jj] = x == null ? NaN : x; }
+      });
       prefixo(e); MUNS.push(e);
     });
     function grupo(id, tipo, nome, mem) {
       var e = novaEnt(id, tipo, nome, mem.map(function (m) { return m.i; }));
       e.s = agrega(e.mem, function (i, j) { return MUNS[i].s[j]; }, N);
       e.p = (men.parciais || []).map(function (pp, q) { return agrega(e.mem, function (i) { return MUNS[i].p[q]; }, 1)[0]; });
-      if (dia) e.d = agrega(e.mem, function (i, j) { return MUNS[i].d ? MUNS[i].d[j] : NaN; }, ND);
+      e.dd = {};
+      Object.keys(FD).forEach(function (kf) { e.dd[kf] = agrega(e.mem, function (i, j) { return MUNS[i].dd[kf] ? MUNS[i].dd[kf][j] : NaN; }, FD[kf].ND); });
       e.area = 0; e.mem.forEach(function (i) { e.area += M.area[i] || 0; });
       prefixo(e); return e;
     }
     NOMES_R.forEach(function (n, r) { var mem = MUNS.filter(function (m) { return m.r === r; }); if (mem.length) REGS.push(grupo("r:" + r, "r", n, mem)); });
     NOMES_T.forEach(function (n, t) { var mem = MUNS.filter(function (m) { return m.t === t; }); if (mem.length) TERR.push(grupo("t:" + t, "t", n, mem)); });
     grupo("e", "e", "Bahia", MUNS);
+    usaFonte(S.fd);
     S.fim = N - 1;
     if (QFIM && /^\d{4}-\d{2}$/.test(QFIM)) { var f = idxYM(+QFIM.slice(0, 4), +QFIM.slice(5) - 1); if (f >= 0 && f < N) S.fim = f; }
     if (QINI && /^\d{4}-\d{2}$/.test(QINI)) { var ii = idxYM(+QINI.slice(0, 4), +QINI.slice(5) - 1); if (ii >= 0 && ii <= S.fim) S.k = S.fim - ii + 1; }
@@ -364,13 +388,13 @@
   function urlEstado() {
     try {
       var u = new URL(location.href), p = u.searchParams;
-      ["municipio", "territorio", "regiao", "fim", "inicio", "escala", "modo", "mapa", "mapa_recente", "agrupar", "dias"].forEach(function (c) { p.delete(c); });
+      ["municipio", "territorio", "regiao", "fim", "inicio", "escala", "modo", "mapa", "mapa_recente", "agrupar", "dias", "fonte"].forEach(function (c) { p.delete(c); });
       var e = ENT[S.sel];
       if (e && e.tipo === "m") p.set("municipio", e.nome); else if (e && e.tipo === "t") p.set("territorio", e.nome); else if (e && e.tipo === "r") p.set("regiao", e.nome);
       if (S.modo === "m") {
         if (S.fim !== N - 1) p.set("fim", ym(S.fim));
         p.set("escala", S.k); p.set("mapa", S.v);
-      } else { p.set("modo", "recente"); p.set("dias", S.rj); p.set("mapa_recente", S.rv); }
+      } else { p.set("modo", "recente"); p.set("dias", S.rj === MES_ATUAL ? "mes" : S.rj); p.set("mapa_recente", S.rv); p.set("fonte", S.fd); }
       if (S.grp !== "m") p.set("agrupar", S.grp);
       history.replaceState(null, "", u.toString());
     } catch (x) { /* ignora */ }
@@ -416,7 +440,7 @@
   }
   function valor(e) {
     if (S.modo === "m") { var r = calc(e); return S.v === "total" ? r.T : S.v === "normal" ? r.normal : r[S.v]; }
-    return calcRec(e, S.rj)[S.rv];
+    return calcRec(e, RJ())[S.rv];
   }
   function escalaAtual() {
     if (S.modo === "m") {
@@ -429,7 +453,8 @@
     if (S.rv === "pct") return { thr: PCT_C.thr, c: PCT_C.c, un: "%" };
     if (S.rv === "seco") return { thr: SECO_C.thr, c: SECO_C.c, un: " dias" };
     if (S.rv === "max") return { thr: [5, 10, 20, 30, 50, 75, 100, 150], c: SEQ_C, un: " mm" };
-    return { thr: escalaMm(S.rj / 30), c: SEQ_C, un: " mm" };
+    if (RJ() <= 3) return { thr: [1, 5, 10, 20, 30, 50, 75, 100], c: SEQ_C, un: " mm" };
+    return { thr: escalaMm(RJ() / 30), c: SEQ_C, un: " mm" };
   }
   function cor(v) { if (!ok(v)) return "#d9dde2"; var e = escalaAtual(); return e.c[bin(e.thr, v)]; }
   function fmtV(v, comUn) {
@@ -463,7 +488,8 @@
       "<li><b>Normal</b>: média de 1991–2020 do mesmo período (mesmos meses do ano). <b>Anomalia</b> = acumulado − normal; <b>% da normal</b> = acumulado ÷ normal.</li>" +
       "<li><b>SPI</b> (Índice Padronizado de Precipitação, McKee et al., 1993): ajusta uma distribuição gama ao acumulado do mesmo período em 1991–2020 e converte a chuva observada em desvios padrão. Escalas curtas (1–3 meses) refletem a seca meteorológica e agrícola; 6–12 meses, a hidrológica (rios e reservatórios); 24 meses ou mais, a de longo prazo.</li>" +
       "<li><b>Percentil</b>: posição do acumulado entre todos os anos desde 1981 (0 = o mais seco, 100 = o mais chuvoso).</li>" +
-      "<li><b>Chuva recente</b>: CHIRPS diário (versão “sat”, que distribui a chuva de cada pêntada pelos dias conforme o satélite IMERG). Os últimos dias são <b>preliminares</b> e podem mudar quando sair a versão final (≈ 3ª semana do mês seguinte). A normal das janelas diárias é estimada a partir das normais mensais. Por causa do método de distribuição diária, a contagem de dias sem chuva é aproximada.</li>" +
+      "<li><b>Chuva recente pelo MERGE</b>: produto diário do CPTEC/INPE que junta o satélite GPM com pluviômetros, em grade de 0,1° (≈ 11 km). O valor do dia é a chuva das 24 h que terminam às 9h, como nas estações, e costuma sair no começo da tarde. É a fonte indicada para saber quanto choveu ontem e há quantos dias não chove. Não é comparado com a média histórica, porque mede em geral um pouco menos que o CHIRPS, de onde vem a média. <b>Dia sem chuva</b> = menos de 1 mm na média do município: uma pancada isolada pode não aparecer.</li>" +
+      "<li><b>Chuva recente pelo CHIRPS</b>: CHIRPS diário (versão “sat”, que distribui a chuva de cada pêntada pelos dias conforme o satélite IMERG). Os últimos dias são <b>preliminares</b> e podem mudar quando sair a versão final (≈ 3ª semana do mês seguinte). A normal das janelas diárias é estimada a partir das normais mensais. Por causa do método de distribuição diária, a contagem de dias sem chuva é aproximada.</li>" +
       "<li>Escala do SPI usada no mapa:<table class='ic-cls'>" + SPI_C.n.map(function (n, i) { var a = SPI_C.thr[i - 1], b = SPI_C.thr[i]; return "<tr><td><i style='display:inline-block;width:14px;height:11px;border-radius:2px;background:" + SPI_C.c[i] + ";border:1px solid rgba(0,0,0,.12)'></i></td><td>" + n + "</td><td>" + (i === 0 ? "≤ −2,0" : i === 8 ? "≥ +2,0" : f2(a).replace(",00", ",0") + " a " + f2(b).replace(",00", ",0")) + "</td></tr>"; }).join("") + "</table></li>" +
       "<li><b>Chuva acumulada no ano</b>: soma mês a mês desde janeiro (ano civil) ou desde outubro (ano hidrológico, out–set, mais adequado ao Oeste e ao Sertão, onde a estação chuvosa atravessa a virada do ano), comparada à normal acumulada e a até três anos de referência. Os botões sugerem o ano completo mais seco e o mais chuvoso desde 1981 no local.</li>" +
       "<li>Clique em um município (ou território/região, conforme o agrupamento) no mapa, nas listas ou use a busca para ver os detalhes. O endereço da página acompanha a tela (local, período, escala, variável do mapa e agrupamento): copie-o para compartilhar exatamente o que está vendo. “Baixar mapa (PNG)” gera a figura do mapa com título, legenda e fonte, para boletins.</li></ul></details>";
@@ -490,8 +516,9 @@
         (ESCALAS.indexOf(S.k) < 0 ? "<span class='ic-b on' style='cursor:default'>livre: " + S.k + " meses</span>" : "") + "</div>";
       h += "<div class='ic-grp' id='ic-gv'><span>Mapa</span>" + Object.keys(VARS_M).map(function (k) { return "<button class='ic-b' data-v='" + k + "'>" + VARS_M[k].curto + "</button>"; }).join("") + "</div>";
     } else {
-      h += "<div class='ic-grp' id='ic-gj'><span>Últimos</span>" + JANELAS.map(function (j) { return "<button class='ic-b' data-j='" + j + "'>" + j + " dias</button>"; }).join("") + "</div>";
-      h += "<div class='ic-grp' id='ic-gv'><span>Mapa</span>" + Object.keys(VARS_R).map(function (k) { return "<button class='ic-b' data-rv='" + k + "'>" + VARS_R[k].curto + "</button>"; }).join("") + "</div>";
+      h += "<div class='ic-grp' id='ic-gf'><span>Fonte</span>" + ["merge", "chirps"].filter(function (k) { return FD[k] && FD[k].L >= 0; }).map(function (k) { return "<button class='ic-b" + (S.fd === k ? " on" : "") + "' data-fd='" + k + "' title='" + (k === "merge" ? "Satélite corrigido com pluviômetros (CPTEC/INPE), atualizado todo dia" : "Mesma série da média histórica (desde 1981); os últimos dias demoram cerca de uma semana") + "'>" + FONTES[k] + dCurta(FD[k].DIAS[FD[k].L]) + ")</button>"; }).join("") + "</div>";
+      h += "<div class='ic-grp' id='ic-gj'><span>Período</span>" + JANELAS.map(function (j) { return "<button class='ic-b' data-j='" + j + "'>" + (j === 1 ? "Último dia" : j === MES_ATUAL ? "Este mês" : j + " dias") + "</button>"; }).join("") + "</div>";
+      h += "<div class='ic-grp' id='ic-gv'><span>Mapa</span>" + Object.keys(VARS_R).filter(function (k) { return !(k === "pct" && mg()) && !(k === "max" && S.rj === 1); }).map(function (k) { return "<button class='ic-b' data-rv='" + k + "'>" + VARS_R[k].curto + "</button>"; }).join("") + "</div>";
     }
     h += "<div class='ic-grp' id='ic-gg'><span>Agrupar</span><button class='ic-b' data-g='m'>Município</button><button class='ic-b' data-g='t'>Território</button><button class='ic-b' data-g='r'>Região</button></div>";
     h += "<div class='ic-grp' style='margin-left:auto'><input class='ic-busca' id='ic-busca' list='ic-dl' placeholder='Buscar município, território…' aria-label='Buscar'><datalist id='ic-dl'>" +
@@ -508,8 +535,10 @@
       else if (b.hasAttribute("data-v")) S.v = b.getAttribute("data-v");
       else if (b.hasAttribute("data-j")) S.rj = +b.getAttribute("data-j");
       else if (b.hasAttribute("data-rv")) S.rv = b.getAttribute("data-rv");
+      else if (b.hasAttribute("data-fd")) usaFonte(b.getAttribute("data-fd"));
       else if (b.hasAttribute("data-g")) S.grp = b.getAttribute("data-g");
       else return;
+      if (S.rj === 1 && S.rv === "max") S.rv = "total";
       guarda(); render();
     });
     ctl.addEventListener("change", function (e) {
@@ -565,8 +594,8 @@
       var r = calc(e);
       return n0(r.T) + " mm · " + n0(r.pct) + "% da normal · SPI " + f2(r.spi) + (ok(r.spi) ? " (" + SPI_C.n[classeSpi(r.spi)].toLowerCase() + ")" : "");
     }
-    var q = calcRec(e, S.rj);
-    return n1(q.total) + " mm em " + S.rj + " dias · " + n0(q.pct) + "% da normal · " + (q.seco_todo ? "≥ " : "") + n0(q.seco) + " dias sem chuva";
+    var q = calcRec(e, RJ());
+    return n1(q.total) + " mm " + txtRJ() + " · " + (mg() ? "" : n0(q.pct) + "% da normal · ") + (q.seco_todo ? "≥ " : "") + n0(q.seco) + " dias sem chuva";
   }
 
   // ---------- renderização ----------
@@ -583,13 +612,14 @@
     var ultF = rotMes(N - 1), par = (M.parciais || [])[0];
     RAIZ.querySelector("#ic-sub").textContent = S.modo === "m"
       ? "Chuva observada nos 417 municípios · " + rotPer(S.fim, S.k) + " (" + S.k + (S.k === 1 ? " mês" : " meses") + ") comparado à normal 1991–2020"
-      : "Chuva observada nos 417 municípios · últimos " + S.rj + " dias até " + (L >= 0 ? dBR(DIAS[L]) : "–");
+      : "Chuva observada nos 417 municípios " + txtRJ() + " · dados até " + (L >= 0 ? (mg() ? "as 9h de " : "") + dBR(DIAS[L]) : "–");
     var av = "";
-    if (S.modo === "r" && L >= 0 && D.tipo.slice(Math.max(0, L - S.rj + 1), L + 1).indexOf("p") >= 0) av += "<div class='ic-aviso'>Os dias a partir de " + dBR(DIAS[D.tipo.indexOf("p")]) + " são <b>preliminares</b> (CHIRPS preliminar) e podem ser revistos quando sair a versão final.</div>";
+    if (S.modo === "r" && L >= 0 && D.tipo.slice(Math.max(0, L - RJ() + 1), L + 1).indexOf("p") >= 0) av += "<div class='ic-aviso'>Os dias a partir de " + dBR(DIAS[D.tipo.indexOf("p")]) + " são <b>preliminares</b> (CHIRPS preliminar) e podem ser revistos quando sair a versão final.</div>";
     if (S.modo === "m" && S.fim >= NFINAL) av += "<div class='ic-aviso'>" + (N - NFINAL === 1 ? MESL[ymDe(NFINAL).m].charAt(0).toUpperCase() + MESL[ymDe(NFINAL).m].slice(1) + " de " + ymDe(NFINAL).y + " é <b>preliminar</b>" : "Os meses a partir de " + rotMes(NFINAL) + " são <b>preliminares</b>") +
       ": soma do CHIRPS diário preliminar. O CHIRPS final do mês sai na 3ª semana do mês seguinte e pode mudar um pouco os valores.</div>";
+    if (mg() && L >= 0 && Date.now() - DIAS[L].getTime() > 3.5 * 864e5) av += "<div class='ic-aviso'>O último dia do MERGE é " + dBR(DIAS[L]) + ": o CPTEC ou o robô está atrasado.</div>";
     RAIZ.querySelector("#ic-avisos").innerHTML = av;
-    var tit = S.modo === "m" ? VARS_M[S.v].nome + " — " + rotPer(S.fim, S.k) : VARS_R[S.rv].nome + " — últimos " + S.rj + " dias";
+    var tit = S.modo === "m" ? VARS_M[S.v].nome + " — " + rotPer(S.fim, S.k) : VARS_R[S.rv].nome + (S.rv === "seco" ? (L >= 0 ? " — " + dCurta(DIAS[L]) : "") : " — " + txtRJ());
     RAIZ.querySelector("#ic-tmapa").textContent = tit + (S.grp === "t" ? " · por território" : S.grp === "r" ? " · por região" : "");
     var selE = ENT[S.sel], selM = {};
     if (selE) selE.mem.forEach(function (i) { selM[MUNS[i].k] = 1; });
@@ -604,7 +634,8 @@
     if (selE && selE.tipo === "m" && PATHS[selE.k]) PATHS[selE.k].parentNode.appendChild(PATHS[selE.k]);
     else if (selE && selE.tipo !== "e") selE.mem.forEach(function (i) { var p = PATHS[MUNS[i].k]; if (p) p.parentNode.appendChild(p); });
     legenda(); kpis(); lista(); ranking(); detalhe(); urlEstado();
-    RAIZ.querySelector("#ic-fonte").textContent = "Fonte: " + (M.fonte || "CHIRPS v3.0") + ". Série mensal final até " + ultF +
+    if (mg()) RAIZ.querySelector("#ic-fonte").textContent = "Fonte: " + D.fonte + ". Dias de " + dBR(DIAS[0]) + " a " + dBR(DIAS[L]) + ". Atualizado em " + new Date(D.gerado_em).toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) + ". Processamento: INEMA.";
+    else RAIZ.querySelector("#ic-fonte").textContent = "Fonte: " + (M.fonte || "CHIRPS v3.0") + ". Série mensal final até " + ultF +
       (par ? "; " + MESL[+par.mes.slice(5) - 1] + " de " + par.mes.slice(0, 4) + " parcial até " + dBR(iso2d(par.ate)) + (par.preliminar ? " (preliminar)" : "") : "") +
       ". Atualizado em " + new Date(M.gerado_em).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) + ". Processamento: INEMA.";
   }
@@ -645,11 +676,11 @@
       c.font = "14px " + fonte;
       leg.forEach(function (x, i) { var y = topo + 34 + i * 30; c.fillStyle = x[0]; c.fillRect(LX, y, 26, 18); c.strokeStyle = "rgba(0,0,0,.2)"; c.strokeRect(LX + .5, y + .5, 25, 17); c.fillStyle = "#1d2733"; c.fillText(x[1], LX + 36, y + 14); });
       c.fillStyle = "#5b6773"; c.font = "12px " + fonte;
-      c.fillText("Fonte: " + (M.fonte || "CHIRPS v3.0") + ". Normal 1991–2020. Processamento: INEMA — gerado em " + new Date().toLocaleDateString("pt-BR") + ".", 24, Hc - 22);
+      c.fillText("Fonte: " + (mg() ? "MERGE (CPTEC/INPE), 0,1°; 24 h até as 9h de cada dia" : (M.fonte || "CHIRPS v3.0") + ". Normal 1991–2020") + ". Processamento: INEMA — gerado em " + new Date().toLocaleDateString("pt-BR") + ".", 24, Hc - 22);
       URL.revokeObjectURL(url);
       cv.toBlob(function (b) {
         var a = document.createElement("a"); a.href = URL.createObjectURL(b);
-        a.download = "mapa_chuva_" + (S.modo === "m" ? S.v + "_" + ym(S.fim) + "_" + S.k + "meses" : S.rv + "_ultimos_" + S.rj + "_dias") + ".png";
+        a.download = "mapa_chuva_" + (S.modo === "m" ? S.v + "_" + ym(S.fim) + "_" + S.k + "meses" : S.rv + "_ultimos_" + RJ() + "_dias_" + S.fd) + ".png";
         document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
       }, "image/png");
     };
@@ -669,13 +700,14 @@
       h += kpi("#c44e0c", "Municípios em seca", n0(secos) + " <span style='font-size:.6em;color:var(--tx2)'>(" + n0(100 * secos / Math.max(val, 1)) + "%)</span>", "SPI ≤ −1 · mais seco: " + (pior ? esc(pior.nome) + " (" + f2(calc(pior).spi) + ")" : "–"));
       h += kpi("#2b8cbe", "Acima do normal", n0(umidos) + " <span style='font-size:.6em;color:var(--tx2)'>(" + n0(100 * umidos / Math.max(val, 1)) + "%)</span>", "municípios com SPI ≥ +1");
     } else {
-      var q = calcRec(e, S.rj), s30 = 0, mx = null, top = null;
-      MUNS.forEach(function (m) { var x = calcRec(m, S.rj); if (x.seco >= 30) s30++; if (ok(x.max) && (!mx || x.max > calcRec(mx, S.rj).max)) mx = m; if (ok(x.total) && (!top || x.total > calcRec(top, S.rj).total)) top = m; });
-      h += kpi("#1d91c0", "Chuva na Bahia", n1(q.total) + " mm", "média estadual · últimos " + S.rj + " dias");
-      h += kpi(q.pct < 100 ? "#c44e0c" : "#2b8cbe", "Em relação à normal", n0(q.pct) + "%", "normal estimada: " + n0(q.normal) + " mm");
+      var q = calcRec(e, RJ()), s30 = 0, mx = null, top = null;
+      MUNS.forEach(function (m) { var x = calcRec(m, RJ()); if (x.seco >= 30) s30++; if (ok(x.max) && (!mx || x.max > calcRec(mx, RJ()).max)) mx = m; if (ok(x.total) && (!top || x.total > calcRec(top, RJ()).total)) top = m; });
+      h += kpi("#1d91c0", "Chuva na Bahia", n1(q.total) + " mm", "média estadual " + txtRJ());
+      if (mg()) { var nch = 0; MUNS.forEach(function (m) { if (calcRec(m, 1).total >= 1) nch++; }); h += kpi("#2b8cbe", "Choveu no último dia", n0(nch), "municípios com 1 mm ou mais nas 24 h até as 9h de " + dCurta(DIAS[L])); }
+      else h += kpi(q.pct < 100 ? "#c44e0c" : "#2b8cbe", "Em relação à normal", n0(q.pct) + "%", "normal estimada: " + n0(q.normal) + " mm");
       h += kpi("#b54313", "Sem chuva há 30+ dias", n0(s30), "municípios com 30 dias ou mais seguidos < 1 mm");
-      h += kpi("#225ea8", "Maior acumulado", top ? n1(calcRec(top, S.rj).total) + " mm" : "–", top ? esc(top.nome) : "");
-      h += kpi("#20307a", "Maior chuva em um dia", mx ? n1(calcRec(mx, S.rj).max) + " mm" : "–", mx ? esc(mx.nome) : "");
+      h += kpi("#225ea8", "Maior acumulado", top ? n1(calcRec(top, RJ()).total) + " mm" : "–", top ? esc(top.nome) : "");
+      h += kpi("#20307a", "Maior chuva em um dia", mx ? n1(calcRec(mx, RJ()).max) + " mm" : "–", mx ? esc(mx.nome) : "");
     }
     RAIZ.querySelector("#ic-kpis").innerHTML = h;
   }
@@ -701,7 +733,7 @@
 
   function chaveRank(e) {
     if (S.modo === "m") { var r = calc(e); return S.v === "total" || S.v === "normal" ? (S.v === "total" ? r.T : r.normal) : S.v === "anom" ? r.anom : S.v === "pct" ? r.pct : S.v === "pctl" ? r.pctl : r.spi; }
-    var q = calcRec(e, S.rj); return S.rv === "seco" ? -q.seco : S.rv === "max" ? q.max : S.rv === "pct" ? q.pct : q.total;
+    var q = calcRec(e, RJ()); return S.rv === "seco" ? -q.seco : S.rv === "max" ? q.max : S.rv === "pct" ? q.pct : q.total;
   }
   function ranking() {
     var base = S.grp === "m" ? MUNS : S.grp === "t" ? TERR : REGS;
@@ -738,11 +770,12 @@
         "<div><small>Posição desde 1981</small><b>" + (ok(r.pos) ? (r.pos <= r.posU ? r.pos + "º mais seco" : r.posU + "º mais chuvoso") : "–") + "</b> <span style='font-size:.8em;color:var(--tx2)'>de " + r.n + " anos</span></div>" +
         "<div><small>Percentil</small><b>" + n0(r.pctl) + "</b></div></div>";
     } else {
-      var q = calcRec(e, S.rj);
+      var q = calcRec(e, RJ());
       h += "<div class='ic-res'>" +
-        "<div><small>Últimos " + S.rj + " dias</small><b>" + n1(q.total) + " mm</b></div>" +
+        "<div><small>Chuva " + txtRJ() + "</small><b>" + n1(q.total) + " mm</b></div>" +
+        (mg() ? "<div><small>Último dia (24 h até as 9h de " + dCurta(DIAS[L]) + ")</small><b>" + n1(calcRec(e, 1).total) + " mm</b></div>" :
         "<div><small>Normal estimada</small><b>" + n0(q.normal) + " mm</b></div>" +
-        "<div><small>% da normal</small><b>" + n0(q.pct) + "%</b></div>" +
+        "<div><small>% da normal</small><b>" + n0(q.pct) + "%</b></div>") +
         "<div><small>Dias seguidos sem chuva</small><b>" + (q.seco_todo ? "≥ " : "") + n0(q.seco) + "</b></div>" +
         "<div><small>Maior chuva em um dia</small><b>" + n1(q.max) + " mm</b></div></div>";
     }
@@ -894,12 +927,12 @@
   }
   function grafDias(e) {
     if (!e.d || L < 0) return "<h4>Chuva diária</h4><p>Sem dados diários.</p>";
-    var n = Math.max(S.rj, 30), ini = Math.max(0, L - n + 1), itens = [];
+    var n = Math.max(RJ(), 30), ini = Math.max(0, L - n + 1), itens = [];
     var ac = 0, an = 0;
     for (var j = ini; j <= L; j++) { var v = e.d[j], dd = DIAS[j]; ac += ok(v) ? v : 0; an += normalMes(e, dd.getUTCMonth()) / diasMes(dd.getUTCFullYear(), dd.getUTCMonth()); itens.push({ j: j, v: v, ac: ac, an: an, p: D.tipo[j] === "p" }); }
     var W = 560, H = 170, top = 10, left = 32, right = 38, bot = 30, w = W - left - right, bw = w / itens.length;
     var maxD = 5; itens.forEach(function (x) { if (ok(x.v)) maxD = Math.max(maxD, x.v); }); maxD = teto(maxD * 1.04);
-    var maxA = Math.max(ac, an, 1); maxA = teto(maxA * 1.04);
+    var semN = mg(), maxA = Math.max(ac, semN ? 0 : an, 1); maxA = teto(maxA * 1.04);
     var s = "<svg viewBox='0 0 " + W + " " + (H + top + bot) + "' role='img' aria-label='Chuva diária e acumulada'>" + eixoY(maxD, H, top, left, w);
     for (var t = 0; t <= 4; t++) { var va = maxA * t / 4, ya = top + H - t / 4 * H; s += "<text x='" + (left + w + 4) + "' y='" + (ya + 3).toFixed(1) + "' font-size='9' fill='#0b4f8a'>" + n0(va) + "</text>"; }
     var pa = [], pn = [];
@@ -910,11 +943,11 @@
       pn.push((cx + bw / 2).toFixed(1) + "," + (top + H - x.an / maxA * H).toFixed(1));
       if (DIAS[x.j].getUTCDate() === 1 || i === 0) s += "<text x='" + cx.toFixed(1) + "' y='" + (top + H + 14) + "' font-size='9' fill='#5b6773'>" + dCurta(DIAS[x.j]) + "</text>";
     });
-    s += "<polyline points='" + pn.join(" ") + "' fill='none' stroke='#1d2733' stroke-width='1.5' stroke-dasharray='4 3'/>";
+    if (!semN) s += "<polyline points='" + pn.join(" ") + "' fill='none' stroke='#1d2733' stroke-width='1.5' stroke-dasharray='4 3'/>";
     s += "<polyline points='" + pa.join(" ") + "' fill='none' stroke='#0b4f8a' stroke-width='2'/>";
     s += "</svg>";
     return "<h4>Chuva diária e acumulada — últimos " + itens.length + " dias</h4>" + s +
-      "<div class='ic-glg'><span><i style='background:#2475b3'></i>chuva diária (mm, eixo esq.)</span><span><i style='background:#7fb3dc'></i>preliminar</span><span><i style='background:none;border-top:2px solid #0b4f8a;height:0;width:16px'></i>acumulado</span><span><i style='background:none;border-top:2px dashed #1d2733;height:0;width:16px'></i>normal acumulada (eixo dir.)</span></div>";
+      "<div class='ic-glg'><span><i style='background:#2475b3'></i>chuva diária (mm, eixo esq.)</span>" + (semN ? "" : "<span><i style='background:#7fb3dc'></i>preliminar</span>") + "<span><i style='background:none;border-top:2px solid #0b4f8a;height:0;width:16px'></i>acumulado (eixo dir.)</span>" + (semN ? "" : "<span><i style='background:none;border-top:2px dashed #1d2733;height:0;width:16px'></i>normal acumulada (eixo dir.)</span>") + "</div>";
   }
 
   // ---------- exportação ----------
@@ -924,13 +957,13 @@
       linhas.push(["municipio", "regiao", "territorio", "periodo", "acumulado_mm", "normal_1991_2020_mm", "anomalia_mm", "pct_normal", "spi_" + S.k, "percentil"].join(";"));
       MUNS.forEach(function (m) { var r = calc(m); linhas.push([m.nome, NOMES_R[m.r] || "", NOMES_T[m.t] || "", rotPer(S.fim, S.k), n1(r.T), n1(r.normal), n1(r.anom), n0(r.pct), ok(r.spi) ? r.spi.toFixed(2).replace(".", ",") : "", n0(r.pctl)].join(";")); });
     } else {
-      linhas.push(["municipio", "regiao", "territorio", "ultimos_dias", "ate", "acumulado_mm", "normal_estimada_mm", "pct_normal", "dias_sem_chuva", "maior_chuva_diaria_mm"].join(";"));
-      MUNS.forEach(function (m) { var q = calcRec(m, S.rj); linhas.push([m.nome, NOMES_R[m.r] || "", NOMES_T[m.t] || "", S.rj, L >= 0 ? dBR(DIAS[L]) : "", n1(q.total), n1(q.normal), n0(q.pct), n0(q.seco), n1(q.max)].join(";")); });
+      linhas.push(["municipio", "regiao", "territorio", "ultimos_dias", "ate", "acumulado_mm", "normal_estimada_mm", "pct_normal", "dias_sem_chuva", "maior_chuva_diaria_mm", "chuva_ultimo_dia_mm", "fonte"].join(";"));
+      MUNS.forEach(function (m) { var q = calcRec(m, RJ()); linhas.push([m.nome, NOMES_R[m.r] || "", NOMES_T[m.t] || "", RJ(), L >= 0 ? dBR(DIAS[L]) : "", n1(q.total), mg() ? "" : n1(q.normal), mg() ? "" : n0(q.pct), n0(q.seco), n1(q.max), n1(calcRec(m, 1).total), mg() ? "MERGE" : "CHIRPS"].join(";")); });
     }
     var blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = S.modo === "m" ? "chuva_bahia_" + ymDe(S.fim).y + "-" + ("0" + (ymDe(S.fim).m + 1)).slice(-2) + "_" + S.k + "meses.csv" : "chuva_bahia_ultimos_" + S.rj + "_dias.csv";
+    a.download = S.modo === "m" ? "chuva_bahia_" + ymDe(S.fim).y + "-" + ("0" + (ymDe(S.fim).m + 1)).slice(-2) + "_" + S.k + "meses.csv" : "chuva_bahia_ultimos_" + RJ() + "_dias_" + S.fd + ".csv";
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
