@@ -37,7 +37,9 @@ def disponivel(modelo, c):
     p = ultimo_passo(c)
     d, h, dh = c.strftime("%Y%m%d"), c.strftime("%H"), c.strftime("%Y%m%d%H")
     if modelo == "ecmwf":
-        return existe(f"https://data.ecmwf.int/forecasts/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.index")
+        # os mesmos três servidores do gerar_mapas.py
+        return any(existe(f"{b}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.index")
+                   for b in ("https://storage.googleapis.com/ecmwf-open-data", "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com", "https://data.ecmwf.int/forecasts"))
     if modelo == "gfs":
         return existe(f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{p:03d}.idx")
     # estrutura do open data do DWD desde dez/2026 (a antiga .../icon/grib/HH/... foi desativada)

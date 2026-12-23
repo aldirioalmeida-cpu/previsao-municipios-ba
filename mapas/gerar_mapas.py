@@ -2,7 +2,7 @@
 Mapas de previsão para a Bahia com as regiões climáticas — ECMWF × GFS × ICON.
 
 Fontes (todas abertas, sem Open-Meteo):
-  ECMWF IFS 0,25°  -> data.ecmwf.int (open data, CC-BY-4.0), download parcial via arquivo .index
+  ECMWF IFS 0,25°  -> open data (CC-BY-4.0): espelhos do Google e da Amazon e data.ecmwf.int, download parcial via arquivo .index
   NOAA GFS 0,25°   -> nomads.ncep.noaa.gov (filtro com recorte da América do Sul)
   DWD ICON global  -> opendata.dwd.de (grade icosaédrica ~13 km, interpolada para 0,25°)
 
@@ -138,21 +138,43 @@ def passos_necessarios(ciclo):
 
 
 # ---------------------------------------------------------------- ECMWF
-def ecmwf_url(ciclo, passo, ext):
+# Os mesmos arquivos em três servidores oficiais do open data. Desde 18/12/2026 o data.ecmwf.int às vezes fica lento ou fora
+# para o GitHub: os espelhos do Google e da Amazon vêm primeiro e ele fica como último recurso.
+EC_BASES = ["https://storage.googleapis.com/ecmwf-open-data",
+            "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
+            "https://data.ecmwf.int/forecasts"]
+
+
+def ecmwf_urls(ciclo, passo, ext):
     d = ciclo.strftime("%Y%m%d"); h = ciclo.strftime("%H")
-    return f"https://data.ecmwf.int/forecasts/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{passo}h-oper-fc.{ext}"
+    return [f"{b}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{passo}h-oper-fc.{ext}" for b in EC_BASES]
+
+
+def ecmwf_get(ciclo, passo, ext, faixa=None):
+    """Baixa de qualquer um dos servidores; faixa = (início, tamanho) em bytes."""
+    erro = None
+    for volta in range(2):
+        for url in ecmwf_urls(ciclo, passo, ext):
+            try:
+                raw = http_get(url, {"Range": f"bytes={faixa[0]}-{faixa[0] + faixa[1] - 1}"} if faixa else None, tentativas=1, timeout=60)
+                if faixa and len(raw) != faixa[1]:
+                    raise RuntimeError(f"recebi {len(raw)} bytes, esperava {faixa[1]}: {url}")
+                return raw
+            except Exception as e:  # noqa
+                erro = e
+    raise RuntimeError(f"ECMWF passo {passo} h: nenhum servidor respondeu ({erro})")
 
 
 def ecmwf_baixar(ciclo, passo, pedidos):
     """pedidos: lista de (param, levtype, levelist|None). Usa o .index para baixar só os campos."""
-    idx = http_get(ecmwf_url(ciclo, passo, "index")).decode().splitlines()
+    idx = ecmwf_get(ciclo, passo, "index").decode().splitlines()
     out = {}
     for linha in idx:
         j = json.loads(linha)
         for p, lt, lv in pedidos:
             if j.get("param") == p and j.get("levtype") == lt and (lv is None or str(j.get("levelist")) == str(lv)):
                 a, n = int(j["_offset"]), int(j["_length"])
-                raw = http_get(ecmwf_url(ciclo, passo, "grib2"), {"Range": f"bytes={a}-{a + n - 1}"})
+                raw = ecmwf_get(ciclo, passo, "grib2", (a, n))
                 for k, vals, la, lo in mensagens(raw):
                     out[(p, lv)] = regular_para_alvo(vals, la, lo)
     return out
@@ -388,7 +410,7 @@ def disponivel(modelo, ciclo):
     passos, _ = passos_necessarios(ciclo)
     ultimo = passos[-1]
     if modelo == "ecmwf":
-        return existe(ecmwf_url(ciclo, ultimo, "index"))
+        return any(existe(u) for u in ecmwf_urls(ciclo, ultimo, "index"))
     if modelo == "gfs":
         return existe(gfs_idx(ciclo, ultimo))
     if modelo == "icon":
