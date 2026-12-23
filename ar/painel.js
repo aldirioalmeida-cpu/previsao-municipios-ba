@@ -155,6 +155,16 @@
     var m = null, mp = null; Object.keys(hi).forEach(function (p) { var v = hi[p][t]; if (v != null && (m == null || v > m)) { m = v; mp = p; } });
     return m == null ? null : { v: m, p: mp };
   }
+  // hora da última medição de verdade, não a da rodada do robô: com a fonte fora do ar, ela não anda
+  function ultMed() {
+    var m = D.dado_ate ? D.dado_ate.slice(0, 13) : "";
+    if (!m) D.estacoes.forEach(function (e) { Object.keys(e.atual || {}).forEach(function (p) { var t = e.atual[p].t; if (t && t > m) m = t; }); });
+    return m || null;
+  }
+  function atrasoTxt() {
+    var m = ultMed(), h = m ? (Date.now() - Date.parse(m + ":00:00-03:00")) / 3600e3 : null;
+    return h != null && h > 6 ? " · <b style='color:#8a1c12'>sem medições novas há " + (h < 48 ? Math.round(h) + " h" : Math.floor(h / 24) + " dias") + "</b>" : "";
+  }
   function ativa(e) { return e.atual && Object.keys(e.atual).some(function (p) { var a = e.atual[p]; return a.t && tDif(a.t, HORAS[HORAS.length - 1]) <= 72; }); }
 
   // ---------- montagem ----------
@@ -168,7 +178,7 @@
     RAIZ.innerHTML =
       "<div class='ar-top'><div><h2>Qualidade do ar — Região Metropolitana de Salvador e Polo de Camaçari</h2>" +
       "<p class='ar-lead'>Veja como está o ar nas estações de monitoramento de Salvador, Candeias, Camaçari, Dias d'Ávila e São Sebastião do Passé e consulte as horas anteriores.</p>" +
-      "<p class='ar-sub'>Rede CETREL/INEMA · " + D.estacoes.filter(ativa).length + " estações em operação de " + D.estacoes.length + " · atualizado às " + esc(D.gerado_em.slice(11, 13)) + "h de " + esc(D.gerado_em.slice(8, 10) + "/" + D.gerado_em.slice(5, 7)) + " (hora da Bahia), último dado das estações: " + esc(tTxt(HORAS[S.i])) + " (a fonte publica com atraso) · atualiza de hora em hora · " +
+      "<p class='ar-sub'>Rede CETREL/INEMA · " + D.estacoes.filter(ativa).length + " estações em operação de " + D.estacoes.length + " · <b>última medição recebida: " + esc(tTxt(ultMed())) + "</b> (hora da Bahia; a fonte publica com cerca de 2 h de atraso)" + atrasoTxt() + " · " +
       "<b>dados preliminares</b>, transmitidos automaticamente e sujeitos a revisão</p></div>" +
       "<button type='button' class='ar-btn' id='ar-csv-top'>Exportar dados ↓</button></div>" +
       "<div class='ar-alertas' id='ar-alertas'></div><p class='ar-sr' id='ar-anun' aria-live='polite'></p>" +

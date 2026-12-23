@@ -240,6 +240,9 @@ def main():
         json.dump(h, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     doc = resumo(h)
     doc["erros"] = erros
+    # hora da última medição de verdade: com a fonte fora do ar o robô roda, mas esta hora não anda (Saúde dos dados e painel usam)
+    ts = [v["t"] for e in doc["estacoes"] for v in e["atual"].values() if v["t"]]
+    doc["dado_ate"] = max(ts) + ":00" if ts else None
     with open(SAIDA, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     log("OK", {"estacoes": len(doc["estacoes"]), "valores_novos": novas, "erros": erros})
