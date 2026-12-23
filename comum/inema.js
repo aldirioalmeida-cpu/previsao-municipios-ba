@@ -112,11 +112,21 @@
      info.json na raiz apontando para o commit dos dados ({"commit": "<sha>", "gerado_em": …}). Só o info.json precisa de
      limpeza de cache; os arquivos são lidos pelo commit (endereço imutável, sempre atual). Se o ramo ainda não existir
      ou falhar, lê direto do ramo. Devolve a URL-base terminada em "/". */
+  // info.json mais novo do ramo. O jsDelivr limita os pedidos de limpeza de cache e às vezes fica horas com o info.json antigo; por isso o
+  // robô grava também cópias por faixa de 10 minutos do dia (i/0.json a i/143.json), que ainda não estão em cache. Vale a mais nova das duas.
+  function info(ramo, pasta) {
+    var b = CDN + ramo + "/" + (pasta || ""), nada = function () { return null; };
+    return Promise.all([json(b + "info.json?t=" + Math.floor(Date.now() / 60000), { tempo: 15000 }).catch(nada),
+      json(b + "i/" + Math.floor(Date.now() % 864e5 / 6e5) + ".json", { tempo: 15000 }).catch(nada)]).then(function (r) {
+      var a = r[0], n = r[1]; if (!a && !n) throw new Error("sem info.json");
+      return !n ? a : !a ? n : new Date(n.gerado_em) > new Date(a.gerado_em) ? n : a;
+    });
+  }
   var BASES = {};
   function base(ramo) {
     if (!ramo) return Promise.resolve(CDN + "main/");
     if (BASES[ramo]) return BASES[ramo];
-    BASES[ramo] = json(CDN + ramo + "/info.json?t=" + Math.floor(Date.now() / 60000), { tempo: 15000 }).then(function (j) {
+    BASES[ramo] = info(ramo).then(function (j) {
       return j && /^[0-9a-f]{40}$/.test(j.commit || "") ? CDN + j.commit + "/" : CDN + ramo + "/";
     }).catch(function () { return CDN + ramo + "/"; });   // sem o info.json: o próprio ramo (os dados não ficam mais no main)
     return BASES[ramo];
@@ -491,7 +501,7 @@
 
   window.INEMA = {
     versao: "1", ferramentasMapa: ferramentasMapa, ferramentasNaImagem: ferramentasNaImagem, lerCoord: lerCoord, REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
-    esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
+    esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, info: info, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
     baixa: baixa, csv: csv, png: png, carregando: carregando, erro: erro, cabecalho: cabecalho, aplicaGuia: passa
   };
   injetaCss();

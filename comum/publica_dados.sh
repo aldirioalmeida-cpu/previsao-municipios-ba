@@ -60,7 +60,11 @@ if os.environ.get("DADO_ATE_DE"):
         print("aviso: dado_ate não lido:", e, file=sys.stderr)
 print(json.dumps(d, ensure_ascii=False))
 PY
-git add info.json
+# cópias do info.json com um nome por faixa de 10 minutos do dia (UTC): i/0.json ... i/143.json. O painel pede a da hora em que abriu,
+# que o jsDelivr ainda não tem em cache; assim o dado novo chega mesmo quando ele recusa a limpeza por excesso de pedidos
+mkdir -p i
+for s in $(seq 0 143); do cp info.json "i/$s.json"; done
+git add info.json i
 git commit -q -m "info.json: $SHA"
 
 ok=0
@@ -76,7 +80,8 @@ echo "mudou=true" >> "${GITHUB_OUTPUT:-/dev/null}"
 # e confere se o CDN já entrega o commit novo; se não, limpa de novo (até 3 vezes a mais)
 for espera in 15 90 30 60 60; do
   sleep $espera
-  curl -fsS -m 60 "https://purge.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" > /dev/null || echo "aviso: purge de @$RAMO/info.json falhou"
+  R="$(curl -fsS -m 60 "https://purge.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" || echo "aviso: purge de @$RAMO/info.json falhou")"
+  if echo "$R" | grep -q '"throttled": *true'; then echo "aviso: o jsDelivr recusou a limpeza (excesso de pedidos); os painéis usam as cópias i/*.json"; break; fi
   if [ "$espera" = "15" ]; then continue; fi
   sleep 5
   if curl -fsS -m 30 "https://cdn.jsdelivr.net/gh/${REPO}@${RAMO}/info.json" 2>/dev/null | grep -q "$SHA"; then echo "jsDelivr já entrega $SHA"; break; fi
