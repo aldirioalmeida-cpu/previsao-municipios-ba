@@ -1,7 +1,7 @@
 """Ficha integrada por RPGA (Regiões de Planejamento e Gestão das Águas da Bahia) -> rpga/resumo.json
 
 Junta, para cada RPGA, o que os outros robôs já publicam por município (nada é baixado de novo, a não ser os rios):
-  prev   previsão de 7 dias (ECMWF, extremos.json): chuva média e máxima entre os municípios, Tmáx, municípios com >= 50 mm em 3 dias
+  prev   previsão de 7 dias (ECMWF, extremos.json): chuva média da área e máxima entre os municípios, Tmáx, municípios com >= 50 mm em 3 dias
   chuva  chuva observada no último mês (CHIRPS, chuva/mensal.json) e a normal 1991-2020 do mesmo mês
   rios   estações fluviométricas com leitura recente (ramo fluvio-dados), pelo percentil da cota no mês
   seca   % da área em cada classe do Monitor de Secas no último mapa (secas/secas.json)
@@ -119,12 +119,18 @@ def prevista():
     tot = [sum(x or 0 for x in m[n]["mm"]) for n in nomes]
     tmax = [max(x for x in m[n]["max"] if x is not None) for n in nomes]
     n50 = [1 if any(sum(m[n]["mm"][i:i + 3]) >= 50 for i in range(len(m[n]["mm"]) - 2)) else 0 for n in nomes]
+    # chuva média: média de cada município pela área (mm_med), ponderada pela área dele. Antes era a média dos pontos mais
+    # chuvosos (mm), que passava do dobro do valor certo nas bacias grandes
+    med = [sum(x or 0 for x in (m[n].get("mm_med") or m[n]["mm"])) for n in nomes]
+    c = ler("chuva/mensal.json"); area = {k(n): a for n, a in zip(c["mun"], c["area"])}
+    peso = [area.get(k(n)) or 0 for n in nomes]
+    gm = por_rpga(nomes, med, peso)
     gt, gx, g5 = por_rpga(nomes, tot), por_rpga(nomes, tmax), por_rpga(nomes, n50)
     out = {}
     for r in NOMES:
         if not gt[r]:
             continue
-        out[r] = {"mm_med": r1(media(gt[r])), "mm_max": r1(max(v for v, _ in gt[r])),
+        out[r] = {"mm_med": r1(media(gm[r]) if media(gm[r]) is not None else media(gt[r])), "mm_max": r1(max(v for v, _ in gt[r])),
                   "tmax": max(v for v, _ in gx[r]), "n50": sum(v for v, _ in g5[r]), "n_mun": len(gt[r])}
     return {"datas": e["datas"], "rodada": e["modelos"]["ecmwf"].get("rodada"), "por": out}
 

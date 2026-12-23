@@ -39,9 +39,9 @@
       cores: [COR.ok, COR.atencao, COR.alerta, COR.perigo],
       nomes: ["menos de 25% das estações abaixo do normal", "25 a 50% abaixo do normal", "50 a 75% abaixo do normal", "75% ou mais abaixo do normal"],
       nota: "Estações com leitura nos últimos 3 dias; abaixo do normal = nível abaixo do percentil 25 do mês." },
-    { id: "fogo", nome: "Risco de fogo (7 dias)",
+    { id: "fogo", nome: "Chance de foco de calor (7 dias)",
       cl: function (f) { return f.fogo ? f.fogo.max7 : null; }, cores: FOGO_COR, nomes: ["Baixo", "Moderado", "Alto", "Muito alto", "Extremo"],
-      nota: "Maior risco de incêndio previsto em algum município da RPGA nos próximos 7 dias." },
+      nota: "Maior chance, em algum município da RPGA, de o satélite detectar foco de calor nos próximos 7 dias. Não mede o perigo do tempo para o fogo." },
     { id: "tend", nome: "Tendência de chuva",
       cl: function (f) { var t = f.tend && (f.tend[HZ] || null); if (!t) return null; return t.pb >= 40 && t.pb > t.pa ? 0 : t.pa >= 40 && t.pa > t.pb ? 2 : 1; },
       cores: ["#c98b3f", "#e4e7eb", "#3f8fc9"], nomes: ["mais chance abaixo da média", "sem tendência clara", "mais chance acima da média"],
@@ -165,7 +165,7 @@
     // previsão
     var p = f.prev;
     h += p ? card("Previsão · 7 dias", num(p.mm_med) + " mm",
-      "chuva média nos municípios (máx. " + num(p.mm_max) + " mm) · Tmáx até " + num(p.tmax) + " °C" +
+      "chuva média na bacia (ponto mais chuvoso: " + num(p.mm_max) + " mm) · Tmáx até " + num(p.tmax) + " °C" +
       (p.n50 ? "<br><b>" + p.n50 + " município" + (p.n50 > 1 ? "s" : "") + " com 50 mm ou mais em 3 dias</b>" : "") +
       "<br><small>ECMWF, rodada " + esc((F.prev && F.prev.rodada || "").replace("T", " ")) + "</small>", "alertas", "Alertas e extremos")
       : card("Previsão · 7 dias", "–", "sem municípios com previsão nesta RPGA", "previsao-por-municipio");
@@ -199,10 +199,10 @@
     var g = f.fogo;
     if (g) {
       var t = 0; g.hoje.forEach(function (x) { t += x; });
-      h += card("Risco de fogo", chip(FOGO_COR[g.max7], "até " + IND[3].nomes[g.max7]),
+      h += card("Chance de foco de calor", chip(FOGO_COR[g.max7], "até " + IND[3].nomes[g.max7]),
         "hoje: " + barra(g.hoje.map(function (x) { return Math.round(100 * x / (t || 1)); }), FOGO_COR, IND[3].nomes) +
         num(g.focos7) + " foco" + (g.focos7 === 1 ? "" : "s") + " de calor nos últimos 7 dias", "focos-de-calor");
-    } else h += card("Risco de fogo", "–", "sem dado", "focos-de-calor");
+    } else h += card("Chance de foco de calor", "–", "sem dado", "focos-de-calor");
     // tendência
     var td = f.tend, hz = (F.tend && F.tend.horizontes) || [];
     if (td) {
@@ -239,7 +239,7 @@
         "</td><td class='n'>" + (f.veg ? num(f.veg.vhi) : "–") + "</td><td>" + g + "</td><td class='n'>" + (t ? t.pb + "/" + t.pn + "/" + t.pa : "–") + "</td></tr>";
     }).join("");
     return "<details style='margin-top:18px'><summary style='cursor:pointer;color:" + COR.pri + ";font-weight:600'>Tabela com todas as RPGA</summary>" +
-      "<div style='overflow-x:auto'><table class='rp-tab'><caption class='inema-sr'>Resumo por RPGA</caption><thead><tr><th>RPGA</th><th>Chuva prevista 7 dias (mm)</th><th>Chuva do mês vs normal</th><th>Estações de rio</th><th>Área com seca</th><th>VHI</th><th>Risco de fogo (7 dias)</th><th>Tendência abaixo/normal/acima (%)</th></tr></thead><tbody>" +
+      "<div style='overflow-x:auto'><table class='rp-tab'><caption class='inema-sr'>Resumo por RPGA</caption><thead><tr><th>RPGA</th><th>Chuva prevista 7 dias (mm)</th><th>Chuva do mês vs normal</th><th>Estações de rio</th><th>Área com seca</th><th>VHI</th><th>Chance de foco (7 dias)</th><th>Tendência abaixo/normal/acima (%)</th></tr></thead><tbody>" +
       linhas + "</tbody></table></div></details>";
   }
   function csv() {
