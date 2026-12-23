@@ -406,8 +406,9 @@
       ["Comparar e acompanhar", ["Compare Barreiras e Irecê em 2025", "Compare novembro de 2025 com novembro de 2024 em Bom Jesus da Lapa", "Chuva ano a ano em Caetité", "Chuva mês a mês em Jequié em 2025", "Dia a dia em Salvador em abril de 2025", "Dezembro de 2025 foi o mais seco em Barreiras?"]],
       ["Estações", ["Quais estações existem em Mucugê?", "Quais estações de Seabra têm dados em janeiro de 2014?", "Desde quando há dados em Andaraí?", "Estações com mais de 40 anos de dados no Oeste", "Quais estações de Barreiras não têm dado em novembro de 2026?"]]];
     function responde(txt, ant) {
-      return carrega().then(function () {
-        var Q = interpreta(txt, ant), f;
+      var Q = interpreta(txt, ant), leve = Q.nao || !Q.i || ["ajuda", "previsao", "fora"].indexOf(Q.i) >= 0;   // sem baixar os índices quando a resposta não usa dados
+      return (leve ? Promise.resolve() : carrega()).then(function () {
+        var f;
         if (Q.nao) return { titulo: "Lugar não encontrado", destaque: "Não achei “" + esc(Q.nao) + "”", frase: "Confira o nome do município. Também entendo estação, território, região, bacia, RPGA e bioma.", seguir: ["Quais estações existem em Barreiras?", "Onde mais choveu este mês?"] };
         if (Q.i === "ajuda") return { titulo: "O que dá para perguntar", frase: "Diga o que quer saber, o lugar e o período. O lugar pode ser município, estação, território, região, bacia, RPGA, bioma, Semiárido ou Bahia.", seguir: [].concat.apply([], AJUDA.map(function (a) { return a[1].slice(0, 2); })) };
         if (Q.i === "previsao") return { titulo: "Previsão", destaque: "Aqui só há chuva já medida", frase: "Para saber se vai chover, veja a <a href='/inema/tempo-e-clima/previsao-por-municipio" + (Q.lug[0].t === "mun" ? "?municipio=" + encodeURIComponent(Q.lug[0].nome) : "") + "'>previsão por município</a>. Para os próximos meses, a <a href='/inema/tempo-e-clima/tendencia-climatica'>tendência climática</a>.", seguir: ["Quanto choveu " + em(Q.lug[0]) + " nos últimos 7 dias?"] };
@@ -419,7 +420,7 @@
         return f(Q);
       });
     }
-    var C = P.caixa({ el: cx.el, titulo: "Pergunte sobre a chuva", dica: "Ex.: qual a maior chuva em um mês em Barreiras?", exemplos: EXEMPLOS, ajuda: AJUDA, nota: "As respostas são contas feitas na hora com os dados das estações, por regras, sem inteligência artificial. Confira o que foi entendido no título de cada resposta.", responde: responde, baixa: cx.baixa, arquivo: "resposta_chuva", abre: cx.abre, url: cx.url });
+    var C = P.caixa({ el: cx.el, titulo: "Pergunte sobre a chuva", dica: "Ex.: qual a maior chuva em um mês em Barreiras?", exemplos: EXEMPLOS, ajuda: AJUDA, assunto: "estacoes", nota: "As respostas são contas feitas na hora com os dados das estações, por regras, sem inteligência artificial. Confira o que foi entendido no título de cada resposta.", responde: responde, baixa: cx.baixa, arquivo: "resposta_chuva", abre: cx.abre, url: cx.url });
     C.interpreta = interpreta; C.responde = responde; return C;
   };
 })();
