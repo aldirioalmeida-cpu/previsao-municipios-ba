@@ -1,6 +1,6 @@
 {
- "_leia": "Marcas das estações no painel Rios (ver sinais.py). k: usina | mare | verif | ok (ok = nunca marcar). ativo=false: o robô não grava nenhuma marca.",
- "ativo": false,
+ "_leia": "Marcas das estações no painel Rios (ver sinais.py). k: usina | mare | capt | verif | ok (ok = nunca marcar). ativo=false: o robô não grava nenhuma marca.",
+ "ativo": true,
  "estacoes": {
   "48020000": {
    "k": "usina",
@@ -17,6 +17,10 @@
   "51890000": {
    "k": "mare",
    "n": "Nilo Peçanha"
+  },
+  "46531000": {
+   "k": "capt",
+   "n": "Campoerê, no Rio de Ondas (captação rio acima, informado pelo INEMA em 23/12/2026)"
   }
  }
 }

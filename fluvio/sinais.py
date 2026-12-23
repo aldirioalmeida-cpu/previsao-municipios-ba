@@ -4,17 +4,19 @@
          lista de marcas_estacoes.json. As estações que levam nome de usina mas medem o rio acima dela (ex.: "Uhe Sobradinho
          Montante 2", em Ibotirama) NÃO entram: ali uma subida pode ser cheia de verdade.
   mare   influência da maré (lista em marcas_estacoes.json)
+  capt   influência de captação de água rio acima (lista em marcas_estacoes.json)
   verif  leitura em verificação: o padrão não parece o de um rio. NÃO afirma defeito; só o operador confirma.
 
 A marca só tira a estação do destaque "subindo" e da "maior subida" e acrescenta uma ressalva na ficha: o nível, a situação e os
 alertas de cheia continuam aparecendo. As de "verif" são recalculadas a cada rodada e somem quando a leitura volta ao normal.
-marcas_estacoes.json: {"ativo": true|false, "estacoes": {"<código>": {"k": "usina"|"mare"|"verif"|"ok", "m": "texto"}}}
+marcas_estacoes.json: {"ativo": true|false, "estacoes": {"<código>": {"k": "usina"|"mare"|"capt"|"verif"|"ok", "m": "texto"}}}
 ("ok" = nunca marcar esta estação). Só Python padrão."""
 import datetime as dt, math, re
 
 USINA = re.compile(r"\b(UHES?|PCHS?|CGHS?)\b", re.I)
 TEXTO = {"usina": "nível controlado por usina: sobe e desce com a operação",
-         "mare": "influência da maré: sobe e desce todos os dias"}
+         "mare": "influência da maré: sobe e desce todos os dias",
+         "capt": "influência de captação rio acima: sobe e desce com a retirada de água"}
 
 
 def _pontos(s):
@@ -88,7 +90,7 @@ def marca(e, s, vizinhas, cfg):
         return {"k": "verif", "m": m.get("m") or "padrão incomum"}
     if s and s.get("t0"):
         usina = m.get("k") == "usina"
-        porque = valores_repetidos(_pontos(s)) or (None if usina or m.get("k") == "mare" else ritmo_do_sol(s, e.get("tipo"))) or (
+        porque = valores_repetidos(_pontos(s)) or (None if usina or m.get("k") in ("mare", "capt") else ritmo_do_sol(s, e.get("tipo"))) or (
             None if e.get("tipo") == "reservatorio" else parada(s, [z for v, z in vizinhas if v.get("tipo") != "reservatorio" and km(e, v) <= 40
                                                                     and z and z.get("t0") and not valores_repetidos(_pontos(z))]))
         if porque:
