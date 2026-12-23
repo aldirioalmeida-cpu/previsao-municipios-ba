@@ -73,7 +73,7 @@
   // Aqui eles são lidos e reapresentados num cartão no estilo do painel; o mais recente fica em destaque.
   function boletins() {
     var SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
-    var titulo = "Boletins diários de focos de calor", itens = [], remover = [];
+    var titulo = "Boletins diários de focos de calor", itens = [], remover = [], ruins = [];
     for (var el = raiz.previousElementSibling; el; el = el.previousElementSibling) {
       var tag = el.tagName;
       if (tag === "SCRIPT" || tag === "STYLE") continue;
@@ -83,9 +83,13 @@
       if (!a) continue;
       var txt = el.textContent.replace(/\s+/g, " ").trim(), m = txt.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       var d = m ? new Date(+m[3], m[2] - 1, +m[1]) : null;
-      itens.push({ href: a.getAttribute("href"), d: d, txt: txt, ordem: itens.length });
       remover.push(el);
+      // endereço colado errado no editor (ex.: "https://Clique Aqui para acessar…"): não vira botão quebrado
+      var hr = (a.getAttribute("href") || "").trim();
+      if (!/^(https?:\/\/[^\s\/%]+\.[^\s\/%]+\/|\/)\S+$/i.test(hr)) { ruins.push(txt); continue; }
+      itens.push({ href: hr, d: d, txt: txt, ordem: itens.length });
     }
+    if (ruins.length && window.console) console.warn("Boletins com endereço inválido na página: " + ruins.join(" | "));
     if (!itens.length) return;
     itens.sort(function (x, y) { return (y.d ? y.d.getTime() : 0) - (x.d ? x.d.getTime() : 0) || x.ordem - y.ordem; });
     remover.forEach(function (e) { e.parentNode.removeChild(e); });
