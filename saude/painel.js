@@ -10,15 +10,17 @@
   var REPO = "aldirioalmeida-cpu/previsao-municipios-ba", CDN = "https://cdn.jsdelivr.net/gh/" + REPO + "@";
   var GH = "https://github.com/" + REPO + "/actions/workflows/";
 
-  // [nome, painéis, ramo, arquivo, workflow, frequência (texto), atrasado após (h), parado após (h)]
+  // [nome, painéis, ramo, arquivo, workflow, frequência (texto), atrasado após (h), parado após (h), hora da medição]
+  // hora da medição (opcional): {c: campo do info.json com a última medição da fonte, at, pa: horas}. Com a fonte fora do ar o
+  // robô publica no horário, mas essa hora não anda: a situação passa a ser a pior das duas.
   var ROBOS = [
     ["Previsão (cards, extremos, alertas, mar, IUV, agro)", "Previsão por município, Alertas, Ondas e marés, Radiação UV, Agrometeorologia", "dados-previsao", "info.json", "atualizar-previsao.yml", "2 vezes por dia (~5h e ~17h)", 15, 24],   // só publica com rodada 00Z/12Z nova: 10–13 h entre a da manhã e a da tarde
     ["Resumo da página inicial", "Página inicial", "dados-inicio", "info.json", "resumo-inicio.yml", "de hora em hora", 2, 6],
-    ["Rios (ANA)", "Rios, boletins dos rios, Ficha por RPGA", "fluvio-dados", "fluvio/info.json", "fluvio.yml", "de hora em hora", 3, 12],
+    ["Rios (ANA)", "Rios, boletins dos rios, Ficha por RPGA", "fluvio-dados", "fluvio/info.json", "fluvio.yml", "de hora em hora", 3, 12, { c: "ultima_medicao", at: 4, pa: 12 }],
     ["Focos de calor (INPE)", "Focos de calor", "focos", "meta.json", "focos-de-calor.yml", "a cada 3 horas", 4, 7],
     ["Chuva nas estações (SEIA)", "Chuva nas estações, Boletins de chuva", "estacoes-dados", "estacoes/info.json", "chuva-estacoes.yml", "4 vezes por dia (00h, 09h, 10h e 12h)", 13, 30],
     ["Rede telemétrica (PCDs)", "Uso interno: Rede telemétrica", "dados-telemetria", "info.json", "telemetria.yml", "de hora em hora", 2, 4],
-    ["Qualidade do ar (MonitorAr)", "Qualidade do ar", "dados-ar", "info.json", "qualidade-ar.yml", "de hora em hora", 2, 4],
+    ["Qualidade do ar (MonitorAr)", "Qualidade do ar", "dados-ar", "info.json", "qualidade-ar.yml", "de hora em hora", 2, 4, { c: "dado_ate", at: 6, pa: 12 }],
     ["Previsão dos rios (GloFAS)", "Rios (modo Previsão)", "dados-previsao-rios", "info.json", "previsao-rios.yml", "uma vez por dia (por volta das 08h40)", 26, 30],
     ["Reservatórios (SAR/ANA e ONS)", "Reservatórios", "dados-reservatorios", "info.json", "reservatorios.yml", "1 a 2 vezes por dia (09h40; 08h30 e 16h30 quando estiver no disparador)", 26, 36],
     ["Mapas dos modelos", "Mapas dos modelos, Mapa de aviso", "mapas-dados", "info.json", "mapas-modelos.yml", "a cada rodada (4 por dia)", 9, 16],
@@ -55,9 +57,10 @@
     return fetch(url, ctl ? { cache: "no-cache", signal: ctl.signal } : { cache: "no-cache" }).then(function (x) {
       clearTimeout(to); if (!x.ok) throw new Error("HTTP " + x.status); return x.json();
     }).then(function (j) {
-      var g = j.gerado_em, t = Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(g || "") ? g : String(g || "").slice(0, 16) + ":00-03:00");
+      function data(g) { return Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(g || "") ? g : String(g || "").slice(0, 16) + ":00-03:00"); }
+      var t = data(j.gerado_em), m = r[8] && j[r[8].c] ? data(j[r[8].c]) : NaN;
       if (isNaN(t)) throw new Error("sem data");
-      return t;
+      return [t, isNaN(m) ? null : m];
     });
   }
 
@@ -66,7 +69,7 @@
       "Amarelo: atrasado; vermelho: parado (o disparador manda e-mail e tenta rodar de novo sozinho). Conferido em " + quando(Date.now()) +
       ". <button type='button' class='sd-bt' id='sd-de-novo'>Conferir de novo</button></p><div class='sd-res' id='sd-res' role='status'>Conferindo…</div>" +
       "<div style='overflow-x:auto'><table><caption class='inema-sr' style='position:absolute;left:-9999px'>Situação de cada robô de dados</caption><thead><tr><th>Robô</th><th>Situação</th><th>Última publicação</th><th>Esperado</th><th class='sd-p'>Painéis afetados</th></tr></thead><tbody id='sd-tb'></tbody></table></div>" +
-      "<p class='sd-sub' style='margin-top:10px'>A data é a da publicação do robô no ramo de dados. Um robô pode publicar no horário e ainda assim trazer dado velho da fonte (por exemplo, ANA ou INPE fora do ar): nesse caso o próprio painel mostra o aviso de dado antigo.</p>";
+      "<p class='sd-sub' style='margin-top:10px'>A data é a da publicação do robô no ramo de dados. Em Rios e Qualidade do ar aparece também a hora da última medição recebida da fonte: se o robô roda no horário e a fonte não manda leitura nova, a situação passa a “fonte atrasada” ou “fonte parada”. Nos demais, um robô pode publicar no horário com dado velho da fonte; nesse caso o próprio painel mostra o aviso.</p>";
     RAIZ.querySelector("#sd-de-novo").onclick = desenha;
     var tb = RAIZ.querySelector("#sd-tb"), cont = { ok: 0, at: 0, pa: 0, er: 0 };
     tb.innerHTML = ROBOS.map(function (r, i) {
@@ -74,9 +77,14 @@
     }).join("");
     var feitos = 0;
     ROBOS.forEach(function (r, i) {
-      le(r).then(function (t) {
-        var h = (Date.now() - t) / 3600e3, k = h > r[7] ? "pa" : h > r[6] ? "at" : "ok";
-        return [k, k === "ok" ? "em dia" : k === "at" ? "atrasado" : "parado", quando(t) + " (há " + idade(h) + ")"];
+      le(r).then(function (tt) {
+        var t = tt[0], h = (Date.now() - t) / 3600e3, k = h > r[7] ? "pa" : h > r[6] ? "at" : "ok", txt = k === "ok" ? "em dia" : k === "at" ? "atrasado" : "parado", x = "";
+        if (tt[1] != null) {
+          var hm = (Date.now() - tt[1]) / 3600e3, km = hm > r[8].pa ? "pa" : hm > r[8].at ? "at" : "ok";
+          if (km === "pa" && k !== "pa" || km === "at" && k === "ok") { k = km; txt = km === "pa" ? "fonte parada" : "fonte atrasada"; }
+          x = "<br><span class='sd-p' style='display:inline'>última medição: " + quando(tt[1]) + " (há " + idade(hm) + ")</span>";
+        }
+        return [k, txt, quando(t) + " (há " + idade(h) + ")" + x];
       }, function (e) {
         return ["er", "sem resposta", "não foi possível ler (" + esc(e.message || e) + ")"];
       }).then(function (s) {
