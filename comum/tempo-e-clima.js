@@ -223,7 +223,7 @@
   // Tudo vem de um arquivo pequeno (inicio/resumo.json, ramo dados-inicio), gerado a cada hora por inicio/gerar_inicio.py.
   // O último resumo fica guardado no aparelho: a página aparece na hora e depois se atualiza.
   var NIVC = [null, { n: "Atenção", c: "#ffd400", t: "#3a3000" }, { n: "Alerta", c: "#ff8c00", t: "#3a1f00" }, { n: "Alerta máximo", c: "#d7191c", t: "#fff" }];
-  var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", indcalor: "índice de calor", umidade: "umidade baixa", vento: "vento forte", fogo: "risco de fogo" };
+  var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", indcalor: "índice de calor", umidade: "umidade baixa", vento: "vento forte", fogo: "chance de foco de calor" };
   var SITN = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção" };
   function chave(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
@@ -262,7 +262,9 @@
       c === 61 || c === 80 ? "Chuva fraca" : c === 63 || c === 81 ? "Chuva moderada" : c === 65 || c === 82 ? "Chuva forte" : c >= 95 ? "Trovoadas" : c >= 61 && c <= 67 ? "Chuva" : "";
   }
   // risco de fogo: as classes do índice (alto, muito alto, extremo), não os nomes dos alertas automáticos
-  var NIVFOGO = [null, "Risco alto", "Risco muito alto", "Risco extremo"];
+  // é a chance de o satélite detectar foco no município, não o perigo do tempo (esse está na página de Focos)
+  var NIVFOGO = [null, "Chance alta", "Chance muito alta", "Chance extrema"];
+  var CHFOGO = [null, "Chance alta de foco de calor", "Chance muito alta de foco de calor", "Chance extrema de foco de calor"];
   function chip(n, txt) { var v = NIVC[n]; return v ? "<span class='tc-chip-n' style='background:" + v.c + ";color:" + v.t + "'>" + esc(txt || v.n) + "</span>" : ""; }
 
   function inicio(raiz) {
@@ -390,7 +392,11 @@
       var tt = molhado || nevoa || nv == null ? tempoTxt(cod) : nv <= 20 ? "Céu claro" : nv <= 40 ? "Poucas nuvens" : nv <= 70 ? "Parcialmente nublado" : "Nublado";
       var ic = molhado || nevoa || nv == null ? icone(cod) : nv <= 20 ? "☀️" : nv <= 40 ? "🌤️" : nv <= 70 ? "⛅" : "☁️";
       var chv = mm >= LIM ? nb(mm, mm < 10 ? 1 : 0) + " mm" : mm > 0 ? "menos de 1 mm" : "sem chuva";
-      var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return chip(tipos[k], k === "fogo" ? NIVFOGO[tipos[k]] + " de fogo" : NIVC[tipos[k]].n + ": " + TIPON[k]); }).join(" ");
+      var al = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) {
+        // o cartão mostra a previsão da sede; o alerta vale para o município inteiro. Se a sede não atinge o limiar, dizer isso
+        var pv = (d[9] || {})[k], pt = pv == null ? "" : " em parte do município (" + (k === "umidade" ? "mín. " + nb(pv) + "%" : "até " + nb(pv) + " °C") + ")";
+        return chip(tipos[k], k === "fogo" ? CHFOGO[tipos[k]] : NIVC[tipos[k]].n + ": " + TIPON[k] + pt);
+      }).join(" ");
       var uv = d[5] != null ? Math.round(d[5]) : null;
       return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + ic + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
         "<span class='tc-mp-t'><span aria-hidden='true'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b></span><span class='inema-sr'>mínima " + nb(d[0]) + " graus, máxima " + nb(d[1]) + " graus</span></span>" +
@@ -402,7 +408,7 @@
     function local(m) {
       var k = chave(m[0]), it = [], F = R.focos, C = R.chuva, V = R.rios, M = R.mar;
       var dd = iDia(0) >= 0 ? m[2 + iDia(0)] : null, tipos = dd && dd[7] || {};
-      if (F && F.por_mun) { var nf = F.por_mun[k] || 0; it.push("<span>🔥 <b>" + nf + "</b> foco" + (nf === 1 ? "" : "s") + " em 24 h" + (tipos.fogo ? " · risco de fogo hoje: " + NIVFOGO[tipos.fogo].replace("Risco ", "") : "") + "</span>"); }
+      if (F && F.por_mun) { var nf = F.por_mun[k] || 0; it.push("<span>🔥 <b>" + nf + "</b> foco" + (nf === 1 ? "" : "s") + " em 24 h" + (tipos.fogo ? " · chance de novo foco hoje: " + NIVFOGO[tipos.fogo].replace("Chance ", "") : "") + "</span>"); }
       // dia pluviométrico (9h a 9h): "até 9h" basta quando é de hoje; a data só aparece se o dado for de outro dia
       if (C && C.por_mun && C.por_mun[k] != null) {
         var cf = String(C.fim || "").slice(0, 10), cd = cf && cf !== hojeBA() ? " de " + dm(C.fim) : "";
@@ -457,15 +463,15 @@
           "<span class='tc-al-t'><b>" + esc(nome) + "</b> em " + tot + " município" + (tot > 1 ? "s" : "") +
           " <small>(" + [3, 2, 1].filter(function (n) { return cont[n - 1]; }).map(function (n) { return cont[n - 1] + " " + NOM[n].toLowerCase(); }).join(", ") + ")</small>" +
           // risco de fogo: barra com a parte dos 417 municípios em cada classe (o cinza são os demais)
-          (fogo ? "<span class='tc-barra' role='img' title='Parte dos 417 municípios em cada classe' aria-label='De 417 municípios: " + [3, 2, 1].map(function (n) { return cont[n - 1] + " em " + NOM[n].toLowerCase(); }).join(", ") + "; " + Math.max(0, 417 - tot) + " abaixo de risco alto'>" +
+          (fogo ? "<span class='tc-barra' role='img' title='Parte dos 417 municípios em cada classe' aria-label='De 417 municípios: " + [3, 2, 1].map(function (n) { return cont[n - 1] + " em " + NOM[n].toLowerCase(); }).join(", ") + "; " + Math.max(0, 417 - tot) + " abaixo de chance alta'>" +
             [3, 2, 1].map(function (n) { return cont[n - 1] ? "<i style='width:" + (100 * cont[n - 1] / 417).toFixed(1) + "%;background:" + NIVC[n].c + "'></i>" : ""; }).join("") + "<i style='flex:1;background:#e3e8ed'></i></span>" : "") +
           "<span class='tc-al-top'>" + top.map(function (t) {
-            return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + esc(t[3] || un) + ")" : typeof t[1] === "string" ? " (risco " + esc(t[1].toLowerCase()) + ")" : "");
+            return esc(t[0]) + (t[1] != null && un ? " (" + nb(t[1]) + " " + esc(t[3] || un) + ")" : typeof t[1] === "string" ? " (chance " + esc(t[1].toLowerCase().replace(/o$/, "a")) + ")" : "");
           }).join(" · ") + "</span>" + (ACAO[tipo] ? "<span class='tc-al-o'>" + ACAO[tipo] + "</span>" : "") + "</span></a></li>"]);
       }
       if (d) Object.keys(d.tipos).forEach(function (k) { var t = d.tipos[k]; var vv = { chuva: "chuva24", tempestade: "trov", calor: "temp", indcalor: "ic", umidade: "umid", vento: "vento" }[k];
         linha(k, t.nome, t.cont, t.top, t.un, RAIZ + "/alertas?dia=" + DIA + (vv ? "&var=" + vv : "")); });
-      if (f) linha("fogo", "Risco de fogo (índice FWI)", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
+      if (f) linha("fogo", "Chance de foco de calor", f.cont, f.top, "", RAIZ + "/focos-de-calor?aba=risco#risco");
       linhas.sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
       var semModelo = !d ? "<p class='tc-vazio'>Alertas de chuva, calor, umidade e vento indisponíveis no momento (modelo atrasado). <a href='" + RAIZ + "/alertas'>Abrir o painel ›</a></p>" : "";
       var velho = A && idadeH(A.gerado_em) > 30 && idadeH(A.gerado_em) < 1e8 ? "<span class='tc-aviso'>Alertas calculados com a previsão de " + dm(A.gerado_em) + ": a atualização automática está atrasada.</span>" : "";

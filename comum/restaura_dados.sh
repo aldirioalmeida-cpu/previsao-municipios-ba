@@ -12,9 +12,11 @@ RAMOS=("$@")
 if [ "${#RAMOS[@]}" = "0" ]; then
   RAMOS=(dados-previsao dados-chuva dados-clima dados-enos dados-secas dados-risco dados-vegetacao dados-zarc)
 fi
+# "git archive" chamado de uma subpasta só empacota aquela pasta do ramo: tem de rodar na raiz do repositório
+RAIZ="$(git rev-parse --show-toplevel)"
 for RAMO in "${RAMOS[@]}"; do
   if git fetch -q --depth=1 origin "+refs/heads/$RAMO:refs/remotes/origin/$RAMO" 2>/dev/null; then
-    if git archive "refs/remotes/origin/$RAMO" | tar -x --exclude=./info.json --exclude=info.json -C .; then
+    if git -C "$RAIZ" archive "refs/remotes/origin/$RAMO" | tar -x --exclude=./info.json --exclude=info.json -C .; then
       echo "$RAMO: dados restaurados ($(git rev-parse --short "refs/remotes/origin/$RAMO"))"
     else
       echo "::warning::$RAMO: não foi possível extrair os dados"
