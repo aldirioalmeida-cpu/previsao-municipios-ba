@@ -55,11 +55,11 @@ jobs:
 
       # Só para a tabela de extremos (maior/menor pixel do ECMWF e do GFS por município).
       # Os cards de previsão usam apenas o previsao.json (Open-Meteo) e não dependem desta etapa:
-      # se ela falhar ou passar de 15 min, a previsão é publicada normalmente e fica o extremos.json anterior.
+      # se ela falhar ou passar de 20 min, a previsão é publicada normalmente e fica o extremos.json anterior.
       - name: Gerar extremos.json (ECMWF e GFS por município, direto da grade dos modelos)
         if: steps.verifica.outputs.rodar == 'true'
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 20   # à tarde são duas rodadas: 00 UTC (até as 09h de hoje) e 12 UTC
         run: |
           pip install numpy matplotlib eccodes
           python extremos/gerar_extremos.py --saida extremos.tmp.json && mv extremos.tmp.json extremos.json

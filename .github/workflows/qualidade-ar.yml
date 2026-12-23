@@ -36,4 +36,5 @@ jobs:
       - name: Publicar no ramo dados-ar
         env:
           GH_TOKEN: ${{ github.token }}
+          DADO_ATE_DE: ar/status.json   # leva a hora da última medição para o info.json (Saúde dos dados)
         run: bash comum/publica_dados.sh dados-ar ar/status.json ar/historico.json
