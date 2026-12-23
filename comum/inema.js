@@ -46,6 +46,9 @@
     em("button:not(.leaflet-control *)") + "," + em("select") + "," + em("input:not([type=checkbox]):not([type=radio]):not([type=range])") + "{min-height:32px}",
     em("input[type=checkbox]") + "," + em("input[type=radio]") + "{width:18px;height:18px;accent-color:var(--inema-pri)}",
     em(".inema-sr") + ",.inema-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}",
+    // o portal manda quebrar palavras em qualquer letra (.field--name-body{word-break:break-word}); no celular as colunas das tabelas
+    // encolhiam até uma letra por linha. Dentro das tabelas dos painéis vale a quebra normal (a tabela rola de lado)
+    "@media (max-width:900px){" + em("th") + "," + em("td") + "," + em("th *") + "," + em("td *") + "{word-break:normal;overflow-wrap:normal}}",
     // cabeçalho padrão
     em(".inema-cab") + "{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid var(--inema-borda)}",
     em(".inema-tit") + "{font-size:1.45rem!important;line-height:1.2;margin:0 0 4px!important;color:var(--inema-txt)!important;font-weight:700}",
