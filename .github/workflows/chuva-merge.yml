@@ -1,0 +1,42 @@
+name: Chuva diária (MERGE)
+
+# Chuva de cada dia por município pelo MERGE (CPTEC/INPE, 0,1°, satélite GPM corrigido com pluviômetros) para o painel
+# "Chuva por satélite" (modo Chuva recente). O arquivo do dia (24 h até as 9h) costuma sair no começo da tarde.
+# Também pode ser chamado pelo Apps Script "Disparador robôs INEMA" (o agendamento do GitHub atrasa).
+on:
+  schedule:
+    - cron: "50 16 * * *"
+    - cron: "50 18 * * *"
+    - cron: "50 21 * * *"
+    - cron: "50 9 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chuva-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # dias já lidos nas rodadas anteriores (se não vierem, o robô lê os 190 dias de novo: leva cerca de 1 minuto)
+      - name: Trazer os dados atuais do ramo de dados
+        run: bash comum/restaura_dados.sh dados-merge
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar chuva/merge.json
+        run: |
+          pip install --quiet numpy matplotlib eccodes
+          python chuva/gerar_merge.py
+      - name: Publicar no ramo dados-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DADO_ATE_DE: chuva/merge.json   # leva a hora do último dado para o info.json (Saúde dos dados)
+        run: bash comum/publica_dados.sh dados-merge chuva/merge.json
