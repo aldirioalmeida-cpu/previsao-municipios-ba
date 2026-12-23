@@ -140,7 +140,7 @@
     var c = $(".tv-sat");
     if (area() || !c.querySelector(".tv-hr")) {   // primeira vez ou mudou o formato da tela: recomeça
       ERA++; Q = {};
-      c.innerHTML = "<div class='tv-qs'></div>" + linhas() + "<div class='tv-hr'>carregando…</div><div class='tv-lg'><span><i style='background:#ffd60a'></i>raios</span><span>cores do satélite: topos frios (azul, rosa e vermelho = nuvem de chuva forte)</span><span>radar: verde fraca, amarelo moderada, vermelho forte</span></div>";
+      c.innerHTML = "<div class='tv-qs'></div>" + linhas() + "<div class='tv-hr'>carregando…</div><div class='tv-lg'><span><i style='background:#8a1fb5'></i>raios (manchas roxas e rosa)</span><span>cores do satélite: topos frios (azul, rosa e vermelho = nuvem de chuva forte)</span><span>radar: verde fraca, amarelo moderada, vermelho forte</span></div>";
     }
     var base = Math.floor(Date.now() / 6e5) * 6e5, qs = c.querySelector(".tv-qs"), era = ERA, i;
     for (i = 13; i >= 1; i--) (function (ms) {
