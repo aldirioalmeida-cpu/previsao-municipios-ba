@@ -99,10 +99,11 @@ def dias_secos(muns, seco, seco_ate, hoje):
                         est.setdefault(cad[c], {}).setdefault(d, []).append(v[j])
     except Exception as e:  # noqa
         print("  dias secos: sem as estações:", e, file=sys.stderr)
-    mod = {}                                     # {município: {dia: mm}} do modelo
+    mod = {}                                     # {município: {dia: mm}} do modelo, só para quem não tem estação em algum dos dias
+    falta = [m for m in muns if any(not (est.get(normaliza(m[0])) or {}).get(d) for d in dias)]
     try:
-        for i in range(0, len(muns) if dias else 0, LOTE):
-            lote = muns[i:i + LOTE]
+        for i in range(0, len(falta), LOTE):
+            lote = falta[i:i + LOTE]
             q = {"latitude": ",".join(f"{m[1]:.4f}" for m in lote), "longitude": ",".join(f"{m[2]:.4f}" for m in lote),
                  "daily": "precipitation_sum", "timezone": "America/Bahia", "past_days": len(dias) + 1, "forecast_days": 1}
             r = pega(URL + "?" + urllib.parse.urlencode(q))
