@@ -43,9 +43,18 @@ jobs:
         id: mun
         continue-on-error: true
         run: python municipio/gerar_municipio.py
+      # Índices do campo "Pergunte": chuva por satélite e focos por mês e município, e totais do cadastro de usuários.
+      # Se uma fonte falhar, o script repete a versão publicada antes.
+      - name: Gerar os indices das perguntas
+        if: steps.mun.outcome == 'success'
+        continue-on-error: true
+        run: python perguntas/gera_indices.py
       - name: Publicar no ramo dados-municipio
         if: steps.mun.outcome == 'success'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash comum/publica_dados.sh dados-municipio municipio/resumo.json
+        run: |
+          ARQ="municipio/resumo.json"
+          for f in satelite focos ceurh; do if [ -s "perguntas/$f.json" ]; then ARQ="$ARQ perguntas/$f.json"; fi; done
+          bash comum/publica_dados.sh dados-municipio $ARQ
