@@ -64,6 +64,7 @@
     "#inema-agro .ia-kpi em{font-style:normal;font-size:.82em;color:var(--tx2)}",
     "#inema-agro .ia-ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--cz);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:0 0 12px}",
     "#inema-agro .ia-grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}",
+    "#inema-agro .ia-grp[hidden]{display:none}",   // o display:flex acima anulava o "hidden" e o filtro Cultura ficava em "Carregando…"
     "#inema-agro .ia-grp>span{font-size:.8em;color:var(--tx2);margin-right:4px;text-transform:uppercase;letter-spacing:.03em}",
     "#inema-agro button.ia-b{font:inherit;font-size:.88em;border:1px solid var(--ln);background:#fff;color:var(--tx);border-radius:999px;padding:5px 11px;cursor:pointer;line-height:1.2}",
     "#inema-agro button.ia-b:hover{border-color:var(--az)}",
@@ -516,7 +517,7 @@
     var quando = sem ? "próximos 7 dias" : (ehHoje(A.datas[S.d]) ? "hoje" : rotDia(A.datas[S.d], S.d).replace(/ \d+$/, "") + ", " + dataBR(A.datas[S.d]));
     var modTxt = usaMod && S.mod !== "om" ? " · " + S.mod.toUpperCase() + " (média no município)" : "";
     if (CATEG[S.v]) quando = "próximos 7 dias";
-    var gz = RAIZ.querySelector("#ia-gz"); gz.hidden = S.v !== "zarc";
+    var gz = RAIZ.querySelector("#ia-gz"); gz.hidden = S.v !== "zarc" || !Z;   // só no mapa do plantio e com a lista de culturas já carregada
     if (S.v === "zarc") {
       if (!Z) { RAIZ.querySelector("#ia-tmapa").textContent = "Carregando o zoneamento (ZARC)…"; carregaZarc().then(function (z) { if (z) { opcoesZarc(); render(); } else RAIZ.querySelector("#ia-tmapa").textContent = "Zoneamento (ZARC) indisponível no momento."; }); return; }
       if (S.zc == null || !Z.culturas[S.zc]) S.zc = padraoZarc();

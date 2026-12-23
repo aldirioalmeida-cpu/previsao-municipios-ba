@@ -145,6 +145,11 @@
   var NDVI = { thr: [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75], c: ["#a6611a", "#cfa35f", "#ebd9a6", "#d9ecb0", "#a6d47f", "#62b35a", "#2b8a3e", "#0d5a28"] };
   var EST = { thr: [10, 25, 50, 75, 90], c: ["#f4f8ef", "#fbe7b5", "#f6bd6a", "#e8793a", "#c43c22", "#7a1210"] };
   var DIF = { thr: [-15, -10, -5, -2, 2, 5, 10, 15], c: ["#7a2e05", "#c44e0c", "#f39c34", "#fdd99b", "#eeeeee", "#c4e6bd", "#6dbf73", "#2e8b3e", "#0d5a28"] };
+  // índice normal ou favorável, mas com o índice térmico (TCI) muito baixo: planta ainda verde, sob calor bem acima do normal
+  var TCI_SEV = 20, LAR = "#d9480f";
+  function calorSev(e, j) { var h = val(e, "vhi", j), t = val(e, "tci", j); return ok(h) && ok(t) && h >= 40 && t < TCI_SEV; }
+  function nomeVH(e) { var c = classeVH(val(e, "vhi")); return c < 0 ? "–" : VH.n[c] + (calorSev(e) ? ", com calor severo" : ""); }
+  function hachura(c) { return "repeating-linear-gradient(45deg," + LAR + " 0 2px," + c + " 2px 6px)"; }
   function classeVH(v) { return ok(v) ? bin(VH.thr, v) : -1; }
 
   var VARS = {
@@ -243,6 +248,8 @@
       "<li><b>TCI</b> (Condição Térmica, 0–100): o mesmo para a temperatura de brilho da superfície, invertido — valores baixos indicam calor acima do normal (estresse térmico).</li>" +
       "<li><b>VHI</b> (Índice de Saúde da Vegetação) = média de VCI e TCI. É usado pela NOAA e pela FAO para monitorar seca agrícola:" +
       "<table class='iv-cls'>" + VH.n.map(function (n, i) { return "<tr><td><i style='display:inline-block;width:14px;height:11px;border-radius:2px;background:" + VH.c[i] + ";border:1px solid rgba(0,0,0,.12)'></i></td><td>" + n + "</td><td>" + (i === 0 ? "< 10" : i === 5 ? "≥ 60" : VH.thr[i - 1] + " a " + VH.thr[i]) + "</td></tr>"; }).join("") + "</table></li>" +
+      "<li><b>Normal, com calor severo</b> (hachura laranja no mapa do VHI): o VHI é a média da umidade com a temperatura, então uma vegetação ainda verde pode esconder um calor muito acima do normal. A marca aparece quando o VHI é 40 ou mais e o TCI é menor que " + TCI_SEV + ".</li>" +
+      "<li><b>Áreas irrigadas e caatinga</b>: o valor é a média do município inteiro. Um perímetro irrigado verde pode sumir no meio da caatinga seca, e a caatinga sem folhas na estação seca não significa, sozinha, planta doente.</li>" +
       "<li><b>% da área estressada</b>: fração da área do município (ou grupo) com VHI abaixo de 40. <b>Δ 4 semanas</b> e <b>Δ 1 ano</b>: diferença do VHI em pontos em relação a 4 semanas antes e à mesma semana do ano anterior.</li>" +
       "<li>Os índices de satélite podem ser afetados por nuvens persistentes (litoral e período chuvoso), áreas urbanas e corpos d'água. Use junto com a chuva observada e o conhecimento local.</li></ul></details>";
     h += "<div class='iv-links'>" +
@@ -279,12 +286,14 @@
       if (e.target.id === "iv-busca") { var n = norm(e.target.value), alvo = null; Object.keys(ENT).forEach(function (id) { if (!alvo && norm(ENT[id].nome) === n) alvo = id; }); if (alvo) { e.target.value = ""; seleciona(alvo, true); } }
     });
     var mapa = RAIZ.querySelector("#iv-mapa"), tip = RAIZ.querySelector("#iv-tip");
+    // hachura laranja sobre a cor da classe, no mapa do VHI
+    RAIZ.querySelector("#iv-mapa svg").insertAdjacentHTML("afterbegin", "<defs>" + [4, 5].map(function (i) { return "<pattern id='iv-calor" + i + "' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='6' height='6' fill='" + VH.c[i] + "'/><rect width='2' height='6' fill='" + LAR + "'/></pattern>"; }).join("") + "</defs>");
     RAIZ.querySelectorAll("#iv-mapa path.m").forEach(function (p) { PATHS[p.getAttribute("data-k")] = p; });
     mapa.addEventListener("mousemove", function (ev) {
       var p = ev.target.closest ? ev.target.closest("path.m") : null, m = p && ENT["m:" + p.getAttribute("data-k")];
       if (!m) { tip.style.display = "none"; return; }
       var g = grupoDe(m) || m, r = mapa.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, c = classeVH(val(g, "vhi"));
-      tip.innerHTML = "<b>" + esc(g.nome) + "</b>" + (g !== m ? " <span style='opacity:.75'>(" + esc(m.nome) + ")</span>" : "") + "<br>VHI " + n0(val(g, "vhi")) + (c >= 0 ? " · " + VH.n[c].toLowerCase() : "") +
+      tip.innerHTML = "<b>" + esc(g.nome) + "</b>" + (g !== m ? " <span style='opacity:.75'>(" + esc(m.nome) + ")</span>" : "") + "<br>VHI " + n0(val(g, "vhi")) + (c >= 0 ? " · " + nomeVH(g).toLowerCase() : "") + (calorSev(g) ? " (índice térmico " + n0(val(g, "tci")) + ")" : "") +
         " · NDVI " + n2(val(g, "ndvi")) + "<br>" + n0(val(g, "est")) + "% da área estressada · Δ 4 sem. " + sn(val(g, "d4"));
       tip.style.display = "block";
       tip.style.left = Math.max(4, Math.min(x + 14, r.width - tip.offsetWidth - 4)) + "px";
@@ -321,7 +330,7 @@
     MUNS.forEach(function (m) {
       var p = PATHS[m.k]; if (!p) return;
       var g = grupoDe(m) || m, noSel = selE && selE.tipo !== "e" && selM[m.k];
-      p.setAttribute("fill", cor(S.v, val(g, S.v)));
+      p.setAttribute("fill", S.v === "vhi" && calorSev(g) ? "url(#iv-calor" + classeVH(val(g, "vhi")) + ")" : cor(S.v, val(g, S.v)));
       p.classList.toggle("sel", !!(noSel && selE.tipo === "m"));
       p.classList.toggle("grp", !!(noSel && selE.tipo !== "m"));
     });
@@ -333,7 +342,8 @@
 
   function legenda() {
     var e = escala(S.v), h;
-    if (e === VH) h = VH.n.map(function (n, i) { return "<span><i style='background:" + VH.c[i] + "'></i>" + n + " (" + (i === 0 ? "< 10" : i === 5 ? "≥ 60" : VH.thr[i - 1] + "–" + VH.thr[i]) + ")</span>"; }).join("");
+    if (e === VH) h = VH.n.map(function (n, i) { return "<span><i style='background:" + VH.c[i] + "'></i>" + n + " (" + (i === 0 ? "< 10" : i === 5 ? "≥ 60" : VH.thr[i - 1] + "–" + VH.thr[i]) + ")</span>"; }).join("") +
+      (S.v === "vhi" ? "<span><i style='background:" + hachura(VH.c[4]) + "'></i>Normal ou favorável, com calor severo (índice térmico &lt; " + TCI_SEV + ")</span>" : "");
     else h = e.c.map(function (c, i) {
       var a = e.thr[i - 1], b = e.thr[i], f = function (x) { return S.v === "ndvi" ? n2(x) : S.v === "est" ? n0(x) + "%" : sn(x); };
       return "<span><i style='background:" + c + "'></i>" + (i === 0 ? "< " + f(b) : i === e.thr.length ? "≥ " + f(a) : f(a) + " a " + f(b)) + "</span>";
@@ -343,13 +353,13 @@
 
   function kpi(c, rot, v, sub) { return "<div class='iv-kpi' style='--k:" + c + "'><small>" + rot + "</small><strong>" + v + "</strong><em>" + sub + "</em></div>"; }
   function kpis() {
-    var e = ENT.e, vhi = val(e, "vhi"), c = classeVH(vhi), n40 = 0, n20 = 0, nv = 0, pior = null;
-    MUNS.forEach(function (m) { var x = val(m, "vhi"); if (!ok(x)) return; nv++; if (x < 40) n40++; if (x < 20) n20++; if (!pior || x < val(pior, "vhi")) pior = m; });
+    var e = ENT.e, vhi = val(e, "vhi"), c = classeVH(vhi), n40 = 0, n20 = 0, nv = 0, nc = 0, pior = null;
+    MUNS.forEach(function (m) { var x = val(m, "vhi"); if (!ok(x)) return; nv++; if (calorSev(m)) nc++; if (x < 40) n40++; if (x < 20) n20++; if (!pior || x < val(pior, "vhi")) pior = m; });
     var d4 = val(e, "d4"), d52 = val(e, "d52");
     RAIZ.querySelector("#iv-kpis").innerHTML =
-      kpi(c >= 0 ? VH.c[c] : "#999", "VHI médio da Bahia", n0(vhi), c >= 0 ? VH.n[c] : "–") +
+      kpi(c >= 0 ? VH.c[c] : "#999", "VHI médio da Bahia", n0(vhi), nomeVH(e)) +
       kpi("#c43c22", "Área do estado estressada", n0(val(e, "est")) + "%", "VHI < 40 · " + n0(val(e, "sev")) + "% com VHI < 20") +
-      kpi("#c0392b", "Municípios em estresse", n0(n40) + " <span style='font-size:.6em;color:var(--tx2)'>(" + n0(100 * n40 / Math.max(nv, 1)) + "%)</span>", n0(n20) + " com estresse severo ou extremo · pior: " + (pior ? esc(pior.nome) : "–")) +
+      kpi("#c0392b", "Municípios em estresse", n0(n40) + " <span style='font-size:.6em;color:var(--tx2)'>(" + n0(100 * n40 / Math.max(nv, 1)) + "%)</span>", n0(n20) + " com estresse severo ou extremo · pior: " + (pior ? esc(pior.nome) : "–") + (nc ? "<br>+ " + n0(nc) + " normais ou favoráveis, mas com calor severo" : "")) +
       kpi("#2e8b3e", "NDVI médio", n2(val(e, "ndvi")), "verdor médio da vegetação no estado") +
       kpi(d4 < 0 ? "#c44e0c" : "#2e8b3e", "Tendência do VHI", sn(d4) + " <span style='font-size:.6em;color:var(--tx2)'>pts</span>", "em 4 semanas · " + (ok(d52) ? sn(d52) + " pts em 1 ano" : "sem comparação anual"));
   }
@@ -395,8 +405,9 @@
       (e.tipo === "m" && CHUVA ? "<a href='" + esc(CHUVA) + "?municipio=" + encodeURIComponent(e.nome) + "'>Chuva observada →</a>" : "") +
       (e.tipo !== "e" ? "<button class='iv-lnk' id='iv-volta' type='button'>Ver Bahia</button>" : "") + "</span></div>";
     var c = classeVH(val(e, "vhi"));
+    if (calorSev(e)) h += "<div class='iv-aviso'><b>" + (c >= 0 ? VH.n[c] : "") + ", com calor severo.</b> A vegetação ainda está verde (condição da vegetação " + n0(val(e, "vci")) + "), mas a superfície está muito mais quente que o normal para a época (condição térmica " + n0(val(e, "tci")) + ", de 0 a 100). Se o calor continuar sem chuva, o índice tende a cair nas próximas semanas.</div>";
     h += "<div class='iv-cards'>" +
-      card("VHI · saúde", "vhi", val(e, "vhi"), c >= 0 ? VH.n[c] : "–") +
+      card("VHI · saúde", "vhi", val(e, "vhi"), nomeVH(e)) +
       card("VCI · umidade", "vci", val(e, "vci"), "condição da vegetação") +
       card("TCI · temperatura", "tci", val(e, "tci"), "condição térmica") +
       card("NDVI", "ndvi", val(e, "ndvi"), "verdor da vegetação") +
@@ -485,9 +496,9 @@
   }
 
   function baixaCsv() {
-    var j = S.sem, l = [["municipio", "regiao", "territorio", "semana", "vhi", "vci", "tci", "ndvi", "pct_area_vhi_menor_40", "pct_area_vhi_menor_20", "delta_vhi_4sem", "delta_vhi_1ano"].join(";")];
+    var j = S.sem, l = [["municipio", "regiao", "territorio", "semana", "vhi", "vci", "tci", "ndvi", "pct_area_vhi_menor_40", "pct_area_vhi_menor_20", "delta_vhi_4sem", "delta_vhi_1ano", "situacao"].join(";")];
     MUNS.forEach(function (m) {
-      l.push([m.nome, NOMES_R[m.r] || "", NOMES_T[m.t] || "", D.semanas[j][1] + "/" + D.semanas[j][0], n0(val(m, "vhi")), n0(val(m, "vci")), n0(val(m, "tci")), ok(val(m, "ndvi")) ? val(m, "ndvi").toFixed(3).replace(".", ",") : "", n0(val(m, "est")), n0(val(m, "sev")), ok(val(m, "d4")) ? Math.round(val(m, "d4")) : "", ok(val(m, "d52")) ? Math.round(val(m, "d52")) : ""].join(";"));
+      l.push([m.nome, NOMES_R[m.r] || "", NOMES_T[m.t] || "", D.semanas[j][1] + "/" + D.semanas[j][0], n0(val(m, "vhi")), n0(val(m, "vci")), n0(val(m, "tci")), ok(val(m, "ndvi")) ? val(m, "ndvi").toFixed(3).replace(".", ",") : "", n0(val(m, "est")), n0(val(m, "sev")), ok(val(m, "d4")) ? Math.round(val(m, "d4")) : "", ok(val(m, "d52")) ? Math.round(val(m, "d52")) : "", nomeVH(m)].join(";"));
     });
     var blob = new Blob(["﻿" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "vegetacao_bahia_semana_" + D.semanas[j][0] + "-" + D.semanas[j][1] + ".csv";
