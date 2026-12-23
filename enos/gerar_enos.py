@@ -2,9 +2,11 @@
 Painel ENOS (El Niño / La Niña) e oceanos — gera enos.json.
 
 Fontes (NOAA, dados abertos):
-  CPC  wksst9120.for   índices semanais Niño 1+2, 3, 3.4 e 4 (TSM e anomalia, base 1991-2020)
-  CPC  oni.ascii.txt   ONI (média móvel de 3 meses da anomalia do Niño 3.4, ERSST) desde 1950
-  CPC  RONI.ascii.txt  RONI (ONI relativo: descontado o aquecimento médio dos trópicos), índice que o CPC usa hoje
+  CPC  wksst9120.for       índices semanais Niño 1+2, 3, 3.4 e 4 (TSM e anomalia simples, base 1991-2020)
+  CPC  rel_wksst9120.txt   os mesmos índices semanais na versão relativa (descontada a média dos trópicos, 20°N-20°S)
+  CPC  RONI.ascii.txt      RONI (média móvel de 3 meses do Niño 3.4 relativo, ERSST v6) desde 1950: índice oficial do
+                           CPC para o ENOS desde 01/02/2026 (comunicado NWS 26-05)
+  CPC  oni.ascii.txt       ONI tradicional (ERSST v6) desde 1950, só para comparação
   PSL  tna.data / tsa.data   Atlântico Tropical Norte e Sul (anomalia mensal, HadISST, base 1991-2020)
   CPC  ensodisc.shtml  situação oficial (ENSO Alert System Status) e resumo (em inglês, com tradução automática para o português)
 Só biblioteca padrão do Python.
@@ -41,6 +43,18 @@ def semanal():
         d = f"{m.group(3)}-{MESES[m.group(2)]:02d}-{int(m.group(1)):02d}"
         linhas.append([d] + nums[1::2] + nums[0::2])   # data, anomalias (1+2, 3, 3.4, 4), TSMs (1+2, 3, 3.4, 4)
     return linhas
+
+
+def semanal_rel():
+    """Índices semanais relativos {semana: [1+2, 3, 3.4, 4]}: a versão semanal do RONI, usada pelo CPC, pelo INMET e pelo BoM."""
+    out = {}
+    for l in baixa("https://www.cpc.ncep.noaa.gov/data/indices/rel_wksst9120.txt").splitlines():
+        m = re.match(r"\s*(\d{2})([A-Z]{3})(\d{4})((?:\s+-?\d+\.\d){4})\s*$", l)
+        if m:
+            out[f"{m.group(3)}-{MESES[m.group(2)]:02d}-{int(m.group(1)):02d}"] = [float(x) for x in m.group(4).split()]
+    if len(out) < 2000:
+        raise RuntimeError(f"só {len(out)} semanas lidas")
+    return out
 
 
 def oni():
@@ -129,6 +143,14 @@ def traduz(texto):
     return None
 
 
+def recente(d, dias=45):
+    """A data em inglês da NOAA ("10 December 2026") tem no máximo tantos dias?"""
+    m = re.match(r"(\d{1,2})\s+(\w+)\s+(\d{4})", d or "")
+    if not m or m.group(2).lower() not in MESES_EN:
+        return False
+    return (datetime.now(FUSO).date() - datetime(int(m.group(3)), MESES_EN.index(m.group(2).lower()) + 1, int(m.group(1))).date()).days <= dias
+
+
 def anterior():
     try:
         with open(os.path.join(PASTA, "enos.json"), encoding="utf-8") as f:
@@ -145,9 +167,24 @@ def main():
         doc["tsm"] = ant["tsm"]    # mapas de TSM (enos/mapa_tsm.py roda depois e atualiza; se falhar, fica o anterior)
     for chave, f in (("semanal", semanal), ("oni", oni), ("roni", roni), ("situacao", situacao)):
         try:
-            doc[chave] = f()
+            v = f()
+            if not v or (chave == "situacao" and not v.get("status")):
+                raise RuntimeError("resposta sem dados")
+            doc[chave] = v
         except Exception as e:  # noqa
             doc["erros"][chave] = str(e)[:200]
+            # fica o último valor bom (senão o painel cairia para o ONI e a página inicial diria "Neutro"); a situação
+            # oficial é mensal, então só vale por 45 dias
+            if chave in ("oni", "roni") and ant.get(chave) or chave == "situacao" and recente(velho.get("data")):
+                doc[chave] = ant[chave]
+    # versão relativa dos índices semanais: colunas 9 a 12 de cada semana (None onde não houver)
+    try:
+        rel = semanal_rel()
+    except Exception as e:  # noqa
+        doc["erros"]["semanal_rel"] = str(e)[:200]
+        rel = {w[0]: w[9:13] for w in ant.get("semanal") or [] if len(w) >= 13}   # ficam as semanas já publicadas
+    for w in doc.get("semanal") or []:
+        w += rel.get(w[0]) or [None] * 4
     sit = doc.get("situacao")
     if sit and sit.get("resumo"):
         sit["data_pt"] = data_pt(sit.get("data"))
@@ -164,14 +201,15 @@ def main():
         doc["erros"]["atlantico"] = str(e)[:200]
     if "semanal" not in doc:
         raise SystemExit("sem os índices semanais: " + json.dumps(doc["erros"]))
-    doc["campos_semanal"] = ["semana", "anom_1+2", "anom_3", "anom_3.4", "anom_4", "tsm_1+2", "tsm_3", "tsm_3.4", "tsm_4"]
+    doc["campos_semanal"] = ["semana", "anom_1+2", "anom_3", "anom_3.4", "anom_4", "tsm_1+2", "tsm_3", "tsm_3.4", "tsm_4",
+                             "rel_1+2", "rel_3", "rel_3.4", "rel_4"]
     doc["campos_atlantico"] = ["mes", "TNA", "TSA", "TNA-TSA"]
     destino = os.path.join(PASTA, "enos.json")
     with open(destino + ".tmp", "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(destino + ".tmp", destino)
     s = doc["semanal"][-1]
-    print(f"OK: enos.json | semana {s[0]} Niño3.4 {s[3]:+.1f} | ONI {doc.get('oni', [[None]])[-1]} | "
+    print(f"OK: enos.json | semana {s[0]} Niño3.4 relativo {s[11]} simples {s[3]:+.1f} | RONI {doc.get('roni', [[None]])[-1]} | "
           f"situação: {(doc.get('situacao') or {}).get('status')} | erros {doc['erros']}")
 
 
