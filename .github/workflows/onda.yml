@@ -17,18 +17,17 @@ concurrency:
 
 jobs:
   onda:
-    runs-on: ubuntu-latest
+    # servidor próprio em São Paulo: a ANA às vezes recusa conexões das máquinas do GitHub, que ficam fora do Brasil
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Gerar onda/onda.json
         env:
           ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
           ANA_SENHA: ${{ secrets.ANA_SENHA }}
-        run: python onda/gerar_onda.py
+        run: python3 onda/gerar_onda.py
       - name: Publicar no ramo dados-onda
         env:
           GH_TOKEN: ${{ github.token }}
