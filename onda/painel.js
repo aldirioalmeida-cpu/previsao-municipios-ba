@@ -50,9 +50,9 @@
     var L = [], ag = Date.now();
     D.est.forEach(function (e) {
       if (!e.prev || !e.prev.h.length) return;
-      // maior mudança prevista em relação a hoje, nos dias com previsão
-      var b = null, t0 = T(e.prev.t); e.prev.h.forEach(function (h) { if (!b || Math.abs(h[1]) > Math.abs(b[1])) b = h; });
-      if (Math.abs(b[1]) < 5) { L.push([0, "<li style='border-left-color:#5e8c4a'><b>" + esc(e.n) + ": estável.</b> Muda menos de 5 cm até " + dm(t0 + e.prev.h[e.prev.h.length - 1][0] * 864e5) + ".</li>"]); return; }
+      // maior mudança prevista em relação a hoje, só entre os dias em que a faixa inteira fica do mesmo lado (sobe ou desce)
+      var b = null, t0 = T(e.prev.t); e.prev.h.forEach(function (h) { if (h[2] * h[3] > 0 && (!b || Math.abs(h[1]) > Math.abs(b[1]))) b = h; });
+      if (!b || Math.abs(b[1]) < 5) { L.push([0, "<li style='border-left-color:#5e8c4a'><b>" + esc(e.n) + ": sem mudança clara.</b> A previsão não aponta subida nem descida certa de 5 cm ou mais até " + dm(t0 + e.prev.h[e.prev.h.length - 1][0] * 864e5) + ".</li>"]); return; }
       var q = t0 + b[0] * 864e5, c = e.cotas, pass = "";
       ["emergencia", "alerta", "atencao"].some(function (k) { if (c[k] != null && e.prev.n0 < c[k] && e.prev.n0 + b[1] >= c[k]) { pass = " Passa da cota de " + { emergencia: "emergência", alerta: "alerta", atencao: "atenção" }[k] + " (" + m(c[k]) + ")."; return true; } return false; });
       L.push([Math.abs(b[1]), "<li class='" + (b[1] > 0 ? "s" : "") + "'><b>" + esc(e.n) + " deve " + (b[1] > 0 ? "subir" : "descer") + " " + nb(Math.abs(b[1])) + " cm até " + sem(q) + ", " + dm(q) + ".</b> De " + m(e.prev.n0) + " para cerca de " + m(e.prev.n0 + b[1]) + " (entre " + m(e.prev.n0 + b[2]) + " e " + m(e.prev.n0 + b[3]) + ")." + pass + "</li>"]);
@@ -127,7 +127,7 @@
     EL.innerHTML = "<h2>Onda do São Francisco</h2><p class='on-at'>Quando a cheia ou a vazante que vem de Minas chega às cidades da Bahia. Última leitura: " + dh(T(D.dado_ate)) + (at > 6 ? " <b>(atrasada)</b>" : "") + (D.falhas.length ? ". Sem leitura recente: " + D.falhas.map(esc).join(", ") : "") + "</p>" +
       avisos() + linha() + grafico() + tabela() +
       "<details><summary>Como a previsão é feita e quanto ela erra</summary><p style='margin-top:8px'>A água que passa em São Romão leva cerca de 8 a 9 dias para chegar a Barra. A previsão usa só o que já foi medido rio acima, sem chuva prevista. Por isso ela não enxerga chuva forte que caia depois, nem a água dos afluentes da Bahia (Corrente e Grande) que ainda vai entrar.</p>" +
-      "<p>Teste com os dados de " + dma(D.teste_desde) + " até hoje, que não entraram no ajuste. “Repetir hoje” é o erro de supor que o nível não muda. Só aparecem os dias em que a previsão erra pelo menos 25% menos.</p>" + acerto() +
+      "<p>Teste com os dados de " + dma(D.teste_desde) + " até hoje, que não entraram no ajuste. “Repetir hoje” é o erro de supor que o nível não muda. Só aparecem os dias em que a previsão erra pelo menos 40% menos.</p>" + acerto() +
       "<p style='margin-top:8px'>O nível depende da régua de cada cidade: não compare o número de uma com o de outra. Depois de Barra começa o lago de Sobradinho, e a onda se desfaz.</p></details>" +
       "<p class='on-p' style='margin-top:12px'>Fonte: ANA, estações telemétricas, dados sem consistência. Produto experimental do INEMA: não substitui os avisos da <a href='" + TC + "sala-de-situacao'>Sala de Situação</a>. Veja também <a href='" + TC + "rios'>Rios</a> e <a href='" + TC + "previsao-dos-rios'>Previsão dos rios</a>.</p>";
   }

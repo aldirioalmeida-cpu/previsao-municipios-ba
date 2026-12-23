@@ -3,7 +3,7 @@
 Para cada estação da Bahia e antecedência h (1 a 8 dias): mudança do nível em h dias = soma de coeficientes x mudanças diárias
 recentes (até 7 dias atrás) da própria estação e das de montante. Regressão ridge sobre médias diárias.
 Teste: treino até 30/06/2024, teste de 01/07/2024 em diante. A antecedência só entra se o erro médio no teste for pelo menos
-25% menor que o de repetir o nível de hoje. A faixa vem dos erros do teste, por tamanho da mudança prevista.
+40% menor que o de repetir o nível de hoje. A faixa vem dos erros do teste, por tamanho da mudança prevista.
 Uso: python onda/calibra.py <pasta>   com diario10.json (Minas) e hist/<código>.json (Bahia, formato de fluvio/historico.py)
 """
 import datetime as dt
@@ -24,7 +24,7 @@ INI, CORTE = dt.date(2019, 12, 1), dt.date(2024, 7, 1)
 
 def serie(cod, P):
     if cod in MG:
-        d = {k: v[0] for k, v in json.load(open(os.path.join(P, "onda", "diario10.json"), encoding="utf-8"))[cod].items() if v[1] >= 24}
+        d = {k: v[0] for k, v in json.load(open(os.path.join(P, "onda", "diario10.json"), encoding="utf-8"))[cod].items() if v[1] >= 4}      # nos anos antigos há dias com 4 leituras
     else:
         d = historico.le_limpo(os.path.join(P, "hist", cod + ".json"))["diario"]
     n = (dt.date.today() - INI).days
@@ -65,7 +65,7 @@ def main():
                 faixas.append([round(float(np.quantile(e[m], q)), 1) for q in (.1, .25, .75, .9)])
             j = np.digitize(np.abs(p), lim); F = np.array(faixas)
             cob = int(round(100 * float(((e >= F[j, 0]) & (e <= F[j, 3])).mean())))
-            usa = mae <= .75 * per
+            usa = mae <= .6 * per
             print(a, "h", h, "n", int(tr.sum()), int(te.sum()), "erro %.1f repetir %.1f grandes %.1f/%.1f" % (mae, per, np.abs(e[g]).mean() if g.any() else 0, np.abs(y[te][g]).mean() if g.any() else 0), "USA" if usa else "-")
             if usa:
                 cfg["est"][a]["h"][str(h)] = {"b": [round(float(x), 4) for x in ajusta(ok)], "lim": [round(x, 1) for x in lim], "q": faixas,
