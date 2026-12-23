@@ -18,6 +18,8 @@
       .replace(/–|—/g, "-").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d)/g, "$1.$2").replace(/([a-z])[-\/.,]+/g, "$1 ").replace(/[-\/.,]+(?=[a-z])/g, " ")
       .replace(/(\d)([a-z])/g, "$1 $2").replace(/[,.](?!\d)/g, " ").replace(/[^a-z0-9.\/<>=% -]/g, " ").replace(/\s+/g, " ").trim();
   }
+  var ABR = { q: "que", hj: "hoje", ta: "esta", tah: "esta", tao: "estao", qdo: "quando", qnd: "quando", qto: "quanto", qtos: "quantos", qts: "quantos", qtas: "quantas", vc: "voce", pra: "para", pro: "para o", fds: "fim de semana", amanhan: "amanha", dps: "depois", mto: "muito", n: "nao", nd: "nada", cid: "cidade", mun: "municipio", munic: "municipio", dez: "dez" };
+  function abrev(s) { return norm(s).split(" ").map(function (w) { return ABR[w] || w; }).join(" "); }
   // ---------- datas (sempre AAAA-MM-DD) ----------
   function D(s) { return new Date(s + "T12:00:00Z"); }
   function iso(d) { return d.toISOString().slice(0, 10); }
@@ -119,10 +121,10 @@
   function limite(s, unid) {   // unid: expressão das unidades aceitas
     var r = null, naoU = "(?! ?(?:dia|ano|mes|semana|hora|municip|cidade|estac|vez|rio|maior|menor|%))";
     var alto = "(?:mais|acima|maior(?:es)?|superior(?:es)?|pelo menos|no minimo|a partir|ultrapass\\w+|pass(?:ou|aram|a)|exced\\w+|>=?|igual ou maior|de)", baixo = "(?:menos|abaixo|inferior(?:es)?|menor(?:es)?|<=?|ate)";
-    s = s.replace(new RegExp(" (" + baixo + ") (?:de |que |do que |a |dos |os )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")\\b"), function (_, o, v, u) { r = { op: "<", v: +v, u: u }; return " # "; });
-    if (!r) s = s.replace(new RegExp(" (" + alto + ") (?:de |que |do que |a |dos |os |ou igual a )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")\\b"), function (_, o, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
+    s = s.replace(new RegExp(" (" + baixo + ") (?:de |que |do que |a |dos |os )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, o, v, u) { r = { op: "<", v: +v, u: u }; return " # "; });
+    if (!r) s = s.replace(new RegExp(" (" + alto + ") (?:de |que |do que |a |dos |os |ou igual a )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, o, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
     if (!r) s = s.replace(new RegExp(" (mais|acima|pelo menos|a partir|menos|abaixo) (?:de |que |do que |a )*(\\d+(?:\\.\\d+)?)" + naoU + "(?= |$)"), function (z, o, v) { if (/^(19|20)\d\d$/.test(v)) return z; r = { op: /menos|abaixo/.test(o) ? "<" : ">", v: +v, u: "" }; return " # "; });
-    if (!r) s = s.replace(new RegExp(" (\\d+(?:\\.\\d+)?) ?(" + unid + ")\\b"), function (_, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
+    if (!r) s = s.replace(new RegExp(" (\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
     return { lim: r, s: s };
   }
   function quantos(s) {
@@ -187,7 +189,8 @@
       ".pq .rs .tb{overflow-x:auto;margin:8px 0}", ".pq .rs table{border-collapse:collapse;width:100%;font-size:.94rem}", ".pq .rs th,.pq .rs td{border-bottom:1px solid #e6ebf0;padding:6px 8px;text-align:left;vertical-align:top}", ".pq .rs th{color:#44505c;background:#f5f7fa;font-weight:600}", ".pq .rs .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}",
       ".pq .rs tr.d td{background:#fff6d9}", ".pq .rs td button.lk{border:0;background:none;color:#0b4f8a;text-decoration:underline;padding:0;text-align:left}", ".pq .rs ul.nt{margin:8px 0 0;padding:0 0 0 18px;font-size:.88rem;color:#5b6773}",
       ".pq .ac{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}", ".pq .ac button{border:1px solid #0b4f8a;background:#fff;color:#0b4f8a;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.93rem}", ".pq .ac button:hover{background:#e8f0f8}",
-      ".pq .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #e6ebf0;font-size:.92rem}", ".pq .gf{overflow-x:auto}", ".pq .gf svg{display:block;width:100%;height:auto;min-width:420px;max-width:900px}", ".pq .mais{border:0;background:none;color:#0b4f8a;font-weight:600;padding:4px 0}",
+      ".pq .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #e6ebf0;font-size:.92rem}", ".pq .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}", ".pq .rs .ft{font-size:.88rem;color:#44505c;margin:0 34px 4px 0}", ".pq .rs h4:focus,.pq .rs h4:focus-visible{outline:none!important}", ".pq .op{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}", ".pq .op button{border:1px solid #0b4f8a;background:#0b4f8a;color:#fff;border-radius:10px;padding:9px 14px;font-weight:600;text-align:left}", ".pq .ac a{border:1px solid #0b4f8a;background:#fff;color:#0b4f8a;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.93rem;text-decoration:none}", ".pq .ac a:hover{background:#e8f0f8}", ".pq .gf{overflow-x:auto}", ".pq .gf svg{display:block;width:100%;height:auto;min-width:420px;max-width:900px}", ".pq .mais{border:0;background:none;color:#0b4f8a;font-weight:600;padding:4px 0}",
+      "@media (pointer:coarse){.pq .ex button,.pq .seg button,.pq .ac button,.pq .ac a,.pq .op button{min-height:44px}}",
       "@media (max-width:700px){.pq{padding:12px}.pq>.ex{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pq>.ex button{flex:none}.pq .ir{flex:1 1 100%}.pq .rs{padding:12px}}",
       "@media print{.pq form,.pq .ex,.pq .aj,.pq .ac,.pq .seg{display:none}}"].join("\n");
     document.head.appendChild(st);
@@ -212,24 +215,34 @@
     var salto = Math.max(1, Math.ceil(n * 62 / (W - pe - pd))); g.rot.forEach(function (t, i) { if (i % salto === 0) h += "<text x='" + x(i).toFixed(1) + "' y='" + (H - 20) + "' font-size='13' text-anchor='middle' fill='#44505c'>" + esc(t) + "</text>"; });
     return "<div class='gf'><svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(g.titulo || "Gráfico") + "'>" + h + "</svg></div><p style='font-size:.86rem;color:#5b6773'>" + esc(g.titulo || "") + (g.ref ? " · <span style='color:#a85f0c'>traço laranja: " + esc(g.refn || "média") + "</span>" : "") + "</p>";
   }
-  function caixa(o) {   // o = {el, exemplos, ajuda, dica, responde(texto, anterior), baixa(nome, linhas), arquivo}
-    css(); var EL = o.el, ANT = null, vez = 0; EL.className = "pq";
-    EL.innerHTML = "<form role='search'><label class='t' for='pq-i'>" + esc(o.titulo) + "</label><input id='pq-i' type='text' autocomplete='off' enterkeyhint='search' placeholder='" + esc(o.dica) + "'><button type='submit' class='ir'>Perguntar</button></form><div class='rp' aria-live='polite'></div>" +
+  var SEQ = 0;
+  function limpo(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"'); }
+  function caixa(o) {   // o = {el, exemplos, ajuda, dica, responde(texto, anterior, assunto), assunto (id do painel, para levar a pergunta de outro assunto ao campo único), baixa(nome, linhas), arquivo}
+    css(); var EL = o.el, ANT = null, vez = 0, ID = "pq-i" + (SEQ++); EL.className = "pq";
+    EL.innerHTML = "<form role='search'><label class='t' for='" + ID + "'>" + esc(o.titulo) + "</label><input id='" + ID + "' type='text' autocomplete='off' enterkeyhint='search' placeholder='" + esc(o.dica) + "'><button type='submit' class='ir'>Perguntar</button></form><div class='sr' role='status' aria-live='polite'></div><div class='rp'></div>" +
       "<div class='ex' aria-label='Exemplos'>" + o.exemplos.map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>" +
       "<details class='aj'><summary>Tudo o que dá para perguntar</summary>" + o.ajuda.map(function (a) { return "<h5>" + esc(a[0]) + "</h5><div class='ex'>" + a[1].map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>"; }).join("") + "<p style='margin:12px 0 0;color:#5b6773'>" + o.nota + "</p></details>";
-    var inp = EL.querySelector("input"), rp = EL.querySelector(".rp"), R = null;
-    function linha(l, i, cols) { return "<tr" + (l.d ? " class='d'" : "") + ">" + (l.c || l).map(function (v, j) { var c = cols[j] || {}, t = v && v.est ? "<button type='button' class='lk' data-e='" + esc(v.est) + "'>" + esc(v.t) + "</button>" : v && v.q ? "<button type='button' class='lk' data-q='" + esc(v.q) + "'>" + esc(v.t) + "</button>" : typeof v === "number" ? nb(v, c.c || 0) : v == null ? "–" : esc(v); return "<td" + (c.n ? " class='n'" : "") + ">" + t + "</td>"; }).join("") + "</tr>"; }
+    var inp = EL.querySelector("input"), rp = EL.querySelector(".rp"), sr = EL.querySelector(".sr"), R = null;
+    function resp(txt, mod) {   // no painel: o assunto dele responde primeiro; o que for de outro assunto vai para o campo único
+      if (!o.assunto) return o.responde(txt, ANT, mod);
+      return campo().then(function (C) { return C.responde(txt, ANT, mod, { pagina: o.assunto, local: { id: o.assunto, responde: o.responde } }); }, function () { return o.responde(txt, ANT); });
+    }
+    function linha(l, i, cols) { return "<tr" + (l.d ? " class='d'" : "") + ">" + (l.c || l).map(function (v, j) { var c = cols[j] || {}, t = v && v.url ? "<a href='" + esc(v.url) + "'>" + esc(v.t) + "</a>" : v && v.est ? "<button type='button' class='lk' data-e='" + esc(v.est) + "'>" + esc(v.t) + "</button>" : v && v.q ? "<button type='button' class='lk' data-q='" + esc(v.q) + "'>" + esc(v.t) + "</button>" : typeof v === "number" ? nb(v, c.c || 0) : v == null ? "–" : esc(v); return "<td" + (c.n ? " class='n'" : "") + ">" + t + "</td>"; }).join("") + "</tr>"; }
     function desenha(todas) {
-      var t = R.tab, lim = todas ? 1e9 : 10, h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.titulo ? "<h4>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase ? "<p>" + R.frase + "</p>" : "") + (R.graf ? grafico(R.graf) : "");
+      var t = R.tab, lim = todas ? 1e9 : 10, h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.fonte ? "<div class='ft'><b>" + esc(R.fonte.nome) + "</b>" + (R.fonte.tipo ? " · " + esc(R.fonte.tipo) : "") + (R.fonte.ate ? " · " + esc(R.fonte.ate) : "") + "</div>" : "") + (R.titulo ? "<h4 tabindex='-1' style='outline:none!important;box-shadow:none!important'>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase ? "<p>" + R.frase + "</p>" : "") + (R.graf ? grafico(R.graf) : "") + (R.opcoes ? "<div class='op'>" + R.opcoes.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m || "") + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>" : "");
       if (t && t.lin.length) h += "<div class='tb'><table><thead><tr>" + t.cols.map(function (c) { return "<th" + (c.n ? " class='n'" : "") + ">" + esc(c.t) + "</th>"; }).join("") + "</tr></thead><tbody>" + t.lin.slice(0, lim).map(function (l, i) { return linha(l, i, t.cols); }).join("") + "</tbody></table></div>" + (t.lin.length > lim ? "<button type='button' class='mais'>Mostrar as " + t.lin.length + " linhas</button>" : "");
       if (R.notas && R.notas.length) h += "<ul class='nt'>" + R.notas.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ul>";
-      var ac = (R.acoes || []).slice(); h += "<div class='ac'>" + ac.map(function (a, i) { return "<button type='button' data-a='" + i + "'>" + esc(a.t) + "</button>"; }).join("") + (t && t.lin.length ? "<button type='button' data-a='csv'>Baixar tabela (CSV)</button>" : "") + (R.Q ? "<button type='button' data-a='link'>Copiar link da resposta</button>" : "") + "</div>";
+      var ac = (R.acoes || []).slice(); h += "<div class='ac'>" + ac.map(function (a, i) { return a.url ? "<a href='" + esc(a.url) + "'>" + esc(a.t) + "</a>" : "<button type='button' data-a='" + i + "'>" + esc(a.t) + "</button>"; }).join("") + (t && t.lin.length ? "<button type='button' data-a='csv'>Baixar tabela (CSV)</button>" : "") + (R.Q ? "<button type='button' data-a='link'>Copiar link da resposta</button>" : "") + "</div>";
       if (R.seguir && R.seguir.length) h += "<div class='seg'><span>Pergunte também:</span>" + R.seguir.map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>";
+      if (R.tambem && R.tambem.length) h += "<div class='seg'><span>A mesma pergunta em:</span>" + R.tambem.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m) + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>";
       rp.innerHTML = "<div class='rs'>" + h + "</div>";
     }
-    function pergunta(txt, rola) {
+    function pergunta(txt, rola, mod) {
       txt = String(txt || "").trim(); if (!txt) return; inp.value = txt; var v = ++vez, t0 = setTimeout(function () { if (v === vez) rp.innerHTML = "<div class='rs'><p>Procurando nos dados…</p></div>"; }, 250);
-      return Promise.resolve().then(function () { return o.responde(txt, ANT); }).then(function (r) { clearTimeout(t0); if (v !== vez) return; R = r; if (r.Q) ANT = r.Q; desenha(false); if (r.Q && o.url) o.url(txt); if (rola) rp.scrollIntoView({ behavior: "smooth", block: "nearest" }); return r; })
+      return Promise.resolve().then(function () { return resp(txt, mod); }).then(function (r) {
+        clearTimeout(t0); if (v !== vez) return; R = r; if (r.Q) ANT = r.Q; desenha(false); if (r.Q && o.url) o.url(txt);
+        sr.textContent = [r.fonte && r.fonte.nome, r.titulo, limpo(r.destaque), limpo(r.frase)].filter(Boolean).join(". ").slice(0, 400);   // o leitor de tela ouve o resumo, não a tabela inteira
+        if (rola) { var h4 = rp.querySelector("h4"); if (h4) h4.focus({ preventScroll: true }); rp.scrollIntoView({ behavior: "smooth", block: "nearest" }); } return r; })
         .catch(function (e) { clearTimeout(t0); if (v !== vez) return; if (window.console) console.error(e); R = { titulo: "Não consegui responder agora", frase: "Os dados não carregaram ou a pergunta saiu do esperado. Tente de novo ou escolha um dos exemplos." }; desenha(false); return R; });
     }
     EL.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); pergunta(inp.value, true); });
@@ -237,14 +250,18 @@
       var b = e.target.closest("button"); if (!b || b.type === "submit") return;
       if (b.classList.contains("x")) { rp.innerHTML = ""; ANT = null; vez++; if (o.url) o.url(null); inp.value = ""; inp.focus(); return; }
       if (b.classList.contains("mais")) return desenha(true);
-      if (b.dataset.q) { var d = b.closest("details"); if (d) d.open = false; return pergunta(b.dataset.q, true); }
+      if (b.dataset.q) { var d = b.closest("details"); if (d) d.open = false; return pergunta(b.dataset.q, true, b.dataset.m || null); }
       if (b.dataset.e) return o.abre(b.dataset.e);
       var a = b.dataset.a; if (a == null) return;
-      if (a === "csv") return o.baixa(o.arquivo + ".csv", [R.tab.cols.map(function (c) { return c.t; })].concat(R.tab.lin.map(function (l) { return (l.c || l).map(function (v, j) { return v && (v.est || v.q) ? v.t : typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : v; }); })));
-      if (a === "link") { var u = location.href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { b.textContent = "Link copiado"; }, function () { window.prompt("Copie o link:", u); }); return; }
+      if (a === "csv") return o.baixa(o.arquivo + ".csv", [R.tab.cols.map(function (c) { return c.t; })].concat(R.tab.lin.map(function (l) { return (l.c || l).map(function (v, j) { return v && (v.est || v.q || v.url) ? v.t : typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : v; }); })));
+      if (a === "link") { var u = o.link ? o.link(inp.value) : location.href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { b.textContent = "Link copiado"; }, function () { window.prompt("Copie o link:", u); }); return; }
       R.acoes[+a].f();
     });
     return { pergunta: pergunta };
   }
-  window.INEMA_PERG = { MUN: MUN, MES: MES, MES3: MES3, esc: esc, nb: nb, norm: norm, D: D, soma: soma, dias: dias, dim: dim, dt: dt, dBR: dBR, mesNome: mesNome, hojeBA: hojeBA, per: per, tMes: tMes, tAno: tAno, ultima: ultima, tempos: tempos, limite: limite, quantos: quantos, Lugares: Lugares, km: km, caixa: caixa };
+  // pasta desta versão (mesmo commit): serve para buscar, só quando preciso, o campo único (perguntas/campo.js) e os módulos dos assuntos
+  var AQUI = /^(.*\/)comum\/perguntas\.js/.exec((document.currentScript || {}).src || ""), BASE = AQUI ? AQUI[1] : "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/", SCR = {};
+  function script(arq) { return SCR[arq] = SCR[arq] || new Promise(function (ok, er) { var s = document.createElement("script"); s.src = BASE + arq; s.onload = ok; s.onerror = function () { delete SCR[arq]; er(new Error("não carregou " + arq)); }; document.head.appendChild(s); }); }
+  function campo() { return script("perguntas/campo.js").then(function () { return window.INEMA_CAMPO; }); }
+  window.INEMA_PERG = { BASE: BASE, script: script, campo: campo, MUN: MUN, MES: MES, MES3: MES3, esc: esc, nb: nb, norm: norm, abrev: abrev, limpo: limpo, D: D, soma: soma, dias: dias, dim: dim, dt: dt, dBR: dBR, mesNome: mesNome, hojeBA: hojeBA, per: per, tMes: tMes, tAno: tAno, ultima: ultima, tempos: tempos, limite: limite, quantos: quantos, Lugares: Lugares, km: km, caixa: caixa };
 })();

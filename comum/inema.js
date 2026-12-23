@@ -151,6 +151,13 @@
     }, function (e) { MUNG = null; throw e; }));
   }
 
+  // campo "Pergunte" (perguntas/campo.js): só baixa quando alguém abre. Devolve a caixa montada em el
+  var PSCR = null;
+  function pergunte(el, opc) {
+    PSCR = PSCR || new Promise(function (ok, er) { if (window.INEMA_PERG) return ok(); var s = document.createElement("script"); s.src = BASE_LIB + "comum/perguntas.js"; s.onload = ok; s.onerror = function () { PSCR = null; er(new Error("perguntas")); }; document.head.appendChild(s); });
+    return PSCR.then(function () { return window.INEMA_PERG.campo(); }).then(function (C) { return el ? C.monta(el, opc || {}) : null; });
+  }
+
   function baixa(nome, conteudo, tipo) {
     var url, blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: tipo || "application/octet-stream" });
     if (typeof conteudo === "string" && /^data:/.test(conteudo)) url = conteudo;
@@ -536,7 +543,7 @@
 
   window.INEMA = {
     versao: "1", ferramentasMapa: ferramentasMapa, ferramentasNaImagem: ferramentasNaImagem, lerCoord: lerCoord, REPO: REPO, CDN: CDN, COR: COR, NIVEIS: NIVEIS, RAIZES: RAIZES,
-    esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, info: info, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
+    pergunte: pergunte, esc: esc, num: num, dataHora: dataHora, hoje: hoje, json: json, info: info, base: base, dados: dados, municipios: municipios, municipiosGeo: municipiosGeo,
     baixa: baixa, csv: csv, png: png, carregando: carregando, erro: erro, cabecalho: cabecalho, aplicaGuia: passa
   };
   injetaCss();

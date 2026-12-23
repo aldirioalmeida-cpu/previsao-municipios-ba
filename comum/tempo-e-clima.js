@@ -124,6 +124,16 @@
     "#inema-tc .tc-mp-r{font-weight:600;color:var(--tc-txt2);font-size:.78rem;text-transform:uppercase;letter-spacing:.02em}",
     "#inema-tc .tc-mp-t{font-size:1.05rem;color:var(--tc-txt);white-space:nowrap}",
     ".tc-nav-barra .tc-nav-mais{display:none}",
+    ".tc-nav-barra .tc-perg-b{font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--tc-pri);background:var(--tc-pri);color:#fff;border-radius:999px;padding:.3rem .85rem;min-height:36px;cursor:pointer;white-space:nowrap}",
+    ".tc-nav-barra .tc-perg-b:hover{background:#083d6b}.tc-nav-barra .tc-perg-b:focus-visible,.tc-perg-p .tc-perg-x:focus-visible{outline:3px solid #ffd166;outline-offset:2px}",
+    ".tc-perg-p{font-family:var(--tc-fonte);font-size:16px;margin:0 0 1rem}.tc-perg-p[hidden]{display:none}.tc-perg-p .pq{margin:0}",
+    ".tc-perg-cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin:0 0 .5rem}.tc-perg-cab b{font-size:1.05rem;color:var(--tc-txt)}",
+    ".tc-perg-p .tc-perg-x{font:inherit;border:1px solid var(--tc-borda);background:#fff;color:var(--tc-pri);border-radius:999px;padding:.35rem 1rem;min-height:44px;font-weight:600;cursor:pointer}",
+    "@media (max-width:700px){.tc-nav-barra .tc-perg-b{position:sticky;left:0;z-index:2;min-height:38px;box-shadow:0 0 0 .3rem var(--tc-fundo)}.tc-perg-p{position:fixed;inset:0;z-index:100000;background:#fff;overflow:auto;padding:.7rem .7rem 2rem;margin:0;overscroll-behavior:contain}.tc-perg-cab{position:sticky;top:-.7rem;z-index:3;background:#fff;margin:-.7rem -.7rem .5rem;padding:.5rem .7rem;border-bottom:1px solid var(--tc-borda)}html.tc-perg-on,html.tc-perg-on body{overflow:hidden}}",
+    "#inema-tc .tc-pq{border:1px solid #bcd3e8;background:#f3f8fd;border-radius:14px;padding:14px 16px;margin:0 0 1.2rem}#inema-tc .tc-pq form{display:flex;flex-wrap:wrap;gap:8px;margin:0}#inema-tc .tc-pq label{flex:1 1 100%;font-weight:700;font-size:1.08rem;color:var(--tc-pri)}",
+    "#inema-tc .tc-pq input{font:inherit;flex:1 1 280px;min-width:0;border:1px solid #8aa3ba;border-radius:10px;padding:10px 12px;background:#fff;color:inherit}#inema-tc .tc-pq form button{font:inherit;border:1px solid var(--tc-pri);background:var(--tc-pri);color:#fff;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}",
+    "#inema-tc .tc-pq div{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}#inema-tc .tc-pq div button{font:inherit;font-size:.92rem;border:1px solid #b5c9dc;background:#fff;color:var(--tc-pri);border-radius:999px;padding:5px 12px;cursor:pointer;text-align:left}#inema-tc .tc-pq p{margin:.6rem 0 0;color:var(--tc-txt2);font-size:.92rem}",
+    "@media (pointer:coarse){#inema-tc .tc-pq div button{min-height:44px}}@media (max-width:700px){#inema-tc .tc-pq{padding:12px}#inema-tc .tc-pq div{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#inema-tc .tc-pq div button{flex:none}#inema-tc .tc-pq form button{flex:1 1 100%}}",
     "@media (max-width:700px){.tc-nav-barra{flex-wrap:nowrap;overflow-x:auto;padding:.35rem .5rem;margin-bottom:.7rem;scrollbar-width:none;position:relative}.tc-nav-barra::-webkit-scrollbar{display:none}.tc-nav-barra a,.tc-nav-barra span{flex:none;white-space:nowrap}.tc-nav-barra .tc-nav-grupo{display:none}.tc-nav-barra a.tc-nav-int{margin-left:0}.tc-nav-barra .tc-nav-mais{display:inline-flex;border:1px solid var(--tc-borda);background:#fff}" +
       ".tc-fig main article img,.tc-fig main article figure,.tc-fig main article .align-center{max-width:100%!important}.tc-fig main article img{height:auto!important}.tc-fig main article [style*='width']{max-width:100%!important}}",
     "@media (max-width:600px){#inema-tc .tc-hero{padding:1.1rem 1rem 1rem}#inema-tc .tc-hero h2{font-size:1.4rem}#inema-tc .tc-hero p{margin-bottom:.7rem}#inema-tc .tc-cb{flex-basis:140px}#inema-tc .tc-busca input{flex-basis:140px}#inema-tc .tc-meu{padding:.5rem .6rem}#inema-tc .tc-mp{gap:.4rem}#inema-tc .tc-mp-d{padding:.35rem .45rem;column-gap:.35rem}#inema-tc .tc-mp-ic{font-size:1.35rem}}",
@@ -208,9 +218,47 @@
     // o primeiro seletor que existir, nesta ordem (uma lista só devolvia o "main", fora da coluna do texto)
     var alvo = null; [".field--name-body", ".field--name-field-body-iniciativa", "article .node__content", "main article", "main"].some(function (s) { return (alvo = document.querySelector(s)); });
     if (alvo) alvo.insertBefore(nav, alvo.firstChild);
+    if (alvo && slug !== "uso-interno") botaoPergunte(nav, slug);
     // no celular a barra fica em uma linha que rola de lado: deixa o painel atual à vista
-    var at = nav.querySelector("[aria-current=page]"); if (at && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, at.offsetLeft - 90);
+    var at = nav.querySelector("[aria-current=page]"); if (at && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, at.offsetLeft - (nav.querySelector(".tc-perg-b") ? nav.querySelector(".tc-perg-b").offsetWidth + 26 : 90));
     if (slug === "boletim-de-previsao") altBoletim();
+  }
+
+  // ---------- campo "Pergunte" (perguntas/campo.js): só baixa os arquivos quando alguém abre ----------
+  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "chuva-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
+    "qualidade-do-ar": "ar", rios: "rios", "previsao-dos-rios": "rios", "onda-do-sao-francisco": "onda", reservatorios: "reserv", "chuva-por-satelite": "satelite", "monitor-de-secas": "seca", "umidade-do-solo": "solo", vegetacao: "vegetacao", agrometeorologia: "campo", "normais-climatologicas": "normais", "tendencia-climatica": "tendencia", "oceanos-el-nino": "enos" };
+  function botaoPergunte(nav, slug) {
+    if (!window.INEMA || !INEMA.pergunte) return;
+    var b = document.createElement("button"), p = document.createElement("div"), cx = null, pronto = null; b.type = "button"; b.className = "tc-perg-b"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "tc-perg-p");
+    b.innerHTML = "<svg viewBox='0 0 24 24' width='17' height='17' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m15.5 15.5 5 5'/></svg>Pergunte"; nav.insertBefore(b, nav.firstChild);
+    p.id = "tc-perg-p"; p.className = "tc-perg-p"; p.hidden = true; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Pergunte sobre tempo, chuva, rios e seca");
+    p.innerHTML = "<div class='tc-perg-cab'><b>Pergunte</b><button type='button' class='tc-perg-x'>Fechar</button></div><div class='tc-perg-c'></div>"; nav.parentNode.insertBefore(p, nav.nextSibling);
+    function celular() { return window.matchMedia("(max-width:700px)").matches; }
+    function fecha() { p.hidden = true; b.setAttribute("aria-expanded", "false"); document.documentElement.classList.remove("tc-perg-on"); b.focus(); }
+    function foca() { var i = p.querySelector("input"); if (i) i.focus({ preventScroll: true }); }
+    function abre() {
+      // Rios e Chuva nas estações já têm a caixa no painel: o botão leva até ela
+      var cp = [].filter.call(document.querySelectorAll(".pq"), function (x) { return !p.contains(x) && x.offsetParent; })[0]; if (cp) { cp.scrollIntoView({ behavior: "smooth", block: "start" }); var i = cp.querySelector("input"); if (i) i.focus({ preventScroll: true }); return; }
+      p.hidden = false; b.setAttribute("aria-expanded", "true"); p.setAttribute("aria-modal", celular() ? "true" : "false"); if (celular()) document.documentElement.classList.add("tc-perg-on");
+      if (pronto) return foca(); cx = p.querySelector(".tc-perg-c"); cx.innerHTML = "<p>Abrindo…</p>";
+      pronto = INEMA.pergunte(cx, { pagina: ASS[slug] }).then(foca, function () { pronto = null; cx.innerHTML = "<p>Não consegui abrir agora. Verifique a conexão e toque em Pergunte de novo.</p>"; });
+    }
+    b.addEventListener("click", function () { if (p.hidden) abre(); else fecha(); }); p.querySelector(".tc-perg-x").addEventListener("click", fecha);
+    p.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.stopPropagation(); fecha(); return; }
+      if (e.key !== "Tab" || !celular()) return; var f = [].filter.call(p.querySelectorAll("button,input,a[href],summary"), function (x) { return x.offsetParent; }), a = f[0], z = f[f.length - 1];   // em tela cheia, o Tab não sai do diálogo
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    });
+  }
+  // na página inicial o campo já aparece aberto; os arquivos só vêm com a primeira pergunta (ou com ?q= no endereço)
+  function campoInicio(el) {
+    if (!el || !window.INEMA || !INEMA.pergunte) return; var EX = ["Vai chover amanhã em Jequié?", "Quanto choveu ontem em Barreiras?", "Irecê está em seca?", "Como está o açude de Mirorós?", "Quais rios estão abaixo da cota de estiagem?"], indo = false;
+    el.innerHTML = "<div class='tc-pq' style='display:block'><form role='search'><label for='tc-pq-i'>Pergunte sobre tempo, chuva, rios e seca</label><input id='tc-pq-i' type='text' autocomplete='off' enterkeyhint='search' placeholder='Ex.: quanto choveu em Barreiras ontem?'><button type='submit'>Perguntar</button></form><div aria-label='Exemplos'>" + EX.map(function (q) { return "<button type='button'>" + esc(q) + "</button>"; }).join("") + "</div><p role='status'></p></div>";
+    var url = function (t) { try { history.replaceState(null, "", location.pathname + (t ? "?q=" + encodeURIComponent(t) : "") + location.hash); } catch (e) { /* sem histórico */ } }, inp = el.querySelector("input"), av = el.querySelector("p");
+    function vai(t) { t = String(t || "").trim(); if (!t || indo) return; indo = true; inp.value = t; av.textContent = "Procurando nos dados…"; var cx = document.createElement("div"); INEMA.pergunte(cx, { url: url }).then(function (c) { el.innerHTML = ""; el.appendChild(cx); return c.pergunta(t, true); }).catch(function () { indo = false; av.textContent = "Não consegui carregar agora. Tente de novo."; }); }
+    el.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); vai(inp.value); }); el.querySelector("div div").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) vai(b.textContent); });
+    inp.addEventListener("focus", function () { INEMA.pergunte(null).catch(function () { /* tenta de novo ao perguntar */ }); }, { once: true });
+    try { var q = new URLSearchParams(location.search).get("q"); if (q) vai(q.slice(0, 200)); } catch (e) { /* navegador antigo */ }
   }
 
   // Boletim de previsão: a equipe sobe as figuras todo dia e o texto alternativo fica com o nome do arquivo
@@ -289,6 +337,7 @@
     // atalhos para os painéis mais procurados, logo abaixo da previsão (no celular, a lista completa fica 4 telas abaixo)
     h += "<nav aria-label='Atalhos'><ul class='tc-atalhos'>" + [["previsao-por-municipio", "Previsão 6 dias"], ["alertas", "Alertas"], ["chuva-nas-estacoes", "Chuva"], ["rios", "Rios"],
       ["monitor-de-secas", "Seca"], ["ondas-e-mares", "Mar"], ["/inema/boletins", "Boletins"]].map(function (a) { return "<li><a href='" + (a[0].charAt(0) === "/" ? a[0] : RAIZ + "/" + a[0]) + "'>" + a[1] + "</a></li>"; }).join("") + "</ul></nav></div>";
+    h += "<div id='tc-perg'></div>";
     h += "<section class='tc-sec' aria-labelledby='tc-h-al'><div class='tc-sec-cab'><div><h3 class='tc-tit' id='tc-h-al'>Alertas automáticos</h3>" +
       "<p class='tc-sub-al'>Calculados por computador a partir da previsão — não são avisos oficiais. Avisos do INEMA: <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação ›</a></p></div>" +
       "<div class='tc-dias' role='group' aria-label='Dia'><button type='button' data-d='0' aria-pressed='true'>Hoje</button><button type='button' data-d='1' aria-pressed='false'>Amanhã</button></div></div>" +
@@ -311,7 +360,7 @@
     h += "<div class='tc-rod'><p><b>Boletins e publicações:</b> <a href='/inema/boletins'>todos os boletins do INEMA</a> (boletim agrometeorológico semanal, monitoramento mensal das TSMs e outros).</p>";
     h += "<p>Os alertas desta página são calculados automaticamente a partir dos modelos; os alertas do INEMA são emitidos pela <a href='" + RAIZ + "/sala-de-situacao'>Sala de Situação</a>. As previsões indicam probabilidades e podem mudar a cada atualização. Em emergências, ligue <b>199</b> (Defesa Civil) ou <b>193</b> (Corpo de Bombeiros).</p>";
     h += "<p>Fontes: INEMA (estações e Sala de Situação), ECMWF, NOAA (GFS, NMME, CPC), INPE, CHIRPS, ANA, Monitor de Secas e Open-Meteo. Horários no fuso da Bahia.</p></div>";
-    raiz.innerHTML = h;
+    raiz.innerHTML = h; campoInicio(document.getElementById("tc-perg"));
     if (location.hash) { var a = document.getElementById(location.hash.slice(1)); if (a) a.scrollIntoView(); }
 
     var R = null, DIA = new Date(Date.now() - 3 * 36e5).getUTCHours() >= 15 ? 1 : 0, DIA_AUTO = DIA === 1, LISTA = [], ATIVO = -1;
