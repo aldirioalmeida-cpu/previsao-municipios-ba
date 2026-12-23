@@ -282,7 +282,9 @@ def tendencia():
                 res[c] = round(sum(v * w for v, w in par) / sw) if sw > 0.25 else None
             if res["pb"] is not None:
                 out.setdefault(nm, {})[hz["id"]] = res
-    return {"horizontes": [{"id": h["id"], "curto": h.get("curto"), "nome": h.get("nome")} for h in t["horizontes"]],
+    # sinal: o acerto do modelo no estado passa do que a sorte daria? (teste do robô da tendência; None = sem o teste)
+    campo = ((t.get("skill_nmme") or {}).get("campo") or {}).get("prate") or {}
+    return {"horizontes": [{"id": h["id"], "curto": h.get("curto"), "nome": h.get("nome"), "sinal": (campo.get(h["id"]) or {}).get("ok")} for h in t["horizontes"]],
             "por": out}
 
 

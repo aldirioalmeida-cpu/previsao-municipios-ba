@@ -43,11 +43,12 @@
       cl: function (f) { return f.fogo ? f.fogo.max7 : null; }, cores: FOGO_COR, nomes: ["Baixo", "Moderado", "Alto", "Muito alto", "Extremo"],
       nota: "Maior chance, em algum município da RPGA, de o satélite detectar foco de calor nos próximos 7 dias. Não mede o perigo do tempo para o fogo." },
     { id: "tend", nome: "Tendência de chuva",
-      cl: function (f) { var t = f.tend && (f.tend[HZ] || null); if (!t) return null; return t.pb >= 40 && t.pb > t.pa ? 0 : t.pa >= 40 && t.pa > t.pb ? 2 : 1; },
-      cores: ["#c98b3f", "#e4e7eb", "#3f8fc9"], nomes: ["mais chance abaixo da média", "sem tendência clara", "mais chance acima da média"],
-      nota: "Probabilidades dos modelos NMME, média das células da RPGA." }
+      cl: function (f) { var t = f.tend && (f.tend[HZ] || null); if (!t) return null; if (semSinal(HZ)) return 3; return t.pb >= 40 && t.pb > t.pa ? 0 : t.pa >= 40 && t.pa > t.pb ? 2 : 1; },
+      cores: ["#c98b3f", "#e4e7eb", "#3f8fc9", "#76818c"], nomes: ["mais chance abaixo da média", "sem tendência clara", "mais chance acima da média", "sem sinal confiável: use a média histórica"],
+      nota: "Probabilidades dos modelos NMME, média das células da RPGA. Sem sinal confiável: naquele período, os acertos do modelo no estado não passam do que a sorte daria." }
   ];
   var HZ = "t1";
+  function semSinal(id) { var z = (R && R.fontes && R.fontes.tend && R.fontes.tend.horizontes) || []; return z.some(function (h) { return h.id === id && h.sinal === false; }); }
 
   // ------------------------------------------------------------ estilo
   var st = document.createElement("style");
@@ -209,11 +210,11 @@
       var linhas = hz.filter(function (x) { return td[x.id]; }).map(function (x) {
         var q = td[x.id];
         return "<div style='display:flex;align-items:center;gap:6px'><span style='min-width:62px'>" + esc(x.curto || x.id) + "</span>" +
-          barra([q.pb, q.pn, q.pa], ["#c98b3f", "#e4e7eb", "#3f8fc9"], ["abaixo", "normal", "acima"]).replace("class='rp-barra'", "class='rp-barra' style='flex:1'") + "</div>";
+          barra([q.pb, q.pn, q.pa], ["#c98b3f", "#e4e7eb", "#3f8fc9"], ["abaixo", "normal", "acima"]).replace("class='rp-barra'", "class='rp-barra' style='flex:1" + (semSinal(x.id) ? ";opacity:.35" : "") + "'") + (semSinal(x.id) ? "<span style='font-size:.85em'>sem sinal</span>" : "") + "</div>";
       }).join("");
       var t1 = td[HZ];
       h += card("Tendência de chuva", t1 ? chip(IND[4].cores[IND[4].cl(f)], IND[4].nomes[IND[4].cl(f)]) : "–",
-        linhas + "<small>marrom: abaixo · cinza: normal · azul: acima da média</small>", "tendencia-climatica");
+        linhas + "<small>marrom: abaixo · cinza: normal · azul: acima da média" + (hz.some(function (x) { return x.sinal === false; }) ? ". <b>Sem sinal</b>: não há prova de que o modelo acerte mais que a sorte; use a média histórica" : "") + "</small>", "tendencia-climatica");
     } else h += card("Tendência de chuva", "–", "sem dado", "tendencia-climatica");
     return h;
   }
@@ -236,7 +237,7 @@
       var s = f.seca ? 100 - f.seca[0] : null, c = f.chuva ? f.chuva.anom : null, g = f.fogo ? IND[3].nomes[f.fogo.max7] : "–", t = f.tend && f.tend[HZ];
       return "<tr data-n='" + esc(f.nome) + "' tabindex='0'><td>" + esc(curto(f.nome)) + "</td><td class='n'>" + (f.prev ? num(f.prev.mm_med) : "–") + "</td><td class='n'>" +
         (c == null ? "–" : (c > 0 ? "+" : "") + c + "%") + "</td><td class='n'>" + (f.rios ? f.rios.n : "–") + "</td><td class='n'>" + (s == null ? "–" : s + "%") +
-        "</td><td class='n'>" + (f.veg ? num(f.veg.vhi) : "–") + "</td><td>" + g + "</td><td class='n'>" + (t ? t.pb + "/" + t.pn + "/" + t.pa : "–") + "</td></tr>";
+        "</td><td class='n'>" + (f.veg ? num(f.veg.vhi) : "–") + "</td><td>" + g + "</td><td class='n'>" + (t ? semSinal(HZ) ? "sem sinal" : t.pb + "/" + t.pn + "/" + t.pa : "–") + "</td></tr>";
     }).join("");
     return "<details style='margin-top:18px'><summary style='cursor:pointer;color:" + COR.pri + ";font-weight:600'>Tabela com todas as RPGA</summary>" +
       "<div style='overflow-x:auto'><table class='rp-tab'><caption class='inema-sr'>Resumo por RPGA</caption><thead><tr><th>RPGA</th><th>Chuva prevista 7 dias (mm)</th><th>Chuva do mês vs normal</th><th>Estações de rio</th><th>Área com seca</th><th>VHI</th><th>Chance de foco (7 dias)</th><th>Tendência abaixo/normal/acima (%)</th></tr></thead><tbody>" +
@@ -244,11 +245,11 @@
   }
   function csv() {
     var cab = ["rpga", "codigo", "municipios", "chuva_prevista_7d_mm", "chuva_prevista_max_mm", "tmax_c", "mun_50mm_3d", "chuva_mes_mm", "chuva_normal_mm", "anomalia_pct",
-      "estacoes_rio", "area_com_seca_pct", "vhi", "vegetacao_estressada_pct", "risco_fogo_max_7d", "focos_7d", "tend_abaixo", "tend_normal", "tend_acima"];
+      "estacoes_rio", "area_com_seca_pct", "vhi", "vegetacao_estressada_pct", "risco_fogo_max_7d", "focos_7d", "tend_abaixo", "tend_normal", "tend_acima", "tend_sinal_confiavel"];
     var L = R.rpga.map(function (f) {
       var p = f.prev || {}, c = f.chuva || {}, t = (f.tend || {})[HZ] || {};
       return [f.nome, f.codigo, f.municipios.length, p.mm_med, p.mm_max, p.tmax, p.n50, c.mm, c.normal, c.anom, f.rios ? f.rios.n : "",
-        f.seca ? 100 - f.seca[0] : "", f.veg ? f.veg.vhi : "", f.veg ? f.veg.estresse : "", f.fogo ? IND[3].nomes[f.fogo.max7] : "", f.fogo ? f.fogo.focos7 : "", t.pb, t.pn, t.pa];
+        f.seca ? 100 - f.seca[0] : "", f.veg ? f.veg.vhi : "", f.veg ? f.veg.estresse : "", f.fogo ? IND[3].nomes[f.fogo.max7] : "", f.fogo ? f.fogo.focos7 : "", t.pb, t.pn, t.pa, semSinal(HZ) ? "não" : "sim"];
     });
     var txt = "﻿" + [cab].concat(L).map(function (l) { return l.map(function (x) { x = x == null ? "" : String(x).replace(".", ","); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(";"); }).join("\r\n");
     if (I.baixa) I.baixa("rpga_resumo.csv", txt, "text/csv;charset=utf-8");
