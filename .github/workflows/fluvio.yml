@@ -76,7 +76,11 @@ jobs:
           git commit -qm "Rios: dados da ANA em $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
           SHA=$(git rev-parse HEAD)
           python3 -c "import json,sys;p='fluvio/info.json';d=json.load(open(p,encoding='utf-8'));d['commit']=sys.argv[1];json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))" "$SHA"
-          git commit -qam "Rios: info.json aponta para os dados ${SHA:0:7}"
+          # cópias por faixa de 10 minutos do dia (ver comum/publica_dados.sh)
+          mkdir -p fluvio/i
+          for s in $(seq 0 143); do cp fluvio/info.json "fluvio/i/$s.json"; done
+          git add -A
+          git commit -qm "Rios: info.json aponta para os dados ${SHA:0:7}"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fluvio-dados
 
       - name: Limpar cache do jsDelivr (só o info.json)
@@ -86,7 +90,8 @@ jobs:
           SHA=$(python3 -c "import json;print(json.load(open('dados/fluvio/info.json',encoding='utf-8'))['commit'])")
           for espera in 15 45 60 120; do
             sleep $espera
-            curl -fsS -m 60 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@fluvio-dados/fluvio/info.json" > /dev/null || echo "limpeza falhou"
+            R=$(curl -fsS -m 60 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@fluvio-dados/fluvio/info.json" || echo "limpeza falhou")
+            if echo "$R" | grep -q '"throttled": *true'; then echo "o jsDelivr recusou a limpeza (excesso de pedidos)"; exit 0; fi
             sleep 8
             if curl -fsS -m 30 "https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@fluvio-dados/fluvio/info.json" | grep -q "$SHA"; then echo "jsDelivr já entrega ${SHA:0:7}"; exit 0; fi
             echo "o jsDelivr ainda entrega a versão anterior"
