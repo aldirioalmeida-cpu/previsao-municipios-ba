@@ -1,9 +1,11 @@
 /* INEMA · Tempo e Clima — Mapas dos modelos (ECMWF × GFS × ICON).
-   Duas abas:
+   Três abas:
      Curto prazo  0 a 72 h: Bahia e vizinhança de 3 em 3 h (chuva 3/6/12 h, índices de instabilidade, umidade, rajada)
                   e América do Sul de 6 em 6 h (850, 500 e 200 hPa). Barra de tempo, animação, situações prontas,
                   atalhos de teclado e estado no endereço (#...) para compartilhar.   -> mapas/gerar_curto.py
      Dia a dia    5 dias, chuva acumulada 5/10/15 dias, consenso e incerteza.        -> mapas/gerar_mapas.py
+     Chance de chuva  10 dias: chance (%) de passar de 1, 10 e 50 mm no dia, previsão por conjunto do ECMWF (51 previsões), e a
+                  tabela de um município.   -> mapas/gerar_chance.py, ramo próprio "dados-chance" (figuras e chance.json)
    Os mapas são PNG publicados no ramo "mapas"; os índices (info.json, curto.json) vêm pelo jsDelivr.
    Uso no site:  <div id="inema-mod"></div><script src="…/modelos/painel.js"></script>              */
 (function () {
@@ -31,6 +33,9 @@
     "#inema-mod .im-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .25rem}",
     "#inema-mod .im-bts{display:flex;flex-wrap:wrap;gap:.35rem}",
     "#inema-mod button{font:inherit}",
+    "#inema-mod .im-abas{flex-wrap:wrap}#inema-mod #im-ch-m{font:inherit;border:1px solid #9aa7b4;border-radius:8px;padding:.45rem .7rem;min-height:38px;width:100%;max-width:320px;background:#fff;color:var(--tx)}",
+    "#inema-mod .im-ch-t{border-collapse:collapse;margin:.6rem 0;font-size:.9rem;font-variant-numeric:tabular-nums}#inema-mod .im-ch-t caption{text-align:left;font-weight:600;padding:0 0 .3rem;caption-side:top;color:var(--tx)}",
+    "#inema-mod .im-ch-t th,#inema-mod .im-ch-t td{border:1px solid var(--ln);padding:.35rem .55rem;text-align:center;white-space:nowrap}#inema-mod .im-ch-t th{background:#f4f7fa;font-weight:600}#inema-mod .im-ch-t th[scope=row]{text-align:left}",
     "#inema-mod .im-bts button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.42rem .8rem;min-height:34px;border-radius:999px;cursor:pointer;font-size:.9rem}",
     "#inema-mod .im-bts button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}",
     "#inema-mod .im-bts.vis button[aria-pressed=true]{background:var(--vd);border-color:var(--vd)}",
@@ -99,9 +104,11 @@
       "<div class='im-abas' role='tablist' aria-label='Escala da previsão'>" +
         "<button type='button' role='tab' id='im-aba-curto' aria-controls='im-curto' aria-selected='true'>Curto prazo · 0 a 72 h</button>" +
         "<button type='button' role='tab' id='im-aba-dia' aria-controls='im-dia' aria-selected='false'>Dia a dia · 5 dias</button>" +
+        "<button type='button' role='tab' id='im-aba-chance' aria-controls='im-chance' aria-selected='false'>Chance de chuva · 10 dias</button>" +
       "</div>" +
       "<section id='im-curto' role='tabpanel' aria-labelledby='im-aba-curto'></section>" +
       "<section id='im-dia' role='tabpanel' aria-labelledby='im-aba-dia' hidden></section>" +
+      "<section id='im-chance' role='tabpanel' aria-labelledby='im-aba-chance' hidden></section>" +
     "</div>";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -124,7 +131,7 @@
       "onerror=\"this.parentNode.outerHTML='<div class=&quot;im-falta&quot;>Mapa indisponível.</div>'\"></a></figure>";
   }
 
-  var aba = "curto", info = null, curto = null;
+  var aba = "curto", info = null, curto = null, CH = { d: null, lim: "dia", mun: "", base: "", j: null, prom: null };
 
   // ====================================================================== CURTO PRAZO
   // no celular, um modelo por vez (os três empilhados ocupavam 3 telas)
@@ -151,14 +158,15 @@
 
   function lerHash() {
     var q = {}; (location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var kv = p.split("="); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ""); });
-    if (q.aba === "dia") aba = "dia";
+    if (q.aba === "dia" || q.aba === "chance") aba = q.aba;
+    if (q.mun) CH.mun = q.mun;
     if (q.r === "ne" || q.r === "as") C.r = q.r;
     if (q.v) C.v = q.v;
     if (q.h && !isNaN(+q.h)) { C.h = +q.h; hashH = true; }
     if (q.m) C.m = q.m;
   }
   function gravaHash() {
-    var h = aba === "dia" ? "aba=dia" : "r=" + C.r + "&v=" + C.v + "&h=" + C.h + "&m=" + C.m;
+    var h = aba === "chance" ? "aba=chance" + (CH.mun ? "&mun=" + encodeURIComponent(CH.mun) : "") : aba === "dia" ? "aba=dia" : "r=" + C.r + "&v=" + C.v + "&h=" + C.h + "&m=" + C.m;
     try { history.replaceState(null, "", location.pathname + location.search + "#" + h); } catch (e) {}
   }
 
@@ -497,21 +505,77 @@
     animD = setInterval(function () { sel.d = (typeof sel.d === "number" ? sel.d + 1 : 0) % dias.length; desenhaDia(); $("im-play").setAttribute("aria-pressed", "true"); $("im-play").textContent = "❚❚ Pausar"; }, 1500);
   }
 
+  // ====================================================================== CHANCE DE CHUVA (conjunto do ECMWF)
+  function carregaChance() {
+    if (CH.prom) return CH.prom;
+    var cdn = "https://cdn.jsdelivr.net/gh/" + REPO + "@";
+    CH.prom = (window.INEMA_MOD_CHANCE ? Promise.resolve(window.INEMA_MOD_CHANCE)
+      : fetch(cdn + "dados-chance/info.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (i) { return cdn + i.commit + "/chance/"; }))
+      .then(function (b) { CH.base = b; return fetch(b + "chance.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); })
+      .then(function (j) { CH.j = j; return j; });
+    CH.prom.catch(function () { CH.prom = null; });
+    return CH.prom;
+  }
+  function diaBA() { return new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); }
+  function semAc(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function chuvaDe(mm) { return "mais de " + mm + " mm"; }
+  function figChance(mm, k, cap) {
+    var d = rotDia(CH.j.dias[k]);
+    return caixa("<figcaption>" + esc(cap) + "</figcaption>", CH.base + "chance_" + mm + "_" + (k + 1) + ".png", "Chance de chover " + chuvaDe(mm) + " em " + d);
+  }
+  function tabChance() {
+    var j = CH.j, i = j.mun.map(semAc).indexOf(semAc(CH.mun)), cx = $("im-ch-tab");
+    if (i < 0) { cx.innerHTML = CH.mun ? "<p class='im-nota'>Município não encontrado na Bahia.</p>" : "<p class='im-nota'>Escolha um município para ver a chance de chuva dia a dia.</p>"; return; }
+    var L = j.legenda, cor = function (v) { if (v == null || v < L.niveis[0]) return ["#fff", "#1d2733"]; var q = 0; while (q < L.niveis.length && v >= L.niveis[q]) q++; return [q > L.cores.length ? L.acima : L.cores[q - 1], q >= 3 ? "#fff" : "#1d2733"]; };
+    cx.innerHTML = "<div style='overflow-x:auto'><table class='im-ch-t'><caption>" + esc(j.mun[i]) + ": chance de chuva em 24 h (média da área do município)</caption><thead><tr><th scope='col'>Chuva no dia</th>" +
+      j.dias.map(function (d) { return "<th scope='col'>" + rotDia(d) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      j.limiares.map(function (mm) { return "<tr><th scope='row'>" + chuvaDe(mm) + "</th>" + j.p[mm][i].map(function (v) { var c = cor(v); return "<td style='background:" + c[0] + ";color:" + c[1] + "'>" + (v == null ? "–" : v + "%") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function desenhaChance() {
+    var sc = $("im-chance");
+    if (!CH.j) {
+      sc.innerHTML = "<div class='im-status'>Buscando a chance de chuva…</div>";
+      carregaChance().then(function () { if (aba === "chance") desenhaChance(); }, function (e) { sc.innerHTML = "<div class='im-status err'>Não foi possível carregar a chance de chuva agora (" + esc(e.message) + "). Tente de novo em alguns minutos.</div>"; });
+      return;
+    }
+    var j = CH.j, hoje = diaBA(), L = j.legenda;
+    if (CH.d == null) { CH.d = 0; j.dias.forEach(function (d, k) { if (d === hoje) CH.d = k; }); }
+    if (!$("im-ch-dias")) {
+      sc.innerHTML = "<p class='im-expl'>De 51 previsões do ECMWF para o mesmo dia, quantas passam de cada quantidade de chuva. Exemplo: 70% quer dizer que 7 em cada 10 previsões dão mais chuva que isso.</p>" +
+        "<div class='im-rot'>Ver</div><div class='im-bts vis' id='im-ch-vis'></div><div id='im-ch-dw'><div class='im-rot'>Dia</div><div class='im-bts' id='im-ch-dias'></div></div>" +
+        "<div class='im-leg-bar' style='margin-top:.7rem;max-width:560px' role='img' aria-label='Escala de cores da chance, de 10 a 90 por cento'><i style='background:#f4f3ee'></i>" + L.cores.map(function (c) { return "<i style='background:" + c + "'></i>"; }).join("") + "<i class='ac' style='background:" + L.acima + "'></i></div>" +
+        "<div class='im-leg-num' style='max-width:560px' aria-hidden='true'>" + L.niveis.map(function (v, i) { return "<span style='left:" + ((i + 1) / (L.niveis.length + 1) * 100).toFixed(2) + "%'>" + v + "%</span>"; }).join("") + "</div>" +
+        "<div class='im-grade' id='im-ch-g'></div><div class='im-rot'><label for='im-ch-m'>No seu município</label></div><input id='im-ch-m' list='im-ch-l' placeholder='Digite o município…' autocomplete='off'><datalist id='im-ch-l'>" +
+        j.mun.slice().sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }).map(function (n) { return "<option value='" + esc(n) + "'></option>"; }).join("") + "</datalist><div id='im-ch-tab'></div>" +
+        "<p class='im-nota'>Cada dia vai das 21h do dia anterior às 21h (hora da Bahia). Quanto mais longe o dia, menos certa é a previsão: depois do 5º ou 6º dia, use como tendência. A grade é de cerca de 28 km: pancadas isoladas e fortes costumam ter chance maior do que a mostrada para 50 mm. Fonte: ECMWF Open Data (CC-BY-4.0), previsão por conjunto; rodada de " + rodada(j.rodada) + ".</p>";
+      $("im-ch-m").value = CH.mun;
+      $("im-ch-m").addEventListener("change", function () { CH.mun = this.value.trim(); tabChance(); gravaHash(); });
+      $("im-ch-vis").onclick = function (e) { var b = e.target.closest("button"); if (b) { CH.lim = b.getAttribute("data-l"); desenhaChance(); } };
+      $("im-ch-dias").onclick = function (e) { var b = e.target.closest("button"); if (b) { CH.d = +b.getAttribute("data-d"); desenhaChance(); } };
+      tabChance();
+    }
+    botoes("im-ch-vis", [["dia", "Um dia: 1, 10 e 50 mm"]].concat(j.limiares.map(function (mm) { return [mm, "Todos os dias: " + chuvaDe(mm)]; })), CH.lim, "l");
+    botoes("im-ch-dias", j.dias.map(function (d, k) { return [k, (d === hoje ? "Hoje · " : "") + rotDia(d)]; }), CH.d, "d");
+    $("im-ch-dw").hidden = CH.lim !== "dia";
+    var g = $("im-ch-g"); g.className = "im-grade c3";
+    g.innerHTML = CH.lim === "dia" ? j.limiares.map(function (mm) { return figChance(mm, CH.d, "Chance de " + chuvaDe(mm) + " · " + rotDia(j.dias[CH.d])); }).join("")
+      : j.dias.map(function (d, k) { return figChance(CH.lim, k, rotDia(d) + " · " + chuvaDe(CH.lim)); }).join("");
+  }
+
   // ====================================================================== abas, teclado e carga
   function mostraAba(a) {
     if (a === "curto" && !curto) a = "dia";
     if (a === "dia" && !info) a = "curto";
     aba = a;
-    $("im-aba-curto").setAttribute("aria-selected", String(a === "curto")); $("im-aba-dia").setAttribute("aria-selected", String(a === "dia"));
-    $("im-aba-curto").tabIndex = a === "curto" ? 0 : -1; $("im-aba-dia").tabIndex = a === "dia" ? 0 : -1;
-    $("im-curto").hidden = a !== "curto"; $("im-dia").hidden = a !== "dia";
+    ["curto", "dia", "chance"].forEach(function (x) { var b = $("im-aba-" + x); b.setAttribute("aria-selected", String(a === x)); b.tabIndex = a === x ? 0 : -1; $("im-" + x).hidden = a !== x; });
     paraCurto(); paraDia();
-    if (a === "curto") desenhaCurto(); else { desenhaDia(); gravaHash(); }
+    if (a === "curto") desenhaCurto(); else { if (a === "dia") desenhaDia(); else desenhaChance(); gravaHash(); }
   }
   $("im-aba-curto").onclick = function () { mostraAba("curto"); };
   $("im-aba-dia").onclick = function () { mostraAba("dia"); };
+  $("im-aba-chance").onclick = function () { mostraAba("chance"); };
   document.querySelector("#inema-mod .im-abas").addEventListener("keydown", function (e) {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); mostraAba(aba === "curto" ? "dia" : "curto"); $(aba === "curto" ? "im-aba-curto" : "im-aba-dia").focus(); }
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); var A = ["curto", "dia", "chance"].filter(function (x) { return !$("im-aba-" + x).disabled; }), i = A.indexOf(aba) + (e.key === "ArrowRight" ? 1 : -1); mostraAba(A[(i + A.length) % A.length]); $("im-aba-" + aba).focus(); }
   });
 
   document.addEventListener("keydown", function (e) {
@@ -527,6 +591,10 @@
       if (e.key === "ArrowRight" && i < ordem.length - 1) { sel.d = ordem[i + 1]; desenhaDia(); }
       if (e.key === "ArrowLeft" && i > 0) { sel.d = ordem[i - 1]; desenhaDia(); }
       return;
+    }
+    if (aba === "chance") {
+      if (!CH.j || CH.lim !== "dia" || (e.key !== "ArrowRight" && e.key !== "ArrowLeft") || tag === "INPUT") return;
+      CH.d = Math.max(0, Math.min(CH.j.dias.length - 1, CH.d + (e.key === "ArrowRight" ? 1 : -1))); desenhaChance(); return;
     }
     if (!curto) return;
     var k = e.key, feito = true;
