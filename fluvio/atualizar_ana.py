@@ -192,6 +192,8 @@ def junta(serie, regs, agora, so_vazios=False):
         out["tu"] = tu.strftime("%Y-%m-%dT%H:%M")
     elif velho.get("tu"):
         out["tu"] = velho["tu"]
+    if velho.get("espera"):
+        out["espera"] = velho["espera"]                 # leituras à espera de confirmação (limpa_serie)
     if velho.get("ate"):
         out["ate"] = velho["ate"]   # até que data a série já foi completada para trás
     return out
@@ -221,6 +223,45 @@ def sem_picos(lidos):
         if abs(cb - ca) > LIM_PICO and abs(cb - cc) > LIM_PICO and abs(cc - ca) < LIM_PICO / 2:
             fora.add(i)
     return [x for i, x in enumerate(lidos) if i not in fora]
+
+
+LIM_FORA = 1500        # cm: acima disso a leitura é de outra escala (dígito trocado, código da outra régua...)
+
+
+def limpa_serie(s):
+    """série horária guardada: tira a leitura isolada que está a mais de LIM_FORA das vizinhas, seja qual for o intervalo entre
+    elas (nos açudes lidos 1 ou 2 vezes por dia o filtro sem_picos, de até 1 h, nunca age). A leitura mais recente não tem
+    vizinha à direita: fica em espera ("espera") e só entra quando 3 leituras seguidas confirmam a escala nova."""
+    if not s or not s.get("t0"):
+        return 0
+    t0 = dt.datetime.strptime(s["t0"], "%Y-%m-%dT%H:%M"); cota = s["cota"]; n = len(cota)
+    for t, v in s.pop("espera", []):                    # devolve as que estavam em espera, para julgar de novo
+        j = int((dt.datetime.strptime(t, "%Y-%m-%dT%H:%M") - t0).total_seconds() // 3600)
+        if 0 <= j < n and cota[j] is None:
+            cota[j] = v
+    idx = [k for k, v in enumerate(cota) if v is not None]
+    grupos = []                                         # trechos seguidos na mesma escala
+    for k in idx:
+        if grupos and abs(cota[k] - cota[grupos[-1][-1]]) <= LIM_FORA:
+            grupos[-1].append(k)
+        else:
+            grupos.append([k])
+    if len(grupos) < 2 or max(len(g) for g in grupos) < 3:
+        return 0                                        # uma escala só, ou leituras demais misturadas para saber qual vale
+    fora, espera = 0, []
+    for g, ks in enumerate(grupos):
+        ant = next((x for x in reversed(grupos[:g]) if len(x) >= 3), None); seg = next((x for x in grupos[g + 1:] if len(x) >= 3), None)
+        if len(ks) >= 3 or (ant and abs(cota[ks[0]] - cota[ant[-1]]) <= LIM_FORA) or (seg and abs(cota[ks[-1]] - cota[seg[0]]) <= LIM_FORA):
+            continue                                    # trecho firme, ou leitura na mesma escala do trecho firme vizinho
+        if g == len(grupos) - 1:                        # as últimas leituras, ainda sem confirmação
+            espera = [[(t0 + dt.timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M"), cota[k]] for k in ks]
+        for k in ks:
+            cota[k] = None; fora += 1
+            if k < len(s.get("vazao") or []):
+                s["vazao"][k] = None
+    if espera:
+        s["espera"] = espera
+    return fora
 
 
 def meses_atras(agora, n):
@@ -258,6 +299,8 @@ def mensal(P, EST, series, api, agora, t_ini, carga=False):
                         v = (s.get(campo) or [None] * len(s["cota"]))[k]
                         if v is not None and mm[campo][j] != v:
                             mm[campo][j] = v; mud = True
+            if limpa_serie(mm):
+                mud = True
             if mud:
                 salva(arq(a, m, e["c"]), mm)
     # b) meses anteriores: busca a telemetria antiga das estações com o mês incompleto.
@@ -609,6 +652,14 @@ def main():
         pend = [(a, c) for a, c in pend if a > lim]
     log(f"telemetria (complemento): {feitas} janelas; {len(set(c for a, c in pend))} estações ainda com série incompleta")
 
+    # 2b) leituras isoladas de outra escala (ex.: Açude Jacurici, 227 entre 33.550 e 33.549: aparecia "+33.322 cm")
+    n_lim = 0
+    for e in EST:
+        n = limpa_serie(series.get(e["c"]))
+        if n:
+            n_lim += n; log(f"  {e['c']} {e.get('n')}: {n} leitura(s) fora da escala retirada(s) da série horária")
+            salva(os.path.join(P, "serie", e["c"] + ".json"), series[e["c"]])
+
     # 3) arquivo mensal horário (boletim mensal): fluvio/mensal/AAAA-MM/<cod>.json, com o mês corrente e os anteriores
     mensal(P, EST, series, api, agora, t_ini, carga=A.carga_dias > 0)
 
@@ -862,7 +913,7 @@ def main():
             r.update(resumo(s))
         h = carrega(os.path.join(P, "hist", e["c"] + ".json"), {})
         pm = (h.get("pct") or {}).get(str(agora.month))
-        if pm and r.get("cota") is not None:
+        if pm and r.get("cota") is not None and not hz.outra_regua(os.path.join(P, "hist", e["c"] + ".json"), r["cota"]):
             r["ref"] = pm[:5]; r["anos_ref"] = pm[5]; r["pct"] = percentil_de(r["cota"], pm)
         if r.get("t") and (ultimo is None or r["t"] > ultimo):
             ultimo = r["t"]

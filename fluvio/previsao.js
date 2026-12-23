@@ -5,7 +5,7 @@
    - 1 a 3 dias: regressão montante->jusante calculada AQUI, no navegador, com as leituras horárias do próprio painel
      (fluvio/serie/<cod>.json) e os coeficientes estáticos de fluvio/previsao_config.json; acompanha a atualização horária.
    - 2 semanas e 16 a 30 dias: GloFAS (Open-Meteo), resumida pelo robô diário fluvio/gerar_previsao.py no ramo
-     dados-previsao-rios (previsao.json): só a posição na climatologia do próprio modelo e a direção; nunca vazão nem cota.
+     dados-previsao-rios (previsao.json): só a direção (a posição na climatologia está suspensa, ver comClasse); nunca vazão nem cota.
    - placar dos últimos 90 dias: previsões gravadas pelo robô e conferidas com o que foi medido.
    Regras: faixa sempre (nível A em cm, P10–P90 e P25–P75; nível B só tendência hachurada, sem linha central e sem cm);
    sem previsão se a última leitura tiver mais de 6 h; rodada da GloFAS com aviso até 72 h e oculta depois. */
@@ -22,6 +22,9 @@
     var SETA = { sobe: "↑", estavel: "→", desce: "↓", ref: "!" };
     var NOME = { sobe: "Subida provável", estavel: "Estável", desce: "Descida provável", ref: "Faixa alcança cota de inundação" };
     var CLS = { muito_abaixo: "muito abaixo do normal", abaixo: "abaixo do normal", normal: "dentro do normal", acima: "acima do normal", muito_acima: "muito acima do normal" };
+    // a climatologia de referência (previsao_clima.json) é da versão 4 da GloFAS e a previsão passou à versão nova por volta de
+    // 10/12/2026: comparar as duas dá classe errada. Só volta com glofas_classe: true em previsao_config.json (referência refeita).
+    function comClasse() { return CFG.regras.glofas_classe === true; }
     var AVISO = "Previsão experimental, não substitui os avisos da Sala de Situação, ANA, ONS e operadores.";
 
     // ---------------------------------------------------------------- estilos (só deste módulo)
@@ -211,6 +214,10 @@
       if (!ce.glofas) return "";
       if (!g) return "<p><b>Próximas semanas:</b> tendência da GloFAS indisponível no momento.</p>";
       var t = { sobe: "subida", desce: "descida", estavel: "estabilidade" };
+      if (!comClasse()) return "<div class='ir-pvt'>" +
+        (g.t15 ? "<b>2 semanas</b><span>" + SETA[g.t15] + " tendência de " + t[g.t15] + (ce.nivel === "A" ? "" : " (indicativo)") + "</span>" : "") +
+        (g.t30 ? "<b>16 a 30 dias</b><span>" + SETA[g.t30] + " " + t[g.t30] + " (só a direção; confiança baixa)</span>" : "") + "</div>" +
+        "<p class='ir-nota'>A comparação com o normal da época está suspensa: o modelo GloFAS mudou de versão em dezembro de 2026 e a referência antiga não serve para a nova.</p>";
       return "<div class='ir-pvt'><b>Agora</b><span>vazão do modelo " + CLS[g.classe] + " para a época" + (g.pct != null ? " (percentil " + g.pct + " da climatologia do modelo)" : "") + "</span>" +
         (g.t15 ? "<b>2 semanas</b><span>" + SETA[g.t15] + " tendência de " + t[g.t15] + (g.classe15 && g.classe15 !== g.classe ? (g.classe15 === "normal" ? ", voltando ao normal" : ", chegando a " + CLS[g.classe15]) : ", seguindo " + CLS[g.classe]) + (ce.nivel === "A" ? "" : " (indicativo)") + "</span>" : "") +
         (g.t30 ? "<b>16 a 30 dias</b><span>" + SETA[g.t30] + (g.t30_sazonal ? " " + t[g.t30] + " típica da época" : " " + t[g.t30]) + " (só a direção; confiança baixa)</span>" : "") + "</div>";
@@ -230,7 +237,7 @@
       }
       if (ce.glofas) {
         var g = p && p.g15;
-        out.push("<p>Semanas: GloFAS (modelo global de cheias do Copernicus), comparada com a climatologia do próprio modelo (2000–2026); a vazão do modelo não é convertida em cota." +
+        out.push("<p>Semanas: GloFAS (modelo global de cheias do Copernicus)" + (comClasse() ? ", comparada com a climatologia do próprio modelo (2000–2026)" : ", só a direção da tendência") + "; a vazão do modelo não é convertida em cota." +
           (g && g.n >= 10 ? " Direção das 2 semanas nos últimos 90 dias: acerto em " + emDez(g.acerto) + " de cada 10 casos." : "") + "</p>");
       }
       if (ce.nota) out.push("<p>" + esc(ce.nota) + "</p>");

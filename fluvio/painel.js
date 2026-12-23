@@ -1010,7 +1010,8 @@
         var diario = d.s.ph === 24;
         if (d.h) {
           var ks = Object.keys(d.h.diario || {}).sort(), inf = RAIZ.querySelector("#ir-pinfo");
-          if (ks.length) { RAIZ.querySelector("#ir-de").min = ks[0]; inf.textContent = "Histórico diário desde " + ks[0].split("-").reverse().join("/") + "." + (d.h.nfora ? " " + d.h.nfora.toLocaleString("pt-BR") + (d.h.nfora > 1 ? " dias com valor impossível (zero falso, fora de escala, sensor travado) foram retirados." : " dia com valor impossível foi retirado.") : ""); }
+          if (ks.length) { RAIZ.querySelector("#ir-de").min = ks[0]; inf.textContent = "Histórico diário desde " + ks[0].split("-").reverse().join("/") + "." + (d.h.nfora ? " " + d.h.nfora.toLocaleString("pt-BR") + (d.h.nfora > 1 ? " dias com valor impossível (zero falso, fora de escala, sensor travado) foram retirados." : " dia com valor impossível foi retirado.") : "") +
+            (d.h.nregua ? " " + d.h.nregua.toLocaleString("pt-BR") + " dias medidos com outra referência da régua não aparecem no gráfico." : ""); }
           else inf.textContent = "Sem histórico diário: só os últimos 30 dias da telemetria.";
         }
         RAIZ.querySelector("#ir-gn").textContent = (diario ? "Nível diário em cm (média do dia; antes dos últimos 30 dias, cota diária do histórico da ANA)" : "Nível horário (última leitura de cada hora) em cm" +
@@ -1259,8 +1260,8 @@
   }
   function hist(c) {
     return HIST[c] ? Promise.resolve(HIST[c]) : json(BASE + "hist/" + c + ".json").then(function (h) {
-      h.diario = abreDias(h.diario); h.vazao = abreDias(h.vazao); h.nfora = 0;
-      Object.keys(h.fora || {}).forEach(function (k) { if (k !== "metros") h.fora[k].forEach(function (b) { b[1].forEach(function (v) { if (v != null) h.nfora++; }); }); });
+      h.diario = abreDias(h.diario); h.vazao = abreDias(h.vazao); h.nfora = 0; h.nregua = 0;
+      Object.keys(h.fora || {}).forEach(function (k) { if (k !== "metros") h.fora[k].forEach(function (b) { b[1].forEach(function (v) { if (v != null) h[k === "regua" ? "nregua" : "nfora"]++; }); }); });
       HIST[c] = h; return h;
     }).catch(function () { HIST[c] = { diario: {} }; return HIST[c]; });
   }
@@ -1853,7 +1854,7 @@
             dd(quandoAno(rs.t || e.t), L.extend({ fundo: z }, idadeH(rs.t || e.t) > 6 ? { cor: "C55A11", b: true } : {})),
             dd(l2(x.cota == null ? "\u2013" : nb(x.cota, 1), SIMB[x.s1] + ES + SIT[x.s1].k, { b: true, cor: txtSit(x.s1) }), { fundo: SIT[x.s1].f !== "FFFFFF" ? SIT[x.s1].f : z }),
             dd(sinal(x.d24) + setaV(x.d24), { fundo: z }), dd(sinal(x.d96) + setaV(x.d96), { fundo: z }),
-            dd(!REF[e.c] ? "sem referência" : ac ? l2(ac.n + " " + nb(ac.v, 0), "faltam " + nb(ac.d, 0) + " cm", { cor2: ac.d <= 20 ? "C00000" : CINZA }) : x.cota == null ? "\u2013" : "acima de todas", { fundo: z }),
+            dd(!REF[e.c] ? "sem referência" : ac ? l2(ac.n + " " + nb(ac.v, 0), "faltam " + nb(ac.d, 0) + " cm", { cor2: ac.d <= 20 ? "C00000" : CINZA }) : semCheia(REF[e.c]) ? "sem cota de cheia" : x.cota == null ? "\u2013" : "acima de todas", { fundo: z }),
             dd(!est ? "\u2013" : l2(nb(est.v, 0), est.d < 0 ? "\u25BC" + ES + nb(-est.d, 0) + " cm abaixo" : nb(est.d, 0) + " cm acima", { cor2: est.d < 0 ? "C00000" : CINZA }), { fundo: z }),
             dd(potC, { fundo: x.pot ? "FDECC8" : z })] }));
         });
@@ -1989,6 +1990,7 @@
     return { min: mi, max: ma, tMin: quando(iMi), tMax: quando(iMa), dEst: r.estiagem != null ? Object.keys(dE).length : null, dAte: lim != null ? Object.keys(dA).length : null,
       sMin: sitValor(mi, c), sMax: sitValor(ma, c), ch: nch ? Math.round(ch * 10) / 10 : null, parcial: nch < s.nh * .9, diario: s.horas < s.nh * .5 };
   }
+  function semCheia(r) { return !!r && r.atencao == null && r.alerta == null && r.emergencia == null; }   // só cota de estiagem definida
   // texto-base de cada RPGA (o técnico revisa e completa)
   function fraseRpga(lst, campo) {
     var nome = campo === "sMin" ? "mínima" : "máxima", grupos = {};
@@ -1997,6 +1999,7 @@
     var junta = function (v) { return v.length > 1 ? v.slice(0, -1).join(", ") + " e " + v[v.length - 1] : v[0]; };
     if (lst.length === 1) return "a estação " + lst[0].e.n + " teve a sua cota " + nome + " mensal classificada como " + CLM[lst[0].st[campo]];
     if (ks.length === 1) return "todas as estações registraram cotas " + nome + "s mensais classificadas como " + CLM[ks[0]];
+    if (grupos[ks[0]].length * 2 <= lst.length) return "as cotas " + nome + "s mensais ficaram divididas: " + ks.map(function (k) { return junta(grupos[k]) + " (" + CLM[k] + ")"; }).join("; ");
     return "a maioria das estações registrou cotas " + nome + "s mensais classificadas como " + CLM[ks[0]] + ", exceto " +
       ks.slice(1).map(function (k) { return junta(grupos[k]) + " (" + CLM[k] + ")"; }).join("; ");
   }

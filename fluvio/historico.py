@@ -2,7 +2,7 @@
 Histórico diário das cotas do painel Rios (fluvio/hist/<cod>.json): formato compacto em disco e limpeza dos valores
 impossíveis. Usado por atualizar_ana.py. Só biblioteca padrão.
 
-Formato 3 (desde 23/12/2026): as séries ficam em blocos de dias seguidos, [["AAAA-MM-DD",[v,v,null,v,...]],...], em vez
+Formato em blocos (desde 23/12/2026): as séries ficam em blocos de dias seguidos, [["AAAA-MM-DD",[v,v,null,v,...]],...], em vez
 de {"AAAA-MM-DD": v}. O ramo fluvio-dados tinha 62 MB e o jsDelivr recusa pacotes acima de 50 MB.
   diario   cota média do dia (cm), já limpa: é o que o painel desenha e o que entra nos percentis
   vazao    vazão média do dia (m³/s), sem os dias retirados da cota
@@ -12,6 +12,8 @@ Nada se perde: le() devolve a série original (diario + fora), e a limpeza é re
 Regra de limpeza (testada em 385 mil dias de 35 estações boas: 0,014% de falsos positivos), a partir de 1996:
   metros   13 estações da CHESF mandaram metros no lugar de centímetros de 30/09/2020 a 31/05/2021: ×100 (corrigido)
   escala   a mais de 1.500 cm da mediana dos últimos 700 dias válidos (e os dias em que a unidade mudou no meio)
+  regua    30 dias ou mais seguidos nessa situação: a estação mudou de referência (cota local x altitude), não é erro
+           de leitura. A referência que vale é a dos últimos 60 dias válidos, quando eles já estão todos nela
   codigo   6666, 7777, 8888, 9999...: códigos de falha
   zero     cai de mais de 30 cm para perto de zero de um dia para o outro (rio que seca devagar passa)
   pico     um dia que se afasta dos dois vizinhos mais de 500 cm (lago: 150 cm) e volta
@@ -20,7 +22,7 @@ Degrau de régua (zero da régua que muda) NÃO é corrigido aqui: precisa de ta
 """
 import datetime as dt, json, os, statistics
 
-FORMATO = 3                 # mudar a regra ou o formato: somar 1 (o robô regrava todos os arquivos na execução seguinte)
+FORMATO = 4                 # mudar a regra ou o formato: somar 1 (o robô regrava todos os arquivos na execução seguinte)
 DESDE = "1996-01-01"        # a limpeza vale para o período dos percentis
 LIM_ESCALA = 1500           # cm
 CODIGOS = {6666, 7777, 8888, 9998, 9999, 99998, 99999}
@@ -127,9 +129,25 @@ def limpa(bruto, tipo, cod, tele):
                 m[i] = "codigo"
         rec = [v[i] for i in range(n) if not m[i]][-700:]
         mr = statistics.median(rec) if rec else med
+        ult60 = rec[-60:]
+        if len(ult60) >= 30:                    # a régua mudou e a série recente já está toda na referência nova
+            mu = statistics.median(ult60)
+            if abs(mu - mr) > LIM_ESCALA and sum(abs(x - mu) <= LIM_ESCALA for x in ult60) >= .9 * len(ult60):
+                mr = mu
         for i in range(n):
             if not m[i] and abs(v[i] - mr) > LIM_ESCALA:
                 m[i] = "escala"
+        i = 0
+        while i < n:                            # sequência longa e coerente fora da escala = outra referência da régua
+            if m[i] != "escala":
+                i += 1; continue
+            j = i
+            while j + 1 < n and m[j + 1] == "escala" and abs(v[j + 1] - v[j]) <= LIM_ESCALA:
+                j += 1
+            if j - i + 1 >= 30:
+                for k in range(i, j + 1):
+                    m[k] = "regua"
+            i = j + 1
         ult = None
         for i in range(n):
             if m[i]:
@@ -162,6 +180,12 @@ def limpa(bruto, tipo, cod, tele):
             if i in metros:
                 fora.setdefault("metros", {})[d] = bruto[d]
     return limpo, fora
+
+
+def outra_regua(p, cota):
+    """a leitura atual está fora da escala da série limpa (a régua mudou de referência)? Então o percentil não vale"""
+    v = [x for d, x in sorted(dias(_json(p).get("diario")).items()) if d >= DESDE][-700:]
+    return bool(v) and abs(cota - statistics.median(v)) > LIM_ESCALA
 
 
 def salva(p, h, tipo, tele, percentis):
