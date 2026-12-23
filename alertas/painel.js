@@ -98,6 +98,8 @@
   var LIM = {}; Object.keys(VARS).forEach(function (k) { LIM[k] = VARS[k].lim || null; });
   (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva1" || qv === "chuva3" || qv === "intensa") qv = "chuva6"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = +q.get("dia"); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
 
+  // grade do ECMWF usada nos extremos publicados (o robô grava "0p1" ou "0p25")
+  function gradeTxt(km) { var g = ((D && D.modelos && D.modelos.ecmwf) || {}).grade === "0p1"; return (g ? "0,1°" : "0,25°") + (km ? (g ? " (≈ 11 km)" : " (≈ 28 km)") : ""); }
   var D = null, MUN = null, LIMITE = null, mapa = null, CAMADA = {}, DATAS = [], IDX = [];
 
   /* ---------------- utilidades ---------------- */
@@ -206,7 +208,7 @@
     "<div class='ia-exp'><button class='ia-bt' id='ia-png' title='Mapa do dia e do alerta escolhidos, com título, legenda e fonte'>⤓ Imagem (PNG)</button><button class='ia-bt' id='ia-geo' title='Polígonos dos municípios com nível e valores (abre no QGIS)'>⤓ GeoJSON (QGIS)</button><button class='ia-bt' id='ia-csv'>⤓ CSV (6 dias)</button></div></div>" +
     "<div class='ia-box' id='ia-limbox'></div></div></div>" +
     "<details class='ia-sobre'><summary>Como os alertas são calculados e referências</summary><div id='ia-sobre'></div></details>" +
-    "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p></div>";
+    "<p class='ia-rodape' id='ia-rodape'>Fonte: ECMWF IFS (dados abertos), processado pelo INEMA · malha municipal IBGE 2024.</p></div>";
   $("ia-map").innerHTML = "<div class='ia-status' style='margin:1rem'>Carregando mapa e previsão…</div>";
 
   /* ---------------- abas: mapa de alertas × tabelas de extremos ---------------- */
@@ -392,10 +394,10 @@
 
   /* ---------------- sobre ---------------- */
   function montaSobre() {
-    $("ia-sobre").innerHTML = "<p>Para cada município, o robô de previsão do INEMA lê a grade de 0,25° (≈ 28 km) do modelo <b>ECMWF IFS</b> (dados abertos do Centro Europeu) e guarda, a cada dia (00h–24h, horário da Bahia), o <b>maior valor</b> previsto entre os pixels que tocam o município. Para a umidade relativa, guarda o <b>menor valor</b>. " +
+    $("ia-sobre").innerHTML = "<p>Para cada município, o robô de previsão do INEMA lê a grade de " + gradeTxt(true) + " do modelo <b>ECMWF IFS</b> (dados abertos do Centro Europeu) e guarda, a cada dia (00h–24h, horário da Bahia), o <b>maior valor</b> previsto em pelo menos 10% da área do município (para a umidade relativa, o <b>menor</b>), para um ponto isolado de serra ou de borda não decidir sozinho. Temperatura, umidade e rajada também consideram a previsão para a sede, na grade de 9 km. Logo depois de cada rodada, a grade é a de 0,25° (≈ 28 km); umas 2 horas mais tarde o Centro Europeu publica a de 0,1° (≈ 11 km), e o robô refaz a conta com ela. " +
       "O valor é arredondado para o número inteiro e comparado com três faixas; o município recebe a cor da faixa atingida. O potencial de tempestade é classificado pelo robô, pixel a pixel, combinando CAPE e chuva convectiva na mesma janela de 6 h. Em \"Todos os alertas\", vale o maior nível entre todas as variáveis. A previsão é atualizada duas vezes por dia: de madrugada, com a rodada das 00 UTC, e por volta das 17h30, com a das 12 UTC. À tarde, o dia de hoje junta as duas: até as 9h vale a rodada das 00 UTC e, das 9h em diante, a das 12 UTC. Se a rodada das 12 UTC atrasar, continua a das 00 UTC; a que está em uso aparece no alto do painel.</p>" +
       "<table><tr><th>Alerta</th><th>Valor do modelo</th><th>Atenção</th><th>Alerta</th><th>Alerta máximo</th></tr>" + Object.keys(VARS).map(function (k) { var v = VARS[k]; return "<tr><td>" + v.nome + "</td><td>" + v.oque + "</td><td>" + faixa(k, 1) + "</td><td>" + faixa(k, 2) + "</td><td>" + faixa(k, 3) + "</td></tr>"; }).join("") + "</table>" +
-      "<p><b>Limitações.</b> Um modelo global com pixels de ~28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 6 h usa os passos do ECMWF. O potencial de tempestade indica condições favoráveis; tempestades isoladas podem ocorrer fora das áreas destacadas, e os dados abertos do ECMWF não incluem previsão de raios. A confiabilidade diminui a cada dia de antecedência.</p>" +
+      "<p><b>Limitações.</b> Um modelo global com pixels de 11 a 28 km suaviza os extremos locais. Pancadas de chuva convectivas, rajadas de tempestades e máximas em vales e cidades podem ser bem mais fortes que o previsto. A chuva em 6 h usa os passos do ECMWF. O potencial de tempestade indica condições favoráveis; tempestades isoladas podem ocorrer fora das áreas destacadas, e os dados abertos do ECMWF não incluem previsão de raios. A confiabilidade diminui a cada dia de antecedência.</p>" +
       "<p><b>Referências.</b> INMET: critérios dos avisos meteorológicos (alertas2.inmet.gov.br) para acumulado de chuva, baixa umidade e ventos. OMS: umidade relativa abaixo de 30 % é inadequada à saúde humana. Protocolo de cores amarelo, laranja e vermelho conforme o padrão CAP (Common Alerting Protocol) e o Meteoalarm, usados pelo INMET e pela Defesa Civil.</p>";
   }
 
@@ -429,7 +431,7 @@
     g.fillStyle = "#7a4b00"; g.font = "bold 17px system-ui,Segoe UI,Arial";
     g.fillText("Página automática: não substitui os alertas da Sala de Situação do INEMA, elaborados por hidrólogos e meteorologistas.", M, H - 70);
     g.fillStyle = "#5b6773"; g.font = "16px system-ui,Segoe UI,Arial";
-    g.fillText("Fonte: ECMWF IFS 0,25° (dados abertos), processado pelo INEMA · malha IBGE 2024 · gerado em " + new Date().toLocaleString("pt-BR"), M, H - 40);
+    g.fillText("Fonte: ECMWF IFS " + gradeTxt() + " (dados abertos), processado pelo INEMA · malha IBGE 2024 · gerado em " + new Date().toLocaleString("pt-BR"), M, H - 40);
     cv.toBlob(function (b) { arquivo(b, nomeArq("png")); }, "image/png");
   }
 
@@ -450,7 +452,7 @@
       return { type: "Feature", properties: pr, geometry: geom(f.g) };
     });
     var gj = { type: "FeatureCollection", name: "alertas_" + S.v + "_" + DATAS[S.d], crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } },
-      metadata: { fonte: "ECMWF IFS 0,25° (dados abertos), processado pelo INEMA", rodada: D.modelos.ecmwf.rodada, aviso: "Página automática: não substitui os alertas da Sala de Situação do INEMA." }, features: fs };
+      metadata: { fonte: "ECMWF IFS " + gradeTxt() + " (dados abertos), processado pelo INEMA", rodada: D.modelos.ecmwf.rodada, aviso: "Página automática: não substitui os alertas da Sala de Situação do INEMA." }, features: fs };
     arquivo(new Blob([JSON.stringify(gj)], { type: "application/geo+json" }), nomeArq("geojson"));
   }
 
