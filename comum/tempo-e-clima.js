@@ -614,7 +614,9 @@
       if (K && K.tend && K.tend.dom) {
         // o valor grande é o cenário (não o percentual, que se lia como "chance de chuva")
         var T = K.tend, cen = { b: "Abaixo do normal", a: "Acima do normal", n: "Perto do normal", s: "Incerto" }[T.dom];
-        var frase = T.dom === "s" ? "Os modelos não indicam se " + T.mes.toLowerCase() + " terá mais ou menos chuva que o normal em " + nb(T.pct) + "% da Bahia."
+        if (T.sinal === false) cen = "Sem sinal confiável";
+        var frase = T.sinal === false ? "Não há prova de que os modelos acertem mais que a sorte para " + T.mes.toLowerCase() + " na Bahia. Use a média histórica."
+          : T.dom === "s" ? "Os modelos não indicam se " + T.mes.toLowerCase() + " terá mais ou menos chuva que o normal em " + nb(T.pct) + "% da Bahia."
           : "É o cenário mais provável para a chuva em " + nb(T.pct) + "% da área da Bahia.";
         cl.push(card(RAIZ + "/tendencia-climatica", "Chuva em " + T.mes.toLowerCase(), cen, esc(frase) + " Veja os mapas e a confiabilidade no painel."));
       } else cl.push(indisp(RAIZ + "/tendencia-climatica", "Tendência climática"));
