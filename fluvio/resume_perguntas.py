@@ -89,6 +89,33 @@ def vazao24(P, c):
     return round(sum(v) / len(v), 2) if len(v) >= 12 and len(s) - u <= 24 else None
 
 
+def dentro(x, y, anel):
+    d, j = False, len(anel) - 1
+    for i in range(len(anel)):
+        (xi, yi), (xj, yj) = anel[i][:2], anel[j][:2]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            d = not d
+        j = i
+    return d
+
+
+def lugares(E):
+    """RPGA e sub-bacias de cada estação, pela mesma regra do painel (fluvio/painel.js): serve ao campo "Pergunte", que não carrega o mapa"""
+    cam = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "estacoes", "camadas")
+    rp, sb = (json.load(open(os.path.join(cam, f), encoding="utf-8"))["f"] for f in ("rpga.json", "subbacias.json"))
+    out = {}
+    for e in E:
+        if e.get("la") is None:
+            continue
+        x, y = e["lo"], e["la"]
+        r = next((f["n"] for f in rp if any(dentro(x, y, a) for a in f["g"])), None)
+        if r is None:
+            d, n = min((min((q[0] - x) ** 2 + (q[1] - y) ** 2 for a in f["g"] for q in a), f["n"]) for f in rp)
+            r = n if d <= .01 else None
+        out[e["c"]] = [r, [f["n"] for f in sb if any(dentro(x, y, a) for a in f["g"])]]
+    return out
+
+
 def main(P):
     E = json.load(open(os.path.join(P, "estacoes.json"), encoding="utf-8"))
     ref = max((e["t"] for e in E if e.get("t")), default=None)
@@ -134,7 +161,11 @@ def main(P):
                 r["exc"] = x; nx += 1
         out[e["c"]] = r
     with open(os.path.join(P, "perguntas.json"), "w", encoding="utf-8") as f:
-        json.dump({"dia": hoje.isoformat(), "est": out}, f, ensure_ascii=False, separators=(",", ":"))
+        try:
+            loc = lugares(E)
+        except Exception as x:  # noqa
+            loc = {}; print("aviso: RPGA das estações não calculada:", x)
+        json.dump({"dia": hoje.isoformat(), "est": out, "loc": loc}, f, ensure_ascii=False, separators=(",", ":"))
     print("perguntas.json: %d estações, %d fora do comum, %.0f kB" % (len(out), nx, os.path.getsize(os.path.join(P, "perguntas.json")) / 1024))
     return out, E
 

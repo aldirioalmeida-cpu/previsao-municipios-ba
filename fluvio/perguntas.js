@@ -50,7 +50,7 @@
 
     // ---------- leitura da pergunta ----------
     function interpreta(txt, ant) {
-      var s0 = P.norm(txt), G = LUG.acha(s0), T = P.tempos(G.s, FIM), L = P.limite(" " + T.s, "cm|centimetros?|metros|m|m3 ?\/? ?s"), s = L.s, Q = { txt: txt, lug: G.L, T: T.T, lim: L.lim, top: P.quantos(s), notas: [] };
+      var s0 = P.norm(txt), G = LUG.acha(s0), T = P.tempos(G.s, FIM), L = P.limite(" " + T.s, "cm|centimetros?|metros|m|m3 ?\/? ?s"), s = L.s.trim(), Q = { txt: txt, lug: G.L, T: T.T, lim: L.lim, top: P.quantos(s), notas: [] };
       if (Q.lim && /^met|^m$/.test(Q.lim.u)) Q.lim = { op: Q.lim.op, v: Q.lim.v * 100, u: "cm" };
       var re = function (r) { return r.test(s); }, re0 = function (r) { return r.test(s0); }, soz = /^(e |mas |agora |entao |tambem )/.test(s0 + " ");
       if (!Q.lug.length) {
@@ -287,7 +287,7 @@
         return { agora: agora, situacao: situacao, falta: falta, cotas: cotas, tendencia: tendencia, exc: exc, recorde: recorde, serie: serie, regime: regime, anoaano: anoaano, diaslim: passou, ultima: passou, histcomp: histcomp, ranking: ranking, estacoes: estacoes, comparar: comparar }[Q.i](Q);
       });
     }
-    var C = P.caixa({ el: cx.el, titulo: "Pergunte sobre os rios", dica: "Ex.: quanto falta para a cota de alerta em Carinhanha?", exemplos: EXEMPLOS, ajuda: AJUDA, nota: "As respostas são contas feitas na hora com os dados do painel, por regras, sem inteligência artificial. Confira o que foi entendido no título de cada resposta.", responde: responde, baixa: cx.baixa, arquivo: "resposta_rios", abre: cx.abre, url: cx.url });
+    var C = P.caixa({ el: cx.el, titulo: "Pergunte sobre os rios", dica: "Ex.: quanto falta para a cota de alerta em Carinhanha?", exemplos: EXEMPLOS, ajuda: AJUDA, assunto: "rios", nota: "As respostas são contas feitas na hora com os dados do painel, por regras, sem inteligência artificial. Confira o que foi entendido no título de cada resposta.", responde: responde, baixa: cx.baixa, arquivo: "resposta_rios", abre: cx.abre, url: cx.url });
     C.interpreta = interpreta; C.responde = responde; return C;
   };
 })();
