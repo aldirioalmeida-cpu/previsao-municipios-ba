@@ -15,6 +15,7 @@
   // ---------- estrutura da área (fonte única para a página inicial e a barra) ----------
   var G = [
     { id: "previsao", nome: "Previsão", cor: "#0b4f8a", ic: "M12 3v2M5.6 5.6l1.4 1.4M3 12h2m11-7a5 5 0 0 0-9.9 1A4.5 4.5 0 0 0 7 15h10a4 4 0 0 0 0-8h-.3", perg: "Vai chover? Vai fazer calor? Como estará o mar?", itens: [
+      ["meu-municipio", "Meu município", "Previsão, avisos, rios, chuva, seca, fogo e campo da sua cidade em uma só página."],
       ["previsao-por-municipio", "Previsão por município", "Hoje e os próximos 5 dias em cada um dos 417 municípios."],
       ["boletim-de-previsao", "Boletim de previsão do tempo", "Boletim diário dos meteorologistas do INEMA."],
       ["mapas-dos-modelos", "Mapas dos modelos", "ECMWF, GFS e ICON lado a lado, dia a dia."],
@@ -31,6 +32,7 @@
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
       ["rios", "Rios: nível e vazão", "Nível e vazão nas estações, com tendência."],
       ["previsao-dos-rios", "Previsão dos rios", "Nível previsto de 1 a 30 dias nas estações cobertas (experimental)."],
+      ["onda-do-sao-francisco", "Onda do São Francisco", "Quando a cheia ou a vazante que vem de Minas chega às cidades da Bahia (experimental)."],
       ["reservatorios", "Reservatórios", "Volume dos açudes e barragens, comparado aos anos anteriores."],
       ["ficha-por-rpga", "Ficha por bacia (RPGA)", "Previsão, chuva, rios, seca, fogo e tendência em cada região hidrográfica."],
       ["sala-de-situacao", "Sala de Situação", "Monitoramento hidrometeorológico do INEMA."],
@@ -38,6 +40,7 @@
     { id: "seca", nome: "Chuva, seca e campo", cor: "#a16207", ic: "M12 21V11m0 0c0-4 3-7 7-7 0 4-3 7-7 7zm0 4C12 11 9 8 5 8c0 4 3 7 7 7", perg: "Está chovendo menos que o normal? Como está a lavoura?", itens: [
       ["chuva-por-satelite", "Chuva por satélite (CHIRPS)", "Chuva observada e comparação com a média."],
       ["monitor-de-secas", "Monitor de Secas", "Situação da seca nos municípios."],
+      ["umidade-do-solo", "Umidade do solo e água subterrânea", "Quanto o solo e o subsolo estão mais secos ou úmidos que o normal (NASA)."],
       ["vegetacao", "Monitoramento da vegetação", "Saúde da vegetação por satélite."],
       ["agrometeorologia", "Agrometeorologia", "Boletim semanal, zoneamento e clima para a agricultura."]] },
     { id: "clima", nome: "Clima", cor: "#6d28d9", ic: "M4 19h16M6 16l4-5 3 3 5-7", perg: "Qual é o clima normal da minha região e o que esperar nos próximos meses?", itens: [
@@ -442,7 +445,7 @@
       else if (ip > 30 && ip < 1e8) aviso = "Previsão de " + dm(R.previsao_em) + " às " + hm(R.previsao_em) + ": a atualização automática está atrasada.";
       c.innerHTML = "<section class='tc-meu' aria-labelledby='tc-h-meu'><div class='tc-meu-cab'><h3 id='tc-h-meu' data-n='" + esc(m[0]) + "'>📍 " + esc(m[0]) + (sub ? " <small>(" + sub + ")</small>" : "") + "</h3>" +
         "<span class='tc-meu-a'>" + (GEO && ORIG !== "geo" ? "<button type='button' class='tc-meu-geo'>Minha localização</button>" : "") +
-        "<a href='" + u + "'>6 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
+        "<a href='" + RAIZ + "/meu-municipio?municipio=" + encodeURIComponent(m[0]) + "'>Tudo do município ›</a><a href='" + u + "'>6 dias ›</a><button type='button' class='tc-trocar'>Trocar</button></span></div>" +
         "<div class='tc-mp'>" + diaCard(i0 >= 0 ? m[2 + i0] : null, "Hoje", hojeBA()) + diaCard(i1 >= 0 ? m[2 + i1] : null, "Amanhã", hojeBA(1)) + "</div>" +
         (aviso ? "<span class='tc-aviso'>" + aviso + "</span>" : "") + local(m) + "</section>";
       c.querySelector(".tc-trocar").addEventListener("click", function () { inp.value = ""; inp.focus(); });
