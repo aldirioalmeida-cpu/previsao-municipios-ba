@@ -129,7 +129,7 @@ def alertas():
     e = ler("dados-previsao", "extremos.json")
     m = e["modelos"]["ecmwf"]["municipios"]
     datas = e["datas"]
-    por_mun = {}
+    por_mun, valores = {}, {}
     dias = []
     for di, d in enumerate(DIAS):
         if d not in datas:
@@ -155,6 +155,8 @@ def alertas():
                 if best:
                     lista.append((best, val, nome, kb))
                     por_mun.setdefault(chave(nome), [{} for _ in DIAS])[di][tid] = best
+                    if tid in ("calor", "umidade") and val is not None:
+                        valores.setdefault(chave(nome), [{} for _ in DIAS])[di][tid] = math.floor(val + 0.5)
             lista.sort(key=lambda t: (-t[0], -(t[1] or 0) if tid != "umidade" else (t[1] or 0)))
             cont = [0, 0, 0, 0]
             for t in lista:
@@ -163,7 +165,7 @@ def alertas():
             tipos[tid] = {"nome": tnome, "un": un, "cont": cont[1:],
                           "top": [[nm, None if v is None else round(v, 1), n] + (["mm em 6 h"] if kb == "chuva6" else []) for n, v, nm, kb in lista[:3]]}
         dias.append({"data": d, "tipos": tipos})
-    return {"rodada": e["modelos"]["ecmwf"].get("rodada"), "gerado_em": e.get("gerado_em"), "dias": dias, "por_mun": por_mun}
+    return {"rodada": e["modelos"]["ecmwf"].get("rodada"), "gerado_em": e.get("gerado_em"), "dias": dias, "por_mun": por_mun, "valores": valores}
 
 
 @parte("fogo")
@@ -513,7 +515,9 @@ def main():
     ch = chuva()
     rs = rios(est) if est is not None else None
     # municípios: nome, posição (para "usar minha localização") e hoje/amanhã
-    # [mín, máx, mm, código, UR mín., UV, nível, {tipo: nível}, nebulosidade %] (a nebulosidade vai no fim para não mudar os índices antigos)
+    # [mín, máx, mm, código, UR mín., UV, nível, {tipo: nível}, nebulosidade %, {tipo: valor}] (o que é novo vai no fim para não mudar
+    # os índices antigos). O último só aparece quando a sede, mostrada no cartão, não atinge o nível do alerta: traz o valor
+    # previsto no município, para o cartão dizer "em parte do município"
     mun = []
     if prev:
         for k, (nome, ll, dias) in sorted(prev["mun"].items(), key=lambda t: t[1][0]):
@@ -524,11 +528,17 @@ def main():
                     if fonte:
                         tipos.update(fonte["por_mun"].get(k, [{}] * ND)[di])
                 d = dias[di]
-                lin.append(None if d is None else d[:6] + [max(tipos.values()) if tipos else 0, tipos] + d[6:7])
+                parc = {}
+                if d is not None and al:
+                    v = (al.get("valores") or {}).get(k, [{}] * ND)[di]
+                    for tid, var, sede in (("calor", "temp", d[1]), ("umidade", "umid", d[4])):
+                        if tid in v and sede is not None and nivel(var, sede) < tipos.get(tid, 0):
+                            parc[tid] = v[tid]
+                lin.append(None if d is None else d[:6] + [max(tipos.values()) if tipos else 0, tipos] + d[6:7] + ([parc] if parc else []))
             mun.append(lin)
     for f in (al, fg):
         if f:
-            f.pop("por_mun", None)
+            f.pop("por_mun", None); f.pop("valores", None)
     out = {"v": 1, "gerado_em": AGORA.strftime("%Y-%m-%dT%H:%M-03:00"), "datas": DIAS,
            "previsao_em": prev and prev["gerado_em"], "mun": mun, "alertas": al, "fogo": fg,
            "focos": focos(), "chuva": ch, "rios": rs, "seca": seca(), "clima": clima(),
