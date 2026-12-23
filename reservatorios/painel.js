@@ -73,6 +73,8 @@
     P + ".rs-pula{position:absolute;left:-9999px;top:0;z-index:1000;background:#fff;padding:6px 10px;border-radius:8px}" + P + ".rs-pula:focus{left:8px;top:8px}" +
     P + ".rs-ficha{padding:14px 16px;height:640px;overflow:auto}" +
     P + ".rs-ficha h3{margin:0;font-size:1.25em;line-height:1.2;color:var(--tx)}" + P + ".rs-meta{font-size:.84em;color:var(--tx2);margin:3px 0 8px}" +
+    P + ".rs-selo{display:inline-block;margin:3px 0 0;padding:1px 7px;border-radius:6px;font-size:.76em;font-weight:600;background:#fff0dc;color:#7a3b00;border:1px solid #e8b878;white-space:normal}" + P + ".rs-selo.g5," + P + ".rs-selo.g4{background:#8a1c12;color:#fff;border-color:#8a1c12}" + P + ".rs-selo.g3{background:#fbe0d8;color:#7a1f10;border-color:#d98b78}" + P + ".rs-selo.g1{background:#f4f6f8;color:#3d4852;border-color:#c3ccd4}" + P + ".rs-ficha .rs-selo{font-size:.84em;padding:3px 9px;margin:0 4px 4px 0}" + P + "td .rs-selo{display:table}" +
+    P + ".rs-selos{border-left:4px solid #b4500f;background:#fff6ec;border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:.93em}" + P + ".rs-selos ul{margin:4px 0;padding-left:18px}" + P + ".rs-selos button{font:inherit;border:0;background:none;padding:0;color:var(--az,#0b4f8a);text-decoration:underline;cursor:pointer}" +
     P + ".rs-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.8em;font-weight:600;margin:0 4px 4px 0}" +
     P + ".rs-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}" +
     P + ".rs-num div{background:var(--fd);border-radius:10px;padding:6px 9px}" + P + ".rs-num b{display:block;font-size:1.08em;font-variant-numeric:tabular-nums;white-space:nowrap}" + P + ".rs-num span{font-size:.76em;color:var(--tx2);display:block;line-height:1.25}" + P + ".rs-num b span.st{display:inline;font-size:1em;color:inherit}" +
@@ -186,6 +188,7 @@
       "<div class='rs-sits' id='rs-sits' role='group' aria-label='Açudes do SAR por faixa de volume (clique para filtrar)'></div>" +
       "<p class='rs-capt'>Contagem dos açudes do SAR/ANA com leitura nos últimos 7 dias, por faixa de volume em % da capacidade de referência (o volume máximo operacional pela curva do operador, quando há; senão, a capacidade do SAR). Sobradinho, Itaparica e Pedra do Cavalo (ONS, % do volume útil) ficam à parte.</p>" +
       "<div class='rs-kpis' id='rs-kpis'></div>" +
+      "<div class='rs-selos' id='rs-selos' hidden></div>" +
       "<div class='rs-ctl'><label class='rs-sr' for='rs-q'>Buscar reservatório, rio ou município</label><input type='search' id='rs-q' placeholder='Buscar reservatório, rio ou município'>" +
       "<label class='rs-sr' for='rs-rpga'>RPGA</label><select id='rs-rpga'><option value=''>Todas as RPGA</option></select>" +
       "<span class='rs-lab' id='rs-corl'>Cor no mapa</span><span class='rs-seg' id='rs-cor' role='group' aria-labelledby='rs-corl'>" +
@@ -241,6 +244,28 @@
       k.push("<span><b>" + esc(x.nome.replace(/ \(.*\)/, "")) + "</b> " + nf(x.u.pct, 0) + "% do volume útil" + (x.v30 && x.v30.pp != null ? seta(x.v30.pp) + " " + pp(x.v30.pp).replace(" p.p.", "") + " p.p. em 30 dias" : "") + "</span>");
     });
     document.getElementById("rs-kpis").innerHTML = k.join("");
+  }
+
+  // ------------------------------------------------------------------ selo: abaixo da cota mínima operacional ou de uma cota de alerta (referencias.json)
+  function seloCota(x) {   // {g: gravidade, t: texto curto, r: referência, d: cota lida menos a referência, em m}
+    var rf = REFS[x.cod], c = x.u && x.u.cota; if (!rf || !rf.refs || c == null || velho(x)) return null;
+    var ac = function (k) { return rf.refs.filter(function (r) { return r.k === k && r.cota != null; })[0]; }, m = ac("cmin"), out = null;
+    if (m && c < m.cota) return { g: 5, t: "Abaixo da cota mínima", r: m, d: c - m.cota };
+    [["a3", 4, "Abaixo do Alerta 3"], ["a2", 3, "Abaixo do Alerta 2"], ["a1", 2, "Abaixo do Alerta 1"], ["ana", 2, "Abaixo da cota de alerta (ANA)"]].some(function (q) { var r = ac(q[0]); if (r && c < r.cota) { out = { g: q[1], t: q[2], r: r, d: c - r.cota }; return true; } return false; });
+    if (out) return out;
+    var a = ac("a1") || ac("ana") || m; if (a && c - a.cota <= .2 && x.v30 && x.v30.pp < 0) return { g: 1, t: "Perto " + (a.k === "cmin" ? "da cota mínima" : "da cota de alerta"), r: a, d: c - a.cota };
+    return null;
+  }
+  function dist(m) { m = Math.abs(m); return m < 1 ? nf(m * 100, 0) + " cm" : nf(m, 2) + " m"; }
+  function seloHtml(x, longo) {
+    var q = seloCota(x); if (!q) return "";
+    return "<span class='rs-selo g" + q.g + "' title='" + esc(q.r.n + ": " + nf(q.r.cota, 2) + " m. Cota lida: " + nf(x.u.cota, 2) + " m.") + "'>" + (q.g > 1 ? "▼ " : "") + esc(q.t) + (longo ? ": " + (q.d < 0 ? "faltam " + dist(q.d) + " para " : dist(q.d) + " acima de ") + nf(q.r.cota, 2) + " m" : "") + "</span>";
+  }
+  function faixaSelo() {
+    var L = R.map(function (x) { return { x: x, q: seloCota(x) }; }).filter(function (o) { return o.q; }).sort(function (a, b) { return b.q.g - a.q.g || a.q.d - b.q.d; }), el = document.getElementById("rs-selos");
+    el.hidden = !L.length; if (!L.length) return;
+    el.innerHTML = "<b>Abaixo ou perto da cota de alerta ou da mínima</b><ul>" + L.map(function (o) { return "<li><button type='button' data-c='" + esc(o.x.cod) + "'>" + esc(o.x.nome) + "</button>: " + (o.q.d < 0 ? dist(o.q.d) + " abaixo " : dist(o.q.d) + " acima ") + (o.q.r.k === "cmin" ? "da " : "da ") + esc(o.q.r.n.charAt(0).toLowerCase() + o.q.r.n.slice(1)) + " (" + nf(o.q.r.cota, 2) + " m)" + (o.x.v30 && o.x.v30.pp != null ? "; " + (o.x.v30.pp < -.5 ? "em queda" : o.x.v30.pp > .5 ? "em recuperação" : "estável") + " em 30 dias" : "") + "</li>"; }).join("") + "</ul><span class='rs-nota'>Cotas de alerta e mínimas publicadas pela COCSB/INEMA; nem todo reservatório tem.</span>";
+    el.onclick = function (ev) { var b = ev.target.closest("button[data-c]"); if (b) abre(b.getAttribute("data-c")); };
   }
 
   // ------------------------------------------------------------------ filtros
@@ -381,7 +406,7 @@
       nf(p, 0) + "%" + (velho(x) ? "*" : "") + (p > 100 ? " <span title='acima da capacidade nominal'>!</span>" : "");
     var v = function (o) { return o && o.pp != null ? pp(o.pp).replace(" p.p.", "") + seta(o.pp) : (o && o.lacuna ? "<span title='sem leitura perto da data de comparação'>lacuna</span>" : "–"); };
     return "<tr data-c='" + esc(x.cod) + "' class='" + (velho(x) ? "velho" : "") + (S.sel === x.cod ? " sel" : "") + "'>" +
-      "<td><button type='button' class='nm' data-c='" + esc(x.cod) + "'>" + esc(x.nome) + "</button><span class='mun'>" + esc(x.municipio || "") + "</span></td>" +
+      "<td><button type='button' class='nm' data-c='" + esc(x.cod) + "'>" + esc(x.nome) + "</button><span class='mun'>" + esc(x.municipio || "") + "</span>" + seloHtml(x) + "</td>" +
       "<td class='c-rio'>" + esc(x.rio || "–") + "</td><td class='c-mun'>" + esc(x.municipio || "–") + "</td><td class='c-rpga'>" + esc(rpgaCurta(x.rpga)) + "</td>" +
       "<td class='n'>" + barra + "</td><td class='n c-hm3'>" + (u.vol != null ? hm3(u.vol) + " / " + hm3(x.capacidade_hm3) : "–") + "</td>" +
       "<td class='n c-v7'>" + (velho(x) ? "–" : v(x.v7)) + "</td><td class='n'>" + (velho(x) ? "–" : v(x.v30)) + "</td>" +
@@ -449,6 +474,7 @@
     if (!x.u) { el.innerHTML = h + "<p>Este reservatório ainda não tem leituras no SAR/ANA.</p>"; return; }
     if (x.est === "atual" || x.est === "defasado") h += badge(FX[x.fx] || SEM, FX[x.fx] ? FX[x.fx].r + " · " + FX[x.fx].n.toLowerCase() : "–");
     h += badge(velho(x) ? { c: "#eef1f4", t: "#17212b" } : { c: "#e8f1fa", t: "#0b4f8a" }, (velho(x) ? "⏱ Última leitura em " : "Leitura de ") + dBRa(u.d) + " (" + dias(x.idade) + ")");
+    h += seloHtml(x, true);
     if (p > 100) { var c100 = x.curva && x.curva.cota100, fg = x.cod === "12354" || x.cod === "12189";
       h += badge({ c: "#fff6dd", t: "#5c4400" }, ons ? (x.cod === "PGUCV" ? "Acima do volume útil: ocupando o volume de espera para cheias" : "Acima do volume útil") :
         fg && !(x.curva && x.curva.cap_tipo === "vmax_fg") ? "Nível acima da referência, retido pelas fusegates (não é vertimento)" : c100 && u.cota > c100 ? "Vertendo: lâmina de " + nf((u.cota - c100) * 100, 0) + " cm acima de " + nf(c100, 2) + " m" : "Acima da capacidade de referência (vertendo ou capacidade desatualizada)"); }
@@ -1033,12 +1059,12 @@
   function csvTabela() {
     var lin = [["código", "reservatório", "fonte", "rio", "município", "RPGA", "latitude", "longitude", "capacidade (hm³)", "data da leitura", "idade (dias)", "situação da leitura",
       "volume (%)", "unidade do %", "volume (hm³)", "cota (m)", "variação 7 dias (p.p.)", "variação 30 dias (p.p.)", "mesma data: mediana (%)", "mesma data: mínimo (%)", "mesma data: máximo (%)", "anos",
-      "previsão 3 meses: data", "previsão: P10 (%)", "previsão: mediana (%)", "previsão: P90 (%)", "área de contribuição (km²)"]];
+      "previsão 3 meses: data", "previsão: P10 (%)", "previsão: mediana (%)", "previsão: P90 (%)", "área de contribuição (km²)", "cota de alerta ou mínima", "diferença até essa cota (m)"]];
     R.filter(function (x) { return passa(x); }).forEach(function (x) {
       var u = x.u || {}, q = prev3(x);
       lin.push([x.cod, x.nome, x.fonte, x.rio, x.municipio, x.rpga, x.lat, x.lon, x.capacidade_hm3, u.d, x.idade, x.est, u.pct, unidadeX(x),
         u.vol, u.cota, x.v7 ? x.v7.pp : null, x.v30 ? x.v30.pp : null, x.md ? x.md.med : null, x.md ? x.md.min : null, x.md ? x.md.max : null, x.md ? x.md.n : null,
-        q ? q.d : null, q ? q.p10 : null, q ? q.p50 : null, q ? q.p90 : null, x.area_km2]);
+        q ? q.d : null, q ? q.p10 : null, q ? q.p50 : null, q ? q.p90 : null, x.area_km2, (seloCota(x) || {}).t || null, seloCota(x) ? Math.round(100 * seloCota(x).d) / 100 : null]);
     });
     if (window.INEMA && INEMA.csv) return INEMA.csv("reservatorios_bahia_" + D.hoje + ".csv", lin);
     var t = lin.map(function (l) { return l.map(function (v) { if (v == null) return ""; if (typeof v === "number") return String(v).replace(".", ","); v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }).join("\r\n");
@@ -1113,7 +1139,7 @@
     Promise.all([dadosJ(RAMO, "reservatorios/atual.json"), pl, aux()]).then(function (r) {
       D = r[0]; R = D.reservatorios || []; IDX = {};
       R.forEach(function (x) { IDX[x.cod] = x; });
-      topo(); liga(); tabela(); totais(); sobre(); iniciaMapa();
+      topo(); faixaSelo(); liga(); tabela(); totais(); sobre(); iniciaMapa();
       var q = new URLSearchParams(location.search).get("reservatorio");
       if (q) {
         var alvo = IDX[q] || IDX[q.toUpperCase()] || R.filter(function (x) { return norm(x.nome) === norm(q) || norm(x.nome).indexOf(norm(q)) === 0; })[0];
