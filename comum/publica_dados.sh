@@ -46,11 +46,19 @@ QUANDO="$(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
 git commit -q -m "Dados de $RAMO em $QUANDO"
 SHA="$(git rev-parse HEAD)"
 python3 - "$SHA" "$ARVORE" "${LISTA[@]}" > info.json <<'PY'
-import json, sys, datetime
+import json, os, sys, datetime
 sha, arvore, arqs = sys.argv[1], sys.argv[2], sys.argv[3:]
-print(json.dumps({"commit": sha, "arvore": arvore,
-                  "gerado_em": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                  "arquivos": arqs}, ensure_ascii=False))
+d = {"commit": sha, "arvore": arvore,
+     "gerado_em": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+     "arquivos": arqs}
+# DADO_ATE_DE=<arquivo.json>: copia dele o campo "dado_ate" (hora da última medição, para a Saúde dos dados)
+if os.environ.get("DADO_ATE_DE"):
+    try:
+        with open(os.environ["DADO_ATE_DE"], encoding="utf-8") as f:
+            d["dado_ate"] = json.load(f).get("dado_ate")
+    except Exception as e:
+        print("aviso: dado_ate não lido:", e, file=sys.stderr)
+print(json.dumps(d, ensure_ascii=False))
 PY
 git add info.json
 git commit -q -m "info.json: $SHA"
