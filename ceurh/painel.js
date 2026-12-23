@@ -121,6 +121,7 @@
     P + ".cr-t .nm{font:inherit;font-weight:700;color:var(--az);background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px}" +
     P + ".cr-t small{display:block;color:var(--tx2);font-size:.92em}" + P + ".cr-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}" +
     P + ".cr-pag{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;font-size:.88em;color:var(--tx2)}" +
+    P + ".cr-perg{border:1px solid #bcd3e8;background:#f3f8fd;border-radius:12px;padding:9px 14px;margin:0 0 12px}" + P + ".cr-perg summary{cursor:pointer;font-weight:700;color:var(--az)}" + P + ".cr-perg .pq{border:0;background:none;padding:0;margin:0}" +
     P + ".cr-int{margin:0 0 12px;font-size:.95em;line-height:1.55}" + P + ".cr-int p{margin:0 0 8px;max-width:1100px}" + P + ".cr-int summary{cursor:pointer;font-weight:600;color:var(--az);margin:0 0 6px}" +
     P + "details.cr-sobre{background:var(--fd);border:1px solid var(--ln);border-radius:var(--r);padding:10px 16px;margin:14px 0}" + P + "details.cr-sobre summary{cursor:pointer;font-weight:700;color:var(--az)}" +
     P + "details.cr-sobre li{margin:4px 0}" + P + "details.cr-sobre table{border-collapse:collapse;font-size:.88em;margin:6px 0}" + P + "details.cr-sobre td," + P + "details.cr-sobre th{border:1px solid var(--ln);padding:3px 8px;text-align:left}" +
@@ -250,6 +251,7 @@
       "<p>O painel Cadastro Estadual de Usuários de Recursos Hídricos (CEURH) apresenta os dados de usuários no Estado da Bahia, extraídos do sistema CNARH40.</p>" +
       "<p>A partir das informações disponibilizadas podem ser elaboradas e implementadas ações relacionadas aos instrumentos de gestão dos recursos hídricos, tais como regularização de usos, fiscalização, cobrança pelo uso da água e demais atividades correlatas.</p></details></div>" +
       "<p class='cr-priv'><span aria-hidden='true'>🔒</span><span>Para proteger os dados pessoais (LGPD), CPF, CNPJ e nomes de pessoas físicas aparecem só em parte; o restante é substituído por asteriscos. Empresas e órgãos públicos aparecem com o nome completo. As informações vêm do Cadastro Nacional de Usuários de Recursos Hídricos (CNARH 40, dados abertos da ANA).</span></p>" +
+      "<details class='cr-perg' id='cr-perg'><summary>Pergunte sobre o cadastro</summary><div style='margin-top:10px'></div></details>" +
       "<div id='cr-msg'></div>" +
       "<div id='cr-corpo' hidden>" +
       "<div class='cr-kpis' id='cr-kpis' aria-live='polite'></div>" +
@@ -278,6 +280,12 @@
       "</tr></thead><tbody id='cr-tb'></tbody></table></div><div class='cr-pag' id='cr-pag'></div></div>" +
       "<details class='cr-sobre' id='cr-sobre'><summary>Sobre os dados, mascaramento e qualidade</summary><div id='cr-sobre-c'></div></details>" +
       "</div>";
+    var pg = document.getElementById("cr-perg"), pgOk = false;   // campo único de perguntas: só baixa quando alguém abre
+    if (!window.INEMA || !INEMA.pergunte) pg.hidden = true;
+    pg.addEventListener("toggle", function () {
+      if (!pg.open || pgOk) return; pgOk = true; var cx = pg.querySelector("div"); cx.innerHTML = "<p>Abrindo…</p>";
+      INEMA.pergunte(cx, { pagina: "ceurh", titulo: "Sua pergunta", dica: "Ex.: quantas outorgas há em Barreiras?" }).then(function () { var i = cx.querySelector("input"); if (i) i.focus({ preventScroll: true }); }, function () { pgOk = false; cx.innerHTML = "<p>Não consegui abrir agora. Feche e abra de novo.</p>"; });
+    });
     function th(k, t, cl, n) { return "<th scope='col' class='" + (cl || "") + (n ? " n" : "") + "'><button type='button' data-ord='" + k + "'>" + t + " <span aria-hidden='true'></span></button></th>"; }
   }
 
