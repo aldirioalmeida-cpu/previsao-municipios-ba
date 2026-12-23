@@ -39,13 +39,17 @@ jobs:
       - name: Dados atuais do painel
         run: |
           rm -rf dados && mkdir -p dados
-          if git fetch -q --depth=1 origin estacoes-dados; then
-            git --work-tree=dados checkout FETCH_HEAD -- .
-            git reset -q
-          else
-            echo "Ramo estacoes-dados ainda não existe: começa pela cópia do ramo main."
-            cp -r estacoes dados/estacoes
-          fi
+          for t in 1 2 3; do
+            if git fetch -q --depth=1 origin estacoes-dados; then
+              git --work-tree=dados checkout FETCH_HEAD -- .
+              git reset -q
+              break
+            fi
+            sleep $((t * 15))
+          done
+          # se o ramo existe e o histórico não veio, para aqui (antes começava pela cópia antiga do main e publicava por cima)
+          bash comum/confere_ramo.sh estacoes-dados dados/estacoes/diario
+          if [ ! -d dados/estacoes ]; then echo "Primeira execução: começa pela cópia do ramo main."; cp -r estacoes dados/estacoes; fi
           ls dados/estacoes | head
 
       - name: Teste de conexão com o SEIA

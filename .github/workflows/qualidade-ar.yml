@@ -27,7 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       # histórico das rodadas anteriores
       - name: Trazer os dados atuais do ramo de dados
-        run: bash comum/restaura_dados.sh dados-ar
+        run: |
+          bash comum/restaura_dados.sh dados-ar
+          bash comum/confere_ramo.sh dados-ar ar/historico.json
 
       - name: Gerar ar/status.json
         run: python3 ar/gerar_ar.py

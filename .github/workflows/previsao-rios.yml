@@ -34,7 +34,9 @@ jobs:
           mkdir -p anterior dados_fluvio saida
           (cd anterior && bash ../comum/restaura_dados.sh dados-previsao-rios)
           (cd dados_fluvio && bash ../comum/restaura_dados.sh fluvio-dados)
-          ls dados_fluvio/fluvio/serie | wc -l
+          n=$(ls dados_fluvio/fluvio/serie 2>/dev/null | wc -l)
+          echo "séries horárias restauradas: $n"
+          if [ "$n" -lt 100 ]; then echo "::error::as leituras horárias dos rios não vieram ($n séries): sem elas não há previsão de 1 a 3 dias"; exit 1; fi
 
       - name: Gerar a previsão
         id: gerar

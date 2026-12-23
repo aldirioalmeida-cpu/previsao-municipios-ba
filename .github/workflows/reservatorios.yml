@@ -34,7 +34,7 @@ jobs:
 
       # séries acumuladas (estado do robô) e chuva por município (para a chuva na bacia)
       - name: Trazer os dados atuais dos ramos de dados
-        run: bash comum/restaura_dados.sh dados-reservatorios dados-chuva
+        run: bash comum/restaura_dados.sh dados-reservatorios dados-chuva fluvio-dados
 
       # proteção do histórico: se o ramo existe mas as séries não vieram, para aqui (não publica um ramo vazio)
       - name: Conferir o histórico restaurado

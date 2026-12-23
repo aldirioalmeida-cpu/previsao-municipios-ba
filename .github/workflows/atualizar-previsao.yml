@@ -64,6 +64,12 @@ jobs:
           pip install numpy matplotlib eccodes
           python extremos/gerar_extremos.py --saida extremos.tmp.json && mv extremos.tmp.json extremos.json
 
+      # Cartões (sede) e alertas (município inteiro) passam a usar o pior dos dois valores e a dizer a que lugar se referem.
+      - name: Unir a previsão da sede com a do município inteiro
+        if: steps.verifica.outputs.rodar == 'true'
+        continue-on-error: true
+        run: python extremos/une_sede.py
+
       # Painel agrometeorológico: ET0, balanço hídrico, umidade do solo e condições para manejo (Open-Meteo).
       - name: Gerar agro.json (painel agrometeorológico)
         if: steps.verifica.outputs.rodar == 'true'
