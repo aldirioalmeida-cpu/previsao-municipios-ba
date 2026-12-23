@@ -34,6 +34,7 @@ LOTE_LAC = 5                # estações por janela de 30 dias
 PAR_LAC = 3                 # janelas consultadas ao mesmo tempo
 TELE_DESDE = dt.date(1999, 12, 31)   # piso da busca da telemetria antiga (a busca para antes, quando acaba o dado)
 VAZIAS_FIM = 12             # janelas seguidas sem dado para dar a telemetria antiga da estação por encerrada
+MAIS_VAZIAS = 60            # estação que fechou sem nenhum dado: reabre e procura mais 60 janelas (5 anos) para trás
 PRAZO_TEL = 10 * 60         # até aqui (s) a telemetria pode completar a série de 30 dias
 PRAZO_S = 18 * 60            # tempo máximo de consultas por execução (o histórico usa o que sobrar)
 
@@ -674,7 +675,7 @@ def main():
         hp = os.path.join(P, "hist", e["c"] + ".json")
         h = carrega(hp, {"anos": [], "sem": [], "diario": {}})
         lac = h.get("lacuna") or {}
-        if lac and lac.get("v") != 2:
+        if lac and (lac.get("v") or 0) < 2:
             # versão anterior: parava 4 anos atrás (ini fora do histórico) ou depois de 6 janelas vazias
             chegou = lac["fim"] <= lac["ini"]
             limitado = lac["ini"] not in h["diario"]
@@ -684,13 +685,19 @@ def main():
                 lac.update({"ini": max(velhos) if velhos else piso, "fim": fim, "ok": False})
             lac["v"] = 2
             salva(hp, h)
+        if lac and lac["v"] == 2:
+            # estações que fecharam sem nenhum dado (um ano vazio): procura mais MAIS_VAZIAS janelas para trás
+            if lac.get("ok") and not h["diario"] and lac.get("vazias", 0) >= VAZIAS_FIM:
+                lac.update({"ok": False, "lim": lac["vazias"] + MAIS_VAZIAS})
+            lac["v"] = 3
+            salva(hp, h)
         if lac.get("ok"):
             continue
         if not lac:
             corte = (agora - dt.timedelta(days=DIAS)).date().isoformat()
             velhos = [d for d in h["diario"] if d < corte]
             lac = h["lacuna"] = {"ini": max(velhos) if velhos else piso,
-                                 "fim": (agora - dt.timedelta(days=DIAS - 2)).date().isoformat(), "vazias": 0, "v": 2}
+                                 "fim": (agora - dt.timedelta(days=DIAS - 2)).date().isoformat(), "vazias": 0, "v": 3}
         hs[e["c"]] = (hp, h)
         pend.append((lac["fim"], e["c"]))
     pend.sort(reverse=True)
@@ -729,9 +736,11 @@ def main():
                     if len(v) >= 12 and lac["ini"] < d <= fim and d not in hv:
                         hv[d] = round(sum(v) / len(v), 2)
             lac["vazias"] = 0 if dc else lac.get("vazias", 0) + 1
+            if dc:
+                lac.pop("lim", None)   # achou dado: volta à regra normal (para depois de um ano vazio)
             novo = dt.date.fromisoformat(fim) - dt.timedelta(days=29)
             lac["fim"] = novo.isoformat()
-            if novo <= dt.date.fromisoformat(lac["ini"]) or lac["vazias"] >= VAZIAS_FIM:   # chegou ao histórico, ou um ano sem nada
+            if novo <= dt.date.fromisoformat(lac["ini"]) or lac["vazias"] >= lac.get("lim", VAZIAS_FIM):   # chegou ao histórico, ou um ano sem nada
                 lac["ok"] = True
             h["diario"] = dict(sorted(h["diario"].items()))
             if h.get("vazao"):
