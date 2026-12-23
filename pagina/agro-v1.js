@@ -149,6 +149,14 @@
     "#inema-agro .ia-gdf select,#inema-agro .ia-gdf input{font:inherit;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:5px 8px;background:#fff}",
     "#inema-agro .ia-gdf input[type=number]{width:110px}",
     "#inema-agro #ia-gd-res{margin-top:10px;color:var(--tx)}",
+    "#inema-agro #ia-campo h5{margin:14px 0 2px;font-size:.92em}",
+    "#inema-agro table.ia-h24{border-collapse:separate;border-spacing:1px;width:100%;min-width:560px;font-size:.76em;table-layout:fixed}",
+    "#inema-agro table.ia-h24 th{font-weight:600;color:var(--tx2);text-align:left;padding:0 0 2px;white-space:nowrap}",
+    "#inema-agro table.ia-h24 thead th:first-child,#inema-agro table.ia-h24 tbody th{width:58px}",
+    "#inema-agro table.ia-h24 thead th:last-child,#inema-agro table.ia-h24 td.r{width:104px}",
+    "#inema-agro table.ia-h24 td{height:20px;padding:0;text-align:center;font-size:.92em;border-radius:2px}",
+    "#inema-agro table.ia-h24 td.r{text-align:right;color:var(--tx2);white-space:nowrap}",
+    "#inema-agro table.ia-h24 td.ag{outline:2px solid #1d2733;outline-offset:-1px}",
     "#inema-agro .ia-carr{padding:40px;text-align:center;color:var(--tx2)}",
     "@media (max-width:1000px){#inema-agro .ia-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#inema-agro .ia-corpo{grid-template-columns:1fr}#inema-agro .ia-links{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     "@media (max-width:640px){#inema-agro{font-size:14px}#inema-agro .ia-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#inema-agro .ia-kpi strong{font-size:1.3em}#inema-agro .ia-dias{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}#inema-agro ol.ia-rank{columns:1}#inema-agro input.ia-busca{min-width:0;width:100%}#inema-agro .ia-grp{width:100%}#inema-agro a.ia-bol-ult{flex-basis:100%}#inema-agro .ia-links{grid-template-columns:1fr}#inema-agro .ia-ind{grid-template-columns:1fr}}"
@@ -179,7 +187,8 @@
   // ---------- classes e escalas ----------
   var MAN = { nomes: ["Favorável", "Razoável", "Desfavorável", "Crítico"], cores: ["#1f6fd1", "#2e9e4f", "#f08c00", "#d63031"] };
   var VARS = {
-    man: { nome: "Condições de manejo", curto: "Manejo", un: "" },
+    man: { nome: "Condições para pulverização", curto: "Pulverização", un: "" },
+    gado: { nome: "Calor no rebanho: horas do dia em perigo", curto: "Calor no rebanho", un: "h" },
     bal: { nome: "Balanço hídrico (chuva − ET0)", curto: "Balanço hídrico", un: "mm" },
     chuva: { nome: "Chuva prevista", curto: "Chuva", un: "mm" },
     et0: { nome: "Evapotranspiração de referência (ET0)", curto: "ET0", un: "mm" },
@@ -254,9 +263,57 @@
     chuva: { d: [1, 5, 10, 20, 40, 80], s: [2, 10, 25, 50, 100, 150], c: ["#f3efe6", "#c6e9c2", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"] },
     et0: { d: [3, 4, 5, 6, 7], s: [20, 25, 30, 35, 42], c: ["#ffffb2", "#fed976", "#feb24c", "#fd8d3c", "#f03b20", "#bd0026"] },
     solo: { d: [10, 15, 20, 25, 30, 35], s: [10, 15, 20, 25, 30, 35], c: ["#8c510a", "#d8b365", "#f6e8c3", "#c7eae5", "#5ab4ac", "#2b8cbe", "#08589e"] },
+    gado: { d: [1, 4, 8, 12], s: [1, 4, 8, 12], c: ["#2e9e4f", "#f6d27a", "#f08c00", "#d63031", "#7a0c12"] },
     mans: { d: [2, 4, 6], s: [2, 4, 6], c: ["#d63031", "#f08c00", "#2e9e4f", "#1f6fd1"] }
   };
   function bin(thr, v) { var i = 0; while (i < thr.length && v >= thr[i]) i++; return i; }
+
+  // ---------- trabalho no campo (pulverização e calor no rebanho, hora a hora) ----------
+  // Letras do robô (agro.json, "pv"): uma por hora. Quando há mais de um motivo, vale o primeiro da ordem c, i, v, f, s.
+  var PV = { ".": ["Boa", "#1f6fd1", "#fff"], c: ["Chuva na hora ou nas 4 seguintes", "#6a51a3", "#fff"], i: ["Inversão térmica", "#4b5563", "#fff"],
+    v: ["Vento forte", "#f08c00", "#1d2733"], f: ["Vento fraco", "#fde3a7", "#1d2733"], s: ["Ar seco ou quente", "#d63031", "#fff"], "-": ["Sem dado", "#e6e9ed", "#5b6773"] };
+  var ITU = [["Conforto", "#2e9e4f", "#fff", "abaixo de 75"], ["Alerta", "#f6d27a", "#1d2733", "75 a 78"], ["Perigo", "#f08c00", "#1d2733", "79 a 83"], ["Emergência", "#a4161a", "#fff", "84 ou mais"]];
+  var REGRA24 = "sem chuva na hora nem nas 4 seguintes, vento de 3 a 10 km/h a 2 m do chão, umidade de 55% ou mais, temperatura até 30 °C e sem inversão térmica";
+  function classeItu(x) { return x == null ? null : x < 75 ? 0 : x < 79 ? 1 : x < 84 ? 2 : 3; }
+  function horaBahia() { return new Date(Date.now() - 3 * 36e5).getUTCHours(); }
+  function txtGado(m, i) {
+    var x = m.d.it && m.d.it[i]; if (x == null) return "sem dado";
+    return ITU[classeItu(x)][0] + " · ITU máximo " + x + " · " + m.d.ih[i] + " h em perigo ou emergência" + (m.d.ia[i] === 0 ? " · nenhuma hora de alívio" : "");
+  }
+  // próxima janela boa a partir de agora (até o fim da previsão)
+  function proximaJanela(m) {
+    var i0 = A.datas.indexOf(HOJE); if (i0 < 0 || !m.d.pv) return null;
+    var s = m.d.pv, a = i0 * 24 + horaBahia();
+    while (a < s.length && s.charAt(a) !== ".") a++;
+    if (a >= s.length) return null;
+    var b = a; while (b < s.length && s.charAt(b) === "." && Math.floor(b / 24) === Math.floor(a / 24)) b++;
+    return rotDia(A.datas[Math.floor(a / 24)], Math.floor(a / 24)) + ", das " + a % 24 + "h às " + (b - 24 * Math.floor(a / 24)) + "h";
+  }
+  function tira(m, tipo) {
+    var s = tipo === "pv" ? m.d.pv : m.d.ic, ag = horaBahia(), cab = "", h, i;
+    for (h = 0; h < 24; h += 3) cab += "<th colspan='3'>" + h + "h</th>";
+    var lin = A.datas.map(function (d, k) {
+      var tds = "", res;
+      for (h = 0; h < 24; h++) {
+        var c = s.charAt(k * 24 + h), q = tipo === "pv" ? PV[c] || PV["-"] : c === "-" || !ITU[+c] ? ["Sem dado", "#e6e9ed", "#5b6773"] : ITU[+c];
+        tds += "<td style='background:" + q[1] + ";color:" + q[2] + "'" + (ehHoje(d) && h === ag ? " class='ag'" : "") + " title='" + rotDia(d, k) + ", " + h + "h: " + q[0] + "'>" + (tipo === "pv" ? (c === "." ? "✓" : c === "-" ? "" : c.toUpperCase()) : "") + "</td>";
+      }
+      if (tipo === "pv") res = m.d.horas[k] + " h boas"; else res = m.d.ih[k] == null ? "–" : m.d.ih[k] + " h em perigo";
+      return "<tr><th scope='row'>" + rotDia(d, k) + "</th>" + tds + "<td class='r'>" + res + "</td></tr>";
+    }).join("");
+    var leg = tipo === "pv" ? [".", "c", "i", "v", "f", "s"].map(function (c) { return "<span><i style='background:" + PV[c][1] + "'></i>" + (c === "." ? "✓ " : c.toUpperCase() + " ") + PV[c][0] + "</span>"; })
+      : ITU.map(function (q) { return "<span><i style='background:" + q[1] + "'></i>" + q[0] + " (ITU " + q[3] + ")</span>"; });
+    return "<div class='ia-zw'><table class='ia-h24'><thead><tr><th></th>" + cab + "<th></th></tr></thead><tbody>" + lin + "</tbody></table></div><div class='ia-leg'>" + leg.join("") + "</div>";
+  }
+  function campo(m) {
+    if (!m.d.pv) return "";
+    var pj = proximaJanela(m), i = Math.max(0, A.datas.indexOf(HOJE)), x = m.d.it[i], c = classeItu(x);
+    var gado = x == null ? "Sem dado para hoje." : "Hoje o ITU chega a <b>" + x + " (" + ITU[c][0].toLowerCase() + ")</b>, com " + m.d.ih[i] + " h em perigo ou emergência. " +
+      (m.d.ia[i] === 0 ? "Nenhuma hora do dia fica em 72 ou menos: o animal tem pouco alívio, mesmo à noite." : m.d.ia[i] + " h ficam em 72 ou menos, quando o animal se alivia do calor.");
+    return "<div class='ia-zarc' id='ia-campo'><h4>Trabalho no campo, hora a hora</h4>" +
+      "<h5>Pulverização</h5><p class='ia-nota'>" + (pj ? "Próxima janela boa: <b>" + pj + "</b>." : "Nenhuma hora boa até o fim da previsão.") + " Hora boa: " + REGRA24 + ". Siga também o rótulo do produto e a receita agronômica.</p>" + tira(m, "pv") +
+      "<h5>Calor no rebanho</h5><p class='ia-nota'>" + gado + " Os limites são de gado leiteiro europeu; zebuínos e mestiços toleram mais calor.</p>" + tira(m, "ic") + "</div>";
+  }
 
   // ---------- estado ----------
   var S = { v: "man", d: 0, mod: "om", sel: null, reg: null, zc: null, zm: "Sequeiro" };
@@ -286,6 +343,7 @@
       MUN[k] = { k: k, nome: nome, d: agro.municipios[nome], r: reg[k] };
       LISTA.push(MUN[k]);
     });
+    if (!LISTA.length || !LISTA[0].d.pv) { delete VARS.gado; if (S.v === "gado") S.v = "man"; }   // agro.json antigo, sem os dados por hora
     LISTA.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
     // chuva por modelo: média no município (pixels ponderados pela área). Modelos sem a média ficam fora do seletor.
     MODS = [];
@@ -324,6 +382,7 @@
     if (v === "chuva") { var ch = chuvas(m); return sem ? soma(ch) : ch[d]; }
     if (v === "et0") return sem ? soma(m.d.et0) : m.d.et0[d];
     if (v === "solo") return sem ? media(m.solo) : m.solo[d];
+    if (v === "gado") return sem ? media(m.d.ih) : m.d.ih[d];
   }
   function escala() {
     var sem = S.d === "s";
@@ -351,9 +410,10 @@
     }
     if (S.v === "plant") return PLANT.nomes[v] + (v === 3 ? " (" + MESES[mesAtual()] + ")" : " · chuva 7 dias " + n1(soma(m.d.chuva)) + " mm, balanço " + sinal(soma(m.d.bal)) + " mm, solo " + n1(media(m.solo)) + "%");
     if (S.v === "man") {
-      if (sem) return v + " de 7 dias favoráveis ou razoáveis";
+      if (sem) return v + " de 7 dias favoráveis ou razoáveis para pulverizar";
       return MAN.nomes[v] + " · " + m.d.horas[S.d] + " h boas" + (m.d.jan[S.d] ? " (" + m.d.jan[S.d] + ")" : "");
     }
+    if (S.v === "gado") return sem ? n1(v) + " h por dia em perigo ou emergência (média)" : txtGado(m, S.d);
     if (S.v === "solo") return n1(v) + "% de umidade" + (sem ? " (média)" : "");
     if (S.v === "bal") return sinal(v) + " mm" + (sem ? " em 7 dias" : "");
     return n1(v) + " mm" + (sem ? " em 7 dias" : (S.v === "et0" ? "/dia" : ""));
@@ -387,8 +447,9 @@
       "<div class='ia-cx'><h3 id='ia-trank'></h3><ol class='ia-rank' id='ia-rank'></ol></div></div></div>";
     h += "<div class='ia-cx ia-det' id='ia-det'></div>";
     h += "<details class='ia-ajuda'><summary>Como ler este painel</summary><ul>" +
-      "<li><b>Condições de manejo</b> (pulverização e aplicação de defensivos, adubação foliar): conta as horas entre 6h e 18h sem chuva, com vento de 3 a 10 km/h, umidade relativa ≥ 55% e temperatura ≤ 30 °C. " +
+      "<li><b>Pulverização</b> (defensivos e adubação foliar): conta as horas boas das 24 h do dia: " + REGRA24 + ". O modelo dá o vento a 10 m; o painel o converte para 2 m. Inversão térmica é quando o ar a 80 m está mais quente que o do chão: as gotas finas ficam suspensas e vão parar longe do alvo. " +
       "<b style='color:" + MAN.cores[0] + "'>Favorável</b>: 4 h ou mais; <b style='color:" + MAN.cores[1] + "'>Razoável</b>: 2–3 h; <b style='color:" + MAN.cores[2] + "'>Desfavorável</b>: 1 h; <b style='color:" + MAN.cores[3] + "'>Crítico</b>: nenhuma. A janela indica o maior período contínuo de horas boas.</li>" +
+      "<li><b>Calor no rebanho</b>: índice de temperatura e umidade (ITU), calculado de hora em hora. Conforto abaixo de 75, alerta de 75 a 78, perigo de 79 a 83 e emergência a partir de 84. O mapa mostra quantas horas do dia passam de 79. Não considera sombra, sol direto nem vento: animais sem sombra sofrem mais.</li>" +
       "<li><b>ET0</b> (FAO-56 Penman-Monteith) é a água que uma grama de referência bem irrigada perderia por evaporação e transpiração. Para a cultura, multiplique pelo coeficiente da cultura (Kc) da fase em que ela está.</li>" +
       "<li><b>Balanço hídrico</b> = chuva prevista − ET0. Valores negativos indicam que a atmosfera retira mais água do que a chuva repõe (déficit); positivos, excedente.</li>" +
       "<li><b>Umidade do solo</b> é o conteúdo volumétrico de água simulado pelo modelo nas camadas 0–7 cm e 7–28 cm (média ponderada). Como varia com o tipo de solo, compare valores do mesmo local ao longo dos dias.</li>" +
@@ -525,7 +586,7 @@
       quando = rotDec(decAtual()) + " · " + Z.culturas[S.zc].nome + " (" + Z.culturas[S.zc].manejo.toLowerCase() + ")";
     }
     RAIZ.querySelector("#ia-gd").style.opacity = CATEG[S.v] ? ".45" : "1";
-    RAIZ.querySelector("#ia-tmapa").textContent = (S.v === "man" && sem ? "Dias com manejo favorável ou razoável" : VARS[S.v].nome) + " — " + quando + modTxt;
+    RAIZ.querySelector("#ia-tmapa").textContent = (S.v === "man" && sem ? "Dias com pulverização favorável ou razoável" : S.v === "gado" && sem ? "Calor no rebanho: horas em perigo por dia, média" : VARS[S.v].nome) + " — " + quando + modTxt;
     LISTA.forEach(function (m) {
       var p = PATHS[m.k]; if (!p) return;
       p.setAttribute("fill", cor(val(m)));
@@ -541,11 +602,12 @@
     if (CATEG[S.v]) h = CATEG[S.v].nomes.map(function (n, i) { return "<span><i style='background:" + CATEG[S.v].cores[i] + "'></i>" + n + "</span>"; }).join("");
     else if (S.v === "man" && S.d !== "s") h = MAN.nomes.map(function (n, i) { return "<span><i style='background:" + MAN.cores[i] + "'></i>" + n + "</span>"; }).join("");
     else {
-      var e = escala(), un = S.v === "man" ? " dias" : S.v === "solo" ? "%" : " mm";
+      var e = escala(), un = S.v === "man" ? " dias" : S.v === "solo" ? "%" : S.v === "gado" ? " h" : " mm";
       h = e.c.map(function (c, i) {
         var a = e.thr[i - 1], b = e.thr[i], r = i === 0 ? "< " + n1(b) : i === e.thr.length ? "≥ " + n1(a) : n1(a) + " a " + n1(b);
+        if (S.v === "gado" && S.d !== "s") r = i === 0 ? "nenhuma" : i === e.thr.length ? a + " ou mais" : a + " a " + (b - 1);
         if (S.v === "man") r = i === 0 ? "0–1" : i === e.thr.length ? "6–7" : a + "–" + (b - 1);
-        return "<span><i style='background:" + c + "'></i>" + r + un + "</span>";
+        return "<span><i style='background:" + c + "'></i>" + r + (r === "nenhuma" ? "" : un) + "</span>";
       }).join("");
     }
     RAIZ.querySelector("#ia-leg").innerHTML = "<div class='ia-leg'>" + h + "<span><i style='background:#e6e9ed'></i>sem dado</span></div>";
@@ -576,7 +638,7 @@
     var el = RAIZ.querySelector("#ia-reg");
     if (!REGIOES.length) { el.innerHTML = "<span>Sem regiões.</span>"; return; }
     var manDia = S.v === "man" && S.d !== "s", cat = CATEG[S.v];
-    RAIZ.querySelector("#ia-treg").textContent = manDia ? "Condições de manejo por região" : cat ? VARS[S.v].curto + " por região (municípios)" : "Média por região";
+    RAIZ.querySelector("#ia-treg").textContent = manDia ? "Pulverização por região" : cat ? VARS[S.v].curto + " por região (municípios)" : "Média por região";
     var linhas = REGIOES.map(function (nome, r) {
       var ms = LISTA.filter(function (m) { return m.r === r; });
       if (cat) {
@@ -594,7 +656,7 @@
       var v = media(ms.map(function (m) { return val(m); })), e = escala(), max = e.thr[e.thr.length - 1] * 1.15, min = Math.min(0, e.thr[0] * 1.15);
       var w = v == null ? 0 : S.v === "bal" ? Math.max(2, Math.min(100, Math.abs(v) / (Math.max(-e.thr[0], e.thr[e.thr.length - 1]) * 1.15) * 100))
         : Math.max(2, Math.min(100, (v - min) / (max - min) * 100));
-      var t = v == null ? "–" : S.v === "man" ? n1(v) + " dias" : S.v === "solo" ? n1(v) + "%" : (S.v === "bal" ? sinal(v) : n1(v)) + " mm";
+      var t = v == null ? "–" : S.v === "man" ? n1(v) + " dias" : S.v === "solo" ? n1(v) + "%" : S.v === "gado" ? n1(v) + " h" : (S.v === "bal" ? sinal(v) : n1(v)) + " mm";
       return { r: r, nome: nome, ord: v == null ? -1e9 : v, bar: "<i style='width:" + w + "%;background:" + cor(v) + "'></i>", v: t };
     });
     linhas.sort(function (a, b) { return b.ord - a.ord; });
@@ -619,9 +681,10 @@
       ord = function (m) { var c = plantio(m); return c == null || c === 3 ? -1e9 : (2 - c) * 1000 + (soma(m.d.chuva) || 0); };
       fmt = function (m) { return n1(soma(m.d.chuva)) + " mm em 7 dias"; };
     } else if (S.v === "man") {
-      tit = sem ? "Mais dias bons para manejo" : "Maiores janelas de manejo";
+      tit = sem ? "Mais dias bons para pulverizar" : "Mais horas boas para pulverizar";
       ord = function (m) { return sem ? val(m) : (m.d.horas[S.d] || 0); };
-      fmt = function (m) { return sem ? val(m) + " dias" : (m.d.jan[S.d] || "–"); };
+      fmt = function (m) { return sem ? val(m) + " dias" : m.d.horas[S.d] + " h" + (m.d.jan[S.d] ? " · " + m.d.jan[S.d] : ""); };
+    } else if (S.v === "gado") { tit = "Mais horas de calor perigoso"; ord = function (m) { var v = val(m); return v == null ? -1e9 : v + (sem ? 0 : (m.d.it[S.d] || 0) / 1000); }; fmt = function (m) { var v = val(m); return v == null ? "–" : n1(v) + " h" + (sem ? "" : " · ITU " + m.d.it[S.d]); };
     } else if (S.v === "bal") { tit = "Maiores déficits hídricos"; ord = function (m) { var v = val(m); return v == null ? -1e9 : -v; }; fmt = function (m) { return sinal(val(m)) + " mm"; }; }
     else if (S.v === "chuva") { tit = "Maiores volumes de chuva"; ord = function (m) { var v = val(m); return v == null ? -1e9 : v; }; fmt = function (m) { return n1(val(m)) + " mm"; }; }
     else if (S.v === "et0") { tit = "Maior demanda evaporativa (ET0)"; ord = function (m) { var v = val(m); return v == null ? -1e9 : v; }; fmt = function (m) { return n1(val(m)) + " mm"; }; }
@@ -637,7 +700,7 @@
     var ch = chuvas(m), et = m.d.et0, acum = 0;
     var dias = A.datas.map(function (d, i) {
       var c = m.d.man[i], b = ch[i] != null && et[i] != null ? ch[i] - et[i] : null;
-      var dica = c == null ? "" : "Pulverização/manejo: " + MAN.nomes[c] + " — " + m.d.horas[i] + " h boas entre 6h e 18h" + (m.d.jan[i] ? "; melhor janela " + m.d.jan[i] : "");
+      var dica = c == null ? "" : "Pulverização/manejo: " + MAN.nomes[c] + " — " + m.d.horas[i] + " h boas em 24 h" + (m.d.jan[i] ? "; melhor janela " + m.d.jan[i] : "");
       return "<div class='ia-dia" + (i === S.d ? " hj" : "") + "'><span class='d'>" + rotDia(d, i) + "</span>" +
         "<span class='rotman'>Pulverização</span>" +
         "<span class='man' title='" + esc(dica) + "' style='background:" + (c == null ? "#aab3bd" : MAN.cores[c]) + "'>" + (c == null ? "–" : MAN.nomes[c]) + "</span>" +
@@ -650,9 +713,9 @@
       "7 dias: chuva " + n1(tc) + " mm, ET0 " + n1(te) + " mm, balanço <b style='color:" + (tb < 0 ? "#8c510a" : "#01665e") + "'>" + sinal(tb) + " mm</b>" + fonte + "</span>" +
       (PREV_MUN ? "<a href='" + esc(PREV_MUN) + "?municipio=" + encodeURIComponent(m.nome) + "'>Previsão completa do município →</a>" : "") + "</div>" +
       "<div class='ia-ind'>" + indicadores(m) + "</div>" +
-      "<p class='ia-diasnota'><b>Pulverização / manejo</b> (aplicação de defensivos e adubação foliar): horas entre 6h e 18h sem chuva, com vento de 3 a 10 km/h, umidade ≥ 55% e temperatura ≤ 30 °C." +
+      "<p class='ia-diasnota'><b>Pulverização</b> (defensivos e adubação foliar): horas boas nas 24 h do dia." +
       MAN.nomes.map(function (n, i) { return "<i style='background:" + MAN.cores[i] + "'></i>" + n + " (" + ["4 h ou mais", "2–3 h", "1 h", "nenhuma"][i] + ")"; }).join("") + "</p>" +
-      "<div class='ia-dias'>" + dias + "</div><div class='ia-graf'>" + grafico(m, ch) + "</div>" +
+      "<div class='ia-dias'>" + dias + "</div><div class='ia-graf'>" + grafico(m, ch) + "</div>" + campo(m) +
       "<div class='ia-zarc' id='ia-zarc'>" + calendario(m) + "</div>" + caixaGD(m);
     if (!Z) carregaZarc().then(function () { var c = RAIZ.querySelector("#ia-zarc"); if (c && S.sel === m.k) c.innerHTML = calendario(m); });
   }
