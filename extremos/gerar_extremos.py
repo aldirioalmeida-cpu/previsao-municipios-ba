@@ -12,8 +12,11 @@ Para cada município (malha oficial do IBGE 2024) e cada dia local (00h–24h, h
   mm_med chuva MÉDIA do dia no município (mm): média dos pixels ponderada pela área do município em cada pixel
          (usada pelo painel agrometeorológico)
 
-Modelos: ECMWF IFS 0,25° (open data: espelhos do Google e da Amazon e data.ecmwf.int) e NOAA GFS 0,25° (nomads.ncep.noaa.gov).
-Um pixel "toca" o município se qualquer ponto de uma subgrade 6×6 dentro dele cai no polígono.
+Modelos: ECMWF IFS (open data: espelhos do Google e da Amazon e data.ecmwf.int) e NOAA GFS 0,25° (nomads.ncep.noaa.gov).
+O ECMWF sai em duas grades: 0,25° (cerca de 7h30 depois da rodada) e 0,1° (≈ 11 km, publicada umas 2 horas mais tarde, a partir da
+grade original de 9 km). O robô usa a de 0,1° quando ela já existe e a de 0,25° enquanto isso; "--so-ecmwf" refaz só o ECMWF
+(aproveita o GFS e o ICON já publicados) quando a grade fina da mesma rodada aparece (ver verifica_rodada.py).
+Um pixel "toca" o município se qualquer ponto de uma subgrade dentro dele (6×6; na grade de 0,1°, 4×4) cai no polígono.
 Saída: extremos.json (na raiz do repositório, ao lado de previsao.json).
 """
 import argparse, datetime as dt, json, os, tempfile, time, traceback, urllib.error, urllib.parse, urllib.request
@@ -27,10 +30,18 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "inema-meteorologia-extremos/1.0 (github actions)"}
 NDIAS = 7
 FUSO = dt.timezone(dt.timedelta(hours=-3))
-# grade alvo 0,25° cobrindo a Bahia (centros dos pixels)
-LONS = np.round(np.arange(-47.0, -36.99, 0.25), 2)
-LATS = np.round(np.arange(-19.0, -7.99, 0.25), 2)
-SUB = 6
+# grade alvo cobrindo a Bahia (centros dos pixels): usa_grade() troca as quatro variáveis; os modelos rodam um de cada vez
+GRADES = {"0p25": (0.25, 6, "≈ 28 km"), "0p1": (0.1, 4, "≈ 11 km")}
+
+
+def usa_grade(g):
+    global GRADE, PASSO, SUB, LONS, LATS
+    GRADE = g; PASSO, SUB, _ = GRADES[g]
+    LONS = np.round(np.arange(-47.0, -37.0 + PASSO / 2, PASSO), 2)
+    LATS = np.round(np.arange(-19.0, -8.0 + PASSO / 2, PASSO), 2)
+
+
+usa_grade("0p25")
 
 
 def log(*a):
@@ -61,6 +72,18 @@ def existe(url):
         return False
 
 
+GEO = {}
+
+
+def geometria(gid, ni, nj):
+    """latitudes e longitudes da grade, lidas uma vez por tipo de grade (na de 0,1°, com 6,5 milhões de pontos, ler em cada campo
+    levava vários segundos)"""
+    k = (ni, nj) + tuple(eccodes.codes_get(gid, n) for n in ("latitudeOfFirstGridPointInDegrees", "longitudeOfFirstGridPointInDegrees", "latitudeOfLastGridPointInDegrees"))
+    if k not in GEO:
+        GEO[k] = (eccodes.codes_get_array(gid, "distinctLatitudes"), eccodes.codes_get_array(gid, "distinctLongitudes"))
+    return GEO[k]
+
+
 def mensagens(raw):
     f = tempfile.TemporaryFile(); f.write(raw); f.seek(0)
     while True:
@@ -74,7 +97,8 @@ def mensagens(raw):
             v = eccodes.codes_get_values(gid).reshape(nj, ni)
             miss = eccodes.codes_get(gid, "missingValue")
             v = np.where(v == miss, np.nan, v)
-            yield k, v, eccodes.codes_get_array(gid, "distinctLatitudes"), eccodes.codes_get_array(gid, "distinctLongitudes")
+            la, lo = geometria(gid, ni, nj)
+            yield k, v, la, lo
         finally:
             eccodes.codes_release(gid)
 
@@ -89,11 +113,21 @@ def para_alvo(vals, lats, lons):
 
 
 # ------------------------------------------------------------ pixels de cada município
+COB = {}
+
+
 def cobertura():
+    """pixels de cada município na grade em uso (guarda o cálculo de cada grade)"""
+    if GRADE not in COB:
+        COB[GRADE] = _cobertura()
+    return COB[GRADE]
+
+
+def _cobertura():
     with open(os.path.join(AQUI, "municipios_ba.geojson"), encoding="utf-8") as f:
         gj = json.load(f)
-    passo = 0.25 / SUB
-    off = (np.arange(SUB) + 0.5) * passo - 0.125
+    passo = PASSO / SUB
+    off = (np.arange(SUB) + 0.5) * passo - PASSO / 2
     sx, sy = np.meshgrid(np.add.outer(LONS, off).ravel(), np.add.outer(LATS, off).ravel())
     cel_x = np.repeat(np.arange(len(LONS)), SUB)[None, :].repeat(len(LATS) * SUB, 0)
     cel_y = np.repeat(np.arange(len(LATS)), SUB)[:, None].repeat(len(LONS) * SUB, 1)
@@ -195,7 +229,13 @@ EC_BASES = ["https://storage.googleapis.com/ecmwf-open-data",
 
 def ec_urls(c, p, ext):
     d, h = c.strftime("%Y%m%d"), c.strftime("%H")
-    return [f"{b}/{d}/{h}z/ifs/0p25/oper/{d}{h}0000-{p}h-oper-fc.{ext}" for b in EC_BASES]
+    return [f"{b}/{d}/{h}z/ifs/{GRADE}/oper/{d}{h}0000-{p}h-oper-fc{'-sfc' if GRADE == '0p1' else ''}.{ext}" for b in EC_BASES]
+
+
+def ec_disp(c, ini):
+    """a rodada c já tem o último passo necessário, na grade em uso?"""
+    p = max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6)
+    return any(existe(u) for u in ec_urls(c, p, "index"))
 
 
 def ec_get(c, p, ext, faixa=None):
@@ -456,12 +496,17 @@ REGRA = {"max": ("max", 0), "min": ("min", 0), "mm": ("max", 1), "raj": ("max", 
 # "qualquer pixel que toca": cortou 10–20% dos alertas de temperatura, quase todos de pixels de serra ou de borda
 # (ex.: Morro do Chapéu 39,6 → 36,9 °C). Chuva e tempestade continuam com o maior pixel que toca.
 POR_AREA = {"max", "min", "urmin", "ic", "raj", "v"}   # rajada e vento médio incluídos em 16/12/2026
-AREA_MIN = 9          # pontos da subgrade (de 36) dentro do município
+AREA_MIN = .25        # parte do pixel dentro do município
 FRACAO = 0.10         # fração da área do município
 
 
+# Na grade de 0,1° o maior pixel isolado é um lugar de 11 km, não de 28 km, e quase sempre chove muito em algum deles. Para o aviso
+# continuar falando de uma parte do município, chuva e tempestade usam nela a mesma regra dos 10% da área.
+CHUVA = {"mm", "mm6", "trov", "cape", "cp6"}
+
+
 def pior_na_area(px, w, op):
-    m = w >= AREA_MIN
+    m = w >= AREA_MIN * SUB * SUB
     if not m.any():
         m = w == w.max()
     v, w = px[m], np.where(w[m] > 0, w[m], 1e-6)
@@ -484,7 +529,7 @@ def por_municipio(dias, cob):
                 ok = np.isfinite(px)
                 if not ok.any():
                     vals.append(None); continue
-                if var in POR_AREA:
+                if var in POR_AREA or (GRADE == "0p1" and var in CHUVA):
                     x = pior_na_area(px[ok], w[ok], op)
                 else:
                     x = float(px[ok].max() if op == "max" else px[ok].min())
@@ -504,18 +549,38 @@ def por_municipio(dias, cob):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--saida", default="extremos.json")
+    ap.add_argument("--so-ecmwf", action="store_true", help="refaz só o ECMWF e mantém o GFS e o ICON do extremos.json publicado")
     a = ap.parse_args()
     agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     datas, ini = dias_locais(agora)
     t_ini = time.time()
-    cob = cobertura()
+    cobertura()
     res = {"gerado_em": dt.datetime.now(FUSO).strftime("%Y-%m-%dT%H:%M-03:00"), "datas": [d.isoformat() for d in datas],
-           "metodo": "Temperaturas máx./mín., umidade mín., índice de calor, rajada e vento: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
+           "metodo": "Temperaturas máx./mín., umidade mín., índice de calor, rajada e vento: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva e tempestade: na grade de 0,1° do ECMWF, a mesma regra dos 10% da área; nas grades de 0,25°, o maior valor entre os pixels que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
            "modelos": {}, "erros": {}}
-    for nome, rotulo, func, disp in (
-            ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: any(existe(u) for u in ec_urls(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
-            ("gfs", "GFS 0,25°", modelo_gfs, lambda c, ini: existe(gfs_idx(c, int((ini - c).total_seconds() // 3600) + 24 * NDIAS)))):
+    velho = {}
+    if a.so_ecmwf:
+        with open("extremos.json", encoding="utf-8") as f:
+            velho = json.load(f)
+        if velho.get("datas") != res["datas"]:
+            raise SystemExit("o extremos.json publicado é de outro dia: nada a refazer")
+    modelos = [("ecmwf", "ECMWF IFS", modelo_ecmwf, ec_disp)]
+    if not velho:
+        modelos.append(("gfs", "GFS 0,25°", modelo_gfs, lambda c, ini: existe(gfs_idx(c, int((ini - c).total_seconds() // 3600) + 24 * NDIAS))))
+    for nome, rotulo, func, disp in modelos:
+        usa_grade("0p25")
         try:
+            if nome == "ecmwf":      # a grade fina, se a rodada mais nova já saiu nela
+                nova = [ini.replace(hour=12)] if agora >= ini.replace(hour=12) else []
+                nova = next((c for c in nova + [c for c in candidatos(ini) if c <= ini] if disp(c, ini)), None)
+                if nova is not None:
+                    usa_grade("0p1")
+                    if not disp(nova, ini):
+                        usa_grade("0p25")
+                if velho and GRADE != "0p1":
+                    raise SystemExit("a grade de 0,1° ainda não saiu: nada a refazer")
+                rotulo += " " + GRADE.replace("0p", "0,") + "°"
+            cob = cobertura()
             r12 = com_rodada_12(func, disp, ini, t_ini) if agora >= ini.replace(hour=12) else None
             if r12:
                 c, dias, ant = r12
@@ -526,7 +591,7 @@ def main():
                     res["erros"][nome] = "nenhuma rodada disponível que cubra os 7 dias"; continue
                 log(f"{nome}: rodada {c:%d/%m %HZ}")
                 dias = func(c, ini)
-            res["modelos"][nome] = {"nome": rotulo, "rodada": c.strftime("%Y-%m-%dT%HZ"), "municipios": por_municipio(dias, cob)}
+            res["modelos"][nome] = {"nome": rotulo, "rodada": c.strftime("%Y-%m-%dT%HZ"), "grade": GRADE, "municipios": por_municipio(dias, cob)}
             if r12:
                 res["modelos"][nome]["rodada_manha"] = ant.strftime("%Y-%m-%dT%HZ")
             ex = res["modelos"][nome]["municipios"].get("Salvador", {})
@@ -534,12 +599,21 @@ def main():
         except Exception as e:
             traceback.print_exc()
             res["erros"][nome] = f"{type(e).__name__}: {e}"[:300]
+    usa_grade("0p25"); cob = cobertura()
+    if velho:
+        for k in ("gfs", "icon"):
+            if k in velho["modelos"]:
+                res["modelos"][k] = velho["modelos"][k]
     try:
+        if velho:
+            raise StopIteration
         dias = modelo_icon(cob, datas)
         res["modelos"]["icon"] = {"nome": "ICON global (DWD, via Open-Meteo, pontos de 0,25°)", "rodada": icon_rodada(),
                                   "municipios": por_municipio(dias, cob)}
         ex = res["modelos"]["icon"]["municipios"].get("Salvador", {})
         log(f"icon: Salvador máx {ex.get('max')} mín {ex.get('min')} chuva {ex.get('mm')}")
+    except StopIteration:
+        pass
     except Exception as e:
         traceback.print_exc()
         res["erros"]["icon"] = f"{type(e).__name__}: {e}"[:300]
