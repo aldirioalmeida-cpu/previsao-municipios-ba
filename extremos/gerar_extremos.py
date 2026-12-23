@@ -133,6 +133,53 @@ def dias_locais(agora):
     return [hoje + dt.timedelta(days=k) for k in range(NDIAS)], ini
 
 
+def janelas_de(c, ini):
+    """janelas (em passos da rodada c) de cada dia local: 00h-24h da Bahia"""
+    a = int((ini - c).total_seconds() // 3600)
+    return [(a + 24 * k, a + 24 * (k + 1)) for k in range(NDIAS)]
+
+
+def junta_hoje(manha, tarde, hm, ht):
+    """Hoje com duas rodadas: 'manha' (até as 09h, rodada anterior) e 'tarde' (das 09h em diante, rodada das 12 UTC).
+    Chuva soma; vento médio é ponderado pelas horas; umidade e temperatura mínimas ficam com o menor; o resto, com o maior."""
+    out = {}
+    for k in tarde:
+        a, b = manha[k], tarde[k]
+        if k == "mm":
+            out[k] = np.nan_to_num(a) + b
+        elif k == "v":
+            out[k] = np.where(np.isfinite(a), (hm * a + ht * b) / (hm + ht), b)
+        elif k in ("min", "urmin"):
+            out[k] = np.fmin(a, b)
+        else:
+            out[k] = np.fmax(a, b)
+    return out
+
+
+def com_rodada_12(func, disp, ini, t_ini):
+    """Rodada das 12 UTC de hoje (começa às 09h da Bahia), que o robô da tarde encontra. Devolve (rodada, dias, rodada da
+    manhã) ou None se ela ainda não saiu ou não pôde ser usada: aí vale a rodada das 00 UTC, como na madrugada."""
+    c = ini.replace(hour=12)
+    if not disp(c, ini):
+        return None
+    ant = next((x for x in candidatos(ini) if x <= ini and disp(x, ini)), None)
+    if ant is None:
+        return None
+    try:
+        jan = janelas_de(c, ini)                            # hoje: de -9 h a 15 h da rodada das 12 UTC
+        fim_manha = janelas_de(ant, ini)[0][0] - jan[0][0]   # passo da rodada anterior que cai nas 09h de hoje
+        manha = func(ant, ini, [(janelas_de(ant, ini)[0][0], fim_manha)])[0]
+        dias = func(c, ini, [(0, jan[0][1])] + jan[1:])
+        dias[0] = junta_hoje(manha, dias[0], -jan[0][0], jan[0][1])
+        return c, dias, ant
+    except Exception as e:  # noqa
+        traceback.print_exc()
+        if time.time() - t_ini > 360:                       # sem tempo para refazer tudo com a rodada anterior
+            raise
+        log(f"rodada das 12 UTC não pôde ser usada ({e}); fica a das 00 UTC")
+        return None
+
+
 def candidatos(ini):
     base = ini.replace(hour=0) if ini.hour < 12 else ini.replace(hour=12)
     return [base - dt.timedelta(hours=12 * i) for i in range(4)]
@@ -184,9 +231,9 @@ def ec_baixar(c, p, params):
     return out
 
 
-def modelo_ecmwf(c, ini):
-    a = int((ini - c).total_seconds() // 3600)          # passo da 00h local do 1º dia
-    fim = a + 24 * NDIAS
+def modelo_ecmwf(c, ini, janelas=None):
+    janelas = janelas or janelas_de(c, ini)             # (passo inicial, passo final) de cada dia
+    a, fim = janelas[0][0], janelas[-1][1]
     passos = [p for p in ec_passos(c) if a - 6 <= p <= fim + 6]
     def um(p):
         par = ["tp", "cp", "mucape", "10fg", "10fg3", "2t", "2d", "10u", "10v"] + (["mx2t3", "mn2t3"] if p <= 144 else ["mx2t6", "mn2t6"])
@@ -203,8 +250,7 @@ def modelo_ecmwf(c, ini):
         lst = [x for x in lst if x is not None]
         return np.array(lst) if lst else vazio[None]
     dias = []
-    for k in range(NDIAS):
-        i0, i1 = a + 24 * k, a + 24 * (k + 1)
+    for i0, i1 in janelas:
         dentro = [p for p in passos if i0 < p <= i1]
         tmax = np.nanmax(pilha([junta(p, "mx2t3" if p <= 144 else "mx2t6") for p in dentro]), axis=0) - 273.15
         tmin = np.nanmin(pilha([junta(p, "mn2t3" if p <= 144 else "mn2t6") for p in dentro]), axis=0) - 273.15
@@ -311,9 +357,9 @@ def gfs_baixar(c, p):
     return out
 
 
-def modelo_gfs(c, ini):
-    a = int((ini - c).total_seconds() // 3600)
-    fim = a + 24 * NDIAS
+def modelo_gfs(c, ini, janelas=None):
+    janelas = janelas or janelas_de(c, ini)
+    a, fim = janelas[0][0], janelas[-1][1]
     passos = list(range(max(3, a - 3), fim + 1, 3))
     def um(p):
         time.sleep(0.3)
@@ -335,8 +381,7 @@ def modelo_gfs(c, ini):
         if tot is not None:
             A[p] = tot
     dias = []
-    for k in range(NDIAS):
-        i0, i1 = a + 24 * k, a + 24 * (k + 1)
+    for i0, i1 in janelas:
         dentro = [p for p in passos if i0 < p <= i1]
         tmax = np.nanmax(pilha([g(p, "tmax", "heightAboveGround", 2) for p in dentro]), axis=0) - 273.15
         tmin = np.nanmin(pilha([g(p, "tmin", "heightAboveGround", 2) for p in dentro]), axis=0) - 273.15
@@ -462,6 +507,7 @@ def main():
     a = ap.parse_args()
     agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     datas, ini = dias_locais(agora)
+    t_ini = time.time()
     cob = cobertura()
     res = {"gerado_em": dt.datetime.now(FUSO).strftime("%Y-%m-%dT%H:%M-03:00"), "datas": [d.isoformat() for d in datas],
            "metodo": "Temperaturas máx./mín., umidade mín., índice de calor, rajada e vento: pior valor atingido em pelo menos 10% da área do município, só com pixels que têm 25% ou mais da área dentro dele. Chuva: maior valor entre os pixels do modelo que tocam o município (malha IBGE 2024); mm_med = chuva média ponderada pela área do município em cada pixel. Dia = 00h–24h no horário da Bahia.",
@@ -470,12 +516,19 @@ def main():
             ("ecmwf", "ECMWF IFS 0,25°", modelo_ecmwf, lambda c, ini: any(existe(u) for u in ec_urls(c, max(p for p in ec_passos(c) if p <= int((ini - c).total_seconds() // 3600) + 24 * NDIAS + 6), "index"))),
             ("gfs", "GFS 0,25°", modelo_gfs, lambda c, ini: existe(gfs_idx(c, int((ini - c).total_seconds() // 3600) + 24 * NDIAS)))):
         try:
-            c = next((c for c in candidatos(ini) if c <= ini and disp(c, ini)), None)
-            if c is None:
-                res["erros"][nome] = "nenhuma rodada disponível que cubra os 7 dias"; continue
-            log(f"{nome}: rodada {c:%d/%m %HZ}")
-            dias = func(c, ini)
+            r12 = com_rodada_12(func, disp, ini, t_ini) if agora >= ini.replace(hour=12) else None
+            if r12:
+                c, dias, ant = r12
+                log(f"{nome}: rodada {c:%d/%m %HZ} (hoje, até as 09h: {ant:%d/%m %HZ})")
+            else:
+                c = next((c for c in candidatos(ini) if c <= ini and disp(c, ini)), None)
+                if c is None:
+                    res["erros"][nome] = "nenhuma rodada disponível que cubra os 7 dias"; continue
+                log(f"{nome}: rodada {c:%d/%m %HZ}")
+                dias = func(c, ini)
             res["modelos"][nome] = {"nome": rotulo, "rodada": c.strftime("%Y-%m-%dT%HZ"), "municipios": por_municipio(dias, cob)}
+            if r12:
+                res["modelos"][nome]["rodada_manha"] = ant.strftime("%Y-%m-%dT%HZ")
             ex = res["modelos"][nome]["municipios"].get("Salvador", {})
             log(f"{nome}: Salvador máx {ex.get('max')} mín {ex.get('min')} chuva {ex.get('mm')}")
         except Exception as e:
