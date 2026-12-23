@@ -3,7 +3,7 @@ Gera previsao.json com a previsão diária de 7 dias para os 417 municípios da 
 listados em dados/municipios_ba.csv.
 
 - Tempo, temperatura, chuva, nuvens, umidade, vento, nascer/pôr do sol:
-  modelo ECMWF IFS 0,25° (via Open-Meteo)
+  modelo ECMWF IFS de 9 km, a grade original do modelo (via Open-Meteo; até 23/12/2026 era a de 25 km). Se ela faltar, usa a de 0,25°
 - Índice UV: "melhor modelo" do Open-Meteo (o ECMWF não fornece UV)
 - Previsão por período (madrugada 0-6h, manhã 6-12h, tarde 12-18h, noite 18-24h), a partir dos
   dados horários do mesmo modelo e da mesma rodada. Em cada dia, "p" traz 4 períodos [temp, mm, código, nuvens]:
@@ -27,7 +27,8 @@ PASTA = os.path.dirname(os.path.abspath(__file__))
 ARQ_MUN = os.path.join(PASTA, "dados", "municipios_ba.csv")
 ARQ_SAIDA = os.path.join(PASTA, "previsao.json")
 
-MODELO = "ecmwf_ifs025"
+MODELO, MODELO_RESERVA = "ecmwf_ifs", "ecmwf_ifs025"
+NOME_MODELO = {"ecmwf_ifs": "ECMWF IFS 9 km (via Open-Meteo)", "ecmwf_ifs025": "ECMWF IFS 0,25° (via Open-Meteo)"}
 DIAS = 7                  # o site mostra 5; a planilha de temperaturas da COCEP usa os 7
 LOTE = 100                # municípios por requisição
 VARIAVEIS = ["weather_code", "temperature_2m_min", "temperature_2m_max", "precipitation_sum",
@@ -142,16 +143,29 @@ def periodos(h, datas, tmin, tmax):
     return por_dia, mm_dia, c_dia, n_dia
 
 
+def escolhe_modelo(ponto):
+    """grade de 9 km quando ela responde com os 7 dias; senão, a de 0,25° (a previsão não pode parar por causa disso)"""
+    try:
+        d = baixar([ponto], VARIAVEIS, MODELO, tentativas=2, horarias=HORARIAS)[0]
+        if all(v is not None for k in ("temperature_2m_max", "precipitation_sum", "relative_humidity_2m_min", "wind_gusts_10m_max") for v in d["daily"][k]):
+            return MODELO
+        print("aviso: a grade de 9 km veio incompleta; uso a de 0,25°", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"aviso: grade de 9 km indisponível ({e}); uso a de 0,25°", file=sys.stderr)
+    return MODELO_RESERVA
+
+
 def main():
     municipios = ler_municipios()
-    print(f"{len(municipios)} municípios")
+    modelo = escolhe_modelo(municipios[0])
+    print(f"{len(municipios)} municípios, {NOME_MODELO[modelo]}")
     saida = {}
     datas = None
     uv_ok = True
     for i in range(0, len(municipios), LOTE):
         lote = municipios[i:i + LOTE]
         print(f"Baixando {i + 1}-{i + len(lote)}...")
-        respostas = baixar(lote, VARIAVEIS, MODELO, horarias=HORARIAS)
+        respostas = baixar(lote, VARIAVEIS, modelo, horarias=HORARIAS)
         try:
             uv = baixar(lote, ["uv_index_max"])
         except RuntimeError:
@@ -195,7 +209,7 @@ def main():
 
     doc = {
         "gerado_em": datetime.now(FUSO_BAHIA).isoformat(timespec="minutes"),
-        "modelo": "ECMWF IFS 0,25° (via Open-Meteo)",
+        "modelo": NOME_MODELO[modelo],
         "modelo_uv": "Open-Meteo (melhor modelo disponível)" if uv_ok else None,
         "datas": datas,
         "periodos": {"nomes": ["Madrugada", "Manhã", "Tarde", "Noite"], "horas": ["0h–6h", "6h–12h", "12h–18h", "18h–24h"],
