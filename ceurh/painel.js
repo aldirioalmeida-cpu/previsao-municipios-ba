@@ -121,6 +121,7 @@
     P + ".cr-t .nm{font:inherit;font-weight:700;color:var(--az);background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px}" +
     P + ".cr-t small{display:block;color:var(--tx2);font-size:.92em}" + P + ".cr-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}" +
     P + ".cr-pag{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;font-size:.88em;color:var(--tx2)}" +
+    P + ".cr-int{margin:0 0 12px;font-size:.95em;line-height:1.55}" + P + ".cr-int p{margin:0 0 8px;max-width:1100px}" + P + ".cr-int summary{cursor:pointer;font-weight:600;color:var(--az);margin:0 0 6px}" +
     P + "details.cr-sobre{background:var(--fd);border:1px solid var(--ln);border-radius:var(--r);padding:10px 16px;margin:14px 0}" + P + "details.cr-sobre summary{cursor:pointer;font-weight:700;color:var(--az)}" +
     P + "details.cr-sobre li{margin:4px 0}" + P + "details.cr-sobre table{border-collapse:collapse;font-size:.88em;margin:6px 0}" + P + "details.cr-sobre td," + P + "details.cr-sobre th{border:1px solid var(--ln);padding:3px 8px;text-align:left}" +
     P + ".leaflet-control.cr-lmap{background:rgba(255,255,255,.96);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;box-shadow:0 1px 5px rgba(0,0,0,.25);max-width:240px}" +
@@ -241,6 +242,13 @@
       "<p class='cr-sub'>Captações, lançamentos, barragens e poços cadastrados na Bahia, com outorgas, dispensas e declarações emitidas pelo INEMA (rios e aquíferos estaduais) e pela ANA (rios da União). Use os filtros para consultar por município, finalidade, origem da água ou situação do ato.</p></div>" +
       "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center'><span class='cr-at' id='cr-at'><i></i>Carregando…</span>" +
       "<button type='button' class='cr-btn' id='cr-csv'>⤓ Baixar CSV (seleção atual)</button></div></div>" +
+      // texto institucional enviado pelo INEMA em 23/12/2026
+      "<div class='cr-int'><p>O Cadastro de Usuários de Recursos Hídricos é um registro que toda pessoa física ou jurídica, pública ou privada, precisa fazer quando realiza uso ou interferência nos recursos hídricos. Consideram-se como usos a captação de água superficial ou subterrânea, o lançamento de efluentes nos corpos hídricos, a implantação e operação de barragens e as intervenções capazes de alterar o regime, a quantidade ou a qualidade das águas.</p>" +
+      "<details><summary>Saiba mais sobre o cadastro</summary>" +
+      "<p>Este registro permite ao Poder Público e à sociedade saber quem usa água, quanto usa e para que faz esse uso. Em outras palavras, o Cadastro é uma ferramenta estratégica para a gestão dos recursos hídricos, uma vez que possibilita o conhecimento das quantidades captadas nos mananciais, bem como das interferências realizadas nos regimes hídricos. Além disso, permite identificar as finalidades destes usos, sua distribuição espacial e sua temporalidade.</p>" +
+      "<p>Ele é obrigatório, nos termos da Política Estadual de Recursos Hídricos e de Resoluções do Conselho Nacional de Recursos Hídricos (CNRH) e da Agência Nacional das Águas e Saneamento Básico (ANA), de forma que todo usuário tem de se cadastrar nos sistemas disponíveis ou através das campanhas de campo realizadas pelo Estado ou por Entidades Parceiras.</p>" +
+      "<p>O painel Cadastro Estadual de Usuários de Recursos Hídricos (CEURH) apresenta os dados de usuários no Estado da Bahia, extraídos do sistema CNARH40.</p>" +
+      "<p>A partir das informações disponibilizadas podem ser elaboradas e implementadas ações relacionadas aos instrumentos de gestão dos recursos hídricos, tais como regularização de usos, fiscalização, cobrança pelo uso da água e demais atividades correlatas.</p></details></div>" +
       "<p class='cr-priv'><span aria-hidden='true'>🔒</span><span>Para proteger os dados pessoais (LGPD), CPF, CNPJ e nomes de pessoas físicas aparecem só em parte; o restante é substituído por asteriscos. Empresas e órgãos públicos aparecem com o nome completo. As informações vêm do Cadastro Nacional de Usuários de Recursos Hídricos (CNARH 40, dados abertos da ANA).</span></p>" +
       "<div id='cr-msg'></div>" +
       "<div id='cr-corpo' hidden>" +
