@@ -133,7 +133,7 @@
       "<div class='ip-tab-wrap'>" + TB + " id='ip-tab'><thead></thead><tbody></tbody></table></div>" +
       "<p class='ip-nota'>Clique no cabeçalho de uma coluna para ordenar. Valores em negrito: estão entre as 10 maiores máximas ou as 10 menores mínimas do estado naquele dia. " +
       "A tabela e a planilha usam a previsão do ECMWF no ponto da sede (Open-Meteo). As listas de extremos usam, para cada município (malha IBGE 2024), " +
-      "o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) entre os pixels do modelo (0,25°, ~28 km) que tocam o município — o extremo dentro do município.</p>" +
+      "o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) dentro do município. No ECMWF, a grade é a de 0,1° (≈ 11 km), ou a de 0,25° (≈ 28 km) enquanto a fina não sai; no GFS e no ICON, 0,25°.</p>" +
     "</div>";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -346,7 +346,7 @@
       });
     });
     var g = new Date((EXT || j).gerado_em || "");
-    $("ip-meta").innerHTML = "Tabela: <b>ECMWF IFS 0,25° (Open-Meteo, na sede)</b>" +
+    $("ip-meta").innerHTML = "Tabela: <b>ECMWF IFS 9 km (Open-Meteo, na sede)</b>" +
       (EXT ? " · Extremos: <b>maior/menor valor da grade no município</b>, rodada <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "") +
       " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") +
       "</b> · " + nomes.length + " municípios · " + datas.length + " dias" + avisoIdade((EXT || j).gerado_em, 18, "várias vezes por dia");

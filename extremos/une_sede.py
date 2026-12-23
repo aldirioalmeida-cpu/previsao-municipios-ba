@@ -2,7 +2,7 @@
 Junta a previsão da sede (previsao.json, Open-Meteo) com a do município inteiro (extremos.json, grade do ECMWF), para os
 cartões e os alertas não se contradizerem. Roda depois dos dois robôs, em atualizar-previsao.yml.
 
-  1. extremos.json: temperatura máxima e umidade mínima do município passam a ser o pior valor entre a área do município
+  1. extremos.json: temperatura máxima, umidade mínima e rajada do município passam a ser o pior valor entre a área do município
      (atingido em 10% da área) e a própria sede. Antes um município podia ter 37 °C na sede e nenhum alerta.
   2. previsao.json: cada município ganha "am" = {max, urmin, mm, raj} do município inteiro, por dia, para o cartão dizer
      "em parte do município" quando a sede não atinge o limiar. Só vai quando os dois arquivos têm o mesmo dia.
@@ -38,7 +38,7 @@ def une(prev, ext):
                 s = sede[k] if k < len(sede) else None
                 a = area[i] if i is not None and i < len(area) else None
                 v = pior(s, a) if s is not None and a is not None else a
-                if campo in ("max", "urmin") and v is not None and v != a:
+                if campo in ("max", "urmin", "raj") and v is not None and v != a:
                     area[i] = v; trocas += 1
                 lin.append(v)
             am[campo] = lin
