@@ -98,6 +98,21 @@
       });
       return Object.keys(out.h).length ? out : { motivo: falta || "dados insuficientes" };
     }
+    // São Francisco: a previsão do painel Onda do São Francisco (onda/gerar_onda.py) usa também as estações de Minas e erra menos;
+    // quando ela está em dia, vale no lugar da regressão daqui, para as duas páginas dizerem o mesmo
+    var ONDA = {};
+    function onda() {
+      if (!(window.INEMA && INEMA.dados)) return Promise.resolve();
+      return INEMA.dados("dados-onda", "onda/onda.json").then(function (o) {
+        o.est.forEach(function (e) {
+          if (!e.prev || !cfgE(e.c) || !o.teste[e.c] || Date.now() - ctx.ms(e.prev.t) > (CFG.regras.idade_max_leitura_h + 2) * 36e5) return;
+          var h = {}; e.prev.h.forEach(function (z) { if (z[0] <= 3) h[z[0]] = { p: z[1], q: [z[2], z[4], z[5], z[3]] }; });
+          if (!Object.keys(h).length) return;
+          REG[e.c] = { T: ctx.ms(e.prev.t), d0: e.prev.n0, h: h }; ONDA[e.c] = o.teste[e.c]; ONDA.desde = o.teste_desde;
+          cfgE(e.c).nivel = "A"; delete cfgE(e.c).nota;
+        });
+      }).catch(function () { /* sem a onda: fica a regressão daqui */ });
+    }
     function calcula() {
       var cods = {};
       Object.keys(CFG.estacoes).forEach(function (c) { var r = CFG.estacoes[c].reg; if (r) { cods[c] = 1; cods[r.mon] = 1; if (r.afl) cods[r.afl] = 1; } });
@@ -225,7 +240,11 @@
     function emDez(p) { return p >= 100 ? 10 : Math.min(9, Math.round(p / 10)); }   // "N de cada 10" sem arredondar 96% para 10
     function placar(c, nivel) {
       var p = DAD && DAD.placar && DAD.placar[c], ce = cfgE(c), r = ce.reg, out = [];
-      if (r) {
+      if (ONDA[c]) {
+        var to = ONDA[c]["3"] || ONDA[c]["1"];
+        out.push("<p>Teste de " + ONDA.desde.split("-").reverse().join("/") + " até hoje, com dados que não entraram no ajuste: em " + (ONDA[c]["3"] ? "3 dias" : "1 dia") + ", erro médio de " + nb(to.erro, 1) + " cm, contra " + nb(to.repetir, 1) + " cm repetindo o nível atual; o nível medido ficou dentro da faixa clara em " + emDez(to.cob80) + " de cada 10 casos.</p>" +
+          "<p>1 a 3 dias: pelas mudanças já medidas rio acima, de São Romão (MG) até aqui. Veja até 8 dias na página <a href='/inema/tempo-e-clima/onda-do-sao-francisco'>Onda do São Francisco</a>.</p>");
+      } else if (r) {
         var te = r.h["3"] ? r.h["3"].teste : r.h["1"].teste;
         out.push("<p>" + (nivel === "A" ? "Teste com os dados de " + te.periodo.slice(0, 4) + " a " + te.periodo.slice(13, 17) + " (anos que não entraram no ajuste): em 3 dias, erro médio de " + nb(te.mae, 1) + " cm, contra " + nb(te.mae_persist, 1) + " cm repetindo o nível atual; o nível medido ficou dentro da faixa clara em " + emDez(te.cob80) + " de cada 10 casos."
           : "Teste com os dados de " + te.periodo.slice(0, 4) + " a " + te.periodo.slice(13, 17) + ": a direção da tendência de 3 dias acertou em " + emDez(te.acerto_dir) + " de cada 10 casos; o nível ficou dentro da faixa em " + emDez(te.cob80) + " de cada 10.") + "</p>");
@@ -331,7 +350,7 @@
     }
     var pronto = Promise.all([ctx.json(CFG_URL), dados()]).then(function (r) {
       CFG = r[0]; DAD = r[1];
-      return calcula().then(function () {
+      return calcula().then(onda).then(function () {
         // guarda a série da estação para o gráfico
         return Promise.all(Object.keys(REG).map(function (c) { return REG[c].h ? ctx.serie(c).then(function (s) { REG[c]._s = s; }, function () { /* sem gráfico */ }) : null; }));
       });
