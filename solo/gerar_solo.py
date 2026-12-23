@@ -100,7 +100,7 @@ def main():
             del tem[d]
     vazias = set(s.get("vazias") or []) & quer                             # semanas em que a NASA não publicou o arquivo (ex.: outubro de 2025)
     falta = sorted(quer - set(tem) - vazias, reverse=True)[:MAX]            # das mais novas para as mais antigas
-    if not falta and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+    if not falta:
         print("nenhuma semana nova (última:", max(tem), ")")
         return False
     n = erros = 0

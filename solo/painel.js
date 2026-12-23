@@ -146,6 +146,7 @@
       "<div class='so-c so-det'></div>" +
       "<details><summary>Como ler este painel</summary><ul><li><b>Percentil</b> é a posição da semana entre as mesmas épocas do ano de 1948 a 2014. Percentil 5 quer dizer que só em 5% das vezes esteve mais seco.</li>" +
       "<li><b>Não é medição de poço.</b> É um modelo da NASA que usa a gravidade medida pelos satélites GRACE e GRACE-FO, a chuva e a temperatura. Mostra a tendência de uma região, não o nível de um poço.</li>" +
+      "<li><b>Valores perto de zero por anos,</b> como a água subterrânea no Oeste desde 2015, querem dizer que quase todo mês está abaixo do que havia na série de 1948 a 2014. Ali o mapa já não mostra melhora ou piora pequenas: use o gráfico.</li>" +
       "<li><b>Resolução:</b> cada célula tem cerca de 27 km. Municípios pequenos recebem o valor da vizinhança. Itaparica e Vera Cruz ficam sem dado.</li>" +
       "<li><b>Uso:</b> a superfície seca e umedece em dias; a zona das raízes, em semanas; a água subterrânea, em meses. Quando as três estão secas, a seca é longa e profunda.</li></ul></details>" +
       "<p class='so-f'>Fonte: NASA GRACE-FO, modelo Catchment com assimilação de dados (NASA GSFC; Li e outros, 2019), distribuído pela Universidade de Nebraska-Lincoln. Um arquivo por semana. Veja também o <a href='" + TC + "monitor-de-secas'>Monitor de Secas</a> e a <a href='" + TC + "vegetacao'>vegetação</a>.</p>";
