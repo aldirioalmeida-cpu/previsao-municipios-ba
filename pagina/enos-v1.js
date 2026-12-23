@@ -243,7 +243,7 @@
 
     // figuras
     h += "<div class='ie-cx'><h3 style='margin-bottom:8px'>Mapas do NOAA/CPC (atualização semanal)</h3><div class='ie-gal'>" +
-      fig(CPC + "sstanim.gif", "Anomalia simples da TSM nas últimas semanas (animação)") +
+      fig(CPC + "sstanim.gif", "Temperatura do mar nas últimas semanas, em °C (animação)") +
       fig(CPC + "ssta_c.gif", "Anomalia simples semanal da TSM no Pacífico") +
       fig(CPC + "heat-last-year.gif", "Anomalia do conteúdo de calor no Pacífico equatorial (subsuperfície), último ano") +
       "</div></div>";
