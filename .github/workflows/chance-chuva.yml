@@ -1,0 +1,42 @@
+name: Chance de chuva (conjunto ECMWF)
+
+# Chance (%) de a chuva do dia passar de 1, 10 e 50 mm, até 10 dias, pela previsão por conjunto do ECMWF, para a aba
+# "Chance de chuva" dos Mapas dos modelos. Só gera quando há rodada (00 ou 12 UTC) mais nova que a publicada.
+# Também pode ser chamado pelo Apps Script "Disparador robôs INEMA" (o agendamento do GitHub atrasa).
+on:
+  schedule:
+    - cron: "35 8-12,20-23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chance-chuva
+  cancel-in-progress: false
+
+jobs:
+  chance:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trazer a versão publicada
+        run: bash comum/restaura_dados.sh dados-chance
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar bibliotecas
+        run: pip install --quiet numpy matplotlib scipy pillow eccodes
+      - name: Verificar se saiu rodada nova
+        id: v
+        run: python mapas/gerar_chance.py --saida chance --se-nova | tee -a "$GITHUB_OUTPUT"
+      - name: Gerar os mapas e a tabela por município
+        if: steps.v.outputs.rodar == 'true'
+        run: rm -rf chance && python mapas/gerar_chance.py --saida chance
+      - name: Publicar no ramo dados-chance
+        if: steps.v.outputs.rodar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-chance chance
