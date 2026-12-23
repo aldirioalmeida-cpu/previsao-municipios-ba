@@ -108,7 +108,8 @@ def main():
 
 def unifica_previsao(datas, saida):
     """Um só UV no site: a Previsão por município e a página inicial passam a mostrar o mesmo IUV do painel de UV
-    (CAMS com as nuvens previstas, "cn"). Nos dias além dos 5 do CAMS fica o "melhor modelo" do Open-Meteo."""
+    (CAMS com as nuvens previstas, "cn"). Depois dos 5 dias do CAMS o UV fica vazio: o "melhor modelo" do Open-Meteo marca bem menos e fazia o índice
+    cair de um dia para o outro sem motivo (em 22/12/2026, de 355 municípios em "extremo" para nenhum)."""
     arq = os.path.join(PASTA, "previsao.json")
     if not os.path.exists(arq):
         return
@@ -120,12 +121,12 @@ def unifica_previsao(datas, saida):
         c = saida.get(nome)
         if not c:
             continue
-        uv = list(m.get("uv") or [None] * len(pd))
+        uv = [None] * len(pd)
         for i, d in enumerate(pd):
             if d in datas and c["cn"][datas.index(d)] is not None:
                 uv[i] = c["cn"][datas.index(d)]; trocados += 1
         m["uv"] = uv
-    prev["modelo_uv"] = "CAMS (Copernicus), com as nuvens previstas, nos 5 primeiros dias; depois, melhor modelo do Open-Meteo"
+    prev["modelo_uv"] = "CAMS (Copernicus), com as nuvens previstas, disponível só para os 5 primeiros dias"
     tmp = arq + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(prev, f, ensure_ascii=False, separators=(",", ":"))
