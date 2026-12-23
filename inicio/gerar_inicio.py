@@ -346,13 +346,13 @@ def rios(est):
             dest.append([ordem.index(sit), s["n"], s.get("rio"), s.get("mun"), sit, s.get("d24"), s.get("tend")])
         recente = idade_h(s.get("t")) <= 6
         # tendência nas últimas 6 h (variação de ±5 cm, mesma regra do painel Rios), no mesmo conjunto da régua
-        if sit not in ("semdado", "semref") and s.get("tend") in tend and recente:
+        if sit not in ("semdado", "semref") and s.get("tend") in tend and recente and not s.get("obs"):   # sem usina, maré e leitura em verificação
             tend[s["tend"]] += 1
         if s.get("mun") and sit not in ("semdado", "semref"):
             k = chave(s["mun"])
             grav = ["emergencia", "alerta", "atencao", "seca", "normal"]
             if k not in pm or grav.index(sit) < grav.index(pm[k][0]):
-                pm[k] = [sit, s.get("rio") or s["n"], s.get("tend") if recente else None]
+                pm[k] = [sit, s.get("rio") or s["n"], s.get("tend") if recente and not s.get("obs") else None]
     dest.sort(key=lambda t: t[0])
     return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est), "por_mun": pm}
 
