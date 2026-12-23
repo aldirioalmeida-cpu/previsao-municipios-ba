@@ -275,6 +275,12 @@ def _fluvio():
         est = baixar(RAW + info["commit"] + "/fluvio/estacoes.json")
     except Exception:
         est = ler("fluvio-dados", "fluvio/estacoes.json")
+    try:        # o que está fora do comum (fluvio/resume_perguntas.py); some se o robô dos rios ainda não gerou
+        exc = baixar(RAW + (info.get("commit") or "fluvio-dados") + "/fluvio/perguntas.json")["est"]
+        for s in est:
+            s["exc"] = exc.get(s["c"], {}).get("exc")
+    except Exception as e:
+        print("aviso: fluvio/perguntas.json: %s" % e, file=sys.stderr)
     return est
 
 
@@ -367,7 +373,9 @@ def rios(est):
             if k not in pm or grav.index(sit) < grav.index(pm[k][0]):
                 pm[k] = [sit, s.get("rio") or s["n"], s.get("tend") if recente and not s.get("obs") else None]
     dest.sort(key=lambda t: t[0])
-    return {"cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est), "por_mun": pm}
+    # fora do comum: só pela vazão (não depende da régua), do mais raro para o menos raro
+    exc = sorted((s for s in est if (s.get("exc") or {}).get("k") == "q"), key=lambda s: (-s["exc"]["g"], -s["exc"]["a"]))
+    return {"exc": [[s["n"], s.get("rio"), s.get("mun"), s["exc"]["t"], s["exc"]["v"], s["c"]] for s in exc[:3]], "n_exc": len(exc), "cont": cont, "destaque": [d[1:] for d in dest[:5]], "subindo": tend["sobe"], "tend": tend, "tend_h": 6, "n": len(est), "por_mun": pm}
 
 
 @parte("mar")
