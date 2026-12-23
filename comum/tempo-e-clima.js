@@ -123,6 +123,9 @@
     "#inema-tc .tc-mp-ic{grid-row:span 2;font-size:1.7rem;line-height:1}",
     "#inema-tc .tc-mp-r{font-weight:600;color:var(--tc-txt2);font-size:.78rem;text-transform:uppercase;letter-spacing:.02em}",
     "#inema-tc .tc-mp-t{font-size:1.05rem;color:var(--tc-txt);white-space:nowrap}",
+    ".tc-nav-barra .tc-nav-mais{display:none}",
+    "@media (max-width:700px){.tc-nav-barra{flex-wrap:nowrap;overflow-x:auto;padding:.35rem .5rem;margin-bottom:.7rem;scrollbar-width:none;position:relative}.tc-nav-barra::-webkit-scrollbar{display:none}.tc-nav-barra a,.tc-nav-barra span{flex:none;white-space:nowrap}.tc-nav-barra .tc-nav-grupo{display:none}.tc-nav-barra a.tc-nav-int{margin-left:0}.tc-nav-barra .tc-nav-mais{display:inline-flex;border:1px solid var(--tc-borda);background:#fff}" +
+      ".tc-fig main article img,.tc-fig main article figure,.tc-fig main article .align-center{max-width:100%!important}.tc-fig main article img{height:auto!important}.tc-fig main article [style*='width']{max-width:100%!important}}",
     "@media (max-width:600px){#inema-tc .tc-hero{padding:1.1rem 1rem 1rem}#inema-tc .tc-hero h2{font-size:1.4rem}#inema-tc .tc-hero p{margin-bottom:.7rem}#inema-tc .tc-cb{flex-basis:140px}#inema-tc .tc-busca input{flex-basis:140px}#inema-tc .tc-meu{padding:.5rem .6rem}#inema-tc .tc-mp{gap:.4rem}#inema-tc .tc-mp-d{padding:.35rem .45rem;column-gap:.35rem}#inema-tc .tc-mp-ic{font-size:1.35rem}}",
     "#inema-tc .tc-mp-t b{color:#c0392b}",
     "#inema-tc .tc-mp-t i{font-style:normal;color:#0b4f8a;font-size:.85em}",
@@ -199,16 +202,21 @@
     if (g) {
       h += "<span class='tc-nav-sep' aria-hidden='true'>›</span><span class='tc-nav-grupo'>" + esc(g.nome) + ":</span>";
       g.itens.forEach(function (it) { if (/^https?:/.test(it[0])) return; if (it[3] === "interno" && it[0] !== slug) return; h += "<a href='" + href(it[0]) + "'" + (it[0] === slug ? " aria-current='page'" : "") + (it[3] === "interno" ? " class='tc-nav-int' title='Acesso com senha'" : "") + ">" + (it[3] === "interno" ? CADEADO : "") + esc(it[1]) + "</a>"; });
+      h += "<a class='tc-nav-mais' href='" + RAIZ + "'>Outros temas</a>";
     }
     var nav = document.createElement("nav"); nav.className = "tc-nav-barra"; nav.setAttribute("aria-label", "Navegação de Tempo e Clima"); nav.innerHTML = h;
-    var alvo = document.querySelector(".field--name-body, .field--name-field-body-iniciativa, article .node__content, main article, main");
+    // o primeiro seletor que existir, nesta ordem (uma lista só devolvia o "main", fora da coluna do texto)
+    var alvo = null; [".field--name-body", ".field--name-field-body-iniciativa", "article .node__content", "main article", "main"].some(function (s) { return (alvo = document.querySelector(s)); });
     if (alvo) alvo.insertBefore(nav, alvo.firstChild);
+    // no celular a barra fica em uma linha que rola de lado: deixa o painel atual à vista
+    var at = nav.querySelector("[aria-current=page]"); if (at && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, at.offsetLeft - 90);
     if (slug === "boletim-de-previsao") altBoletim();
   }
 
   // Boletim de previsão: a equipe sobe as figuras todo dia e o texto alternativo fica com o nome do arquivo
   // ("Figura de Previsão 16122026", "temperaturas"). Aqui ele passa a dizer o que a figura mostra.
   function altBoletim() {
+    document.documentElement.classList.add("tc-fig");   // no celular, as figuras do boletim cabem na tela
     var dia = null, tits = document.querySelectorAll("main h1, main h2, main h3, main h4, main h5, main h6");   // o título com a data ("PREVISÃO DO TEMPO PARA O DIA 16/12/2026", hoje um h5)
     for (var k = 0; k < tits.length && !dia; k++) dia = (tits[k].textContent.match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0];
     var sufixo = dia ? " para " + dia : "";

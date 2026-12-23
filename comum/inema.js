@@ -75,6 +75,9 @@
     ".inema-mf-pop{font:14px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.inema-mf-pop button{margin-top:6px;padding:2px 8px;border:1px solid #9aa7b4;border-radius:4px;background:#fff;cursor:pointer;font:inherit}",
     ".leaflet-container.inema-mf-cheia{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;z-index:100000!important}",
     ".leaflet-container:fullscreen{width:100%!important;height:100%!important;border-radius:0!important}",
+    ".leaflet-container.inema-mf-toque{touch-action:pan-x pan-y!important}",
+    ".inema-mf-dois{position:absolute;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,30,40,.45);color:#fff;font:600 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}.inema-mf-dois.ve{opacity:1}",
+    ".inema-rola{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}",
     ".inema-mf a.ativo{background:#0b4f8a!important;color:#fff!important}",
     ".leaflet-container.inema-mf-medindo,.leaflet-container.inema-mf-medindo .leaflet-interactive{cursor:crosshair!important}",
     ".inema-mf-dica{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:1000;padding:4px 10px;background:rgba(255,255,255,.95);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:13px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2733;pointer-events:none;white-space:nowrap}",
@@ -274,6 +277,16 @@
     // botões de download
     var bs = R.querySelectorAll("button, a[download]");
     for (var k = 0; k < bs.length; k++) { var b = bs[k]; if (!b.classList.contains("inema-bt-dl") && RX_DL.test(b.textContent || "") && (b.textContent || "").length < 70 && !b.closest("svg")) b.classList.add("inema-bt-dl"); }
+    // celular: tabela mais larga que a caixa e sem rolagem lateral em volta ficava cortada
+    if (window.innerWidth <= 760) {
+      var tb = R.querySelectorAll("table");
+      for (var w = 0; w < tb.length; w++) {
+        var T = tb[w], pai = T.parentNode; if (!pai || T.closest(".leaflet-container, .inema-rola") || !T.offsetWidth || T.offsetWidth <= pai.clientWidth + 3) continue;
+        var rola = false; for (var u = pai; u && u !== R; u = u.parentNode) { var ox = getComputedStyle(u).overflowX; if (ox === "auto" || ox === "scroll") { rola = true; break; } }
+        if (rola) continue;
+        var cx = document.createElement("div"); cx.className = "inema-rola"; pai.insertBefore(cx, T); cx.appendChild(T);
+      }
+    }
     // mapas: descrição para leitores de tela
     var mapas = R.querySelectorAll("svg, canvas, .leaflet-container");
     for (var m = 0; m < mapas.length; m++) {
@@ -345,11 +358,33 @@
   }
   function distTxt(m) { return m < 1000 ? nfx(m, 0) + " m" : nfx(m / 1000, m < 10000 ? 2 : m < 100000 ? 1 : 0) + " km"; }
 
+  // ---- celular: com um dedo a página rola; com dois, o mapa se move e aproxima. O touch-action dos painéis não bastava, porque o
+  // próprio Leaflet cancela o gesto enquanto o arraste com um dedo está ligado. Em tela cheia o arraste volta.
+  function ehToque() { return window.INEMA_TOQUE || !!(window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches); }
+  function toqueMapa(mapa, cont) {
+    if (window.ResizeObserver) { var tm = null; new ResizeObserver(function () { clearTimeout(tm); tm = setTimeout(function () { try { mapa.invalidateSize({ pan: false }); } catch (e) { /* mapa removido */ } }, 120); }).observe(cont); }
+    if (!ehToque() || !mapa.dragging || mapa.options.dragging === false) return;
+    function cheia() { return document.fullscreenElement === cont || cont.classList.contains("inema-mf-cheia"); }
+    function ajusta() { if (cheia()) { mapa.dragging.enable(); cont.classList.remove("inema-mf-toque"); } else { mapa.dragging.disable(); cont.classList.add("inema-mf-toque"); } }
+    ajusta(); document.addEventListener("fullscreenchange", ajusta);
+    if (window.MutationObserver) { var ant = cheia(); new MutationObserver(function () { var c = cheia(); if (c !== ant) { ant = c; ajusta(); } }).observe(cont, { attributes: true, attributeFilter: ["class"] }); }
+    // dica curta quando alguém tenta arrastar com um dedo
+    var dica = null, y0 = null, some = null;
+    cont.addEventListener("touchstart", function (e) { y0 = e.touches.length === 1 && !(e.target.closest && e.target.closest(".leaflet-control, .leaflet-popup")) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    cont.addEventListener("touchmove", function (e) {
+      if (!y0 || cheia() || e.touches.length !== 1) return; if (Math.abs(e.touches[0].clientX - y0[0]) + Math.abs(e.touches[0].clientY - y0[1]) < 24) return; y0 = null;
+      if (!dica) { dica = document.createElement("div"); dica.className = "inema-mf-dois"; dica.setAttribute("aria-hidden", "true"); dica.textContent = "Use dois dedos para mover o mapa"; cont.appendChild(dica); }
+      dica.classList.add("ve"); clearTimeout(some); some = setTimeout(function () { dica.classList.remove("ve"); }, 1100);
+    }, { passive: true });
+  }
   function ferramentasMapa(mapa) {
     var L = window.L; if (!L || !mapa || mapa.__inemaMf) return; mapa.__inemaMf = 1;
     var cont = mapa.getContainer();
+    // no canto em que o painel pôs o zoom (em Alertas e Ondas ele fica à direita, porque o título do mapa fica à esquerda)
+    var zm = cont.querySelector(".leaflet-control-zoom"), cz = zm && zm.parentNode ? zm.parentNode.className : "", CANTO = (/leaflet-bottom/.test(cz) ? "bottom" : "top") + (/leaflet-right/.test(cz) ? "right" : "left");
+    toqueMapa(mapa, cont);
     // ---- maximizar
-    var CtlMax = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+    var CtlMax = L.Control.extend({ options: { position: CANTO }, onAdd: function () {
       var d = L.DomUtil.create("div", "leaflet-bar inema-mf");
       d.innerHTML = "<a href='#' role='button' title='Maximizar o mapa' aria-label='Maximizar o mapa'>" + ICO.max + "</a>";
       L.DomEvent.disableClickPropagation(d);
@@ -373,7 +408,7 @@
       return d; } });
     // ---- ir para coordenada (recolhível)
     var marcador = null;
-    var CtlCoord = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+    var CtlCoord = L.Control.extend({ options: { position: CANTO }, onAdd: function () {
       var d = L.DomUtil.create("div", "leaflet-bar inema-mf inema-mf-coord");
       d.style.position = "relative";
       d.innerHTML = "<a href='#' role='button' aria-expanded='false' title='Ir para uma coordenada' aria-label='Ir para uma coordenada'>" + ICO.pin + "</a>" +
@@ -406,7 +441,7 @@
       };
       return d; } });
     // ---- régua
-    var CtlRegua = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+    var CtlRegua = L.Control.extend({ options: { position: CANTO }, onAdd: function () {
       var d = L.DomUtil.create("div", "leaflet-bar inema-mf");
       d.innerHTML = "<a href='#' role='button' aria-pressed='false' title='Medir distância' aria-label='Medir distância'>" + ICO.regua + "</a>";
       L.DomEvent.disableClickPropagation(d);
