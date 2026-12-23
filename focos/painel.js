@@ -58,8 +58,8 @@
   var UC = null, UCREF = null, UCTODOS = null, camadaUC = null, ucLayers = {}, ucDestaque = null;
   // Ao abrir: últimos 7 dias e mapa colorido pela intensidade (FRP), para todos.
   // Do navegador só se lembra a série de satélites e a aba do ranking.
-  var sel = { serie: "ref", periodo: "7d", de: null, ate: null, biomas: {}, tipo: "estado", valor: "", sats: {}, rank: "mun", corMapa: "frp", ucGrupo: "-1", mapaUC: "todos", anosAcum: {}, modoMapa: "pontos" };
-  try { var g = JSON.parse(localStorage.getItem("inemaFocos") || "{}"); ["serie", "rank"].forEach(function (k) { if (g[k]) sel[k] = g[k]; }); } catch (e) {}
+  var sel = { serie: "ref", periodo: "7d", de: null, ate: null, biomas: {}, tipo: "estado", valor: "", sats: {}, rank: "mun", corMapa: "frp", ucGrupo: "-1", mapaUC: "todos", anosAcum: {}, modoMapa: "pontos", comp: { med: 1, media: 0 } };
+  try { var g = JSON.parse(localStorage.getItem("inemaFocos") || "{}"); ["serie", "rank"].forEach(function (k) { if (g[k]) sel[k] = g[k]; }); if (g.comp) sel.comp = { med: g.comp.med ? 1 : 0, media: g.comp.media ? 1 : 0 }; } catch (e) {}
   var graficos = {}, mapa = null, camadaPontos = null, camadasRef = {}, cachePontos = {};
 
   raiz.innerHTML =
@@ -162,6 +162,7 @@
     $("fc-corpo").innerHTML =
       "<div class='fc-filtros'>" +
         "<div class='fc-rot'>Satélites</div><div class='fc-linha'><div class='fc-seg' id='fc-serie'></div><span class='fc-dica' id='fc-dica-serie'></span></div>" +
+    "<div class='fc-rot' id='fc-comp-r'>Comparar com</div><div class='fc-linha' id='fc-comp'></div>" +
         "<div class='fc-rot'>Período</div><div class='fc-linha'><div class='fc-seg' id='fc-periodo'></div>" +
           "<span class='fc-datas' id='fc-datas'><input type='date' id='fc-de'> até <input type='date' id='fc-ate'></span></div>" +
         "<div class='fc-rot'>Bioma</div><div class='fc-linha' id='fc-biomas'></div>" +
@@ -294,7 +295,13 @@
     $(id).innerHTML = itens.map(function (it) { return "<button type='button' data-v='" + esc(it[0]) + "' aria-pressed='" + (String(it[0]) === String(atual)) + "'" + (it[2] ? " title='" + esc(it[2]) + "'" : "") + ">" + esc(it[1]) + "</button>"; }).join("");
     $(id).onclick = function (e) { var b = e.target.closest("button"); if (b) cb(b.getAttribute("data-v")); };
   }
+  function txtComp(ini) { return sel.comp.med && sel.comp.media ? ini + "mediana e a média dos anos anteriores" : sel.comp.med ? ini + "mediana dos anos anteriores (ano típico)" : sel.comp.media ? ini + "média dos anos anteriores" : ""; }
   function desenhaFiltros() {
+    var cp = $("fc-comp"); cp.style.display = $("fc-comp-r").style.display = sel.serie !== "ref" ? "none" : "";
+    cp.innerHTML = [["med", "Mediana (ano típico)"], ["media", "Média"]].map(function (x) {
+      return "<button type='button' class='fc-chip' data-comp='" + x[0] + "' aria-pressed='" + !!sel.comp[x[0]] + "'>" + x[1] + "</button>"; }).join("") +
+      "<span class='fc-dica'>a média é puxada para cima por poucos anos de muito fogo; a mediana é o ano do meio</span>";
+    cp.onclick = function (e) { var b = e.target.closest("[data-comp]"); if (!b) return; var k = b.getAttribute("data-comp"); sel.comp[k] = sel.comp[k] ? 0 : 1; atualiza(); };
     seg("fc-serie", [["ref", "Satélite de referência", "AQUA (tarde) — mesma série desde 2003, a usada para comparar anos"], ["todos", "Todos os satélites", "Todos os satélites desde " + br(META.todos_desde)]], sel.serie, function (v) {
       sel.serie = v; if (v === "todos" && !TODOS) return carregaTodos(); atualiza();
     });
@@ -331,14 +338,16 @@
     var p = (a - b) / b * 100;
     return "<span class='" + (p > 0 ? "sobe" : p < 0 ? "desce" : "") + "'>" + (p > 0 ? "▲ +" : p < 0 ? "▼ " : "") + p.toFixed(0) + "%</span>";
   }
-  function mediaHistorica(de, ate) {   // média do mesmo intervalo do calendário nos anos anteriores (só referência)
-    var a = anoDe(ate), tot = 0, n = 0;
+  function mediana(l) { if (!l.length) return null; var s = Array.prototype.slice.call(l).sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  // comparação com os anos anteriores (só referência): a mediana é o ano típico; a média é puxada para cima por poucos anos de muito fogo
+  function historico(de, ate) {   // mesmo intervalo do calendário nos anos anteriores: {media, med, n}
+    var a = anoDe(ate), L = [];
     for (var y = META.anos_ref[0]; y < a; y++) {
       var off = d2n(y + n2d(de).slice(4)) - de;
       if (anoDe(de) !== a) continue;
-      tot += soma(REF, de + off, ate + off); n++;
+      L.push(soma(REF, de + off, ate + off));
     }
-    return n ? [tot / n, n] : null;
+    return L.length ? { media: L.reduce(function (x, y) { return x + y; }, 0) / L.length, med: mediana(L), n: L.length } : null;
   }
 
   // ---------- gráficos
@@ -369,7 +378,7 @@
   };
 
   function atualiza() {
-    try { localStorage.setItem("inemaFocos", JSON.stringify({ serie: sel.serie, periodo: sel.periodo, rank: sel.rank })); } catch (e) {}
+    try { localStorage.setItem("inemaFocos", JSON.stringify({ serie: sel.serie, periodo: sel.periodo, rank: sel.rank, comp: sel.comp })); } catch (e) {}
     if (sel.periodo === "hoje") sel.periodo = "24h";
     desenhaFiltros();
     var J = janela();
@@ -397,13 +406,14 @@
         kpi("Último foco registrado", u ? horaBA(minDe(d2n(u.slice(0, 10)), +u.slice(11, 15))) : "—", "horário da Bahia");
     } else {
     var antes = J ? 0 : soma(D, d2n((anoDe(de) - 1) + n2d(de).slice(4)), d2n((anoDe(ate) - 1) + n2d(ate).slice(4)));
-    var media = !J && sel.serie === "ref" ? mediaHistorica(de, ate) : null;
+    var hst = !J && sel.serie === "ref" && (sel.comp.med || sel.comp.media) ? historico(de, ate) : null, perH = " (" + META.anos_ref[0] + "–" + (anoDe(ate) - 1) + ")";
     var munsAf = 0, maxDia = 0, diaMax = de, k; for (var m = 0; m < porMun.length; m++) if (porMun[m] > 0) munsAf++;
     for (k = 0; k < nd; k++) if (porDia[k] > maxDia) { maxDia = porDia[k]; diaMax = de + k; }
     $("fc-kpis").innerHTML =
       kpi("Focos no período", fmt(total), esc(desc) + " · " + txtPer, "destaque") +
       kpi("Vs. mesmo período do ano anterior", delta(total, antes), fmt(antes) + " focos em " + (anoDe(de) - 1)) +
-      (media ? kpi("Vs. média histórica", delta(total, media[0]), "média de " + fmt(media[0]) + " focos (" + META.anos_ref[0] + "–" + (anoDe(ate) - 1) + ")")
+      (hst ? (sel.comp.med ? kpi("Vs. ano típico (mediana)", delta(total, hst.med), "mediana de " + fmt(hst.med) + " focos" + perH + (sel.comp.media ? "<br>média de " + fmt(hst.media) + ": " + delta(total, hst.media) : ""))
+                           : kpi("Vs. média histórica", delta(total, hst.media), "média de " + fmt(hst.media) + " focos" + perH))
              : kpi("FRP total", frp ? fmt(frp) + " <small style='font-size:.9rem'>MW</small>" : "—", "potência radiativa somada dos focos")) +
       kpi("Municípios com focos", fmt(munsAf), "de 417 municípios da Bahia") +
       kpi("Dia com mais focos", maxDia ? fmt(maxDia) : "—", maxDia ? br(n2d(diaMax)) : "nenhum foco no período");
@@ -438,9 +448,11 @@
     dsA.push({ label: String(A), data: Array.prototype.slice.call(cur, 0, 365).map(function (v, x) { return x < corte ? v : null; }), borderColor: "#e4572e", backgroundColor: "rgba(228,87,46,.08)", fill: true, pointRadius: 0, borderWidth: 2.5, tension: .2 });
     if (A - 1 >= (sel.serie === "ref" ? META.anos_ref[0] : anoDe(D0TODOS))) dsA.push({ label: String(A - 1), data: Array.prototype.slice.call(prev, 0, 365), borderColor: "#6b7a8f", pointRadius: 0, borderWidth: 1.6, borderDash: [5, 4], tension: .2 });
     if (sel.serie === "ref" && A - 1 > META.anos_ref[0]) {
-      var med = new Float64Array(365), nA = 0;
-      for (var y = META.anos_ref[0]; y < A; y++) { var ay = acum(y); for (k = 0; k < 365; k++) med[k] += ay[k]; nA++; }
-      dsA.push({ label: "Média " + META.anos_ref[0] + "–" + (A - 1), data: Array.prototype.map.call(med, function (v) { return v / nA; }), borderColor: "#0b4f8a", pointRadius: 0, borderWidth: 1.6, tension: .2 });
+      var AC = [], vM = [], vD = [];
+      for (var y = META.anos_ref[0]; y < A; y++) AC.push(acum(y));
+      for (k = 0; k < 365; k++) { var col = AC.map(function (z) { return z[k]; }); vM.push(col.reduce(function (p, q) { return p + q; }, 0) / col.length); vD.push(mediana(col)); }
+      if (sel.comp.med) dsA.push({ label: "Mediana " + META.anos_ref[0] + "–" + (A - 1), data: vD, borderColor: "#0b4f8a", pointRadius: 0, borderWidth: 2, tension: .2 });
+      if (sel.comp.media) dsA.push({ label: "Média " + META.anos_ref[0] + "–" + (A - 1), data: vM, borderColor: "#2a9d8f", pointRadius: 0, borderWidth: 1.6, borderDash: [2, 3], tension: .2 });
     }
     // Outros anos (marcados pelo usuário; por padrão nenhum): só existem na série de referência
     var y0 = sel.serie === "ref" ? META.anos_ref[0] : anoDe(D0TODOS), extras = [];
@@ -464,21 +476,23 @@
       atualiza();
     };
     $("fc-t-acum").textContent = "Acumulado em " + A;
-    $("fc-s-acum").textContent = desc + " · comparação com " + (A - 1) + (sel.serie === "ref" ? " e com a média histórica" : "");
+    $("fc-s-acum").textContent = desc + " · comparação com " + (A - 1) + (sel.serie === "ref" ? txtComp(" e com a ") : "");
     grafico("g-acum", { type: "line", data: { labels: rotA, datasets: dsA }, options: baseOpc({ scales: { x: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } }, y: { beginAtZero: true, grid: { color: "#eef1f4" } } } }) });
 
     // Por mês: ano × média
-    var mA = new Float64Array(12), mP = new Float64Array(12), mM = new Float64Array(12), nM = 0;
+    var mA = new Float64Array(12), mP = new Float64Array(12), nM = 0;
     percorre(DB, d2n(A + "-01-01"), d2n(A + "-12-31"), function (d, i) { mA[+n2d(d).slice(5, 7) - 1] += DB.q[i]; });
     percorre(DB, d2n((A - 1) + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { mP[+n2d(d).slice(5, 7) - 1] += DB.q[i]; });
     var dsM = [{ label: String(A), data: Array.prototype.slice.call(mA), backgroundColor: "#e4572e", borderRadius: 3 }, { label: String(A - 1), data: Array.prototype.slice.call(mP), backgroundColor: "#c5ccd6", borderRadius: 3 }];
     if (sel.serie === "ref") {
-      percorre(REF, d2n(META.anos_ref[0] + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { mM[+n2d(d).slice(5, 7) - 1] += REF.q[i]; });
       nM = A - META.anos_ref[0];
-      if (nM > 0) dsM.push({ type: "line", label: "Média " + META.anos_ref[0] + "–" + (A - 1), data: Array.prototype.map.call(mM, function (v) { return v / nM; }), borderColor: "#0b4f8a", backgroundColor: "#0b4f8a", pointRadius: 3, borderWidth: 2, tension: .3 });
+      var mY = MESES.map(function () { return new Float64Array(Math.max(nM, 0)); });   // mês × ano
+      percorre(REF, d2n(META.anos_ref[0] + "-01-01"), d2n((A - 1) + "-12-31"), function (d, i) { var t = n2d(d); mY[+t.slice(5, 7) - 1][+t.slice(0, 4) - META.anos_ref[0]] += REF.q[i]; });
+      if (nM > 0 && sel.comp.med) dsM.push({ type: "line", label: "Mediana " + META.anos_ref[0] + "–" + (A - 1), data: mY.map(mediana), borderColor: "#0b4f8a", backgroundColor: "#0b4f8a", pointRadius: 3, borderWidth: 2, tension: .3 });
+      if (nM > 0 && sel.comp.media) dsM.push({ type: "line", label: "Média " + META.anos_ref[0] + "–" + (A - 1), data: mY.map(function (l) { return Array.prototype.reduce.call(l, function (p, q) { return p + q; }, 0) / nM; }), borderColor: "#2a9d8f", backgroundColor: "#2a9d8f", pointRadius: 3, borderWidth: 1.6, borderDash: [2, 3], tension: .3 });
     }
     $("fc-t-mes").textContent = "Focos por mês em " + A;
-    $("fc-s-mes").textContent = desc + (sel.serie === "ref" ? " · barras: " + A + " e " + (A - 1) + " · linha: média histórica" : " · " + A + " × " + (A - 1));
+    $("fc-s-mes").textContent = desc + (sel.serie === "ref" ? " · barras: " + A + " e " + (A - 1) + txtComp(" · linha: ") : " · " + A + " × " + (A - 1));
     grafico("g-mes", { type: "bar", data: { labels: MESES, datasets: dsM }, options: baseOpc({}) });
 
     // Satélites
