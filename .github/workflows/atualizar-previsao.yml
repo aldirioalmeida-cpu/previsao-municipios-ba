@@ -59,14 +59,25 @@ jobs:
       - name: Gerar extremos.json (ECMWF e GFS por município, direto da grade dos modelos)
         if: steps.verifica.outputs.rodar == 'true'
         continue-on-error: true
-        timeout-minutes: 20   # à tarde são duas rodadas: 00 UTC (até as 09h de hoje) e 12 UTC
+        timeout-minutes: 25   # à tarde são duas rodadas: 00 UTC (até as 09h de hoje) e 12 UTC
         run: |
           pip install numpy matplotlib eccodes
           python extremos/gerar_extremos.py --saida extremos.tmp.json && mv extremos.tmp.json extremos.json
 
+      # Umas 2 horas depois de cada rodada o ECMWF publica a grade de 0,1° (≈ 11 km): refaz só os extremos do ECMWF com ela, sem novas
+      # consultas ao Open-Meteo e mantendo o GFS e o ICON.
+      - name: Refazer os extremos do ECMWF com a grade de 0,1°
+        id: fina
+        if: steps.verifica.outputs.rodar != 'true' && steps.verifica.outputs.so_ecmwf == 'true'
+        timeout-minutes: 25
+        run: |
+          pip install numpy matplotlib eccodes
+          python extremos/gerar_extremos.py --so-ecmwf --saida extremos.tmp.json && mv extremos.tmp.json extremos.json
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
       # Cartões (sede) e alertas (município inteiro) passam a usar o pior dos dois valores e a dizer a que lugar se referem.
       - name: Unir a previsão da sede com a do município inteiro
-        if: steps.verifica.outputs.rodar == 'true'
+        if: steps.verifica.outputs.rodar == 'true' || steps.fina.outputs.ok == 'true'
         continue-on-error: true
         run: python extremos/une_sede.py
 
@@ -87,7 +98,7 @@ jobs:
       # Ficha integrada por RPGA: junta previsão, chuva, rios, seca, vegetação, fogo e tendência de cada RPGA (rpga/resumo.json).
       # Vai só para o ramo dados-previsao (não entra no ramo principal).
       - name: Gerar rpga/resumo.json (ficha por RPGA)
-        if: steps.verifica.outputs.rodar == 'true'
+        if: steps.verifica.outputs.rodar == 'true' || steps.fina.outputs.ok == 'true'
         continue-on-error: true
         timeout-minutes: 5
         run: python rpga/gerar_rpga.py
@@ -95,7 +106,7 @@ jobs:
       # Ramo de dados dados-previsao: substituído a cada rodada, com info.json (os painéis leem por ele; um único purge).
       - name: Publicar no ramo dados-previsao
         id: commit
-        if: steps.verifica.outputs.rodar == 'true'
+        if: steps.verifica.outputs.rodar == 'true' || steps.fina.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-previsao previsao.json iuv.json extremos.json agro.json mar.json rpga/resumo.json
