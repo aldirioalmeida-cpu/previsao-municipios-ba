@@ -63,7 +63,7 @@ def le(dia):
         data = datetime.date(int(dia[:4]), int(dia[4:6]), int(dia[6:]))
         t = datetime.date(2003, 2, 2) + datetime.timedelta(days=int(round(float(d["time"][0]))))
         if abs((t - data).days) > 1:
-            print("  aviso: %s traz a data %s" % (dia, t), file=sys.stderr)
+            raise LookupError("a pasta %s repete o arquivo de %s" % (dia, t))
         campos = {k: np.ma.filled(d[v][0].astype(float), np.nan) for k, v in VARS.items()}
     finally:
         d.close()
