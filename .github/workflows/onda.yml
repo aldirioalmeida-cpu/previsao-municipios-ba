@@ -1,0 +1,35 @@
+name: Onda do São Francisco
+
+# De hora em hora: nível de sete estações do São Francisco (Pirapora a Barra), a passagem das ondas e a previsão de 1 a 8 dias
+# nas cidades da Bahia. Mesma fonte do robô dos rios (ANA). Resultado: onda/onda.json no ramo dados-onda.
+# O Disparador (Apps Script) chama de hora em hora; o cron é reserva.
+on:
+  schedule:
+    - cron: "40 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onda-sf
+  cancel-in-progress: false
+
+jobs:
+  onda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar onda/onda.json
+        env:
+          ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
+          ANA_SENHA: ${{ secrets.ANA_SENHA }}
+        run: python onda/gerar_onda.py
+      - name: Publicar no ramo dados-onda
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-onda onda/onda.json
