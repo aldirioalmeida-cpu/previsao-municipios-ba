@@ -577,6 +577,8 @@
         if (T) det += "<span class='tc-tend'><span class='tc-tend-t'>Últimas " + (V.tend_h || 6) + " h:</span>" +
           [["sobe", "↑", "subindo", "#c0392b"], ["estavel", "→", "estáveis", "#5e8c4a"], ["desce", "↓", "descendo", "#1f6fb2"]].filter(function (t) { return T[t[0]] != null; })
             .map(function (t) { return "<span><b style='color:" + t[3] + "'>" + t[1] + " " + T[t[0]] + "</b> " + t[2] + "</span>"; }).join("") + "</span>";
+        if (V.exc && V.exc.length) { var x0 = V.exc[0], cap = function (s) { return String(s || "").toLowerCase().replace(/(^|[\s-])([a-zà-ú])/g, function (a, b, d) { return b + d.toUpperCase(); }).replace(/ (D[aeo]s?|E|Ou) /g, function (q) { return q.toLowerCase(); }); };
+          det += "<small style='display:block;margin-top:.35rem;color:#6b4500'><b>Fora do comum:</b> " + esc(cap(x0[0])) + " (" + esc(cap(x0[1])) + ") com a " + esc(x0[3]) + (V.n_exc > 1 ? ". Mais " + (V.n_exc - 1) + " estaç" + (V.n_exc > 2 ? "ões" : "ão") + " no painel." : ".") + "</small>"; }
         c.push(card(RAIZ + "/rios", "Rios", val, det, cheia ? " tc-ind-al" : ""));
       } else c.push(indisp(RAIZ + "/rios", "Rios"));
       // seca
