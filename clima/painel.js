@@ -76,6 +76,7 @@
     "#inema-clima a.tc-bol-ult{flex:0 1 300px;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;text-decoration:none;color:var(--tx);background:linear-gradient(135deg,#fff 0%,#e6eff8 100%);border:1px solid #c3d6ea;transition:box-shadow .15s,transform .15s}",
     "#inema-clima a.tc-bol-ult:hover{box-shadow:0 4px 14px rgba(11,79,138,.18);transform:translateY(-1px)}",
     "#inema-clima .tc-bol-ult .dt{font-size:1.45em;font-weight:700;letter-spacing:-.02em;line-height:1.15}",
+    "#inema-clima .tc-acaso{background:#fff6dd;border:1px solid #e3c46b;border-radius:10px;padding:8px 12px;margin:6px 0 8px;font-size:.92em;color:#5c4400}#inema-clima .tc-acaso[hidden]{display:none}",
     "#inema-clima .tc-bol-ult .sem{font-size:.84em;color:var(--tx2)}",
     "#inema-clima .tc-bol-ult .bt{align-self:flex-start;margin-top:8px;background:var(--ac);color:#fff;font-weight:600;font-size:.88em;padding:6px 14px;border-radius:999px}",
     "@media (max-width:640px){#inema-clima a.tc-bol-ult{flex-basis:100%}}",
@@ -178,12 +179,15 @@
   function campo(f, v, h, c) { var F = f === "nmme" ? T.nmme : T.seas5; return F && F[v] && F[v][h] ? F[v][h][c] : null; }
   function skill(v, h, c, e) { var s = T.skill_nmme; e = e || S.e; return s && s[v] && s[v][e] && s[v][e][h] ? s[v][e][h][c] : null; }
   function sk(i, c, h, v, e) { var a = skill(v || S.v, h || S.h, c, e); return a ? a[i] : null; }
+  // o período inteiro passa no teste contra o acaso? (o robô embaralha os anos 2.000 vezes; null = robô antigo, sem o teste)
+  function campoAc(v, h) { var s = T.skill_nmme; return s && s.campo && s.campo[v || S.v] ? s.campo[v || S.v][h || S.h] || null : null; }
+  function semCampo(v, h) { var c = campoAc(v, h); return !!c && c.ok === false; }
   // confiança para o público: sem sinal confiável / moderada / boa
   function conf(i, h, v, e) {
     var r = sk(i, "rpss", h, v, e), g = sk(i, "sig", h, v, e);
     if (sk(i, "seco", h, v, e)) return { n: -1, t: "estação seca", c: "#ece8df" };
     if (r == null) return { n: -2, t: "sem dado", c: COR_ND };
-    if (!g || r <= 0) return { n: 0, t: "sem sinal confiável", c: "#d9d9d9" };
+    if (!g || r <= 0 || semCampo(v, h)) return { n: 0, t: "sem sinal confiável", c: "#d9d9d9" };
     return r < 0.1 ? { n: 1, t: "confiança moderada", c: "#a6dba0" } : { n: 2, t: "confiança boa", c: "#1b7837" };
   }
   function media(arr, pesos) {
@@ -253,7 +257,7 @@
     } else if (p === "rpss" || p === "acerto") {
       var s = sk(i, p);
       o.cor = p === "rpss" ? corSkill(s) : s == null ? COR_ND : s <= 33.3 ? "#d9d9d9" : rampa(["#e5f5e0", "#31a354", "#00441b"], (s - 33.3) / 36.7);
-      o.txt = p === "rpss" ? "RPSS " + fmt(s, 2) + (sk(i, "sig") ? " (significativo)" : " (não significativo)") : fmt(s) + "% dos anos acertou a categoria (acaso: 33%)";
+      o.txt = p === "rpss" ? "RPSS " + fmt(s, 2) + (sk(i, "sig") && !semCampo() ? " (significativo)" : " (não significativo)") : fmt(s) + "% dos anos acertou a categoria (acaso: 33%)";
       if (sk(i, "seco")) { o.cor = COR_SECO; o.txt = "estação seca: sem verificação por tercis"; }
       o.y = s;
     }
@@ -304,12 +308,13 @@
       "<label class='tc-chk' id='tc-lesm'><input type='checkbox' id='tc-esm' checked> Hachurar onde não há sinal confiável</label></div>" +
       "<div class='tc-corpo'><div class='tc-cx'><div class='tc-cxh'><div><h3 id='tc-tmapa' aria-live='polite'></h3><p id='tc-smapa'></p></div>" +
       "<span style='display:flex;gap:14px'><button class='tc-lnk' id='tc-png' type='button'>Baixar mapa (PNG)</button><button class='tc-lnk' id='tc-csv' type='button'>Baixar tabela (CSV)</button></span></div>" +
-      "<div class='tc-mapa' id='tc-mapa'></div><div class='tc-leg' id='tc-leg'></div></div>" +
+      "<p class='tc-acaso' id='tc-acaso' role='note' hidden></p><div class='tc-mapa' id='tc-mapa'></div><div class='tc-leg' id='tc-leg'></div></div>" +
       "<div class='tc-lado'><div class='tc-cx' id='tc-det'></div><div class='tc-cx'><div class='tc-cxh'><h3 id='tc-trank'></h3>" +
       "<input class='tc-busca' id='tc-busca' type='search' placeholder='Buscar…' aria-label='Buscar na lista'></div><ol class='tc-rank' id='tc-rank'></ol></div></div></div>" +
       "<details class='tc-dt'><summary>Como ler este painel</summary><ul>" +
       "<li><b>Tendência por tercis.</b> Os anos de referência (1991–2020) são divididos em três partes iguais: abaixo do normal, perto do normal e acima do normal. Sem nenhuma informação, cada uma tem 33% de chance. O mapa mostra a categoria mais provável e com que chance; abaixo de 40% não há tendência definida.</li>" +
       "<li><b>Confiabilidade.</b> Para o mesmo mês de início, as previsões retrospectivas do NMME desde 1991 foram comparadas com a chuva e a temperatura observadas. Onde o modelo não superou, com significância estatística, o simples uso da média histórica, o mapa fica hachurado: <i>sem sinal confiável — a chance é praticamente a mesma (cerca de 1 em 3) para abaixo, perto e acima do normal</i>. A verificação usa as probabilidades sem o ajuste do CPC (estimativa conservadora) e é feita para cada município, território, RPGA ou região com a previsão e a observação agregadas.</li>" +
+      "<li><b>Teste contra o acaso.</b> Mesmo um modelo sem acerto nenhum pode parecer “confiável” em algumas áreas, só por sorte. Por isso o robô embaralha os anos observados 2.000 vezes, repete a verificação e conta quantas áreas da Bahia pareceriam confiáveis ao acaso. Se o período não passar do que acontece em 95% dos sorteios, o mapa inteiro fica hachurado, com o aviso “sem sinal confiável”, mesmo que alguma área isolada pareça ter acerto.</li>" +
       "<li><b>Estação seca.</b> Onde a chuva normal do período é muito baixa (menos de 10 mm por mês, ou muitos anos sem chuva), tercis não fazem sentido e o painel não mostra tendência de chuva.</li>" +
       "<li><b>60% de chance de abaixo do normal</b> não quer dizer que vai faltar chuva: em 4 de cada 10 casos assim, a chuva ficará perto ou acima do normal. A tendência também não informa a distribuição da chuva no mês, veranicos nem eventos extremos.</li>" +
       "<li>O <b>mês corrente</b> já começou quando o NMME é publicado (por volta do dia 8); dê mais atenção aos meses seguintes e ao trimestre. Compare com o prognóstico de consenso do INMET/CPTEC e acompanhe o El Niño/La Niña.</li>" +
@@ -449,11 +454,15 @@
     RAIZ.querySelector("#tc-fonte").innerHTML = "Fontes: NMME — North American Multi-Model Ensemble (NOAA/CPC: " + esc((T.nmme && T.nmme.modelos || []).join(", ")) +
       "), probabilidades ajustadas pela skill; observações PREC/L e GHCN-CAMS (NOAA) para a verificação; ECMWF SEAS5 e EC46 via Open-Meteo (Source: www.ecmwf.int; sem verificação de skill no painel, pois a API não fornece os hindcasts); malhas IBGE e INEMA. " +
       "Previsões climáticas indicam tendência; não substituem a previsão do tempo nem os avisos da Defesa Civil.";
+    var av = RAIZ.querySelector("#tc-acaso"), ca = S.f === "nmme" ? campoAc() : null;
+    av.hidden = !(ca && ca.ok === false);
+    if (!av.hidden) av.innerHTML = "<b>" + (S.v === "prate" ? "Chuva" : "Temperatura") + " de " + esc(String(h.nome || "").replace(/ \(.*/, "").toLowerCase()) + ": sem sinal confiável.</b> Use a média histórica. Nas previsões feitas desde 1991, " + (ca.n ? "só " + ca.n : "nenhuma") + " das " + ca.de +
+      " áreas do estado " + (ca.n > 1 ? "tiveram" : "teve") + " acerto confiável, e a sorte sozinha pode dar até " + ca.lim + ".";
     var svg = box.querySelector("svg"), tip = box.querySelector("#tc-tip");
     svg.addEventListener("mousemove", function (e) {
       var t = e.target.getAttribute && e.target.getAttribute("data-i"); if (t == null) { tip.style.display = "none"; return; }
       var i = +t, o = info(i), r = box.getBoundingClientRect();
-      tip.innerHTML = "<b>" + esc(nomeItem(i)) + "</b><br>" + esc(o.txt) + (o.sem ? "<br><span style='opacity:.8'>sem sinal confiável: nos anos verificados o modelo não superou a média histórica</span>" : "");
+      tip.innerHTML = "<b>" + esc(nomeItem(i)) + "</b><br>" + esc(o.txt) + (o.sem ? "<br><span style='opacity:.8'>sem sinal confiável: " + (semCampo() ? "neste período, os acertos do modelo no estado não passam do que a sorte daria" : "nos anos verificados o modelo não superou a média histórica") + "</span>" : "");
       tip.style.display = "block";
       var x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
       if (x + tip.offsetWidth > r.width) x = e.clientX - r.left - tip.offsetWidth - 10;
@@ -488,6 +497,7 @@
       var txt = { b: S.v === "prate" ? "Abaixo do normal" : "Abaixo do normal", a: "Acima do normal", n: "Perto do normal", s: "Sem tendência definida" }[dom];
       var cor = dom === "b" ? PAL[S.v].b[2] : dom === "a" ? PAL[S.v].a[2] : "#9aa3ad";
       var fc = skw ? sk / skw : 0;
+      if (semCampo(S.v, h.id)) return "<div class='tc-kpi' style='--k:#9aa3ad'><small>" + esc(h.tipo === "tri" ? "Trimestre " + h.curto : h.nome) + "</small><strong>Sem sinal confiável</strong><em>use a média histórica: não há prova de que o modelo acerte mais que a sorte neste período</em></div>";
       return "<div class='tc-kpi' style='--k:" + cor + "'><small>" + esc(h.tipo === "tri" ? "Trimestre " + h.curto : h.nome) + "</small><strong>" + txt + "</strong><em>em " + fmt(100 * cnt[dom] / tot) + "% da área · " +
         "sinal confiável em " + fmt(100 * fc) + "% da área</em></div>";
     }).join("");

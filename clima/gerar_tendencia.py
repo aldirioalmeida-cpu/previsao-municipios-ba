@@ -35,6 +35,7 @@ VARS = {"prate": "chuva", "tmp2m": "temperatura"}
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 ANO_SKILL0, CLIM = 1991, (1991, 2020)
+N_BOOT, N_ACASO = 20000, 2000      # reamostragens da verificação por área; sorteios do teste contra o acaso
 
 
 def log(*a):
@@ -283,14 +284,43 @@ def verifica(P, O, anos, nmeses, dias, v, rng):
         rpss = 1 - np.nansum(rf, 0) / np.nansum(rc, 0)
         acerto = 100 * np.nansum(hit, 0) / n
         # bootstrap por ano (mesmos anos sorteados para todos os itens)
-        idx = rng.integers(0, len(anos), (1000, len(anos)))
-        bf = np.nansum(rf[idx], 1); bc = np.nansum(rc[idx], 1)
-        p05 = np.nanpercentile(1 - bf / bc, 5, 0)
+        # N_BOOT reamostragens: com 1.000, o nº de áreas "confiáveis" mudava de 1 a 9 conforme o sorteio (dez–fev, 23/12/2026)
+        W = np.array([np.bincount(rng.integers(0, len(anos), len(anos)), minlength=len(anos)) for _ in range(N_BOOT)], "f8")
+        p05 = np.nanpercentile(1 - (W @ np.nan_to_num(rf)) / (W @ np.nan_to_num(rc)), 5, 0)
     sig = (p05 > 0) & (n >= 15)
     rpss[n < 15] = np.nan; acerto[n < 15] = np.nan
     rpss[seco] = np.nan; acerto[seco] = np.nan; sig[seco] = False
     return dict(rpss=lista(rpss, 2), sig=[int(x) for x in sig], acerto=lista(acerto, 0), normal=lista(normal, 0 if v == "prate" else 1),
                 dp=lista(dp, 0 if v == "prate" else 2), seco=[int(x) for x in seco], nmin=int(n[n > 0].min()) if (n > 0).any() else 0)
+
+
+
+
+def contra_o_acaso(P, O, anos, sig, naBA, rng):
+    """O número de áreas "confiáveis" da Bahia passa do que a sorte daria? (significância de campo)
+    Embaralha os anos observados N_ACASO vezes, com a mesma ordem para todas as células (assim a semelhança entre vizinhas é
+    mantida), repete em cada sorteio o MESMO teste de verifica() (bootstrap: 5% inferior do RPSS acima de zero) e conta quantas
+    células passariam. O período tem sinal quando o número real passa do que acontece em 95% dos sorteios. Decidido com o usuário em
+    23/12/2026: antes o painel dizia "confiável" célula a célula, mesmo quando eram tão poucas quanto a sorte daria.
+    sig: resultado de verifica() por célula (já sem as da estação seca)."""
+    anos = np.array(anos); ref = (anos >= CLIM[0]) & (anos <= CLIM[1]); Y = len(anos)
+    usa = naBA & np.array([x is not None for x in sig["rpss"]]) & (np.isfinite(O) & np.isfinite(P[:, 0]) & np.isfinite(P[:, 2])).all(0)
+    n = int(usa.sum())
+    if n < 5 or Y < 15:
+        return None
+    O = O[:, usa]; Oc = O[ref]
+    q1, q2 = np.nanpercentile(Oc, 100 / 3, 0), np.nanpercentile(Oc, 200 / 3, 0)
+    b1 = (O < q1).astype("f8"); b2 = (O <= q2).astype("f8")         # observado acumulado: abaixo; abaixo ou normal
+    a, b = P[:, 0][:, usa], (P[:, 0] + P[:, 1])[:, usa]             # previsto acumulado
+    rc = (1 / 3 - b1) ** 2 + (2 / 3 - b2) ** 2
+    W = np.array([np.bincount(rng.integers(0, Y, Y), minlength=Y) for _ in range(1000)], "f8")     # reamostragens dos anos
+    cont = np.empty(N_ACASO, int)
+    for k in range(N_ACASO):
+        o = rng.permutation(Y)
+        rf = (a - b1[o]) ** 2 + (b - b2[o]) ** 2
+        cont[k] = int((np.percentile(1 - (W @ rf) / (W @ rc[o]), 5, axis=0) > 0).sum())
+    real = int(np.array(sig["sig"])[usa].sum()); lim = int(np.ceil(np.percentile(cont, 95)))
+    return {"n": real, "de": n, "media_acaso": round(float(cont.mean()), 1), "lim": lim, "p": round(float((cont >= real).mean()), 3), "ok": real > lim}
 
 
 def skill_nmme(m_ini, H, pesos):
@@ -304,11 +334,16 @@ def skill_nmme(m_ini, H, pesos):
     anos = [y for y in anos if y >= ANO_SKILL0]
     W = matrizes(pesos)
     rng = np.random.default_rng(20261207)
+    naBA = np.zeros(GN["ny"] * GN["nx"], bool)                # células de 1° que tocam algum município da Bahia
+    for lst in pesos["n"]["mun"]:
+        for k, _w in lst:
+            naBA[k] = True
     out = {"mes_inicio": m_ini, "metodo": "RPSS (probabilidades sem ajuste, verificação por unidade), bootstrap de anos, acerto com empates = 1/k",
            "periodo_ref": "%d–%d" % CLIM, "obs": {"prate": "PREC/L 0,5° (NOAA/CPC)", "tmp2m": "GHCN-CAMS 0,5° (NOAA)"}}
+    out["campo"] = {}
     for v in VARS:
         obs = observado(v, anos[-1] + 1)
-        res = {e: {} for e in W}
+        res = {e: {} for e in W}; out["campo"][v] = {}
         for h in H:
             meses = [h["lead"]] if h["tipo"] == "mes" else [h["lead"] + j for j in range(3)]
             dias = sum(calendar.monthrange(2001, add_mes(2001, m_ini, k)[1])[1] for k in meses)
@@ -338,6 +373,10 @@ def skill_nmme(m_ini, H, pesos):
                 Pe = np.stack([agrega(P[:, c], M) for c in range(3)], 1) if M is not None else P
                 Oe = agrega(O, M)
                 res[e][h["id"]] = verifica(Pe, Oe, As, len(meses), dias, v, rng)
+            c = contra_o_acaso(P, O, As, res["px"][h["id"]], naBA, np.random.default_rng(20261223))
+            if c:
+                out["campo"][v][h["id"]] = c
+                log("  %s %s contra o acaso: %d de %d células com sinal; por sorte, %.1f em média e até %d em 95%% das vezes -> %s" % (v, h["id"], c["n"], c["de"], c["media_acaso"], c["lim"], "há sinal" if c["ok"] else "SEM SINAL"))
             r = res["px"][h["id"]]
             log("  skill %s %s: %d anos; RPSS>0 significativo em %d de %d células" % (v, h["id"], len(As), sum(r["sig"]), sum(1 for x in r["rpss"] if x is not None)))
         out[v] = res
@@ -528,7 +567,7 @@ def main():
     saida["proxima"] = "%02d/%02d/%d" % (10, pm_, pa_)
 
     # 2) skill (cache por mês de início); se acabou de ser calculada, refaz a concordância com o desvio-padrão observado
-    if "--skill" in sys.argv or str(m) not in sk or "px" not in sk[str(m)].get("prate", {}):
+    if "--skill" in sys.argv or str(m) not in sk or "px" not in sk[str(m)].get("prate", {}) or "campo" not in sk[str(m)]:
         log("calculando a skill do NMME para início em", MESES[m - 1])
         try:
             sk[str(m)] = skill_nmme(m, H, pesos)
