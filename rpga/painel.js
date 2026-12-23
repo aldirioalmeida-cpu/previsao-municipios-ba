@@ -201,7 +201,7 @@
       var t = 0; g.hoje.forEach(function (x) { t += x; });
       h += card("Chance de foco de calor", chip(FOGO_COR[g.max7], "até " + IND[3].nomes[g.max7]),
         "hoje: " + barra(g.hoje.map(function (x) { return Math.round(100 * x / (t || 1)); }), FOGO_COR, IND[3].nomes) +
-        num(g.focos7) + " foco" + (g.focos7 === 1 ? "" : "s") + " de calor nos últimos 7 dias", "focos-de-calor");
+        (g.focos7 == null ? "focos dos últimos 7 dias indisponíveis agora" : num(g.focos7) + " foco" + (g.focos7 === 1 ? "" : "s") + " de calor nos últimos 7 dias" + (F.fogo && F.fogo.focos_sat === "referencia" ? "<br><small>Satélite de referência do INPE (uma passagem por dia), o mesmo do painel de Focos.</small>" : "<br><small>Todos os satélites.</small>")), "focos-de-calor");
     } else h += card("Chance de foco de calor", "–", "sem dado", "focos-de-calor");
     // tendência
     var td = f.tend, hz = (F.tend && F.tend.horizontes) || [];

@@ -233,9 +233,21 @@ def fogo():
     datas = f["datas"]
     h = datas.index(f["hoje"]) if f.get("hoje") in datas else max(i for i, t in enumerate(f["tipo"]) if t != "p")
     prox = range(h, min(h + 7, len(datas)))
-    obs = [i for i in range(max(0, h - 6), h + 1)]
     out = {r: {"hoje": [0] * len(f["classes"]), "max7": 0, "focos7": 0, "n": 0} for r in NOMES}
-    ft = f.get("focos_todos")
+    # focos dos últimos 7 dias: só o satélite de referência do INPE, como no painel de Focos (antes somava todos os satélites,
+    # e uma RPGA aparecia com mais focos que o estado inteiro no outro painel)
+    ref7, ref_ok = {}, True
+    try:
+        raw = "https://raw.githubusercontent.com/%s/focos/" % REPO
+        meta, ref = baixar(raw + "meta.json"), baixar(raw + "ref.json")
+        d0 = datetime.date.fromisoformat(ref["d0"]); alvo = (datetime.date.fromisoformat(datas[h]) - d0).days
+        nomes = [m[0] for m in meta["municipios"]]
+        for lin in ref["linhas"]:
+            if alvo - 6 <= lin[0] <= alvo and 0 <= lin[1] < len(nomes):
+                ref7[k(nomes[lin[1]])] = ref7.get(k(nomes[lin[1]]), 0) + lin[3]
+    except Exception as e:  # noqa: BLE001
+        ref_ok = False
+        print("aviso: focos do satélite de referência não lidos: %s" % e, file=sys.stderr)
     for i, nm in enumerate(f["mun"]):
         r = RPGA_DE.get(k(nm))
         if r not in out:
@@ -246,9 +258,8 @@ def fogo():
         if c is not None:
             o["hoje"][int(c)] += 1
         o["max7"] = max([o["max7"]] + [int(f["classe"][i][d]) for d in prox if f["classe"][i][d] is not None])
-        if ft:
-            o["focos7"] += sum(ft[i][d] or 0 for d in obs if d < len(ft[i]))
-    return {"hoje": datas[h], "classes": f["classes"], "por": {r: o for r, o in out.items() if o["n"]}}
+        o["focos7"] = o["focos7"] + ref7.get(k(nm), 0) if ref_ok else None
+    return {"hoje": datas[h], "classes": f["classes"], "focos_sat": "referencia", "por": {r: o for r, o in out.items() if o["n"]}}
 
 
 @parte("tend")
