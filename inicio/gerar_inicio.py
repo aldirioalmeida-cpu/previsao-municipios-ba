@@ -453,11 +453,11 @@ def clima():
         if fase and sit in ("vigilancia", "encerrado"):
             out["enos_ref"] = fase          # fase em vigilância ou que acabou de terminar
         out["enos_txt"] = st
-        # intensidade pelo último trimestre do RONI (índice oficial do CPC/NOAA desde 2025; ONI se faltar).
-        # Classes fraco/moderado/forte/muito forte (0,5/1,0/1,5/2,0 °C) são convenção usual, não classificação oficial do CPC.
+        # intensidade pelo último trimestre do RONI, índice oficial do CPC/NOAA desde 01/02/2026 (o ONI não entra aqui:
+        # os dois dão números e classes diferentes). Faixas do CPC: fraco 0,5, moderado 1,0, forte 1,5, muito forte 2,0 °C.
         tris = ["DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"]
         mes3 = ["dez", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez", "jan"]
-        for nome in ("roni", "oni"):
+        for nome in ("roni",):
             s = e.get(nome) or []
             if not s:
                 continue
