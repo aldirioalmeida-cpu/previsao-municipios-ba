@@ -64,6 +64,12 @@ jobs:
           ANA_SENHA: ${{ secrets.ANA_SENHA }}
         run: python3 fluvio/atualizar_ana.py --dados dados --carga-dias "${{ inputs.carga_dias || 0 }}" --carga-hist "${{ inputs.carga_hist || 0 }}"
 
+      # recordes, troca de régua e "fora do comum" (caixa de perguntas do painel e página inicial); se falhar, o resto publica
+      - name: Resumo do histórico para as perguntas
+        if: ${{ !inputs.descobrir }}
+        continue-on-error: true
+        run: python3 fluvio/resume_perguntas.py dados/fluvio
+
       - name: Publicar no ramo fluvio-dados (substitui o anterior)
         if: ${{ !inputs.descobrir }}
         run: |

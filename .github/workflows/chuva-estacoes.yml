@@ -66,6 +66,11 @@ jobs:
       - name: Aplicar a lista de exclusão em todo o histórico
         run: ~/.venv-seia/bin/python estacoes/aplica_exclusoes.py dados/estacoes estacoes/periodos_excluidos.csv
 
+      # índice da caixa de perguntas e "fora do comum"; se falhar, o resto publica
+      - name: Índice das perguntas
+        continue-on-error: true
+        run: ~/.venv-seia/bin/python estacoes/resume_perguntas.py dados/estacoes
+
       - name: Publicar no ramo estacoes-dados (substitui o anterior)
         run: |
           cd dados
@@ -80,7 +85,11 @@ jobs:
           # muda no jsDelivr), para não misturar arquivos novos com cópias antigas guardadas no cache
           SHA=$(git rev-parse HEAD)
           python3 -c "import json,sys;p='estacoes/info.json';d=json.load(open(p,encoding='utf-8'));d['commit']=sys.argv[1];json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))" "$SHA"
-          git commit -qam "Chuva nas estações: info.json aponta para os dados ${SHA:0:7}"
+          # cópias por faixa de 10 minutos do dia (ver comum/publica_dados.sh): o dado novo chega mesmo se o jsDelivr recusar a limpeza
+          mkdir -p estacoes/i
+          for s in $(seq 0 143); do cp estacoes/info.json "estacoes/i/$s.json"; done
+          git add -A
+          git commit -qm "Chuva nas estações: info.json aponta para os dados ${SHA:0:7}"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" estacoes-dados
 
       - name: Limpar cache do jsDelivr (só o info.json)
