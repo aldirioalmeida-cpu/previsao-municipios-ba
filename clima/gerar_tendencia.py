@@ -406,18 +406,35 @@ def om_get(params, tent=4):
     raise ult
 
 
-def seas5(H, pontos):
-    """Média do conjunto do SEAS5 (mensal) e do EC46 (semanal) nos pontos de 0,5° que tocam a Bahia."""
+def om_rodada(modelo):
+    """hora em que a rodada mais nova do modelo entrou no Open-Meteo (não conta como consulta); None se não der para saber"""
+    try:
+        r = requests.get("https://api.open-meteo.com/data/%s/static/meta.json" % modelo, headers=UA, timeout=30)
+        return int(r.json()["last_run_availability_time"])
+    except Exception as e:
+        log("rodada de", modelo, "não lida:", e)
+        return None
+
+
+# O SEAS5 sai uma vez por mês e era baixado todo dia: sozinho, perto de um terço das consultas gratuitas ao Open-Meteo.
+# Agora só quando há rodada nova; as semanas do EC46, no máximo a cada 3 dias.
+DIAS_EC46 = 3
+
+
+def seas5(H, pontos, velho=None):
+    """Média do conjunto do SEAS5 (mensal) e do EC46 (semanal) nos pontos de 0,5° que tocam a Bahia.
+    velho = o resultado anterior, quando a rodada mensal é a mesma: reaproveita os meses e baixa só as semanas."""
     out = {"status": "ok", "pontos": len(pontos)}
     mensal = {}; semanal = {}; un = {}
     lotes = [pontos[i:i + 60] for i in range(0, len(pontos), 60)]
     for nlote, lote in enumerate(lotes):
         base = dict(latitude=",".join("%.2f" % p[1] for p in lote), longitude=",".join("%.2f" % p[2] for p in lote))
-        r = om_get(dict(base, monthly="precipitation_mean,precipitation_anomaly,temperature_2m_mean,temperature_2m_anomaly",
-                        models="ecmwf_seas5_ensemble_mean"))
-        js = r.json(); js = js if isinstance(js, list) else [js]
-        for p, j in zip(lote, js):
-            mensal[p[0]] = j.get("monthly", {}); un.update(j.get("monthly_units", {}))
+        if not velho:
+            r = om_get(dict(base, monthly="precipitation_mean,precipitation_anomaly,temperature_2m_mean,temperature_2m_anomaly",
+                            models="ecmwf_seas5_ensemble_mean"))
+            js = r.json(); js = js if isinstance(js, list) else [js]
+            for p, j in zip(lote, js):
+                mensal[p[0]] = j.get("monthly", {}); un.update(j.get("monthly_units", {}))
         try:
             r = om_get(dict(base, weekly="precipitation_anomaly,precipitation_anomaly_gt0,temperature_2m_anomaly,temperature_2m_anomaly_gt0",
                             models="ecmwf_ec46_ensemble_mean"), tent=2)
@@ -456,6 +473,10 @@ def seas5(H, pontos):
                     pass
             dv[h["id"]] = dict(an=lista(A, 1 if v == "tmp2m" else 0), media=lista(Mn, 1 if v == "tmp2m" else 0))
         out[v] = dv
+    if velho:
+        out["inicio"] = velho.get("inicio"); out["unidades"] = dict(velho.get("unidades") or {}, **un)
+        for v in ("prate", "tmp2m"):
+            out[v] = {h: x for h, x in velho[v].items() if not re.fullmatch(r"s\d", h)}
     # semanas 1 a 4 do EC46
     tsem = next((d.get("time") for d in semanal.values() if d.get("time")), [])
     out["semanas"] = tsem[:4]
@@ -584,8 +605,20 @@ def main():
     for k in pesos["pontos_s"]:
         r, c = divmod(k, GS["nx"])
         pontos.append((k, GS["lat0"] - r * GS["d"], GS["lon0"] + c * GS["d"]))
+    velho5 = antigo.get("seas5") or {}
+    rod, hoje_ = om_rodada("ecmwf_seas5"), dt.date.today()
+    serve = velho5.get("status") == "ok" and not velho5.get("aviso") and antigo.get("horizontes") == H and rod is not None and velho5.get("rodada_em") == rod
     try:
-        saida["seas5"] = seas5(H, pontos)
+        sem_ok = serve and velho5.get("semanas") and velho5.get("ec46_em") and (hoje_ - dt.date.fromisoformat(velho5["ec46_em"])).days < DIAS_EC46
+        if sem_ok:
+            saida["seas5"] = velho5
+            log("SEAS5: mesma rodada; nada a baixar do Open-Meteo")
+        else:
+            x = seas5(H, pontos, velho5 if serve else None)
+            x["rodada_em"] = rod
+            if not x.get("aviso_semanal"):
+                x["ec46_em"] = hoje_.isoformat()
+            saida["seas5"] = x
         log("SEAS5 ok", saida["seas5"].get("inicio"))
     except Exception as e:
         log("SEAS5 falhou:", e)
