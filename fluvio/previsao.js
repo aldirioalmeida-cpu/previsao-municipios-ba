@@ -243,7 +243,7 @@
       if (ONDA[c]) {
         var to = ONDA[c]["3"] || ONDA[c]["1"];
         out.push("<p>Teste de " + ONDA.desde.split("-").reverse().join("/") + " até hoje, com dados que não entraram no ajuste: em " + (ONDA[c]["3"] ? "3 dias" : "1 dia") + ", erro médio de " + nb(to.erro, 1) + " cm, contra " + nb(to.repetir, 1) + " cm repetindo o nível atual; o nível medido ficou dentro da faixa clara em " + emDez(to.cob80) + " de cada 10 casos.</p>" +
-          "<p>1 a 3 dias: pelas mudanças já medidas rio acima, de São Romão (MG) até aqui. Veja até 8 dias na página <a href='/inema/tempo-e-clima/onda-do-sao-francisco'>Onda do São Francisco</a>.</p>");
+          "<p>1 a 3 dias: pelas mudanças já medidas rio acima, de São Romão (MG) até aqui.</p>");
       } else if (r) {
         var te = r.h["3"] ? r.h["3"].teste : r.h["1"].teste;
         out.push("<p>" + (nivel === "A" ? "Teste com os dados de " + te.periodo.slice(0, 4) + " a " + te.periodo.slice(13, 17) + " (anos que não entraram no ajuste): em 3 dias, erro médio de " + nb(te.mae, 1) + " cm, contra " + nb(te.mae_persist, 1) + " cm repetindo o nível atual; o nível medido ficou dentro da faixa clara em " + emDez(te.cob80) + " de cada 10 casos."
