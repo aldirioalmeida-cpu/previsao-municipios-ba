@@ -137,6 +137,7 @@
   } catch (e) { /* ignora */ }
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
+  json(window.INEMA_MS_POP || BASE + "secas/populacao.json").then(function (j) { POP = j.pop; if (D && S.i != null) { resumo(); ficha(); } }).catch(function () { /* sem o arquivo, o painel segue sem a população */ });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), baseSecas().then(function (b) { return json(b + "secas/secas.json"); }), geo("mun")])
     .then(function (r) { D = r[1]; L = window.L; prepara(); })
     .catch(function (e) { $("ms-map").innerHTML = "<div class='ms-erro' style='margin:1rem'>Não foi possível carregar os dados (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("ms-atual").textContent = ""; });
@@ -335,7 +336,23 @@
     h += tem(i) ? "<div style='margin-top:.6rem'><b style='font-size:.9rem'>" + um.s + " pela pior categoria</b></div><div class='ms-cont' style='margin-top:.3rem'>" + CAT.map(function (x) { return "<div style='background:" + x.c + ";color:" + x.t + "'><b>" + c[x.k] + "</b><span>" + x.s + "</span></div>"; }).join("") + "</div>" +
       (i > 0 && tem(i - 1) ? "<p class='ms-nota'>Em relação a " + nomeMes(D.meses[i - 1].m) + ": DSCI subiu 10 pontos ou mais em <b style='color:#b30000'>" + piorou + "</b> e caiu 10 ou mais em <b style='color:#2e8b57'>" + melhorou + "</b>.</p>" : "")
       : "<p class='ms-nota'>Sem dado por área neste mês.</p>";
+    h += blocoPop(i);
     $("ms-resumo").innerHTML = h;
+  }
+  // população em seca: moradores de cada município (Censo 2022) x parte da área do município em cada categoria
+  var POP = null;
+  function popSeca(i, dentroDe) {
+    if (!POP || !tem(i)) return null; var c = [0, 0, 0, 0, 0, 0], tot = 0;
+    D.municipios.forEach(function (m, k) { if (dentroDe && !dentroDe(m, k)) return; var h = POP[chaveN(m.n)], p = D.pct[i][k]; if (!h || !p) return; tot += h; var sm = p.reduce(function (a, b) { return a + b; }, 0) || 100; p.forEach(function (v, j) { c[j] += h * v / sm; }); });
+    return tot ? { c: c, tot: tot, mod: c[2] + c[3] + c[4] + c[5], gr: c[3] + c[4] + c[5] } : null;
+  }
+  function gente(v) { return v >= 9.995e5 ? (v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (v >= 1.95e6 ? " milhões" : " milhão") : v >= 1e4 ? Math.round(v / 1e3) + " mil" : v >= 100 ? (Math.round(v / 100) * 100).toLocaleString("pt-BR") : String(Math.round(v)); }
+  function parte(v, t) { var x = 100 * v / t; return (x > 0 && x < 1 ? "menos de 1" : Math.round(x)) + "%"; }
+  function blocoPop(i) {
+    var q = popSeca(i); if (!q) return ""; var a = i > 0 ? popSeca(i - 1) : null, d = a ? q.mod - a.mod : null;
+    return "<div style='margin-top:.8rem'><b style='font-size:.9rem'>População em seca</b></div><div class='ms-num'><div><b>" + gente(q.mod) + "</b><span>em seca moderada ou pior (" + parte(q.mod, q.tot) + " dos baianos)</span></div><div><b>" + gente(q.gr) + "</b><span>em seca grave ou pior (" + parte(q.gr, q.tot) + ")</span></div></div>" +
+      pilha(q.c.map(function (v) { return Math.round(1000 * v / q.tot) / 10; })) +
+      "<p class='ms-nota'>" + (d != null && Math.abs(d) >= 5e3 ? "Seca moderada ou pior: " + gente(Math.abs(d)) + " pessoas a " + (d > 0 ? "mais" : "menos") + " que em " + nomeMes(D.meses[i - 1].m) + ". " : "") + "Estimativa: moradores de cada município (Censo 2022) multiplicados pela parte da área em cada categoria, como se vivessem espalhados por igual.</p>";
   }
   function pilha(p) { return "<div class='ms-pilha'>" + p.map(function (v, j) { return v > 0 ? "<i style='width:" + v + "%;background:" + CAT[j].c + "' title='" + CAT[j].s + ": " + String(v).replace(".", ",") + "%'></i>" : ""; }).join("") + "</div>"; }
 
@@ -358,6 +375,10 @@
       "<table class='ms-acum'><tr><th></th><th>Nenhuma</th><th>S0–S4</th><th>S1–S4</th><th>S2–S4</th><th>S3–S4</th><th>S4</th></tr>" +
       "<tr><th>Acumulado</th><td>" + p[0] + "</td><td>" + acum(p, 1) + "</td><td>" + acum(p, 2) + "</td><td>" + acum(p, 3) + "</td><td>" + acum(p, 4) + "</td><td>" + p[5] + "</td></tr>" +
       "<tr><th>Por categoria</th><td>" + p[0] + "</td><td>" + p[1] + "</td><td>" + p[2] + "</td><td>" + p[3] + "</td><td>" + p[4] + "</td><td>" + p[5] + "</td></tr></table>" +
+      (function () {
+        var q = popSeca(i, S.tipo === "mun" ? function (m, j) { return j === k; } : function (m) { return m[S.tipo] === nome; });
+        return q ? "<p style='margin:.4rem 0;font-size:.88rem'><b>≈ " + gente(q.mod) + "</b> de " + gente(q.tot) + " moradores em área de seca moderada ou pior (" + parte(q.mod, q.tot) + "); <b>≈ " + gente(q.gr) + "</b> em seca grave ou pior." + (S.tipo === "rpga" ? " <span class='ms-nota'>Soma os municípios pela RPGA principal de cada um.</span>" : "") + "</p>" : "";
+      })() +
       "<div class='ms-nota' style='margin:0'>% da área. Maior DSCI do histórico: <b>" + mx + "</b>" + (quando != null && mx > 0 ? " (" + nomeMes(D.meses[quando].m, true) + ")" : "") + ".</div>" +
       "<div class='ms-rot' style='margin-top:.7rem'>DSCI desde " + nomeMes(D.meses[0].m, true) + "</div>" + grafSerie(s, "ms-fs", 360, 110) +
       "<button type='button' class='ms-bt' id='ms-csvm' style='margin-top:.5rem'>⤓ CSV histórico de " + esc(TIPOS[S.tipo].um) + "</button>";
