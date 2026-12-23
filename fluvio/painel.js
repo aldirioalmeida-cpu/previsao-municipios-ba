@@ -367,7 +367,8 @@
   RAIZ.innerHTML = "<p style='color:#52606d'>Carregando os dados dos rios…</p>";
   var css = document.createElement("style"); css.textContent = CSS; document.head.appendChild(css);
   var lk = document.createElement("link"); lk.rel = "stylesheet"; lk.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(lk);
-  var infoP = json(BASE_INFO + "info.json?t=" + Date.now()).then(function (j) {
+  // INEMA.info compara o info.json com a cópia da faixa de 10 minutos: o jsDelivr às vezes segura o info.json antigo por horas
+  var infoP = (window.INEMA && INEMA.info && !window.INEMA_RIOS_BASE ? INEMA.info("fluvio-dados", "fluvio/") : json(BASE_INFO + "info.json?t=" + Date.now())).then(function (j) {
     if (j.commit && /^[0-9a-f]{40}$/.test(j.commit) && BASE_INFO.indexOf("cdn.jsdelivr.net") >= 0) BASE = CDN + "@" + j.commit + "/fluvio/";
     return j;
   });
