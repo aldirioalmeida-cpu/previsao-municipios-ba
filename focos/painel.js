@@ -167,7 +167,7 @@
         "<div class='fc-rot'>Período</div><div class='fc-linha'><div class='fc-seg' id='fc-periodo'></div>" +
           "<span class='fc-datas' id='fc-datas'><input type='date' id='fc-de'> até <input type='date' id='fc-ate'></span></div>" +
         "<div class='fc-rot'>Bioma</div><div class='fc-linha' id='fc-biomas'></div>" +
-        "<div class='fc-rot'>Recorte</div><div class='fc-linha'><select id='fc-tipo'><option value='estado'>Bahia inteira</option><option value='reg'>Região climática</option><option value='ti'>Território de Identidade</option><option value='mun'>Município</option></select>" +
+        "<div class='fc-rot'>Recorte</div><div class='fc-linha'><select id='fc-tipo' aria-label='Recorte'><option value='estado'>Bahia inteira</option><option value='reg'>Região climática</option><option value='ti'>Território de Identidade</option><option value='mun'>Município</option></select>" +
           "<select id='fc-valor' hidden></select><input type='text' id='fc-busca' list='fc-lista-mun' placeholder='Digite o município…' hidden><datalist id='fc-lista-mun'></datalist></div>" +
         "<div class='fc-rot' id='fc-rot-sat' hidden>Satélite</div><div class='fc-linha' id='fc-sats' hidden></div>" +
       "</div>" +
@@ -226,7 +226,7 @@
       var anos = []; for (var y = anoDe(dA); y <= anoDe(dB); y++) anos.push(y);
       prom = pontosRef(anos).then(function (lst) { var out = []; lst.forEach(function (arr) { arr.forEach(function (p) { out.push([D0REF + p[2], p[3], p[4], p[5], -1, p.length > 6 ? p[6] : null]); }); }); return out; });
     } else {
-      if (!cachePontos.todos) cachePontos.todos = json("pontos_todos.json");
+      pontosTodos();
       prom = cachePontos.todos.then(function (arr) { return arr.map(function (p) { return [D0TODOS + p[2], p[3], p[5], p[6], p[4], p[7]]; }); });
     }
     prom.then(function (pts) {
@@ -669,8 +669,10 @@
     $("fc-cor-mapa").style.display = sel.modoMapa === "densidade" ? "none" : "";
     seg("fc-mapa-uc", [["todos", "Todos os focos"], ["uc", "Só em UCs"]], sel.mapaUC, function (v) { sel.mapaUC = v; atualiza(); });
   }
+  // a falha de rede não fica guardada: a próxima troca de período tenta de novo
+  function pontosTodos() { return cachePontos.todos || (cachePontos.todos = json("pontos_todos.json").catch(function (e) { delete cachePontos.todos; throw e; })); }
   function pontosRef(anos) {
-    return Promise.all(anos.map(function (y) { if (!cachePontos["r" + y]) cachePontos["r" + y] = json("pontos_ref_" + y + ".json"); return cachePontos["r" + y]; }));
+    return Promise.all(anos.map(function (y) { if (!cachePontos["r" + y]) cachePontos["r" + y] = json("pontos_ref_" + y + ".json").catch(function (e) { delete cachePontos["r" + y]; throw e; }); return cachePontos["r" + y]; }));
   }
   // Classes de intensidade pelo FRP (potência radiativa do fogo, MW): cores bem separadas em claridade e matiz
   var CLASSES_FRP = [
@@ -693,7 +695,7 @@
       prom = pontosRef(anos).then(function (lst) { var out = []; lst.forEach(function (arr) { arr.forEach(function (p) { var d = D0REF + p[2]; out.push({ la: p[0], lo: p[1], d: d, h: p[3], m: p[4], b: p[5], s: META.sat_ref, f: p.length > 6 ? p[6] : null, u: p.length > 7 ? p[7] : -1 }); }); }); return out; });
     } else {
       if (de < HOJE - META.dias_pontos_todos + 1) aviso.innerHTML = "<div class='fc-aviso'>O mapa de todos os satélites cobre só os últimos " + META.dias_pontos_todos + " dias; períodos anteriores aparecem nas estatísticas.</div>";
-      if (!cachePontos.todos) cachePontos.todos = json("pontos_todos.json");
+      pontosTodos();
       prom = cachePontos.todos.then(function (arr) { return arr.map(function (p) { return { la: p[0], lo: p[1], d: D0TODOS + p[2], h: p[3], s: META.satelites[p[4]], si: p[4], m: p[5], b: p[6], f: p[7], u: p.length > 8 ? p[8] : -1 }; }); });
     }
     $("fc-s-mapa").textContent = "Carregando focos…";
@@ -835,7 +837,7 @@
     var iv = intervalo(), de = iv[0], ate = iv[1], fm = filtroMun(), fb = algumBioma();
     var prom = sel.serie === "ref"
       ? (function () { var anos = []; for (var y = anoDe(de); y <= anoDe(ate); y++) anos.push(y); return pontosRef(anos).then(function (l) { var o = []; l.forEach(function (a) { a.forEach(function (p) { o.push([p[0], p[1], D0REF + p[2], p[3], META.sat_ref, p[4], p[5], p.length > 6 && p[6] != null ? p[6] : null, p.length > 7 ? p[7] : -1]); }); }); return o; }); })()
-      : (cachePontos.todos || (cachePontos.todos = json("pontos_todos.json"))).then(function (a) { return a.map(function (p) { return [p[0], p[1], D0TODOS + p[2], p[3], META.satelites[p[4]], p[5], p[6], p[7], p.length > 8 ? p[8] : -1]; }); });
+      : pontosTodos().then(function (a) { return a.map(function (p) { return [p[0], p[1], D0TODOS + p[2], p[3], META.satelites[p[4]], p[5], p[6], p[7], p.length > 8 ? p[8] : -1]; }); });
     prom.then(function (pts) {
       var linhas = [["Data (UTC)", "Hora (UTC)", "Latitude", "Longitude", "Satélite", "Município", "Região climática", "Território de Identidade", "Bioma", "FRP (MW)", "Unidade de conservação"]];
       var fs = sel.serie === "todos" && algumSat();
