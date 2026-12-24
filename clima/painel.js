@@ -167,8 +167,10 @@
   // ---------- acesso aos dados
   function fonte() { return S.f === "nmme" ? T.nmme : T.seas5; }
   function grade() { return S.f === "nmme" ? "n" : "s"; }
+  // "mês corrente" é o de hoje, não o da rodada: no começo de janeiro a rodada de dezembro ainda está no ar
+  function nomeiaMes(H) { var h = new Date(Date.now() - 108e5).toISOString().slice(0, 7); H.forEach(function (x) { if (x.tipo !== "mes" || !x.meses) return; x.nome = String(x.nome).replace(/ \(mês .*\)/, "") + (x.meses[0] === h ? " (mês corrente, já iniciado)" : x.meses[0] < h ? " (mês encerrado)" : ""); }); return H; }
   function horizontesFonte() {
-    var H = (T.horizontes || []).slice();
+    var H = nomeiaMes(T.horizontes || []).slice();
     if (S.f === "seas5" && T.seas5 && T.seas5.status === "ok") {
       H = H.filter(function (h) { return T.seas5.prate && T.seas5.prate[h.id]; });
       (T.seas5.semanas || []).forEach(function (d, i) { H.push({ id: "s" + (i + 1), tipo: "sem", nome: "Semana de " + br(d), curto: "Sem " + (i + 1) }); });
@@ -312,7 +314,7 @@
       "<div class='tc-lado'><div class='tc-cx' id='tc-det'></div><div class='tc-cx'><div class='tc-cxh'><h3 id='tc-trank'></h3>" +
       "<input class='tc-busca' id='tc-busca' type='search' placeholder='Buscar…' aria-label='Buscar na lista'></div><ol class='tc-rank' id='tc-rank'></ol></div></div></div>" +
       "<details class='tc-dt'><summary>Como ler este painel</summary><ul>" +
-      "<li><b>Tendência por tercis.</b> Os anos de referência (1991–2020) são divididos em três partes iguais: abaixo do normal, perto do normal e acima do normal. Sem nenhuma informação, cada uma tem 33% de chance. O mapa mostra a categoria mais provável e com que chance; abaixo de 40% não há tendência definida.</li>" +
+      "<li><b>Mais, menos ou perto do normal?</b> Os anos de referência (1991–2020) são divididos em três partes iguais: abaixo do normal, perto do normal e acima do normal. Sem nenhuma informação, cada uma tem 33% de chance. O mapa mostra a categoria mais provável e com que chance; abaixo de 40% não há tendência definida.</li>" +
       "<li><b>Confiabilidade.</b> Para o mesmo mês de início, as previsões retrospectivas do NMME desde 1991 foram comparadas com a chuva e a temperatura observadas. Onde o modelo não superou, com significância estatística, o simples uso da média histórica, o mapa fica hachurado: <i>sem sinal confiável — a chance é praticamente a mesma (cerca de 1 em 3) para abaixo, perto e acima do normal</i>. A verificação usa as probabilidades sem o ajuste do CPC (estimativa conservadora) e é feita para cada município, território, RPGA ou região com a previsão e a observação agregadas.</li>" +
       "<li><b>Teste contra o acaso.</b> Mesmo um modelo sem acerto nenhum pode parecer “confiável” em algumas áreas, só por sorte. Por isso o robô embaralha os anos observados 2.000 vezes, repete a verificação e conta quantas áreas da Bahia pareceriam confiáveis ao acaso. Se o período não passar do que acontece em 95% dos sorteios, o mapa inteiro fica hachurado, com o aviso “sem sinal confiável”, mesmo que alguma área isolada pareça ter acerto.</li>" +
       "<li><b>Estação seca.</b> Onde a chuva normal do período é muito baixa (menos de 10 mm por mês, ou muitos anos sem chuva), tercis não fazem sentido e o painel não mostra tendência de chuva.</li>" +
@@ -479,7 +481,7 @@
   function resumo() {
     var el = RAIZ.querySelector("#tc-resumo");
     if (S.f !== "nmme" || !T.nmme) { el.innerHTML = ""; return; }
-    var H = (T.horizontes || []).filter(function (x) { return x.tipo === "mes" || x.id === "t1"; }), fr = P.n.frac;
+    var H = nomeiaMes(T.horizontes || []).filter(function (x) { return x.tipo === "mes" || x.id === "t1"; }), fr = P.n.frac;
     el.innerHTML = H.slice(0, 4).map(function (h) {
       var cnt = { b: 0, n: 0, a: 0, s: 0 }, tot = 0, sk = 0, skw = 0;
       var pb = campo("nmme", S.v, h.id, "pb"), pn = campo("nmme", S.v, h.id, "pn"), pa = campo("nmme", S.v, h.id, "pa");
