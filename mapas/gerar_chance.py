@@ -1,7 +1,7 @@
 """
 Chance de chuva (%) para a Bahia, dia a dia, até 10 dias — previsão por conjunto do ECMWF (51 previsões da mesma rodada).
 
-Fonte: ECMWF Open Data (CC-BY-4.0), produto "enfo-ep": probabilidade pronta de a chuva de 24 h passar de 1, 10 e 50 mm (tpg1, tpg10,
+Fonte: ECMWF Open Data (CC-BY-4.0), produto "enfo-ep": probabilidade pronta de a chuva de 24 h ser de pelo menos 1, 10 e 50 mm (tpg1, tpg10,
 tpg50), grade de 0,25°. Janelas de 24 h das 00 às 24 UTC, isto é, das 21h do dia anterior às 21h do dia na hora da Bahia.
 Saída (ramo dados-chance): chance/chance.json e chance/chance_<mm>_<n>.png (n = 1 a 10). O chance.json traz também a chance média por
 município (média da área), usada em outros painéis.
@@ -111,7 +111,7 @@ def main():
     for (mm, n, d, _x), raw in zip(ped, raws):
         v = le(raw)
         mun[mm].append([None if x is None else int(round(x)) for x in P.medias(v)])
-        M.desenha("chance", {"c": v}, f"ECMWF (conjunto) · chance de chover mais de {mm} mm · {gc.DIAS_SEMANA[d.weekday()]} {d:%d/%m} · rodada {c:%d/%m %H} UTC", "",
+        M.desenha("chance", {"c": v}, f"ECMWF (conjunto) · chance de chover pelo menos {mm} mm · {gc.DIAS_SEMANA[d.weekday()]} {d:%d/%m} · rodada {c:%d/%m %H} UTC", "",
                   os.path.join(a.saida, f"chance_{mm}_{n}.png"))
     doc = {"gerado_em": dt.datetime.now(FUSO).isoformat(timespec="minutes"), "rodada": rot, "limiares": LIMIARES, "dias": [j[0].isoformat() for j in J],
            "legenda": gc.legenda(gc.VAR["chance"]), "fonte": "ECMWF Open Data (CC-BY-4.0), previsão por conjunto, 0,25°; 24 h das 21h do dia anterior às 21h do dia",

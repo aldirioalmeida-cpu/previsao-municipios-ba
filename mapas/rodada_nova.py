@@ -6,7 +6,8 @@ de que os mapas precisam (5 dias locais completos). Só biblioteca padrão; term
 
 Saída (para o $GITHUB_OUTPUT do workflow):
   rodar=true|false
-  rodada=AAAA-MM-DDTHHZ   (rodada comum mais nova disponível, se houver)
+Também roda quando a rodada publicada ficou sem os acumulados de 10 e 15 dias (os arquivos finais do GFS e do ECMWF saem
+cerca de 1 h depois dos 5 dias) e eles já estão disponíveis. O gerar_mapas.py importa daqui passo_longo e longo_disponivel.
 Uso: python rodada_nova.py [--publicada AAAA-MM-DDTHHZ]   (sem --publicada, lê o info.json do ramo "mapas")
 """
 import argparse, datetime as dt, json, sys, urllib.request
@@ -49,6 +50,39 @@ def disponivel(modelo, c):
             existe(f"{base}/CLAT/r/{r}/s/PT000H00M.grib2"))
 
 
+def passo_longo(modelo, c, n):
+    """Passo (h) que fecha n dias locais completos. Depois de 144 h o ECMWF só tem saídas de 6 em 6 h, até 360 h."""
+    p = ((3 - c.hour) % 24 or 24) + 24 * n
+    if modelo == "ecmwf":
+        p = min(p if (p <= 144 or p % 6 == 0) else p + 3, 360)
+    return p
+
+
+def longo_disponivel(modelo, c, n=15):
+    """O arquivo que fecha o acumulado de n dias já existe? (o ICON só vai a 7 dias)"""
+    if modelo not in ("ecmwf", "gfs"):
+        return False
+    p = passo_longo(modelo, c, n); d, h, dh = c.strftime("%Y%m%d"), c.strftime("%H"), c.strftime("%Y%m%d%H")
+    if modelo == "ecmwf":
+        return any(existe(f"{b}/{d}/{h}z/ifs/0p25/oper/{dh}0000-{p}h-oper-fc.index")
+                   for b in ("https://storage.googleapis.com/ecmwf-open-data", "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com", "https://data.ecmwf.int/forecasts"))
+    return existe(f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{p:03d}.idx")
+
+
+def sem_longo():
+    """Modelos cuja rodada publicada no dia a dia está sem o acumulado de 15 dias porque o arquivo ainda não existia.
+    Se ele já existia e mesmo assim falhou (longo_havia), não insiste: senão o robô rodaria de hora em hora."""
+    try:
+        url = f"https://raw.githubusercontent.com/{REPO}/mapas/info.json"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            M = json.load(r).get("modelos") or {}
+    except Exception as e:
+        log("info.json publicado não lido:", e)
+        return {}
+    return {m: x["rodada"] for m, x in M.items() if m in ("ecmwf", "gfs") and x.get("rodada")
+            and "15" not in (x.get("acumulados") or {}) and not x.get("longo_havia")}
+
+
 def publicadas():
     """Rodada publicada de cada modelo (info.json do dia a dia e curto.json do curto prazo: vale a mais velha)."""
     pub = {}
@@ -85,6 +119,12 @@ def main():
             if disponivel(m, c):
                 novos.append(f"{m} {c:%d/%m %HZ}")
                 break
+    if not novos and not a.publicada:
+        for m, r in sem_longo().items():
+            c = dt.datetime.strptime(r, "%Y-%m-%dT%HZ")
+            # rodada com mais de 14 h: a próxima já está chegando (e, se algo falhar sempre, não repete sem fim)
+            if (agora - c).total_seconds() <= 14 * 3600 and longo_disponivel(m, c):
+                novos.append(f"{m} {r} (faltavam os acumulados de 10 e 15 dias)")
     log("publicadas:", pub or "nenhuma", "| novas:", novos or "nenhuma")
     print("rodar=" + ("true" if novos else "false"))
 
