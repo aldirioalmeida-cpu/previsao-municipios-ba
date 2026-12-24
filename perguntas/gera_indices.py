@@ -42,7 +42,8 @@ def grava(nome, d):
 
 def satelite():
     c = baixar(base("dados-chuva") + "chuva/mensal.json")
-    r = lambda v: [None if x is None else round(x) for x in v]
+    # abaixo de 30 mm vai com uma casa: no mês seco, arredondar para o mm inteiro muda o SPI
+    r = lambda v: [None if x is None else round(x) if x >= 30 or round(x, 1) == round(x) else round(x, 1) for x in v]
     p = (c.get("parciais") or [None])[-1]
     grava("satelite.json", {"ini": c["inicio"], "fim": c["fim"], "mun": c["mun"], "v": [r(v) for v in c["v"]],
                             "parcial": p and {"mes": p["mes"], "ate": p["ate"], "v": r(p["v"])}})
@@ -54,6 +55,8 @@ def focos():
     mun = [m[0] if isinstance(m, list) else m for m in meta["municipios"]]
     d0 = dt.date.fromisoformat(ref["d0"])
     fim = d0 + dt.timedelta(days=max(x[0] for x in ref["linhas"]))
+    if meta.get("hoje_utc"):   # dias sem foco nenhum também contam: a série vai até ontem (ou até o último foco, se for de hoje)
+        fim = max(fim, dt.date.fromisoformat(meta["hoje_utc"]) - dt.timedelta(days=1))
     n = (fim.year - d0.year) * 12 + fim.month - d0.month + 1
     v = [[0] * n for _ in mun]
     rec = collections.Counter()
@@ -86,7 +89,9 @@ def ceurh():
                 r["fi"][c["fi"][i]] += 1
         return {k: ({"n": r["n"]} if r["n"] < MINIMO else dict(r, fi=[[a, b] for a, b in r["fi"].most_common(8)])) for k, r in out.items()}
 
-    grava("ceurh.json", {"data": j.get("data_ref"), "fi": dic["fi"], "mun": conta("m", dic["m"]), "rpga": conta("rp", dic["rp"])})
+    # total do estado contado registro a registro: a soma dos municípios perde o detalhe dos que têm menos de 5
+    c["ba"] = [0] * j["n"]
+    grava("ceurh.json", {"data": j.get("data_ref"), "fi": dic["fi"], "mun": conta("m", dic["m"]), "rpga": conta("rp", dic["rp"]), "ba": conta("ba", ["ba"])["ba"]})
 
 
 if __name__ == "__main__":
