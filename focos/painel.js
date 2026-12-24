@@ -64,6 +64,7 @@
 
   raiz.innerHTML =
     "<div class='fc-topo'><h2>Painel de focos de calor <span>· Bahia</span></h2><div class='fc-atual' id='fc-atual'>Carregando dados do INPE…</div></div>" +
+    "<nav aria-label='Painéis de fogo' style='display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.95rem;margin:0 0 .8rem;padding:.55rem .8rem;background:#f5f7fa;border-radius:10px'><b>Fogo:</b><span><b>Focos e risco</b> (pontos quentes e previsão)</span><span><a href='/inema/tempo-e-clima/area-queimada'>Área queimada</a> (hectares, depois do fogo)</span></nav>" +
     "<div id='fc-corpo' style='margin-top:.6rem'><div class='fc-carregando'>Carregando o histórico de focos (2003 até hoje)…</div></div>";
   boletins();
 
