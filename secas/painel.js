@@ -187,6 +187,7 @@
       var d = L.DomUtil.create("div", "leaflet-bar ms-ctl"); d.innerHTML = "<a href='#' role='button' title='Recentralizar o mapa' aria-label='Recentralizar o mapa'>⌖</a>";
       L.DomEvent.disableClickPropagation(d); d.firstChild.onclick = function (ev) { ev.preventDefault(); mapa.fitBounds(BA); }; return d; } });
     mapa.addControl(new Rec());
+    mapa.on("click", function (ev) { if (S.sel != null && !(ev.originalEvent && ev.originalEvent.__lugar)) { S.sel = null; desenha(); } });   // toque fora da Bahia desmarca
     mapa.createPane("orig"); mapa.getPane("orig").style.zIndex = 390; mapa.getPane("orig").style.pointerEvents = "none";
     rend = L.canvas({ padding: .3 });
     ORIG = L.layerGroup().addTo(mapa);
@@ -199,7 +200,7 @@
       G.f.forEach(function (f) {
         var k = ix[chaveN(f.n)]; if (k == null) { if (window.console) console.warn("Monitor de Secas: sem dado para", f.n); return; }
         var p = L.polygon(f.g.map(ll), { renderer: rend, weight: .5, color: "#8a96a3", fillOpacity: .9 });
-        p.on("click", function () { escolhe(k, false); });
+        p.on("click", function (ev) { if (ev && ev.originalEvent) ev.originalEvent.__lugar = 1; escolhe(k, false); });
         p.on("mouseover", function () { p.setStyle({ weight: 2, color: "#1d2733" }); p.bindTooltip(dica(k), { sticky: true, opacity: .95 }).openTooltip(); });
         p.on("mouseout", function () { estilo(k); });
         lst[k] = p;
