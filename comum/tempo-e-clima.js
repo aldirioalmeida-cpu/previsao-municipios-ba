@@ -23,7 +23,8 @@
       ["ondas-e-mares", "Ondas e marés", "Ondas, vento no mar e marés no litoral."]] },
     { id: "avisos", nome: "Avisos e riscos", cor: "#b42318", ic: "M12 3 2 20h20L12 3zm0 6v5m0 3v.01", perg: "Há algum perigo para a minha cidade?", itens: [
       ["alertas", "Alertas automáticos e extremos", "Chuva forte, vento e calor previstos por município."],
-      ["focos-de-calor", "Focos de calor e risco de incêndio", "Focos por satélite e risco de fogo por município."]] },
+      ["focos-de-calor", "Focos de calor e risco de incêndio", "Focos por satélite e risco de fogo por município."],
+      ["area-queimada", "Área queimada", "Quantos hectares queimaram em cada município, território e unidade de conservação, mês a mês e desde 1985."]] },
     { id: "agora", nome: "Agora", cor: "#0f766e", ic: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", perg: "O que está acontecendo neste momento?", itens: [
       ["satelite-e-radar", "Satélite e radar", "Imagens em tempo quase real."],
       ["chuva-nas-estacoes", "Chuva nas estações", "Chuva medida nas estações automáticas."],
@@ -225,13 +226,13 @@
   }
 
   // ---------- campo "Pergunte" (perguntas/campo.js): só baixa os arquivos quando alguém abre ----------
-  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "chuva-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
+  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "area-queimada": "queimadas", "chuva-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
     "qualidade-do-ar": "ar", rios: "rios", "previsao-dos-rios": "rios", "onda-do-sao-francisco": "onda", reservatorios: "reserv", "chuva-por-satelite": "satelite", "monitor-de-secas": "seca", "umidade-do-solo": "solo", vegetacao: "vegetacao", agrometeorologia: "campo", "normais-climatologicas": "normais", "tendencia-climatica": "tendencia", "oceanos-el-nino": "enos" };
   function botaoPergunte(nav, slug) {
     if (!window.INEMA || !INEMA.pergunte) return;
     var b = document.createElement("button"), p = document.createElement("div"), cx = null, pronto = null; b.type = "button"; b.className = "tc-perg-b"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "tc-perg-p");
     b.innerHTML = "<svg viewBox='0 0 24 24' width='17' height='17' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m15.5 15.5 5 5'/></svg>Pergunte"; nav.insertBefore(b, nav.firstChild);
-    p.id = "tc-perg-p"; p.className = "tc-perg-p"; p.hidden = true; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Pergunte sobre tempo, chuva, rios e seca");
+    p.id = "tc-perg-p"; p.className = "tc-perg-p"; p.hidden = true; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Pergunte sobre tempo, chuva, rios, seca e fogo");
     p.innerHTML = "<div class='tc-perg-cab'><b>Pergunte</b><button type='button' class='tc-perg-x'>Fechar</button></div><div class='tc-perg-c'></div>"; nav.parentNode.insertBefore(p, nav.nextSibling);
     function celular() { return window.matchMedia("(max-width:700px)").matches; }
     function fecha() { p.hidden = true; b.setAttribute("aria-expanded", "false"); document.documentElement.classList.remove("tc-perg-on"); b.focus(); }
@@ -253,7 +254,7 @@
   // na página inicial o campo já aparece aberto; os arquivos só vêm com a primeira pergunta (ou com ?q= no endereço)
   function campoInicio(el) {
     if (!el || !window.INEMA || !INEMA.pergunte) return; var EX = ["Vai chover amanhã em Jequié?", "Quanto choveu ontem em Barreiras?", "Irecê está em seca?", "Como está o açude de Mirorós?", "Quais rios estão abaixo da cota de estiagem?"], indo = false;
-    el.innerHTML = "<div class='tc-pq' style='display:block'><form role='search'><label for='tc-pq-i'>Pergunte sobre tempo, chuva, rios e seca</label><input id='tc-pq-i' type='text' autocomplete='off' enterkeyhint='search' placeholder='Ex.: quanto choveu em Barreiras ontem?'><button type='submit'>Perguntar</button></form><div aria-label='Exemplos'>" + EX.map(function (q) { return "<button type='button'>" + esc(q) + "</button>"; }).join("") + "</div><p role='status'></p></div>";
+    el.innerHTML = "<div class='tc-pq' style='display:block'><form role='search'><label for='tc-pq-i'>Pergunte sobre tempo, chuva, rios, seca e fogo</label><input id='tc-pq-i' type='text' autocomplete='off' enterkeyhint='search' placeholder='Ex.: quanto choveu em Barreiras ontem?'><button type='submit'>Perguntar</button></form><div aria-label='Exemplos'>" + EX.map(function (q) { return "<button type='button'>" + esc(q) + "</button>"; }).join("") + "</div><p role='status'></p></div>";
     var url = function (t) { try { history.replaceState(null, "", location.pathname + (t ? "?q=" + encodeURIComponent(t) : "") + location.hash); } catch (e) { /* sem histórico */ } }, inp = el.querySelector("input"), av = el.querySelector("p");
     function vai(t) { t = String(t || "").trim(); if (!t || indo) return; indo = true; inp.value = t; av.textContent = "Procurando nos dados…"; var cx = document.createElement("div"); INEMA.pergunte(cx, { url: url }).then(function (c) { el.innerHTML = ""; el.appendChild(cx); return c.pergunta(t, true); }).catch(function () { indo = false; av.textContent = "Não consegui carregar agora. Tente de novo."; }); }
     el.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); vai(inp.value); }); el.querySelector("[aria-label=Exemplos]").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) vai(b.textContent); });

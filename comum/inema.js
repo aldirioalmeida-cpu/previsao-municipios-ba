@@ -31,7 +31,7 @@
   // raízes dos painéis de Tempo e Clima (o guia vale só dentro delas: o resto do portal não é tocado)
   var RAIZES = ["inema-tc", "inema-prev", "inema-alertas", "inema-boletins", "inema-est", "inema-rios", "inema-fc", "inema-mar",
     "inema-agro", "inema-chuva", "inema-enos", "inema-risco", "inema-sat", "inema-veg", "inema-secas", "inema-clima", "inema-rpga",
-    "inema-mod", "inema-iuv", "inema-uv", "inema-normais", "inema-reserv", "inema-ceurh", "inema-mun", "inema-solo", "inema-onda"];
+    "inema-mod", "inema-iuv", "inema-uv", "inema-normais", "inema-reserv", "inema-ceurh", "inema-mun", "inema-solo", "inema-onda", "inema-queimadas"];
   var SEL = RAIZES.map(function (r) { return "#" + r; });
   function em(sufixo) { return SEL.map(function (s) { return "html body " + s + " " + sufixo; }).join(","); }
 
