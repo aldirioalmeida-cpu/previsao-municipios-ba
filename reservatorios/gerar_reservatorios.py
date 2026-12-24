@@ -733,7 +733,7 @@ def main():
     fo = fontes.get("ons") or {}
     if not a.sem_rede:
         anos = [hoje.year]
-        if hoje.month == 1 and hoje.day <= 10:
+        if hoje.month <= 3:   # o ONS revisa dezembro, e o arquivo do ano novo demora a aparecer
             anos.insert(0, hoje.year - 1)
         if any(len(S[c].dados) < 1000 for c in ONS_COD):
             anos = list(range(1995, hoje.year + 1))     # carga completa (uma vez)
@@ -749,6 +749,8 @@ def main():
                             S[c].poe(d, v)
                 ok += 1
             except Exception as e:  # noqa: BLE001
+                if y == hoje.year and hoje.month <= 2 and "404" in str(e):
+                    log(f"ONS: o arquivo de {y} ainda não existe"); ok += 1; continue
                 fo["erro"] = f"{agora.isoformat(timespec='minutes')}: {y}: {type(e).__name__}: {str(e)[:160]}"
                 log("ONS falhou:", fo["erro"])
         if ok:
