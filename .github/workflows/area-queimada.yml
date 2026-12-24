@@ -1,0 +1,83 @@
+name: Área queimada
+
+# O MapBiomas publica o mês anterior do Monitor do Fogo ao longo do mês seguinte, sem dia fixo. Todo dia às 15h20 (horário
+# da Bahia, 18h20 UTC) o robô pergunta à API qual é o último mês publicado. Se já é o que está no painel, termina em segundos.
+# Quando sai um mês novo: séries dos 417 municípios, uso do solo atingido e o mapa das cicatrizes do ano.
+# O histórico de 1985 a 2025 (Coleção 5.1) fica no próprio ramo dados-queimadas e só é refeito a pedido.
+on:
+  schedule:
+    - cron: "20 18 * * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Refazer a série mensal mesmo sem mês novo (o MapBiomas pode ter revisado)"
+        type: boolean
+        default: false
+      historico:
+        description: "Refazer também o histórico 1985-2025 (estatísticas e mapas)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: area-queimada
+  cancel-in-progress: false
+
+jobs:
+  queimadas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      # estatísticas da Coleção 5.1 por classe de cobertura (dezembro de 2026)
+      COL5: https://brasil.mapbiomas.org/wp-content/uploads/sites/3/2026/12/MAPBIOMAS-BRAZIL-FIRE-ANNUAL_BURNED_AREA_BY_COVERAGE-COLLECTION_11-MULTIPLE_TERRITORIES.zip
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trazer os dados atuais do ramo
+        run: |
+          bash comum/restaura_dados.sh dados-queimadas
+          bash comum/confere_ramo.sh dados-queimadas queimadas/historico.json
+      - name: Há mês novo?
+        id: ver
+        run: |
+          rodar=$(python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "queimadas")
+          import gerar_queimadas as g
+          novo = g.meses_publicados()[-1]
+          d = g.le("queimadas/mensal.json") or {}; m = g.le("queimadas/mapas/mapas.json") or {}
+          tem = d.get("dado_ate") == novo and novo in (m.get("mensal") or {})
+          print("MapBiomas:", novo, "| painel:", d.get("dado_ate"), file=sys.stderr)
+          print("false" if tem else "true")
+          PY
+          )
+          if [ "${{ inputs.forcar }}" = "true" ] || [ "${{ inputs.historico }}" = "true" ] || [ ! -f queimadas/historico.json ]; then rodar=true; fi
+          echo "rodar=$rodar" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.rodar == 'true'
+        with:
+          python-version: "3.12"
+      - name: Instalar bibliotecas
+        if: steps.ver.outputs.rodar == 'true'
+        run: pip install --quiet numpy pillow openpyxl
+      - name: Histórico 1985-2025 (Coleção 5.1)
+        if: steps.ver.outputs.rodar == 'true'
+        run: |
+          if [ "${{ inputs.historico }}" = "true" ] || [ ! -f queimadas/historico.json ]; then
+            curl -fsSL -A "Mozilla/5.0" --retry 4 -o /tmp/col5.zip "$COL5"
+            python queimadas/gerar_queimadas.py --saida queimadas --historico /tmp/col5.zip
+            if [ "${{ inputs.historico }}" = "true" ]; then rm -f queimadas/mapas/a*.png queimadas/mapas/freq.png; fi
+          fi
+          python queimadas/gerar_queimadas.py --saida queimadas --mapas-anuais
+      - name: Séries e mapa do mês
+        if: steps.ver.outputs.rodar == 'true'
+        run: |
+          python queimadas/gerar_queimadas.py --saida queimadas --mensal || [ $? -eq 3 ]
+          python queimadas/gerar_queimadas.py --saida queimadas --mapas-mensais novos
+      - name: Publicar no ramo dados-queimadas
+        if: steps.ver.outputs.rodar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DADO_ATE_DE: queimadas/mensal.json
+        run: bash comum/publica_dados.sh dados-queimadas queimadas/mensal.json queimadas/historico.json queimadas/historico_uso.json queimadas/zonas.json queimadas/mapas
