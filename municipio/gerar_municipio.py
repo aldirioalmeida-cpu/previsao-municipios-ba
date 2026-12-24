@@ -193,14 +193,15 @@ def chuva_mes():
 @G.parte("seca")
 def seca():
     s = dados("dados-secas", "secas/secas.json")
-    TOP["seca"] = {"mes": s["meses"][-1]["m"], "pub": s["meses"][-1].get("pub")}
-    ant = -2 if len(s["meses"]) > 1 else -1
+    ok = [k for k, x in enumerate(s["pior"]) if x]   # mês sem dado por município (arquivo da ANA ilegível) não conta
+    u = ok[-1]; ant = ok[-2] if len(ok) > 1 else u
+    TOP["seca"] = {"mes": s["meses"][u]["m"], "pub": s["meses"][u].get("pub")}
     for i, m in enumerate(s["municipios"]):
         r = reg(m["n"])
         if r:
             r["reg"], r["ter"], r["rpga"] = m.get("reg"), m.get("ter"), m.get("rpga")
             # "pior" vai de -1 (sem seca) a 4 (S4); aqui 0 = sem seca ... 5 = S4, na ordem dos percentuais
-            r["se"] = [s["pior"][-1][i] + 1, [round(x) for x in s["pct"][-1][i]], s["pior"][ant][i] + 1]
+            r["se"] = [s["pior"][u][i] + 1, [round(x) for x in s["pct"][u][i]], s["pior"][ant][i] + 1]
 
 
 @G.parte("vegetacao")

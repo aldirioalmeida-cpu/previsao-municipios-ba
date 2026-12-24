@@ -121,7 +121,7 @@
     if (!m.cm) return semDado("Chuva", link("chuva-por-satelite?" + q, "Ver a chuva por satélite"));
     var f = D.t.chuva.fim, mes = mesDe(f), p = m.nm ? Math.round(100 * m.cm[0] / m.nm) : null;
     return card("Chuva", "<div class='v'>" + nb(m.cm[0]) + " mm em " + mes + "</div><p>De 1º a " + dm(f) + ", por satélite e pluviômetros." +
-      (m.nm ? " A média do mês inteiro é de " + nb(m.nm) + " mm" + (m.nm >= 10 ? ": choveu " + p + "% dela até agora." : ".") : "") + "</p>" +
+      (m.nm ? " A média do mês inteiro é de " + nb(m.nm) + " mm" + (m.nm >= 10 ? ": choveu cerca de " + p + "% dela até agora. É uma comparação aproximada, porque as fontes são diferentes." : ".") : "") + "</p>" +
       "<p>" + (m.cm[2] >= 1 ? "<b>" + m.cm[2] + (m.cm[3] ? " dias ou mais" : m.cm[2] > 1 ? " dias" : " dia") + " sem chuva</b> de 1 mm ou mais." : "<b>Choveu</b> no último dia com dado.") +
       (m.e24 != null && D.t.est ? " Nas estações, a maior chuva de 24 h até " + dm(D.t.est.fim) + " às 9h foi de <b>" + nb(m.e24, m.e24 > 0 && m.e24 < 10 ? 1 : 0) + " mm</b>." : "") + "</p>",
       link("chuva-por-satelite?" + q, "Ver a chuva por satélite"));
@@ -146,10 +146,10 @@
   function cSeca(m, q) {
     if (!m.se) return semDado("Seca", link("monitor-de-secas?" + q, "Ver o Monitor de Secas"));
     var c = m.se[0], ant = m.se[2], p = m.se[1];
-    return card("Seca · " + mesDe(D.t.seca.mes), "<div class='v'>" + CS[c] + "</div>" +
+    return card("Seca · " + mesDe(D.t.seca.mes), "<div class='v'>" + (function () { var s = 0, k; for (k = 5; k > 0; k--) { s += p[k]; if (s >= 50) return CS[k] + (k < 5 && s > p[k] ? " ou pior" : ""); } return c ? "Seca em parte da área" : CS[0]; })() + "</div>" + (c ? "<p>Pior ponto: <b>" + CS[c].toLowerCase() + "</b>, em " + (p[c] || "menos de 1") + "% da área.</p>" : "") +
       "<div class='mm-bar' role='img' aria-label='" + CS.map(function (n, i) { return n + " " + p[i] + "%"; }).join(", ") + "'>" + p.map(function (x, i) { return x ? "<i style='width:" + x + "%;background:" + CC[i] + "' title='" + CS[i] + ": " + x + "%'></i>" : ""; }).join("") + "</div>" +
       "<p>" + p.map(function (x, i) { return x ? CS[i] + " em " + x + "%" : ""; }).filter(Boolean).join("; ") + " da área.</p>" +
-      "<p class='p'>" + (c === ant ? "Mesma classe do mês anterior." : c > ant ? "Piorou em relação ao mês anterior." : "Melhorou em relação ao mês anterior.") + "</p>", link("monitor-de-secas?" + q, "Ver o Monitor de Secas"));
+      "<p class='p'>" + (c === ant ? "O pior ponto está na mesma classe do mês anterior." : c > ant ? "O pior ponto piorou em relação ao mês anterior." : "O pior ponto melhorou em relação ao mês anterior.") + "</p>", link("monitor-de-secas?" + q, "Ver o Monitor de Secas"));
   }
   function cVeg(m, q) {
     if (!m.vg) return semDado("Vegetação", link("vegetacao?" + q, "Ver a vegetação"));
@@ -173,7 +173,7 @@
     if (c.pl != null) h += "<div class='v'>Plantio de sequeiro: " + PL[c.pl].toLowerCase() + "</div><p class='p'>" + (c.pl === 3 ? "A chuva média de " + MES[+hoje().slice(5, 7) - 1] + " é de menos de 50 mm." : "Pela chuva prevista, a água no solo e a evaporação dos próximos 7 dias.") + "</p>";
     if (i >= 0) {
       h += "<p>Pulverização hoje: <b>" + (c.h[i] ? c.h[i] + " h boa" + (c.h[i] > 1 ? "s" : "") : "nenhuma hora boa") + "</b>" + (c.jan[i] ? ", das " + c.jan[i].replace("–", " às ") : "") + ".</p>";
-      if (c.it && c.it[i] != null) h += "<p>Calor no rebanho hoje: <b>" + (c.it[i] < 75 ? "conforto" : c.it[i] < 79 ? "alerta" : c.it[i] < 84 ? "perigo" : "emergência") + "</b> (ITU " + c.it[i] + ", " + c.ih[i] + " h em perigo).</p>";
+      if (c.it && c.it[i] != null) h += "<p>Calor no rebanho hoje: <b>" + (c.it[i] < 75 ? "sem alerta" : c.it[i] < 79 ? "alerta" : c.it[i] < 84 ? "perigo" : "emergência") + "</b> (ITU " + c.it[i] + ", " + c.ih[i] + " h em perigo).</p>";
     }
     if (m.za && m.za.length) {
       var L = m.za.slice().sort(function (a, b) { var x = PRINC.indexOf(a[0]), y = PRINC.indexOf(b[0]); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }), f = function (z) { return esc(z[0].replace(/\s+/g, " ")) + " <small>(" + z[1] + "%)</small>"; };
