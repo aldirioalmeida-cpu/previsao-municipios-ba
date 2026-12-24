@@ -183,8 +183,8 @@
       "<button type='button' class='ar-btn' id='ar-csv-top'>Exportar dados ↓</button></div>" +
       "<div class='ar-alertas' id='ar-alertas'></div><p class='ar-sr' id='ar-anun' aria-live='polite'></p>" +
       "<div class='ar-ctl'><div class='ar-pols' role='group' aria-label='Poluente exibido no mapa e na lista'>" +
-      "<button type='button' data-p='pior' aria-pressed='true' title='Para cada estação, o poluente com o maior índice'>Pior índice</button>" +
-      pols.map(function (p) { return "<button type='button' data-p='" + p + "' aria-pressed='false' title='" + esc(LONGO[p]) + "'>" + NOME[p] + "</button>"; }).join("") + "</div>" +
+      "<button type='button' data-p='pior' aria-pressed='" + (S.pol === "pior") + "' title='Para cada estação, o poluente com o maior índice'>Pior índice</button>" +
+      pols.map(function (p) { return "<button type='button' data-p='" + p + "' aria-pressed='" + (S.pol === p) + "' title='" + esc(LONGO[p]) + "'>" + NOME[p] + "</button>"; }).join("") + "</div>" +
       "<div class='ar-hora'><label for='ar-h' class='ar-cod'>Hora</label><input type='range' id='ar-h' min='0' max='" + (HORAS.length - 1) + "' value='" + S.i + "' aria-describedby='ar-hv'>" +
       "<output id='ar-hv' for='ar-h'></output><button type='button' class='ar-btn' id='ar-agora' title='Voltar para a última hora com dados'>Agora</button></div><p class='ar-polinfo' id='ar-polinfo' aria-live='polite'></p></div>" +
       "<div class='ar-grid'><div><div id='ar-map' role='region' aria-label='Mapa das estações de qualidade do ar'></div><div class='ar-leg' id='ar-leg'></div></div>" +
@@ -261,6 +261,7 @@
   function iniciaMapa() {
     var el = document.getElementById("ar-map");
     if (!window.L) { el.innerHTML = "<p style='padding:12px'>O mapa não carregou; as mesmas informações estão na lista.</p>"; return; }
+    if (mapa) { try { mapa.remove(); } catch (e) { /* já saiu da página */ } }
     mapa = L.map(el, { zoomSnap: .25, minZoom: 6, maxZoom: 17, scrollWheelZoom: false });
     // rodinha do mouse: liga depois de um clique (ou toque) em qualquer ponto do mapa, desliga ao sair; assim a página rola normalmente
     var ligaRoda = function () { mapa.scrollWheelZoom.enable(); };
