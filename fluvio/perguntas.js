@@ -79,7 +79,7 @@
       else if (re(/ultim\w+ (vez|cheia|enchente|seca|estiagem)|quando (o |a |foi |que |rio |# |nivel |do |de |ja )*(foi|foram|passou|chegou|esteve|ficou|transbord)/) && (COTA || Q.lim || re(/cheia|enchente|transbord|seca/)) && !MAX && !MIN) i = "ultima";
       else if (re(/quantos dias|quantas vezes|(numero|quantidade) de (dias|vezes)|dias? (acima|abaixo|em|com)/) && (COTA || Q.lim)) i = "diaslim";
       else if (re(/(sub|desc|baix|ca|encher|enchen|aument|diminu|vari)\w*/) && re(/\b(subi\w*|sobe\w*|desce\w*|desci\w*|baixou|baixando|baixaram|caiu|cair\w*|caindo|cairam|enchendo|encheu|aumentou|aumentando|diminu\w+|variou|variacao|variacoes|tendencia)\b/)) i = "tendencia";
-      else if (re(/tendencia/)) i = "tendencia";
+      else if (re(/tendencia/)) i = "tendencia"; else if (re(/(baix|alt|chei)\w* (para|pra) (a )?epoca|para a epoca|vazao tipica|nivel tipico|tipic[oa]\b/)) { i = Q.T[0] && Q.T[0].k === "cal" ? "regime" : re(/tipic/) ? "regime" : "histcomp"; MAX = MIN = Q.max = Q.min = false; }
       else if ((COTA || re(/situacao|em cheia|em seca/)) && (!Q.T.length || Q.T[0].k !== "per" || Q.T[0].de >= FIM) && (ONDE || !Q.lug.length || re(/situacao|esta|estao|acima|abaixo|abaixo|em alerta/))) i = Q.lug.length && Q.lug[0].t !== "ba" && !ONDE ? "agora" : "situacao";
       else if (re(/ano a ano|por ano|cada ano|ao longo d|evoluc|todos os anos|maximas? anua|minimas? anua|vem (diminu|aument)/)) i = "anoaano";
       else if (re(/mes a mes|por mes|cada mes|que epoca|qual epoca|quais (sao )?(os )?meses|em que mes|costuma (ficar|estar|encher|secar|subir|baixar)|periodo de (cheia|seca)|quando (o|enche|seca|sobe)/) && !MAX && !MIN) i = Q.T[0] && Q.T[0].k === "per" ? "serie" : "regime";
@@ -97,7 +97,7 @@
 
     // ---------- respostas ----------
     var BRUTO = "Dados da ANA, telemetria sem consistência completa. O nível é medido na régua de cada estação: não compare o nível de estações diferentes.";
-    function av(Q, R) { var vd = dias(FIM, P.hojeBA()); if (vd > 2) R.notas = ["<b>Atenção:</b> o último dado é de " + dBR(FIM) + ", há " + vd + " dias. A atualização está atrasada."].concat(R.notas || []); R.notas = Q.notas.concat(R.notas || []).filter(Boolean); R.Q = Q; return R; }
+    function av(Q, R) { if (/litros? ?(por|\/) ?s|\bl ?\/ ?s\b/.test(P.norm(Q.txt))) R.notas = ["1 m³/s são 1.000 litros por segundo."].concat(R.notas || []); var vd = dias(FIM, P.hojeBA()); if (vd > 2) R.notas = ["<b>Atenção:</b> o último dado é de " + dBR(FIM) + ", há " + vd + " dias. A atualização está atrasada."].concat(R.notas || []); R.notas = Q.notas.concat(R.notas || []).filter(Boolean); R.Q = Q; return R; }
     function aEst(e) { return { t: "Abrir a ficha de " + e.n, f: function () { cx.abre(e.c); } }; }
     function aMapa(o, t) { return { t: t || "Ver no mapa", f: function () { cx.filtra(o); } }; }
     function fl(l) { return l.t === "rio" ? { rio: l.v } : l.t === "rpga" ? { rpga: l.v } : l.t === "sb" ? { rpga: "sb:" + l.v } : l.t === "ba" ? {} : { q: l.t === "est" ? (l.v.indexOf(",") > 0 ? "" : l.v) : l.nome }; }
