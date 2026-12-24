@@ -372,7 +372,7 @@
   ];
   // produtos dos radares: [caminho, nome, descrição, unidade, legenda "valor|cor ..."]
   var RPRODUTOS = [
-    ["cappi~cappi3km", "Chuva agora (refletividade)", "Refletividade a 3 km de altura (CAPPI): quanto mais forte a cor, mais intensa a chuva. Acima de 45 dBZ: chuva forte, possível granizo.", "dBZ",
+    ["cappi~cappi3km", "Chuva agora (refletividade)", "Refletividade a 3 km de altura (CAPPI): quanto mais forte a cor, mais intensa a chuva. Acima de 45 dBZ: chuva muito forte; acima de 55 dBZ, possível granizo.", "dBZ",
       "5|#c6cccc 10|#00f3f8 15|#006cbc 20|#23ff00 25|#00b400 30|#007600 35|#ffff00 40|#ffc900 45|#ff9c00 50|#f30000 55|#b70000 60|#7b0000 65|#dd22b8 70|#a522dd"],
     ["chuva~chuva24h", "Chuva 24 h", "Chuva acumulada nas últimas 24 horas estimada pelo radar (mm). Estimativa: pode diferir dos pluviômetros.", "mm",
       "1|#ffffff 5|#adadff 10|#8f8fff 15|#6666ff 20|#3d3dff 30|#079e2c 40|#50c90b 50|#b7e904 60|#ffe000 70|#ffad00 80|#ff7a00 90|#ff1400 100|#810000 120|#ffbbff 140|#ff86ff 160|#ff50ff 180|#bb00bb 200|#500050"],
