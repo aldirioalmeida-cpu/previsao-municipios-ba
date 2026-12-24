@@ -79,7 +79,7 @@
     ".ms-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:.3rem 0 .6rem}.ms-nav a{color:var(--az)}.ms-atual{font-size:.85rem;color:var(--tx2);margin:0 0 .8rem}" +
     ".ms-aviso{background:#fff4e5;color:#7a4b00;border-radius:10px;padding:.7rem 1rem;margin:0 0 1rem;font-size:.88rem}" +
     ".ms-barra{position:sticky;top:var(--ms-topo,0px);z-index:30;background:#fff;border-bottom:1px solid var(--ln);padding:.5rem 0;margin:0 0 1rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center}" +
-    ".ms-rot{font-size:.74rem;font-weight:600;letter-spacing:.03em;color:var(--tx2);text-transform:uppercase;margin:0 .3rem 0 0}" +
+    ".ms-rot{white-space:nowrap;font-size:.74rem;font-weight:600;letter-spacing:.03em;color:var(--tx2);text-transform:uppercase;margin:0 .3rem 0 0}" +
     ".ms-mes{display:flex;align-items:center;gap:.35rem}.ms-mes select{font:inherit;font-size:.92rem;padding:.35rem .5rem;border:1px solid var(--ln);border-radius:8px;background:#fff;color:var(--tx)}" +
     ".ms-grp{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}" +
     ".ms-bt,.ms-chips button{font:inherit;font-size:.88rem;border:1px solid var(--ln);background:#fff;color:var(--tx);border-radius:999px;padding:.38rem .75rem;cursor:pointer;min-height:34px}" +
