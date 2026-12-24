@@ -158,7 +158,7 @@
       (m.vg[2] == null ? "" : "<p class='p'>Há 4 semanas: " + m.vg[2] + ".</p>"), link("vegetacao?" + q, "Ver a vegetação"));
   }
   function cFogo(m, q) {
-    var lk = link("focos-de-calor?aba=risco&" + q + "#risco", "Ver focos e risco"), T = D.t.fogo;
+    var lk = link("focos-de-calor?aba=risco&" + q + "#risco", "Ver focos e risco") + "<br>" + link("area-queimada?" + q, "Ver a área queimada"), T = D.t.fogo;
     if (!T || !m.fg) return semDado("Fogo", lk);
     var i0 = T.datas.indexOf(hoje());
     return card("Fogo", (i0 >= 0 && m.fg[i0] != null ? "<div class='v'>Chance de foco hoje: " + FN[m.fg[i0]] + "</div>" : "") +
