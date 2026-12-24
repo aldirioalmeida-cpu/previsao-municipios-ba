@@ -14,12 +14,12 @@
   function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
   // texto simples: sem acento, minúsculo, vírgula decimal vira ponto e hífen, barra e pontuação junto de letra viram espaço
   function norm(s) {
-    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[ºª°]/g, "o").replace(/³/g, "3").replace(/[’'´`"“”()?!;:]/g, " ")
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/(\d) ?° ?c?(?![a-z])(?! ?de )/g, "$1 graus").replace(/(\d) ?[ºª°](?= )/g, "$1 ").replace(/[ºª°]/g, "o").replace(/³/g, "3").replace(/[’'´`"“”()?!;:]/g, " ")
       .replace(/–|—/g, "-").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d)/g, "$1.$2").replace(/([a-z])[-\/.,]+/g, "$1 ").replace(/[-\/.,]+(?=[a-z])/g, " ")
       .replace(/(\d)([a-z])/g, "$1 $2").replace(/[,.](?!\d)/g, " ").replace(/[^a-z0-9.\/<>=% -]/g, " ").replace(/\s+/g, " ").trim();
   }
   var ABR = { q: "que", hj: "hoje", ta: "esta", tah: "esta", tao: "estao", qdo: "quando", qnd: "quando", qto: "quanto", qtos: "quantos", qts: "quantos", qtas: "quantas", vc: "voce", pra: "para", pro: "para o", fds: "fim de semana", amanhan: "amanha", dps: "depois", mto: "muito", xover: "chover", chuver: "chover", xuva: "chuva", xove: "chove", xoveu: "choveu", chuvendo: "chovendo", chuvenu: "chovendo", choveno: "chovendo", oje: "hoje", qnto: "quanto", qnta: "quanta", qntos: "quantos", qntas: "quantas", tbm: "tambem", tb: "tambem", vcs: "voces", kd: "onde", cade: "onde", tava: "estava", tamo: "estamos", blz: "", reservatorios: "reservatorios", n: "nao", nd: "nada", cid: "cidade", mun: "municipio", munic: "municipio", dez: "dez" };
-  function abrev(s) { return norm(s).split(" ").map(function (w) { return Object.prototype.hasOwnProperty.call(ABR, w) ? ABR[w] : w; }).join(" "); }
+  function abrev(s) { return norm(s).replace(/vai ?(chover|chove|chuver|xover)/g, "vai chover").replace(/\b([a-z]{4,}?)(amanha|ontem)\b/g, "$1 $2").replace(/\b(k{3,}|(ha){3,}|rs(rs)+)\b/g, " ").split(" ").map(function (w) { return Object.prototype.hasOwnProperty.call(ABR, w) ? ABR[w] : w; }).join(" "); }
   // ---------- datas (sempre AAAA-MM-DD) ----------
   function D(s) { return new Date(s + "T12:00:00Z"); }
   function iso(d) { return d.toISOString().slice(0, 10); }
@@ -51,17 +51,45 @@
   var ANO = "(19[3-9]\\d|20\\d\\d)", Nn = "(\\d{1,3}|" + Object.keys(NUM).join("|") + ")";
   function num(x) { return Object.prototype.hasOwnProperty.call(NUM, x) ? NUM[x] : +x; }
 
+  function pascoa(y) { var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), g = b % 4, i = Math.floor((8 * b + 13) / 25), k = (19 * a + b - d - i + 15) % 30, l = Math.floor(c / 4), m2 = c % 4, n = (32 + 2 * g + 2 * l - k - m2) % 7, o = Math.floor((a + 11 * k + 22 * n) / 451), q = k + n - 7 * o + 114; return dt(y, Math.floor(q / 31), q % 31 + 1); }
+  var ORDN = { primeiro: 1, segundo: 2, terceiro: 3, quarto: 4, quinto: 5, sexto: 6 };
   function tempos(txt, fim) {
-    var s = " " + txt + " ", L = [], h = hojeBA(), A = +h.slice(0, 4), Mh = +h.slice(5, 7);
+    var EST4 = "(verao|outono|inverno|primavera)", s = (" " + txt + " ").replace(/(\d) o (?=(de|dia|trimestre|bimestre|semestre) )/g, "$1 ")
+      // "o verão de 2024/2025 com o de 2023/2024", "dezembro de 2025 com o de 2024": repete o nome
+      .replace(new RegExp("(" + EST4.slice(1, -1) + ") (de |do )?(" + ANO + " ?\\/ ?\\d{2,4}|" + ANO + ") (com|e|contra|ou|versus|x) (o |a )?(de |do )?(?=(19|20)\\d\\d)", "g"), "$1 de $3 $6 $1 de ")
+      .replace(new RegExp(M + " de " + ANO + " (com|e|contra|ou|versus|x) (?:o |a )(?:de |do )?(?=(?:19|20)\\d\\d )", "g"), "$1 de $2 $3 $1 de "), L = [], h = hojeBA(), A = +h.slice(0, 4), Mh = +h.slice(5, 7);
     function tira(re, f) {
       s = s.replace(new RegExp(re, "g"), function () { var a = arguments, r = f.apply(null, a); if (r === false) return a[0]; [].concat(r || []).forEach(function (t) { L.push({ i: a[a.length - 2], t: t }); }); return " # "; });
     }
-    var X = "(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4}|\\d{2})";
+    var X = "(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4}|\\d{2})", velho = dias(fim, h) > 1 ? " (até " + dBR(fim) + ")" : "", fest = function (md, a) { a = a ? +a : A; return a + md > h && a === A ? (A - 1) + md : a + md; };
+    // datas de festa, já passadas (as que ainda vão chegar ficam com a previsão)
+    tira("(?: no| do| em)? (vespera de )?natal(?: de| do ano de)?(?: " + ANO + ")?(?= )", function (_, v, a) { var x = fest(v ? "-12-24" : "-12-25", a); return per(x, x, (v ? "véspera de " : "") + "Natal de " + x.slice(0, 4), "dia"); });
+    tira("(?: no| do| em)? (?:reveillon|virada do ano)(?: de| do ano de)?(?: " + ANO + ")?(?= )", function (_, a) { var x = fest("-12-31", a); return per(x, x, "réveillon, " + dBR(x), "dia"); });
+    tira("(?: no| do| em)? carnaval(?: de)?(?: " + ANO + ")?(?= )", function (_, a) { var y = a ? +a : A, q = soma(pascoa(y), -47); if (!a && q > h) q = soma(pascoa(y - 1), -47); return per(soma(q, -3), q, "Carnaval de " + q.slice(0, 4)); });
+    tira("(?: na| da| em)? (?:semana santa|pascoa)(?: de)?(?: " + ANO + ")?(?= )", function (_, a) { var y = a ? +a : A, q = pascoa(y); if (!a && q > h) q = pascoa(y - 1); return per(soma(q, -7), q, "Semana Santa de " + q.slice(0, 4)); });
+    tira("(?: no| do)? mes d[eo] sao joao(?: de)?(?: " + ANO + ")?(?= )", function (_, a) { return a ? tMes(+a, 6) : { k: "cal", meses: [6], nome: "junho" }; });
+    tira(" (mata de |d[eo] )?sao joao de " + ANO + "(?= )", function (_, p, a) { return /mata/.test(p || "") ? false : per(a + "-06-23", a + "-06-24", "São João de " + a); });
+    // "há 10 anos", "2 meses atrás"; com "sem chuva" ou "não chove" a contagem é outra
+    if (!/sem chuv|sem chov|nao chov|estiag/.test(s)) tira(" (?:ha |faz )?(?:uns |cerca de )?" + Nn + " (dias|semanas|meses|mes|anos|ano)( atras)?(?= )", function (z, n, u, at) {
+      if (!/ (ha|faz) /.test(z) && !at) return false; n = num(n); if (/^anos?$/.test(u)) { var ta = tAno(A - n); ta.ha = (A - n) + h.slice(4).replace("-02-29", "-02-28"); L.nota = "Entendi “" + z.trim().replace(/^ha /, "há ").replace(" atras", " atrás") + "” como " + (A - n) + "."; return ta; }
+      if (/^mes/.test(u)) { var i = A * 12 + Mh - 1 - n; return tMes(Math.floor(i / 12), i % 12 + 1); } var x = soma(h, -n * (u === "semanas" ? 7 : 1)); return u === "semanas" ? per(soma(x, -6), x, "semana até " + dBR(x)) : per(x, x, dBR(x), "dia");
+    });
+    // trimestre, bimestre e "três primeiros meses de"
+    tira(" (?:no |do |de |o )?(primeiro|segundo|terceiro|quarto|quinto|sexto|[1-6]) (trimestre|bimestre)(?: de| do ano de| do)?(?: " + ANO + ")?(?= )", function (_, n, q, a) { n = ORDN[n] || +n; var t = q === "trimestre" ? 3 : 2, i = (n - 1) * t + 1, f = i + t - 1; if (f > 12) return false; a = a ? +a : dt(A, i, 1) > h ? A - 1 : A; return per(dt(a, i, 1), dt(a, f, dim(a, f)), n + "º " + q + " de " + a); });
+    tira(" (?:nos |dos |os |no |o )?(?:" + Nn + " (primeir|ultim)[oa]s?|(primeir|ultim)[oa]s? " + Nn + ") meses (?:de |do ano de )" + ANO + "(?= )", function (_, n1, p1, p2_, n2, a) { var n = num(n1 || n2), u = /ultim/.test(p1 || p2_); if (!(n > 0 && n < 13)) return false; return u ? per(dt(+a, 13 - n, 1), a + "-12-31", "últimos " + n + " meses de " + a) : per(a + "-01-01", dt(+a, n, dim(+a, n)), "primeiros " + n + " meses de " + a); });
+    tira(" (?:no |do |o )?(primeiro|ultimo) dia (?:de |do )(?:ano de |mes de )?(?:" + M + " (?:de )?)?" + ANO + "(?= )", function (_, p, m, a) { m = m ? mesDe(m) : p === "ultimo" ? 12 : 1; var x = dt(+a, m, p === "ultimo" ? dim(+a, m) : 1); return per(x, x, dBR(x), "dia"); });
+    tira("(?: de| entre)? " + M + " (?:a|ate) " + M + " de " + ANO + " ?\\/ ?(\\d{4}|\\d{2})(?= )", function (_, m1, m2, a) { m1 = mesDe(m1); m2 = mesDe(m2); a = +a; var b = m2 < m1 ? a + 1 : a; return per(dt(a, m1, 1), dt(b, m2, dim(b, m2)), MES[m1 - 1] + " de " + a + " a " + MES[m2 - 1] + " de " + b); });
+    tira("(?: no| do| e| o)*(?: mes)? retrasado(?= )", function () { var i = A * 12 + Mh - 3; return tMes(Math.floor(i / 12), i % 12 + 1); });
+    if (/^ e /.test(s)) tira(" (?:n?o |d?o )?ano (?:todo|inteiro)(?= )", function () { return tAno(A); });
     tira("(?: de| entre| do dia)? " + X + " (?:a|ate|e|-) (?:o dia )?" + X + "(?= )", function (_, d1, m1, a1, d2, m2, a2) { var a = dt(anoDe(a1), m1, d1), b = dt(anoDe(a2), m2, d2); if (+m1 > 12 || +m2 > 12) return false; if (a > b) { var t = a; a = b; b = t; } return per(a, b, "de " + dBR(a) + " a " + dBR(b)); });
     tira("(?: em| no dia| dia)? " + X + "(?= )", function (_, d, m, a) { if (+m > 12 || +m < 1 || +d < 1 || +d > dim(anoDe(a), +m)) { L.nota = "A data " + _.trim().replace(/^(em|no dia|dia) /, "") + " não existe no calendário."; return []; } var x = dt(anoDe(a), m, d); return per(x, x, dBR(x), "dia"); });
+    var it = function (d1, m1, a1, d2, m2, a2) { var a = a2 || a1 || (dt(A, m1, d1) > h ? A - 1 : A), b = a; if (dt(a, m1, d1) > dt(b, m2, d2)) { if (a2 && !a1) a--; else b++; } if (m1 < 1 || m2 < 1 || m1 > 12 || m2 > 12 || d1 < 1 || d2 < 1 || d1 > dim(a, m1) || d2 > dim(b, m2)) return false; return per(dt(a, m1, d1), dt(b, m2, d2), "de " + dBR(dt(a, m1, d1)) + " a " + dBR(dt(b, m2, d2))); };
+    tira("(?: de| entre| do dia)?(?: o dia)? (\\d{1,2}) de " + M + "(?: de " + ANO + ")? (?:a|ate|e|ao) (?:o )?(?:dia )?(\\d{1,2}) de " + M + "(?: de " + ANO + ")?(?= )", function (z, d1, m1, a1, d2, m2, a2) { if (/ e /.test(z) && !/entre/.test(z)) return false; return it(+d1, mesDe(m1), a1 ? +a1 : 0, +d2, mesDe(m2), a2 ? +a2 : 0); });
+    tira("(?: de| entre| do dia)? (\\d{1,2})\\/(\\d{1,2}) (?:a|ate|e|ao) (?:o )?(?:dia )?(\\d{1,2})\\/(\\d{1,2})(?= )", function (_, d1, m1, d2, m2) { return it(+d1, +m1, 0, +d2, +m2, 0); });
+    tira("(?: em| no dia| dia| do dia) (\\d{1,2})\\/(\\d{1,2})(?= )", function (_, d, m) { d = +d; m = +m; if (m < 1 || m > 12 || d < 1) return false; var a = dt(A, m, d) > h ? A - 1 : A; if (d > dim(a, m)) { L.nota = "A data " + d + "/" + m + " não existe em " + a + "."; return []; } var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
     tira("(?: de| entre)?(?: o dia)? (\\d{1,2})o? (?:a|ate|e) (\\d{1,2}) (?:de )?" + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d1, d2, m, a) { m = mesDe(m); a = a ? +a : dt(A, m, 1) > h ? A - 1 : A; if (+d2 > 31 || +d1 > 31) return false; d2 = Math.min(+d2, dim(a, m)); if (+d1 > +d2) { var ma = m === 1 ? 12 : m - 1, aa = m === 1 ? a - 1 : a; return per(dt(aa, ma, Math.min(+d1, dim(aa, ma))), dt(a, m, d2), "de " + dBR(dt(aa, ma, Math.min(+d1, dim(aa, ma)))) + " a " + dBR(dt(a, m, d2))); } return per(dt(a, m, d1), dt(a, m, d2), "de " + d1 + " a " + d2 + " de " + mesNome(a, m)); });
     tira("(?: no| do| em)?(?: dia)? (\\d{1,2}|primeiro)o? de " + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d, m, a) { d = d === "primeiro" ? 1 : +d; m = mesDe(m); a = a ? +a : dt(A, m, d) > h ? A - 1 : A; if (d < 1 || d > dim(a, m)) { L.nota = "O dia " + d + " de " + MES[m - 1] + " não existe."; return []; } var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
-    tira("(?: no| do| em)? dia (\\d{1,2})(?= )", function (_, d) { d = +d; if (d < 1 || d > 31) return false; var m = Mh, a = A; if (d > +h.slice(8) || d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > +h.slice(8)) L.nota = "O dia " + d + " deste mês ainda não chegou: mostro o do mês passado."; var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
+    tira("(?: no| do| em)? dia (\\d{1,2})(?= )", function (_, d) { d = +d; if (d < 1 || d > 31) return false; var m = Mh, a = A; if (d > +h.slice(8) || d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } var x = dt(a, m, d); if (d > +h.slice(8)) L.nota = "O dia " + d + " deste mês ainda não chegou: mostro " + dBR(x) + "."; return per(x, x, dBR(x), "dia"); });
     tira("(?: no| do)? ano hidrologico(?: de)?(?: " + ANO + "(?: ?[\\/-] ?(\\d{4}|\\d{2}))?)?(?= )", function (_, a, b) { var a0 = a ? +a : Mh >= 10 ? A : A - 1; return per(a0 + "-10-01", (a0 + 1) + "-09-30", "ano hidrológico " + a0 + "/" + (a0 + 1)); });
     // de mês a mês
     tira("(?: de| entre| desde)? " + M + "(?: de| do)?(?: " + ANO + ")? (?:a|ate|e) " + M + "(?: de| do)? " + ANO + "(?= )", function (z, m1, a1, m2, a2) {
@@ -71,6 +99,7 @@
     });
     // "dezembro do ano passado", "março deste ano"
     tira("(?: em| no| do| de)?(?: mes de)? " + M + " (?:do|de|no) (?:ano passado|ultimo ano|ano anterior)(?= )", function (_, m) { return tMes(A - 1, mesDe(m)); });
+    tira("(?: em| no| do| de)?(?: mes de)? " + M + "(?: d[eo]ste ano| de " + A + ")? (?:com|e|contra) (?:o |a |d?o mesmo mes d?o )?ano passado(?= )", function (_, m) { m = mesDe(m); return [tMes(A, m), tMes(A - 1, m)]; });
     tira("(?: em| no| do| de)?(?: mes de)? " + M + " (?:deste|desse|neste|nesse|do) ano(?: atual| corrente)?(?= )", function (_, m) { return tMes(A, mesDe(m)); });
     tira(" (?:no |do |de |o )?(?:primeiro|1o?) semestre(?: de| do)?(?: " + ANO + ")?(?= )", function (_, a) { a = a ? +a : A; return per(a + "-01-01", a + "-06-30", "1º semestre de " + a); });
     tira(" (?:no |do |de |o )?(?:segundo|2o?) semestre(?: de| do)?(?: " + ANO + ")?(?= )", function (_, a) { a = a ? +a : (Mh > 6 ? A : A - 1); return per(a + "-07-01", a + "-12-31", "2º semestre de " + a); });
@@ -102,13 +131,13 @@
     // relativos
     tira(" (?:nos |nas |dos |das |os |as )?ultim[oa]s " + Nn + " (dias|semanas|meses|anos)(?= )", function (_, n, u) {
       n = num(n); if (u === "anos") return { k: "anos", a0: A - n + 1, a1: A, nome: "nos últimos " + n + " anos" };
-      if (u === "meses") { var d = D(fim); d.setUTCMonth(d.getUTCMonth() - n); return per(soma(iso(d), 1), fim, "últimos " + n + " meses"); }
-      if (u === "semanas") return per(soma(fim, -7 * n + 1), fim, "últimas " + n + " semanas"); return per(soma(fim, -n + 1), fim, "últimos " + n + " dias");
+      if (u === "meses") { var d = D(fim); d.setUTCMonth(d.getUTCMonth() - n); return per(soma(iso(d), 1), fim, "últimos " + n + " meses" + velho); }
+      if (u === "semanas") return per(soma(fim, -7 * n + 1), fim, "últimas " + n + " semanas" + velho); return per(soma(fim, -n + 1), fim, "últimos " + n + " dias" + velho);
     });
-    tira(" (?:nos |dos |os )?ultimos dias(?= )", function () { return per(soma(fim, -6), fim, "últimos 7 dias"); });
+    tira(" (?:nos |dos |os )?ultimos dias(?= )", function () { return per(soma(fim, -6), fim, "últimos 7 dias" + velho); });
     tira(" (?:nos |dos |os )?ultimos anos(?= )", function () { return { k: "anos", a0: A - 9, a1: A, nome: "nos últimos 10 anos" }; });
     tira(" (?:nas |das |as )?ultimas 24 (?:h|horas)(?= )", function () { return per(fim, fim, "último dia com dado (" + dBR(fim) + ")", "dia"); });
-    tira("(?: na| da| a)? (?:ultima semana|semana passada|esta semana|essa semana|nesta semana|nessa semana)(?= )", function () { return per(soma(fim, -6), fim, "últimos 7 dias"); });
+    tira("(?: na| da| a)? (?:ultima semana|semana passada|esta semana|essa semana|nesta semana|nessa semana)(?= )", function () { return per(soma(fim, -6), fim, "últimos 7 dias" + velho); });
     tira(" (?:neste|nesse|este|esse|deste|desse|no) mes(?: atual| corrente)?(?= )|(?: o| no)? mes (?:atual|corrente)(?= )", function (z) { if (/ no mes $/.test(z + " ")) return false; return tMes(A, Mh); });
     tira("(?: no| do| o)? (?:mes passado|ultimo mes|mes anterior)(?= )", function () { var m = Mh === 1 ? 12 : Mh - 1; return tMes(Mh === 1 ? A - 1 : A, m); });
     tira(" (?:neste|nesse|este|esse|deste|desse) ano(?= )|(?: o| no)? ano (?:atual|corrente)(?= )", function () { return tAno(A); });
@@ -133,12 +162,17 @@
   function limite(s, unid) {   // unid: expressão das unidades aceitas
     var r = null, naoU = "(?! ?(?:dia|ano|mes|semana|hora|municip|cidade|estac|vez|rio|maior|menor|%))";
     var alto = "(?:mais|acima|maior(?:es)?|superior(?:es)?|pelo menos|no minimo|a partir|ultrapass\\w+|pass(?:ou|aram|a)|exced\\w+|>=?|igual ou maior|de)", baixo = "(?:menos|abaixo|inferior(?:es)?|menor(?:es)?|<=?|ate)";
-    s = s.replace(new RegExp(" (" + baixo + ") (?:de |que |do que |a |dos |os )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, o, v, u) { r = { op: "<", v: +v, u: u }; return " # "; });
+    s = s.replace(new RegExp(" (?:entre|de) (\\d+(?:\\.\\d+)?) ?(?:" + unid + ")? (?:e|a|ate) (\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, a, b, u) { r = { op: "<>", v: Math.min(+a, +b), ate: Math.max(+a, +b), u: u }; return " # "; });
+    if (!r) s = s.replace(new RegExp(" (?:exatamente |com )?(?:zero|0|nenhum|sem) ?(mm|milimetros?|focos?)(?![a-z0-9])"), function (_, u) { r = { op: "=", v: 0, u: u }; return " # "; });
+    if (!r) s = s.replace(new RegExp(" (" + baixo + ") (?:de |que |do que |a |dos |os )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, o, v, u) { r = { op: "<", v: +v, u: u }; return " # "; });
     if (!r) s = s.replace(new RegExp(" (" + alto + ") (?:de |que |do que |a |dos |os |ou igual a )*(\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, o, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
     if (!r) s = s.replace(new RegExp(" (mais|acima|pelo menos|a partir|menos|abaixo) (?:de |que |do que |a )*(\\d+(?:\\.\\d+)?)" + naoU + "(?= |$)"), function (z, o, v) { if (/^(19|20)\d\d$/.test(v)) return z; r = { op: /menos|abaixo/.test(o) ? "<" : ">", v: +v, u: "" }; return " # "; });
     if (!r) s = s.replace(new RegExp(" (\\d+(?:\\.\\d+)?) ?(" + unid + ")(?![a-z0-9])"), function (_, v, u) { r = { op: ">", v: +v, u: u }; return " # "; });
     return { lim: r, s: s };
   }
+  // o valor cabe no limite? e como dizer o limite por extenso
+  function cabe(l, x) { return x != null && (l.op === "<" ? x < l.v : l.op === "=" ? Math.abs(x) < .05 : l.op === "<>" ? x >= l.v && x <= l.ate : x >= l.v); }
+  function limTxt(l, f) { return l.op === "<" ? "menos de " + f(l.v) : l.op === "=" ? f(0) : l.op === "<>" ? nb(l.v, l.v % 1 ? 1 : 0) + " a " + f(l.ate) : f(l.v) + " ou mais"; }
   function quantos(s) {
     var m = s.match(new RegExp("(?:^| )top ?(\\d{1,2})(?= |$)")) || s.match(new RegExp("(?:^| )" + Nn + " (?:maiores|menores|municipios|cidades|estacoes|territorios|regioes|bacias|rios|(?:dias|meses|anos) mais|primeir\\w+|piores|recordes|eventos)")) ||
       s.match(new RegExp("(?:maiores|menores|municipios|cidades|estacoes|rios) " + Nn + "(?= |$)"));
@@ -147,9 +181,9 @@
 
   // ---------- lugares ----------
   function lev(a, b, mx) {   // distância de edição, com parada antecipada
-    if (Math.abs(a.length - b.length) > mx) return mx + 1; var p = [], i, j;
+    if (Math.abs(a.length - b.length) > mx) return mx + 1; var p = [], pp = null, i, j;   // letras trocadas de lugar ("salvadro") contam como um erro só
     for (j = 0; j <= b.length; j++) p[j] = j;
-    for (i = 1; i <= a.length; i++) { var q = [i], mn = i; for (j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (q[j] < mn) mn = q[j]; } if (mn > mx) return mx + 1; p = q; }
+    for (i = 1; i <= a.length; i++) { var q = [i], mn = i; for (j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], pp[j - 2] + 1); if (q[j] < mn) mn = q[j]; } if (mn > mx) return mx + 1; pp = p; p = q; }
     return p[b.length];
   }
   /* entradas: [{k: "texto normalizado", t: tipo, v: valor, nome}], na ordem de preferência entre textos iguais.
@@ -165,10 +199,10 @@
       cand.sort(function (a, b) { return b.length - a.length; }).forEach(function (k) {
         var re = new RegExp(" " + PRE + k.replace(/[.\/]/g, "\\$&") + "(?= )"), m = s.match(re); if (!m) return;
         var L = mapa[k], q = (m[1] || "").trim(), e = null;
-        if (k === "caem" && !/ (em|de|no) caem$/.test(m[0])) return;     // o verbo, não o município
+        if (k === "caem" && !/ (em|de|no|esta|para) caem( |$)|^ caem /.test(s)) return;     // o verbo, não o município
         if (q) Object.keys(qual).some(function (t) { if (qual[t].test(q)) { e = L.filter(function (x) { return x.t === t; })[0]; return !!e; } return false; });
         e = e || L[0]; if (usado[e.t + e.v]) { s = s.replace(re, " # "); return; }
-        usado[e.t + e.v] = 1; out.push({ e: e, i: m.index });
+        usado[e.t + e.v] = 1; var i0 = (" " + txt + " ").indexOf(" " + k + " "); out.push({ e: e, i: i0 < 0 ? m.index : i0 });
         s = s.replace(re, q && !(qual[e.t] && qual[e.t].test(q)) ? " " + q + " # " : " # ");   // "estações de Seabra": "estações" continua no texto
       });
       return { L: out.sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.e; }), s: s.replace(/\s+/g, " ").trim() };
@@ -246,7 +280,7 @@
     function cl(c, j, cols) { var a = c.n ? "n" : c.t ? "c" : "", k = j > 0 && cols[j - 1].t && cols.length > 2 && /^(Território|Município)$/.test(c.t); return k ? " class='" + a + " so'" : a ? " class='" + a + "'" : ""; }
     function linha(l, i, cols) { return "<tr" + (l.d ? " class='d'" : "") + ">" + (l.c || l).map(function (v, j) { var c = cols[j] || {}, t = v && v.url ? "<a href='" + esc(v.url) + "'>" + esc(v.t) + "</a>" : v && v.est ? "<button type='button' class='lk' data-e='" + esc(v.est) + "'>" + esc(v.t) + "</button>" : v && v.q ? "<button type='button' class='lk' data-q='" + esc(v.q) + "'>" + esc(v.t) + "</button>" : typeof v === "number" ? nb(v, c.c || 0) : v == null ? "–" : esc(v); return "<td" + cl(c, j, cols) + ">" + t + "</td>"; }).join("") + "</tr>"; }
     function desenha(todas) {
-      var t = R.tab, lim = todas ? (NL = NL + 100) : (NL = 10), h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.fonte ? "<div class='ft'><b>" + esc(R.fonte.nome) + "</b>" + (R.fonte.tipo ? " · " + esc(R.fonte.tipo) : "") + (R.fonte.ate ? " · " + esc(R.fonte.ate) : "") + "</div>" : "") + (R.titulo ? "<h4 tabindex='-1' style='outline:none!important;box-shadow:none!important'>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase ? "<p>" + R.frase + "</p>" : "") + (R.graf ? grafico(R.graf) : "") + (R.graf2 ? grafico(R.graf2) : "") + (R.opcoes ? "<div class='op'>" + R.opcoes.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m || "") + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>" : "");
+      var t = R.tab, lim = todas ? (NL = NL + 100) : (NL = 10), h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.fonte ? "<div class='ft'><b>" + esc(R.fonte.nome) + "</b>" + (R.fonte.tipo ? " · " + esc(R.fonte.tipo) : "") + (R.fonte.ate ? " · " + esc(R.fonte.ate) : "") + "</div>" : "") + (R.titulo ? "<h4 tabindex='-1' style='outline:none!important;box-shadow:none!important'>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase && R.frase.trim() ? "<p>" + R.frase.replace(/ {2,}/g, " ").trim() + "</p>" : "") + (R.graf ? grafico(R.graf) : "") + (R.graf2 ? grafico(R.graf2) : "") + (R.opcoes ? "<div class='op'>" + R.opcoes.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m || "") + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>" : "");
       if (t && t.lin.length) h += "<div class='tb' tabindex='0' role='region' aria-label='Tabela da resposta; role para os lados'><table><thead><tr>" + t.cols.map(function (c, j) { return "<th" + cl(c, j, t.cols) + ">" + esc(c.t) + "</th>"; }).join("") + "</tr></thead><tbody>" + t.lin.slice(0, lim).map(function (l, i) { return linha(l, i, t.cols); }).join("") + "</tbody></table></div>" + (t.lin.length > lim ? "<button type='button' class='mais'>Mostrar mais linhas (" + lim + " de " + t.lin.length + ")</button>" : "");
       if (R.notas && R.notas.length) h += "<ul class='nt'>" + R.notas.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ul>";
       var ac = (R.acoes || []).slice(); h += "<div class='ac'>" + ac.map(function (a, i) { return a.url ? "<a href='" + esc(a.url) + "'>" + esc(a.t) + "</a>" : "<button type='button' data-a='" + i + "'>" + esc(a.t) + "</button>"; }).join("") + (t && t.lin.length ? "<button type='button' data-a='csv'>Baixar tabela (CSV, " + t.lin.length + (t.lin.length === 1 ? " linha" : " linhas") + ")</button>" : "") + (R.graf && window.INEMA && INEMA.png ? "<button type='button' data-a='png'>Baixar gráfico (imagem)</button>" : "") + (R.Q ? "<button type='button' data-a='link'>Copiar link da resposta</button>" : "") + "</div>";
@@ -282,5 +316,5 @@
   var AQUI = /^(.*\/)comum\/perguntas\.js/.exec((document.currentScript || {}).src || ""), BASE = AQUI ? AQUI[1] : "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@main/", SCR = {};
   function script(arq) { return SCR[arq] = SCR[arq] || new Promise(function (ok, er) { var s = document.createElement("script"); s.src = BASE + arq; s.onload = ok; s.onerror = function () { delete SCR[arq]; er(new Error("não carregou " + arq)); }; document.head.appendChild(s); }); }
   function campo() { return script("perguntas/campo.js").then(function () { return window.INEMA_CAMPO; }); }
-  window.INEMA_PERG = { BASE: BASE, script: script, campo: campo, MUN: MUN, MES: MES, MES3: MES3, esc: esc, nb: nb, norm: norm, abrev: abrev, limpo: limpo, D: D, soma: soma, dias: dias, dim: dim, dt: dt, dBR: dBR, mesNome: mesNome, hojeBA: hojeBA, per: per, tMes: tMes, tAno: tAno, ultima: ultima, tempos: tempos, limite: limite, quantos: quantos, Lugares: Lugares, km: km, caixa: caixa };
+  window.INEMA_PERG = { BASE: BASE, script: script, campo: campo, MUN: MUN, MES: MES, MES3: MES3, esc: esc, nb: nb, norm: norm, abrev: abrev, limpo: limpo, D: D, soma: soma, dias: dias, dim: dim, dt: dt, dBR: dBR, mesNome: mesNome, hojeBA: hojeBA, per: per, tMes: tMes, tAno: tAno, ultima: ultima, tempos: tempos, limite: limite, cabe: cabe, limTxt: limTxt, pascoa: pascoa, quantos: quantos, Lugares: Lugares, km: km, caixa: caixa };
 })();
