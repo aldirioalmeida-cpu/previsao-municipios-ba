@@ -32,6 +32,7 @@
     ["Saúde da vegetação", "Vegetação, Ficha por RPGA", "dados-vegetacao", "info.json", "vegetacao.yml", "uma vez por dia (11h43)", 26, 30],
     ["Tendência climática (NMME/SEAS5)", "Tendência climática", "dados-clima", "info.json", "clima.yml", "quando sai rodada nova (mensal)", 24 * 35, 24 * 45],
     ["Monitor de Secas (ANA)", "Monitor de secas, Ficha por RPGA", "dados-secas", "info.json", "monitor-secas.yml", "mensal (mapa novo da ANA)", 24 * 40, 24 * 50],
+    ["Área queimada (MapBiomas)", "Área queimada", "dados-queimadas", "info.json", "area-queimada.yml", "mensal (mês novo do MapBiomas)", 24 * 45, 24 * 60],
     ["Calendário de plantio (ZARC)", "Agrometeorologia", "dados-zarc", "info.json", "zarc.yml", "mensal (dia 5)", 24 * 35, 24 * 45]
   ];
 
