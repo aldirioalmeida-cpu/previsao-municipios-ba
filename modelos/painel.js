@@ -1,10 +1,10 @@
 /* INEMA · Tempo e Clima — Mapas dos modelos (ECMWF × GFS × ICON).
    Três abas:
      Curto prazo  0 a 72 h: Bahia e vizinhança de 3 em 3 h (chuva 3/6/12 h, índices de instabilidade, umidade, rajada)
-                  e América do Sul de 6 em 6 h (850, 500 e 200 hPa). Barra de tempo, animação, situações prontas,
+                  e América do Sul de 6 em 6 h (850, 700, 500 e 200 hPa). Barra de tempo, animação, situações prontas,
                   atalhos de teclado e estado no endereço (#...) para compartilhar.   -> mapas/gerar_curto.py
      Dia a dia    5 dias, chuva acumulada 5/10/15 dias, consenso e incerteza.        -> mapas/gerar_mapas.py
-     Chance de chuva  10 dias: chance (%) de passar de 1, 10 e 50 mm no dia, previsão por conjunto do ECMWF (51 previsões), e a
+     Chance de chuva  10 dias: chance (%) de pelo menos 1, 10 e 50 mm no dia, previsão por conjunto do ECMWF (51 previsões), e a
                   tabela de um município.   -> mapas/gerar_chance.py, ramo próprio "dados-chance" (figuras e chance.json)
    Os mapas são PNG publicados no ramo "mapas"; os índices (info.json, curto.json) vêm pelo jsDelivr.
    Uso no site:  <div id="inema-mod"></div><script src="…/modelos/painel.js"></script>              */
@@ -30,6 +30,8 @@
     "#inema-mod .im-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}",
     "#inema-mod .im-status.err{background:#fdecea;color:#8a1c12}",
     "#inema-mod .im-aviso{padding:.5rem .8rem;border-radius:6px;background:#fff4e5;color:#7a4b00;font-size:.875rem;margin:.4rem 0}",
+    "#inema-mod .im-rod{padding:.55rem .8rem;border-radius:6px;background:#fff4e5;border-left:4px solid #b36b00;color:#5c3800;font-size:.9rem;margin:.6rem 0}",
+    "#inema-mod .im-dica{font-size:.9rem;color:var(--tx);background:#eef4fa;border-left:4px solid var(--az);border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 0;max-width:920px}",
     "#inema-mod .im-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .25rem}",
     "#inema-mod .im-bts{display:flex;flex-wrap:wrap;gap:.35rem}",
     "#inema-mod button{font:inherit}",
@@ -52,7 +54,7 @@
     "#inema-mod .im-tempo .im-hora{font-weight:600;min-width:15.5rem;font-size:.95rem}",
     "#inema-mod .im-tempo .im-hora span{display:block;font-weight:400;font-size:.8rem;color:var(--tx2)}",
     "#inema-mod .im-pq{border:1px solid var(--ln);background:#fff;border-radius:6px;min-width:36px;min-height:36px;cursor:pointer;font-size:1rem;color:var(--tx)}",
-    "#inema-mod .im-pq:disabled{opacity:.35;cursor:default}",
+    "#inema-mod .im-pq[aria-disabled=true]{opacity:.35;cursor:default}",
     "#inema-mod .im-play{border:1px solid var(--vd);background:#fff;color:var(--vd);padding:.42rem .9rem;min-height:36px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:600}",
     "#inema-mod .im-play[aria-pressed=true]{background:var(--vd);color:#fff}",
     "#inema-mod .im-play:disabled{opacity:.4;cursor:default}",
@@ -81,12 +83,12 @@
     "#inema-mod .im-leg{margin:.7rem 0 0;max-width:920px}",
     "#inema-mod .im-leg-bar{display:flex;height:16px;border:1px solid #8a96a3;border-radius:3px;overflow:hidden}",
     "#inema-mod .im-leg-bar i{flex:1 1 0;display:block}",
-    "#inema-mod .im-leg-bar i.ab{clip-path:polygon(100% 0,100% 100%,0 50%);flex-basis:0;max-width:16px}",
-    "#inema-mod .im-leg-bar i.ac{clip-path:polygon(0 0,0 100%,100% 50%);max-width:16px}",
+    "#inema-mod .im-leg-bar i.ab{clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}",
+    "#inema-mod .im-leg-bar i.ac{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)}",
     "#inema-mod .im-leg-num{position:relative;height:1.1rem;font-size:.75rem;color:var(--tx);margin:.1rem 0 0}",
     "#inema-mod .im-leg-num span{position:absolute;transform:translateX(-50%);white-space:nowrap}",
     "#inema-mod .im-leg-txt{font-size:.85rem;color:var(--tx2);margin:.2rem 0 0}",
-    "@media (max-width:760px){#inema-mod .im-curto-ctl .im-bts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-mod .im-curto-ctl .im-bts button{flex:0 0 auto}#inema-mod .im-curto-ctl .im-rot{margin:.35rem 0 .15rem}#inema-mod .im-curto-ctl .im-ctl{gap:0 .8rem}#inema-mod .im-sitexp{display:none}#inema-mod .im-leg-num .im-impar{display:none}}",
+    "@media (max-width:760px){#inema-mod .im-curto-ctl .im-bts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-mod .im-curto-ctl .im-bts button{flex:0 0 auto}#inema-mod .im-curto-ctl .im-rot{margin:.35rem 0 .15rem}#inema-mod .im-curto-ctl .im-ctl{gap:0 .8rem}#inema-mod .im-leg-num .im-impar{display:none}}",
     "@media (max-width:1000px){#inema-mod .im-grade.c3,#inema-mod .im-grade.c5,#inema-mod .im-grade.c2{grid-template-columns:minmax(0,1fr)}}",
     "@media (max-width:760px){#inema-mod .im-tempo{padding:.35rem .5rem;gap:.25rem .5rem;margin:.6rem -.25rem .2rem}#inema-mod .im-tempo .im-hora{min-width:0;flex:1 1 100%;order:-1;font-size:.9rem}#inema-mod .im-tempo .im-hora span{display:inline;margin-left:.4rem}#inema-mod .im-tempo label.im-nota{display:none}#inema-mod .im-tempo input[type=range]{min-width:0;flex:1 1 120px}}"
   ].join("\n");
@@ -98,6 +100,7 @@
     "<div class='im-nav'><b>Meteorologia:</b><a href='/inema/tempo-e-clima/previsao-por-municipio'>Previsão por município</a>" +
     "<a href='/inema/tempo-e-clima/satelite-e-radar'>Satélite e radar</a></div>" +
     "<div class='im-meta' id='im-meta'></div>" +
+    "<p class='im-nota' style='margin:0 0 .5rem'><b>Mapa de modelo não é aviso oficial.</b> É apoio para a análise do previsor.</p>" +
     "<div class='im-status' id='im-status'>Buscando os mapas…</div>" +
     "<div id='im-conteudo' hidden>" +
       "<div id='im-avisos'></div>" +
@@ -106,6 +109,7 @@
         "<button type='button' role='tab' id='im-aba-dia' aria-controls='im-dia' aria-selected='false'>Dia a dia · 5 dias</button>" +
         "<button type='button' role='tab' id='im-aba-chance' aria-controls='im-chance' aria-selected='false'>Chance de chuva · 10 dias</button>" +
       "</div>" +
+      "<div class='im-rod' id='im-rod' role='note' hidden></div>" +
       "<section id='im-curto' role='tabpanel' aria-labelledby='im-aba-curto'></section>" +
       "<section id='im-dia' role='tabpanel' aria-labelledby='im-aba-dia' hidden></section>" +
       "<section id='im-chance' role='tabpanel' aria-labelledby='im-aba-chance' hidden></section>" +
@@ -138,35 +142,52 @@
   var C = { r: "ne", v: "chuva3", h: 3, m: window.innerWidth < 760 ? "ecmwf" : "todos", sit: "" }, hashH = false;
   var GRUPOS_NE = ["Chuva", "Convecção", "Umidade e temperatura", "Vento"];
   var VARS_AS = [["pnmm850", "Pressão e vento em 850 hPa"], ["sl850", "Linhas de corrente e convergência em 850 hPa"],
-                 ["z500", "500 hPa: geopotencial e vorticidade"], ["j200", "200 hPa: jato e divergência"],
+                 ["vo700", "Linhas de corrente e vorticidade em 700 hPa"],
+                 ["z500", "500 hPa: altura geopotencial e vorticidade"], ["vo200", "200 hPa: linhas de corrente e vorticidade"], ["j200", "200 hPa: jato e divergência"],
                  ["pw", "Água precipitável + vento em 850 hPa"], ["te850", "θe (temperatura potencial equivalente) + vento em 850 hPa"],["chuva6", "Chuva em 6 h + pressão"]];
   var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", chuva24: "Chuva em 24 h (9h a 9h)", cape: "CAPE", cin: "CIN (só GFS)",
                    li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", cis: "Cisalhamento 10 m–500 hPa",
                    pw: "Água precipitável", ur850: "Umidade em 850 hPa", te850: "Temperatura potencial equivalente (θe) em 850 hPa",ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
                    t2: "Temperatura a 2 m", rajada: "Rajada a 10 m" };
   var FALTA = { cin: "Este modelo não publica a CIN nos dados abertos; ela está disponível só no GFS." };
+  // o que lembrar ao ler a variável (aparece embaixo da legenda de cores)
+  var DICAS = {
+    k: "Índice K alto não garante chuva. Ele mede o ar entre 850 e 500 hPa: com o ar seco perto do chão, a nuvem não se forma ou a chuva evapora antes de chegar. Confira a água precipitável e a umidade a 2 m.",
+    tt: "Total Totals foi criado para latitudes médias. No interior da Bahia, passa de 44 em muitas tardes sem chuva. Use junto com água precipitável, umidade e CAPE.",
+    cin: "Sem cor: a inibição é menor que 10 J/kg ou o ponto não tem CAPE. Confira a CAPE antes de concluir que nada segura a convecção.",
+    rajada: "Cada modelo publica a rajada de um jeito. ECMWF: a maior da última hora. ICON: a maior das últimas 3 horas. GFS: o maior valor entre a rajada e o vento a 10 m em até três horários, um por hora; costuma ser menor. Parte da diferença entre os mapas vem daí."
+  };
   // Situações de previsão: trocam recorte, variável e horário de uma vez. hora = hora UTC preferida (null = mantém)
+  // alt = variável usada enquanto a principal não existir na publicação
   var SITS = [
-    ["conv", "Convecção", { r: "ne", v: "cape", hora: 18 }, "CAPE com vento em 850 hPa na tarde (15h). Veja também LI, K, Total Totals, CIN e cisalhamento com ↑ ↓."],
+    ["conv", "Convecção", { r: "ne", v: "cape", hora: 18 }, "Abre no mapa das 15h. CAPE é a energia disponível para formar temporais; valor alto não garante chuva. Veja também LI, índice K, CIN e cisalhamento, e confira se há umidade (água precipitável)."],
     ["chuva", "Chuva", { r: "ne", v: "chuva3", hora: null }, "Chuva em 3 h. Troque para 6 ou 12 h na lista de variáveis."],
-    ["sin", "Sistemas sinóticos", { r: "as", v: "sl850", hora: 12 }, "Linhas de corrente e convergência em 850 hPa (ZCAS, ondas de leste). Veja 500 hPa (cavados, VCAN) e 200 hPa (jato, divergência)."],
-    ["vento", "Vento e frentes", { r: "as", v: "pnmm850", hora: 12 }, "Pressão ao nível do mar e vento em 850 hPa: frentes frias, alta subtropical e alísios. Na Bahia, veja a rajada."],
+    ["zcas", "ZCAS", { r: "as", v: "sl850", hora: 12 }, "Zona de Convergência do Atlântico Sul. Procure uma faixa de convergência (verde) da Amazônia ao Atlântico, parada por 3 a 4 dias ou mais. Confira também água precipitável, chuva em 6 h, 500 hPa e a divergência em 200 hPa. Estes mapas vão só até 72 h: para saber se a faixa persiste, acompanhe as próximas rodadas."],
+    ["vcan", "VCAN", { r: "as", v: "vo200", alt: "j200", hora: 12 }, "Vórtice ciclônico de altos níveis: um giro fechado de ventos a cerca de 12 km de altura (200 hPa), no sentido horário e em azul. Azul sem giro fechado não é VCAN. No centro, o tempo costuma ficar seco; nas bordas, pode chover. Veja se ele também aparece em 500 hPa e confira a água precipitável."],
+    ["frente", "Frente fria", { r: "as", v: "pnmm850", hora: 12 }, "Procure pressão mais baixa em forma de calha (linhas vermelhas) e a virada do vento: ele vinha de norte ou nordeste e passa a vir de sul ou sudeste. Confira a θe em 850 hPa, que cai atrás da frente, e a chuva em 6 h."],
+    ["leste", "Onda de leste", { r: "as", v: "vo700", alt: "sl850", hora: 12 }, "Procure uma ondulação no vento de leste, em azul, em 700 hPa, vindo do Atlântico para a costa. É mais comum do outono ao inverno. Confira 850 hPa, água precipitável e chuva em 6 h."],
+    ["vento", "Vento", { r: "ne", v: "rajada", hora: 18 }, "Abre na rajada das 15h. Para a alta subtropical e os alísios, veja pressão e vento em 850 hPa no recorte América do Sul."],
     ["umid", "Umidade disponível", { r: "ne", v: "pw", hora: 18 }, "Água precipitável com vento em 850 hPa: onde há umidade para chuva volumosa."],
-    ["seco", "Ar seco e queimadas", { r: "ne", v: "ur2", hora: 18 }, "Umidade relativa a 2 m na tarde (15h). Valores abaixo de 30 % favorecem incêndios."],
-    ["calor", "Calor", { r: "ne", v: "t2", hora: 18 }, "Temperatura a 2 m na tarde (15h), com vento a 10 m."]
+    ["seco", "Ar seco e queimadas", { r: "ne", v: "ur2", hora: 18 }, "Abre na umidade a 2 m das 15h. Valores abaixo de 30 % favorecem incêndios."],
+    ["calor", "Calor", { r: "ne", v: "t2", hora: 18 }, "Abre na temperatura a 2 m das 15h, com vento a 10 m."]
   ];
 
   function lerHash() {
-    var q = {}; (location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var kv = p.split("="); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ""); });
-    if (q.aba === "dia" || q.aba === "chance") aba = q.aba;
+    var q = {}; (location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var kv = p.split("="); if (!kv[0]) return; try { q[kv[0]] = decodeURIComponent(kv[1] || ""); } catch (e) { /* link cortado no meio: ignora o pedaço */ } });
+    if (q.aba === "dia" || q.aba === "chance") aba = q.aba; else if (q.r || q.v) aba = "curto";
     if (q.mun) CH.mun = q.mun;
     if (q.r === "ne" || q.r === "as") C.r = q.r;
     if (q.v) C.v = q.v;
     if (q.h && !isNaN(+q.h)) { C.h = +q.h; hashH = true; }
-    if (q.m) C.m = q.m;
+    C.t = null;
+    if (/^\d{4}-\d\d-\d\dT\d\d$/.test(q.t || "")) { C.t = Date.parse(q.t + ":00:00Z"); hashH = true; }
+    if (q.m === "todos" || MODELOS.some(function (m) { return m[0] === q.m; })) C.m = q.m;
   }
+  // o link guarda a data e a hora do mapa (UTC): com "+24 h", o mesmo link abria outro horário depois de uma rodada nova
+  function aplicaT() { var r = dataRod(rodRef()); if (C.t && r) C.h = Math.round((C.t - r) / 36e5); C.t = null; }
+  function validoUTC() { var r = dataRod(rodRef()); return r ? new Date(r.getTime() + C.h * 36e5).toISOString().slice(0, 13) : ""; }
   function gravaHash() {
-    var h = aba === "chance" ? "aba=chance" + (CH.mun ? "&mun=" + encodeURIComponent(CH.mun) : "") : aba === "dia" ? "aba=dia" : "r=" + C.r + "&v=" + C.v + "&h=" + C.h + "&m=" + C.m;
+    var h = aba === "chance" ? "aba=chance" + (CH.mun ? "&mun=" + encodeURIComponent(CH.mun) : "") : aba === "dia" ? "aba=dia" : "r=" + C.r + "&v=" + C.v + (curto && validoUTC() ? "&t=" + validoUTC() : "&h=" + C.h) + "&m=" + C.m;
     try { history.replaceState(null, "", location.pathname + location.search + "#" + h); } catch (e) {}
   }
 
@@ -236,17 +257,17 @@
         "<label class='im-nota' style='margin:0'>Velocidade <select id='im-vel'><option value='1400'>lenta</option><option value='800' selected>média</option><option value='450'>rápida</option></select></label>" +
       "</div>" +
       "<h3 class='im-ctit' id='im-ctit'></h3>" +
-      "<div class='im-leg' id='im-cleg'></div>" +
+      "<div class='im-leg' id='im-cleg'></div><p class='im-dica' id='im-dica' hidden></p>" +
       "<div class='im-grade' id='im-cgrade'></div>" +
       "<div class='im-linha' style='margin-top:.6rem'><button type='button' class='im-copiar' id='im-copiar'>Copiar link desta tela</button><span class='im-nota' id='im-copiado' style='margin:0'></span></div>" +
       "<details class='im-atalhos'><summary>Atalhos de teclado</summary><p>Valem quando o foco está no painel (clique num botão ou num mapa antes). " +
         "<kbd>←</kbd> <kbd>→</kbd> horário anterior/próximo · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> 24 horas · " +
         "<kbd>↑</kbd> <kbd>↓</kbd> variável anterior/próxima · <kbd>espaço</kbd> animar · <kbd>1</kbd> ECMWF · <kbd>2</kbd> GFS · <kbd>3</kbd> ICON · " +
         "<kbd>0</kbd> os três lado a lado · <kbd>R</kbd> troca o recorte · <kbd>P</kbd> próxima situação</p></details>" +
-      "<p class='im-nota'>Bahia e vizinhança: de 3 em 3 horas, até 72 h; o entorno aparece mais claro para destacar a Bahia. América do Sul: de 6 em 6 horas. " +
+      "<p class='im-nota'>Bahia e vizinhança: de 3 em 3 horas, até 72 h. América do Sul: de 6 em 6 horas. " +
       "Horários na hora da Bahia (UTC−3). Chuva em 3, 6 e 12 h: acumulado que termina no horário escolhido; chuva em 24 h: de 12 a 12 UTC (9h a 9h, o dia pluviométrico). " +
       "Cada modelo mostra a sua rodada mais nova; os mapas lado a lado são sempre do mesmo horário (o \"+ h\" de cada um pode diferir). " +
-      "Nos mapas de 850 hPa fica sem cor onde o terreno está acima desse nível (Andes e pontos altos da Chapada Diamantina). " +
+      "Nos mapas de 850 hPa e de 700 hPa fica sem cor onde o terreno está acima do nível (nos Andes, por exemplo). " +
       "LI calculado com a parcela de superfície (2 m) até 500 hPa; K e Total Totals com 850, 700 e 500 hPa; cisalhamento entre o vento a 10 m e em 500 hPa (≈ 0–6 km). " +
       "O ECMWF publica a CAPE mais instável (MUCAPE), o GFS a CAPE de superfície e o ICON a CAPE de camada de mistura: compare tendências, não só valores. " +
       "Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
@@ -272,6 +293,7 @@
     var s = SITS.filter(function (x) { return x[0] === id; })[0]; if (!s) return;
     paraCurto();
     C.sit = id; C.r = s[2].r; C.v = s[2].v;
+    if (s[2].alt && !varsRec()[C.v]) C.v = s[2].alt;
     var h = horaPara(s[2].hora); if (h !== null) C.h = h;
     ajustaHora(); desenhaCurto();
   }
@@ -310,7 +332,7 @@
     if (!tem) {
       var temVar = ((x.mapas[C.r] || {})[C.v] || []).length > 0;
       return "<figure><figcaption>" + esc(nome) + "<span>rodada " + esc(rodada(x.rodada)) + "</span></figcaption><div class='im-falta'>" +
-        (!temVar ? esc(FALTA[C.v] || "Esta variável não está disponível para o " + nome + ".") : "Sem mapa neste horário (" + (hm === 0 ? "a hora 0 não tem chuva nem rajada" : "+" + hm + " h da rodada " + esc(rodada(x.rodada))) + ").") + "</div></figure>";
+        (!temVar ? esc(FALTA[C.v] || "Esta variável não está disponível para o " + nome + ".") : (hm === 0 ? "Sem mapa: a hora 0 da rodada não tem chuva nem rajada." : "A rodada deste modelo (" + esc(rodada(x.rodada)) + ") não tem mapa para este horário.")) + "</div></figure>";
     }
     return caixa("<figcaption>" + esc(nome) + "<span>rodada " + esc(rodada(x.rodada)) + " · +" + hm + " h</span></figcaption>", urlCurto(m, hm),
       nome + " · " + nomeVar() + " · " + (typeof horaTxt(C.h) === "string" ? "" : horaTxt(C.h).loc) + " · +" + hm + " h da rodada " + rodada(x.rodada));
@@ -330,7 +352,7 @@
     return "<div class='im-leg-bar' role='img' aria-label='Escala de cores: " + esc(L.rot) + ", de " + L.niveis[0] + " a " + L.niveis[L.niveis.length - 1] + "'>" + seg.join("") + "</div>" +
       "<div class='im-leg-num' aria-hidden='true'>" + num + "</div>" +
       "<p class='im-leg-txt'>" + esc(L.rot) + (L.barbelas || (C.r === "as" && C.v === "pw") ? " · barbelas: vento em nós (meia pena = 5, pena = 10, flâmula = 50)" : "") +
-      (L.mascara850 || (C.r === "as" && /850/.test(C.v)) ? " · sem cor onde o terreno fica acima de 850 hPa" : "") + "</p>";
+      (L.mascara850 || (C.r === "as" && /850/.test(C.v)) ? " · sem cor onde o terreno fica acima de 850 hPa" : L.mascara700 ? " · sem cor onde o terreno fica acima de 700 hPa" : "") + "</p>";
   }
   function titCurto() {
     var t = horaTxt(C.h), L = (curto.variaveis || {})[C.v] || {}, jan = L.janela, s = "";
@@ -349,21 +371,23 @@
     if (!curto) return;
     botoes("im-sits", SITS.map(function (s) { return [s[0], s[1], s[3]]; }), C.sit, "s");
     var sx = SITS.filter(function (s) { return s[0] === C.sit; })[0];
-    $("im-sitexp").hidden = !sx; if (sx) $("im-sitexp").textContent = sx[3];
+    $("im-sitexp").hidden = !sx; 
     botoes("im-rec", [["ne", "Bahia e vizinhança"], ["as", "América do Sul"]], C.r, "r");
     var vs = varsRec(); if (!vs[C.v]) { var o0 = Object.keys(vs); C.v = C.r === "as" ? (vs.pnmm850 ? "pnmm850" : o0[0]) : (vs.chuva3 ? "chuva3" : o0[0]); }
     var lv = listaVars(); if ($("im-var").getAttribute("data-l") !== lv) { $("im-var").innerHTML = lv; $("im-var").setAttribute("data-l", lv); }   // só refaz a lista quando muda (mantém o foco)
     $("im-var").value = C.v;
+    if (sx) $("im-sitexp").textContent = sx[3] + (C.v !== sx[2].v ? " Atenção: o mapa indicado não saiu nesta atualização; este é outro, \"" + nomeVar() + "\"." : "");
     botoes("im-mods", [["todos", "Os três lado a lado"]].concat(MODELOS), C.m, "m");
     ajustaHora();
     var hs = horasDisp(), i = hs.indexOf(C.h);
     $("im-slider").max = Math.max(0, hs.length - 1); $("im-slider").value = Math.max(0, i);
-    $("im-ant").disabled = i <= 0; $("im-prox").disabled = i >= hs.length - 1;
+    $("im-ant").setAttribute("aria-disabled", String(i <= 0)); $("im-prox").setAttribute("aria-disabled", String(i >= hs.length - 1));   // aria-disabled: com disabled o foco do teclado se perdia no fim
     var t = horaTxt(C.h);
     $("im-hora").innerHTML = (typeof t === "string" ? esc(t) : esc(t.loc) + " <span>" + esc(t.utc) + " · +" + C.h + " h da rodada " + esc(rodada(rodRef())) + "</span>");
     $("im-slider").setAttribute("aria-valuetext", typeof t === "string" ? t : t.loc + ", mais " + C.h + " horas");
     var g = $("im-cgrade"), h = "";
     $("im-ctit").innerHTML = titCurto(); $("im-cleg").innerHTML = legCurto();
+    $("im-dica").hidden = !DICAS[C.v]; $("im-dica").textContent = DICAS[C.v] || "";
     if (!hs.length) { g.className = "im-grade c1"; g.innerHTML = "<div class='im-falta'>Esta variável não foi gerada nesta atualização.</div>"; gravaHash(); return; }
     if (C.m === "todos") { g.className = "im-grade c3"; MODELOS.forEach(function (m) { h += figCurto(m[0], m[1]); }); }
     else { g.className = "im-grade c1"; var mm = MODELOS.filter(function (m) { return m[0] === C.m; })[0] || MODELOS[0]; h = figCurto(mm[0], mm[1]); }
@@ -372,12 +396,13 @@
   }
 
   var animC = null;
-  function paraCurto() { if (animC) { clearInterval(animC); animC = null; } var b = $("im-cplay"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Animar"; } }
+  function paraCurto() { if (animC) { clearInterval(animC); animC = null; } var b = $("im-cplay"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Animar"; $("im-hora").setAttribute("aria-live", "polite"); } }
   function animaCurto() {
     var hs = horasDisp(); if (hs.length < 2) return;
     var ms = C.m === "todos" ? MODELOS.map(function (m) { return m[0]; }) : [C.m];
     hs.forEach(function (h) { ms.forEach(function (m) { if (curto.modelos[m]) { var im = new Image(); im.src = urlCurto(m, h + desloc(m)); } }); });
     var b = $("im-cplay"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
+    $("im-hora").setAttribute("aria-live", "off");
     animC = setInterval(function () {
       var hs2 = horasDisp(), i = hs2.indexOf(C.h);
       C.h = hs2[(i + 1) % hs2.length]; desenhaCurto();
@@ -396,8 +421,18 @@
   function rotDia(iso) { var p = iso.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]); return DSEM[d.getDay()] + " " + p[2] + "/" + p[1]; }
   function img(arq) { return URL_IMG + arq + "?v=" + encodeURIComponent(info.gerado_em || ""); }
   function guarda() { try { localStorage.setItem("inemaModelos", JSON.stringify({ v: sel.v, vis: sel.vis })); } catch (e) {} }
+  // todos os dias que algum modelo tem; abre no primeiro que todos têm (de hoje em diante, se houver). Antes usava os dias do ECMWF e,
+  // com GFS e ICON já na rodada das 12 UTC, abria num dia que os dois não tinham.
+  function achaDias() {
+    var s = {}, ms = Object.keys(info.modelos), hoje = diaBA();
+    ms.forEach(function (m) { (info.modelos[m].dias || []).forEach(function (d) { s[d] = (s[d] || 0) + 1; }); });
+    dias = Object.keys(s).sort();
+    var com = dias.filter(function (d) { return s[d] === ms.length; }), d0 = com.filter(function (d) { return d >= hoje; })[0] || com[0] || dias[0];
+    sel.d = Math.max(0, dias.indexOf(d0));
+  }
   function rotK(k) { return k === "an" ? "Análise" : rotDia(dias[k]); }
-  function caixaDia(cap, arq, alt) { return caixa("", img(arq), alt); }
+  function caixaDia(cap, arq, alt) { return caixa(cap && cap.charAt(0) !== "<" ? "<figcaption>" + esc(cap) + "</figcaption>" : cap, img(arq), alt); }
+  function nomeVarDia(v) { return (VARS.filter(function (x) { return x[0] === v; })[0] || [0, v])[1]; }
   function periodoAc(a) {
     if (!a) return "";
     var de = a.de.slice(8, 10) + "/" + a.de.slice(5, 7), h = +a.ate.slice(11, 13), d = new Date(a.ate.slice(0, 10) + "T12:00");
@@ -419,7 +454,7 @@
     if (k === "an" && !n && (!SINOTICAS[v] || ok.analise === false))
       return "<figure>" + cap + "<div class='im-falta'>A análise (hora 0) está disponível para <b>Pressão + 850 hPa</b> e <b>200 hPa</b>. " +
         "As variáveis da Bahia (chuva, máxima, mínima, umidade e vento) são totais/extremos do dia e só existem como previsão.</div></figure>";
-    return caixaDia(cap, arq, nomeMod + " " + legenda);
+    return caixaDia(cap, arq, nomeVarDia(v) + ", " + legenda + (ok ? ", rodada " + rodada(ok.rodada) : ""));
   }
   function consenso() {
     var c = info.consenso, h = "";
@@ -428,13 +463,16 @@
     if (!CONSENSO[sel.v]) return "<div class='im-falta'>O consenso está disponível para <b>Chuva</b>, <b>Chuva 5 dias</b> e <b>Temp. máxima</b>.</div>";
     if (sel.v === "chuva5") {
       if (!c.chuva5) return "<div class='im-falta'>Consenso da chuva de 5 dias indisponível nesta atualização.</div>";
-      return caixaDia("", "media_chuva5.png", "Média chuva 5 dias") + caixaDia("", "dif_chuva5.png", "Diferença chuva 5 dias");
+      var p5 = c.periodo5, t5 = p5 ? "chuva de " + rotDia(p5.de) + " a " + rotDia(p5.ate) : "chuva em 5 dias";
+      return (p5 && p5.n < 5 ? "<p class='im-dica' style='grid-column:1/-1;margin:0'>Soma de " + p5.n + " dias, de " + rotDia(p5.de) + " a " + rotDia(p5.ate) + ": só os dias que todos os modelos têm. As rodadas começam em horários diferentes.</p>" : "") +
+        caixaDia("Média dos modelos", "media_chuva5.png", "Média dos modelos, " + t5) + (c.maximo ? caixaDia("Maior valor entre os modelos", "max_chuva5.png", "Maior valor entre os modelos, " + t5) : "") + caixaDia("Diferença: maior − menor", "dif_chuva5.png", "Diferença entre os modelos, " + t5);
     }
     var k = sel.d === "an" ? -1 : c.dias.indexOf(dias[sel.d]);
-    if (k < 0) return "<div class='im-falta'>Escolha um dia de previsão (o consenso não existe para a análise).</div>";
+    if (k < 0) return "<div class='im-falta'>" + (sel.d === "an" ? "Não há consenso para a análise. Escolha um dia de previsão." : "Não há consenso para este dia: nem todos os modelos o têm. Escolha outro dia.") + "</div>";
     var rv = sel.v === "chuva" ? "chuva no dia" : "temperatura máxima";
-    h += caixaDia("", "media_" + sel.v + "_d" + k + ".png", "Média " + rv + " (" + nomes + ")");
-    h += caixaDia("", "dif_" + sel.v + "_d" + k + ".png", "Diferença " + rv);
+    h += caixaDia("Média dos modelos", "media_" + sel.v + "_d" + k + ".png", "Média " + rv + " (" + nomes + ")");
+    if (c.maximo && sel.v === "chuva") h += caixaDia("Maior valor entre os modelos", "max_chuva_d" + k + ".png", "Maior valor entre os modelos, " + rv + " (" + nomes + ")");
+    h += caixaDia("Diferença: maior − menor", "dif_" + sel.v + "_d" + k + ".png", "Diferença " + rv);
     return h;
   }
   function montaDia() {
@@ -445,8 +483,8 @@
       "<div class='im-rot'>Visualização</div><div class='im-bts vis' id='im-vis'></div>" +
       "<div class='im-grade' id='im-grade'></div>" +
       "<p class='im-nota'>Dica: use as setas ← → do teclado para trocar o dia. Clique num mapa para abrir em tamanho cheio. " +
-      "Dia = 00h às 24h no horário da Bahia. Máxima, mínima, umidade e vento são calculados com as saídas de 3 em 3 horas. " +
-      "Chuva de 5, 10 e 15 dias: acumulado a partir das 00h do 1º dia completo da rodada; o ICON vai só até 7 dias e o ECMWF, após 144 h, tem saídas de 6 em 6 h (o fim exato aparece no título). " +
+      "Dia = 00h às 24h no horário da Bahia. Máxima e mínima: extremas calculadas por cada modelo. Umidade mínima e vento: saídas de 3 em 3 horas. " +
+      "Chuva de 5, 10 e 15 dias: acumulado a partir das 00h do 1º dia completo da rodada de cada modelo (no consenso, só os dias que todos têm); o ICON vai só até 7 dias e o ECMWF, após 144 h, tem saídas de 6 em 6 h (o fim exato aparece no título). " +
       "Pressão/850 hPa e 200 hPa são para as 12 UTC (09h) de cada dia; a Análise é a hora 0 da rodada (condição inicial de cada modelo). Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
     if (!info.consenso && sel.vis === "consenso") sel.vis = "comparar";
     $("im-vars").onclick = function (e) { var b = e.target.closest("button"); if (b) { sel.v = b.getAttribute("data-v"); guarda(); desenhaDia(); } };
@@ -471,13 +509,15 @@
       .concat(MODELOS.map(function (m) { return [m[0], m[1] + ": todos os dias"]; }));
     botoes("im-vis", vis, sel.vis, "vis");
     var g = $("im-grade"), h = "", usaDia = !n && (sel.vis === "comparar" || sel.vis === "consenso");
-    $("im-dias").style.opacity = usaDia ? "1" : ".45";
+    $("im-dias").style.opacity = usaDia ? "1" : ".75";
     $("im-play").disabled = !usaDia;
     if (!usaDia) paraDia();
     if (sel.vis === "consenso") {
-      g.className = "im-grade c2"; h = consenso();
-      h += "<p class='im-expl' style='grid-column:1/-1'>À esquerda, a média dos modelos. À direita, a diferença entre o maior e o menor valor previsto em cada ponto: " +
-        "onde ela é pequena, os modelos concordam e a previsão é mais confiável; onde é grande, a previsão é incerta e vale acompanhar as próximas rodadas.</p>";
+      var c3 = info.consenso && info.consenso.maximo && sel.v !== "tmax";
+      g.className = "im-grade " + (c3 ? "c3" : "c2"); h = consenso();
+      if (h.indexOf("<img") >= 0) h += "<p class='im-expl' style='grid-column:1/-1'>" + (c3 ? "O primeiro mapa é a média dos modelos. O segundo é o maior valor entre eles em cada ponto, porque a média pode esconder o pico. O terceiro é a diferença entre o maior e o menor valor. "
+        : "O primeiro mapa é a média dos modelos. O segundo é a diferença entre o maior e o menor valor em cada ponto. ") +
+        "Diferença pequena quer dizer que os modelos concordam, o que costuma indicar mais confiança, mas eles podem errar juntos. Diferença grande: previsão incerta, acompanhe as próximas rodadas.</p>";
     } else if (sel.vis === "comparar") {
       g.className = "im-grade c3";
       MODELOS.forEach(function (m) { h += figura(m[0], m[1], sel.d, m[1] + " · " + (n ? "chuva em " + n + " dias" : rotK(sel.d))); });
@@ -495,11 +535,12 @@
   var animD = null;
   function paraDia() { if (animD) { clearInterval(animD); animD = null; } var b = $("im-play"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Animar"; } }
   function animaDia() {
-    if (sel.d === "an") sel.d = 0;
+    if (sel.d === "an") achaDias();
     dias.forEach(function (d, k) {
       var arqs = sel.vis === "consenso" ? (info.consenso && info.consenso.dias.indexOf(d) >= 0 ? ["media_" + sel.v + "_d" + info.consenso.dias.indexOf(d), "dif_" + sel.v + "_d" + info.consenso.dias.indexOf(d)] : [])
         : MODELOS.map(function (m) { return m[0] + "_" + sel.v + "_d" + kDo(info.modelos[m[0]], k); });
-      arqs.forEach(function (a) { var im = new Image(); im.src = img(a + ".png"); });
+      if (sel.vis === "consenso" && arqs.length && info.consenso.maximo && sel.v === "chuva") arqs.push("max_chuva_d" + info.consenso.dias.indexOf(d));
+      arqs.forEach(function (a) { if (!/_d-1$/.test(a)) { var im = new Image(); im.src = img(a + ".png"); } });
     });
     var b = $("im-play"); b.setAttribute("aria-pressed", "true"); b.textContent = "❚❚ Pausar";
     animD = setInterval(function () { sel.d = (typeof sel.d === "number" ? sel.d + 1 : 0) % dias.length; desenhaDia(); $("im-play").setAttribute("aria-pressed", "true"); $("im-play").textContent = "❚❚ Pausar"; }, 1500);
@@ -518,7 +559,7 @@
   }
   function diaBA() { return new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); }
   function semAc(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
-  function chuvaDe(mm) { return "mais de " + mm + " mm"; }
+  function chuvaDe(mm) { return "pelo menos " + mm + " mm"; }
   function figChance(mm, k, cap) {
     var d = rotDia(CH.j.dias[k]);
     return caixa("<figcaption>" + esc(cap) + "</figcaption>", CH.base + "chance_" + mm + "_" + (k + 1) + ".png", "Chance de chover " + chuvaDe(mm) + " em " + d);
@@ -526,8 +567,8 @@
   function tabChance() {
     var j = CH.j, i = j.mun.map(semAc).indexOf(semAc(CH.mun)), cx = $("im-ch-tab");
     if (i < 0) { cx.innerHTML = CH.mun ? "<p class='im-nota'>Município não encontrado na Bahia.</p>" : "<p class='im-nota'>Escolha um município para ver a chance de chuva dia a dia.</p>"; return; }
-    var L = j.legenda, cor = function (v) { if (v == null || v < L.niveis[0]) return ["#fff", "#1d2733"]; var q = 0; while (q < L.niveis.length && v >= L.niveis[q]) q++; return [q > L.cores.length ? L.acima : L.cores[q - 1], q >= 3 ? "#fff" : "#1d2733"]; };
-    cx.innerHTML = "<div style='overflow-x:auto'><table class='im-ch-t'><caption>" + esc(j.mun[i]) + ": chance de chuva em 24 h (média da área do município)</caption><thead><tr><th scope='col'>Chuva no dia</th>" +
+    var L = j.legenda, cor = function (v) { if (v == null || v < L.niveis[0]) return ["#fff", "#1d2733"]; var q = 0; while (q < L.niveis.length && v >= L.niveis[q]) q++; return [q > L.cores.length ? L.acima : L.cores[q - 1], q >= 4 ? "#fff" : "#1d2733"]; };
+    cx.innerHTML = "<p style='margin:.6rem 0 0'><b>" + esc(j.mun[i]) + ": chance de chuva em 24 h (média da área do município)</b></p><div style='overflow-x:auto'><table class='im-ch-t' aria-label='Chance de chuva em " + esc(j.mun[i]) + "'><thead><tr><th scope='col'>Chuva no dia</th>" +
       j.dias.map(function (d) { return "<th scope='col'>" + rotDia(d) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       j.limiares.map(function (mm) { return "<tr><th scope='row'>" + chuvaDe(mm) + "</th>" + j.p[mm][i].map(function (v) { var c = cor(v); return "<td style='background:" + c[0] + ";color:" + c[1] + "'>" + (v == null ? "–" : v + "%") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
@@ -535,13 +576,13 @@
     var sc = $("im-chance");
     if (!CH.j) {
       sc.innerHTML = "<div class='im-status'>Buscando a chance de chuva…</div>";
-      carregaChance().then(function () { if (aba === "chance") desenhaChance(); }, function (e) { sc.innerHTML = "<div class='im-status err'>Não foi possível carregar a chance de chuva agora (" + esc(e.message) + "). Tente de novo em alguns minutos.</div>"; });
+      carregaChance().then(function () { if (aba === "chance") { cabecalho(); desenhaChance(); } }, function (e) { sc.innerHTML = "<div class='im-status err'>Não foi possível carregar a chance de chuva agora (" + esc(e.message) + "). Tente de novo em alguns minutos.</div>"; });
       return;
     }
     var j = CH.j, hoje = diaBA(), L = j.legenda;
     if (CH.d == null) { CH.d = 0; j.dias.forEach(function (d, k) { if (d === hoje) CH.d = k; }); }
     if (!$("im-ch-dias")) {
-      sc.innerHTML = "<p class='im-expl'>De 51 previsões do ECMWF para o mesmo dia, quantas passam de cada quantidade de chuva. Exemplo: 70% quer dizer que 7 em cada 10 previsões dão mais chuva que isso.</p>" +
+      sc.innerHTML = "<p class='im-expl'>O ECMWF faz 51 previsões para cada dia. Exemplo: 70% em \"pelo menos 10 mm\" quer dizer que cerca de 36 das 51 previsões dão 10 mm ou mais. É a contagem direta das previsões, sem correção com a chuva medida.</p>" +
         "<div class='im-rot'>Ver</div><div class='im-bts vis' id='im-ch-vis'></div><div id='im-ch-dw'><div class='im-rot'>Dia</div><div class='im-bts' id='im-ch-dias'></div></div>" +
         "<div class='im-leg-bar' style='margin-top:.7rem;max-width:560px' role='img' aria-label='Escala de cores da chance, de 10 a 90 por cento'><i style='background:#f4f3ee'></i>" + L.cores.map(function (c) { return "<i style='background:" + c + "'></i>"; }).join("") + "<i class='ac' style='background:" + L.acima + "'></i></div>" +
         "<div class='im-leg-num' style='max-width:560px' aria-hidden='true'>" + L.niveis.map(function (v, i) { return "<span style='left:" + ((i + 1) / (L.niveis.length + 1) * 100).toFixed(2) + "%'>" + v + "%</span>"; }).join("") + "</div>" +
@@ -563,12 +604,29 @@
   }
 
   // ====================================================================== abas, teclado e carga
+  function cabecalho() {   // hora e rodadas da aba aberta
+    var f = aba === "curto" ? curto : aba === "dia" ? info : CH.j;
+    if (!f) { $("im-meta").innerHTML = ""; return; }
+    var meta = ["Mapas gerados em <b>" + (f.gerado_em ? new Date(f.gerado_em).toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") + "</b>"];
+    if (aba === "chance") meta.push("ECMWF, conjunto: <b>" + esc(rodada(f.rodada)) + "</b>");
+    else MODELOS.forEach(function (m) { var x = f.modelos[m[0]]; meta.push(m[1] + ": <b>" + (x ? esc(rodada(x.rodada)) : "indisponível") + "</b>"); });
+    $("im-meta").innerHTML = meta.join(" · ");
+  }
+  // aviso visível quando os modelos desta aba estão em rodadas diferentes
+  function avisoRodadas() {
+    var M = aba === "curto" ? curto && curto.modelos : aba === "dia" ? info && info.modelos : null, cx = $("im-rod"), por = {};
+    if (M) MODELOS.forEach(function (m) { var x = M[m[0]]; if (x && x.rodada) (por[x.rodada] = por[x.rodada] || []).push(m[1]); });
+    var rs = Object.keys(por).sort().reverse();
+    cx.hidden = rs.length < 2; if (rs.length < 2) return;
+    cx.innerHTML = "<b>Os modelos não começaram do mesmo horário.</b> " + rs.map(function (r) { return esc(por[r].join(" e ")) + ": " + esc(rodada(r)); }).join("; ") +
+      ". Os mapas mostram o mesmo " + (aba === "dia" ? "dia" : "horário") + ", mas o modelo mais antigo usou dados de antes. Parte da diferença pode vir daí.";
+  }
   function mostraAba(a) {
     if (a === "curto" && !curto) a = "dia";
     if (a === "dia" && !info) a = "curto";
     aba = a;
     ["curto", "dia", "chance"].forEach(function (x) { var b = $("im-aba-" + x); b.setAttribute("aria-selected", String(a === x)); b.tabIndex = a === x ? 0 : -1; $("im-" + x).hidden = a !== x; });
-    paraCurto(); paraDia();
+    paraCurto(); paraDia(); avisoRodadas(); cabecalho();
     if (a === "curto") desenhaCurto(); else { if (a === "dia") desenhaDia(); else desenhaChance(); gravaHash(); }
   }
   $("im-aba-curto").onclick = function () { mostraAba("curto"); };
@@ -626,23 +684,18 @@
     if (info && !Object.keys(info.modelos || {}).length) info = null;
     if (curto && !Object.keys(curto.modelos || {}).length) curto = null;
     if (!info && !curto) throw new Error("nenhum mapa nesta atualização");
-    var meta = [], av = "";
-    var ger = (curto && curto.gerado_em) || (info && info.gerado_em), g = ger ? new Date(ger) : null;
-    meta.push("Mapas gerados em <b>" + (g ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") + "</b>");
-    var fonte = curto || info;
-    MODELOS.forEach(function (m) { var x = fonte.modelos[m[0]] || (info && info.modelos[m[0]]); meta.push(m[1] + ": <b>" + (x ? esc(rodada(x.rodada)) : "indisponível") + "</b>"); });
-    $("im-meta").innerHTML = meta.join(" · ");
+    var av = "", ger = (curto && curto.gerado_em) || (info && info.gerado_em), g = ger ? new Date(ger) : null;
     if (g && (Date.now() - g) / 36e5 > 14) av += "<div class='im-aviso'>Atenção: estes mapas têm mais de " + Math.floor((Date.now() - g) / 36e5) + " horas. A atualização automática pode ter atrasado; os mapas mostram a última rodada disponível.</div>";
     if (info) Object.keys(info.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Dia a dia: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(info.erros[m]) + ").</div>"; });
     if (curto) Object.keys(curto.erros || {}).forEach(function (m) { av += "<div class='im-aviso'>Curto prazo: " + esc(m.toUpperCase()) + " não foi gerado nesta atualização (" + esc(curto.erros[m]) + ").</div>"; });
     if (!curto) av += "<div class='im-aviso'>Os mapas de curto prazo (0 a 72 h) ainda não foram gerados; aparecem na próxima rodada dos modelos.</div>";
     $("im-avisos").innerHTML = av;
-    if (info) { dias = (info.modelos.ecmwf || info.modelos[Object.keys(info.modelos)[0]]).dias; montaDia(); }
+    if (info) { achaDias(); montaDia(); }
     else $("im-aba-dia").disabled = true;
-    if (curto) { montaCurto(); if (!hashH) C.h = horaAgora(); } else $("im-aba-curto").disabled = true;
+    if (curto) { montaCurto(); if (!hashH) C.h = horaAgora(); else aplicaT(); } else $("im-aba-curto").disabled = true;
     $("im-status").hidden = true; $("im-conteudo").hidden = false;
     mostraAba(aba);
-    window.addEventListener("hashchange", function () { lerHash(); C.sit = ""; mostraAba(aba); });   // link colado na mesma página
+    window.addEventListener("hashchange", function () { lerHash(); if (curto) aplicaT(); C.sit = ""; mostraAba(aba); });   // link colado na mesma página
   }).catch(function (e) {
     var s = $("im-status"); s.className = "im-status err";
     s.textContent = "Não foi possível carregar os mapas (" + e.message + "). Tente recarregar a página.";
