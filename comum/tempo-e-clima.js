@@ -286,7 +286,7 @@
   var TIPON = { chuva: "chuva forte", tempestade: "tempestade", calor: "calor", indcalor: "índice de calor", umidade: "umidade baixa", vento: "vento forte", fogo: "chance de foco de calor" };
   var SITN = { emergencia: "acima da cota de emergência", alerta: "acima da cota de alerta", atencao: "acima da cota de atenção" };
   function chave(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
-  function nb(x, c) { return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
+  function nb(x, c) { if (x != null && Math.abs(x) < .5 * Math.pow(10, -(c || 0))) x = 0; return x == null || isNaN(x) ? "–" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
   function dm(iso) { return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : ""; }
   function hm(iso) { return iso ? iso.slice(11, 13) + "h" + iso.slice(14, 16) : ""; }
   var COR_SECA = ["#dfeee0", "#ffff00", "#fcd37f", "#ffaa00", "#e60000", "#730000"];
@@ -462,7 +462,7 @@
       return "<div class='tc-mp-d'><span class='tc-mp-ic' aria-hidden='true'>" + ic + "</span><span class='tc-mp-r'>" + rot + " " + dm(data) + "</span>" +
         "<span class='tc-mp-t'><span aria-hidden='true'><i>" + nb(d[0]) + "°</i> / <b>" + nb(d[1]) + "°</b></span><span class='inema-sr'>mínima " + nb(d[0]) + " graus, máxima " + nb(d[1]) + " graus</span></span>" +
         "<span class='tc-mp-x'><span>" + esc(tt) + (tt && chv ? " · " : "") + chv + "</span><span>Umidade mín. " + nb(d[4]) + "%" +
-        (uv != null ? " · UV " + uv + " (" + catUV(uv) + (uv >= 8 ? ": use protetor" : "") + ")" : "") + "</span></span>" +
+        (uv != null ? " · UV " + uv + " (" + catUV(uv) + (uv >= 3 ? ": use protetor" : "") + ")" : "") + "</span></span>" +
         (al ? "<span class='tc-al-m'>" + al + "</span>" : "") + "</div>";
     }
     // "Em <município>": focos, chuva medida, rio e, no litoral, ondas e próximas marés
@@ -633,7 +633,7 @@
         }
         var T = V.tend || (V.subindo != null ? { sobe: V.subindo } : null);
         if (T) det += "<span class='tc-tend'><span class='tc-tend-t'>Últimas " + (V.tend_h || 6) + " h:</span>" +
-          [["sobe", "↑", "subindo", "#c0392b"], ["estavel", "→", "estáveis", "#5e8c4a"], ["desce", "↓", "descendo", "#1f6fb2"]].filter(function (t) { return T[t[0]] != null; })
+          [["sobe", "↑", "subindo", "#c0392b"], ["estavel", "→", "estáveis", "#4a7339"], ["desce", "↓", "descendo", "#1f6fb2"]].filter(function (t) { return T[t[0]] != null; })
             .map(function (t) { return "<span><b style='color:" + t[3] + "'>" + t[1] + " " + T[t[0]] + "</b> " + t[2] + "</span>"; }).join("") + "</span>";
         if (V.exc && V.exc.length) { var x0 = V.exc[0], cap = function (s) { return String(s || "").toLowerCase().replace(/(^|[\s-])([a-zà-ú])/g, function (a, b, d) { return b + d.toUpperCase(); }).replace(/ (D[aeo]s?|E|Ou) /g, function (q) { return q.toLowerCase(); }); };
           det += "<small style='display:block;margin-top:.35rem;color:#6b4500'><b>Fora do comum:</b> " + esc(cap(x0[0])) + " (" + esc(cap(x0[1])) + ") com a " + esc(x0[3]) + (V.n_exc > 1 ? ". Mais " + (V.n_exc - 1) + " estaç" + (V.n_exc > 2 ? "ões" : "ão") + " no painel." : ".") + "</small>"; }

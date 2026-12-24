@@ -15,16 +15,41 @@ REPO="${GITHUB_REPOSITORY:?}"
 URL="https://x-access-token:${GH_TOKEN:?defina GH_TOKEN}@github.com/${REPO}.git"
 ORIG="$(pwd)"
 TMP="$(mktemp -d)"
-LISTA=()
+LISTA=(); FALTA=()
 for a in "$@"; do
   if [ -e "$a" ]; then
     mkdir -p "$TMP/$(dirname "$a")"
     cp -r "$a" "$TMP/$a"
     LISTA+=("$a")
   else
-    echo "aviso: $a não existe; fica fora do ramo $RAMO"
+    FALTA+=("$a")
   fi
 done
+# arquivo que esta rodada não gerou: fica a versão que já está no ramo, em vez de sumir da publicação
+if [ "${#FALTA[@]}" != "0" ] && [ "${#LISTA[@]}" != "0" ]; then
+  G="$(mktemp -d)"; git init -q "$G"
+  if git -C "$G" fetch -q --depth=1 "$URL" "refs/heads/$RAMO" 2>/dev/null; then
+    for a in "${FALTA[@]}"; do
+      if git -C "$G" archive FETCH_HEAD "$a" 2>/dev/null | tar -x -C "$TMP" 2>/dev/null && [ -e "$TMP/$a" ]; then
+        echo "::warning::$a não foi gerado nesta rodada; mantida a versão já publicada"; LISTA+=("$a")
+      else echo "aviso: $a não existe; fica fora do ramo $RAMO"; fi
+    done
+  else echo "aviso: não existem e ficam fora do ramo $RAMO: ${FALTA[*]}"; fi
+  rm -rf "$G"
+fi
+# nenhum JSON quebrado ou vazio vai ao ar
+python3 - "$TMP" <<'PY' || { echo "::error::JSON inválido; nada foi publicado em $RAMO"; exit 1; }
+import json, os, sys
+ruim = []
+for d, _, fs in os.walk(sys.argv[1]):
+    for f in fs:
+        if f.endswith((".json", ".geojson")):
+            p = os.path.join(d, f)
+            try:
+                with open(p, encoding="utf-8-sig") as a: json.load(a)
+            except Exception as e: ruim.append(f"{os.path.relpath(p, sys.argv[1])}: {e}")
+print("\n".join(ruim)); sys.exit(1 if ruim else 0)
+PY
 if [ "${#LISTA[@]}" = "0" ]; then echo "::error::nenhum arquivo para publicar em $RAMO"; exit 1; fi
 
 cd "$TMP"

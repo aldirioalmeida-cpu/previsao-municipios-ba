@@ -137,7 +137,8 @@
     }).catch(function () { return CDN + ramo + "/"; });   // sem o info.json: o próprio ramo (os dados não ficam mais no main)
     return BASES[ramo];
   }
-  function dados(ramo, arquivo) { return base(ramo).then(function (b) { return json(b + arquivo, { cache: "no-cache" }); }); }
+  // {fresco: true}: relê o info.json (página que fica aberta e quer o dado novo sem recarregar)
+  function dados(ramo, arquivo, o) { if (o && o.fresco) delete BASES[ramo]; return base(ramo).then(function (b) { return json(b + arquivo, { cache: "no-cache" }); }); }
 
   // malha única dos municípios (comum/municipios.json, mesma versão desta biblioteca): formato compacto
   // {f:[{n, cod, ter, reg, rpga, g:[anéis]}]} e, para os painéis que usam GeoJSON, a mesma malha convertida
@@ -376,7 +377,7 @@
     if (!ehToque() || !mapa.dragging || mapa.options.dragging === false) return;
     function cheia() { return document.fullscreenElement === cont || cont.classList.contains("inema-mf-cheia"); }
     function ajusta() { if (cheia()) { mapa.dragging.enable(); cont.classList.remove("inema-mf-toque"); } else { mapa.dragging.disable(); cont.classList.add("inema-mf-toque"); } }
-    ajusta(); document.addEventListener("fullscreenchange", ajusta);
+    ajusta(); document.addEventListener("fullscreenchange", ajusta); mapa.on("unload", function () { document.removeEventListener("fullscreenchange", ajusta); });
     if (window.MutationObserver) { var ant = cheia(); new MutationObserver(function () { var c = cheia(); if (c !== ant) { ant = c; ajusta(); } }).observe(cont, { attributes: true, attributeFilter: ["class"] }); }
     // dica curta quando alguém tenta arrastar com um dedo
     var dica = null, y0 = null, some = null;
@@ -387,6 +388,21 @@
       dica.classList.add("ve"); clearTimeout(some); some = setTimeout(function () { dica.classList.remove("ve"); }, 1100);
     }, { passive: true });
   }
+  // listas que filtram e cabeçalhos que ordenam só respondiam ao mouse: aqui ganham foco e aceitam Enter e espaço
+  (function () {
+    var CLICA = "#inema-est tr.cl, #fc-rank .nome, #ic-rank li[data-id], #iv-rank li[data-id], #ia-rank li[data-k], #ms-tab th[data-k], #nm-tab th[data-k]", tm = null;
+    function marca() { tm = null; document.querySelectorAll(CLICA).forEach(function (e) { if (!e.hasAttribute("tabindex") && !e.querySelector("button, a")) { e.setAttribute("tabindex", "0"); if (e.tagName === "SPAN") e.setAttribute("role", "button"); } }); }
+    function liga() {
+      if (!window.MutationObserver || !document.body) return; marca(); new MutationObserver(function () { if (!tm) tm = setTimeout(marca, 250); }).observe(document.body, { childList: true, subtree: true });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Enter" && ev.key !== " ") return; var e = ev.target; if (!e.matches || !e.matches(CLICA)) return; ev.preventDefault();
+        var cx = e.closest("[id]"), at = ["data-k", "data-id", "data-c"].filter(function (a) { return e.hasAttribute(a); })[0], v = at && e.getAttribute(at), id = cx && cx.id; e.click();
+        // a lista é refeita depois do clique: devolve o foco ao mesmo item
+        setTimeout(function () { if (document.activeElement && document.activeElement !== document.body || !id || !at) return; var c = document.getElementById(id), n = c && [].filter.call(c.querySelectorAll("[" + at + "]"), function (x) { return x.getAttribute(at) === v; })[0]; if (n) { n.setAttribute("tabindex", "0"); n.focus({ preventScroll: true }); } }, 400);
+      });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", liga); else liga();
+  })();
   function ferramentasMapa(mapa) {
     var L = window.L; if (!L || !mapa || mapa.__inemaMf) return; mapa.__inemaMf = 1;
     var cont = mapa.getContainer();
@@ -413,8 +429,9 @@
         try { cont.requestFullscreen().catch(function () {}); } catch (er) { /* sem suporte */ }
         setTimeout(function () { if (document.fullscreenElement !== cont && !cont.classList.contains("inema-mf-cheia")) janela(); }, 700);
       };
-      document.addEventListener("fullscreenchange", marca);
-      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && cont.classList.contains("inema-mf-cheia")) sai(); });
+      var esc_ = function (e) { if (e.key === "Escape" && cont.classList.contains("inema-mf-cheia")) sai(); };
+      document.addEventListener("fullscreenchange", marca); document.addEventListener("keydown", esc_);
+      mapa.on("unload", function () { document.removeEventListener("fullscreenchange", marca); document.removeEventListener("keydown", esc_); });
       return d; } });
     // ---- ir para coordenada (recolhível)
     var marcador = null;
