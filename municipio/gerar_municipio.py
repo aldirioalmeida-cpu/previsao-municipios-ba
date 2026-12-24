@@ -1,7 +1,8 @@
 """Meu município -> municipio/resumo.json (ramo dados-municipio)
 
 Junta, para cada um dos 417 municípios, o que os outros robôs já publicaram: previsão de 7 dias, chance de chuva, alertas automáticos,
-rios, reservatórios, chuva observada, seca, vegetação, fogo, campo, mar e qualidade do ar. Não baixa nada de fora do repositório.
+rios, onda do São Francisco, reservatórios, chuva observada, seca, umidade do solo, vegetação, fogo, área queimada, campo,
+mar e qualidade do ar. Não baixa nada de fora do repositório.
 Usa as funções do robô da página inicial (inicio/gerar_inicio.py): mesmos limites de alerta e as mesmas cotas dos rios.
 Cada parte é independente: se uma fonte falhar, ela fica de fora e aparece em "erros".
 Uso: python municipio/gerar_municipio.py   (na raiz do repositório)
@@ -204,6 +205,83 @@ def seca():
             r["se"] = [s["pior"][u][i] + 1, [round(x) for x in s["pct"][u][i]], s["pior"][ant][i] + 1]
 
 
+@G.parte("solo")
+def solo():
+    """percentil da umidade (0 = mais seco, 100 = mais úmido, contra 1948-2014) na última semana e quatro semanas antes"""
+    s = dados("dados-solo", "solo/atual.json")
+    u = len(s["datas"]) - 1
+    a = u - 4 if u >= 4 else None
+    TOP["solo"] = {"data": s["datas"][u], "antes": s["datas"][a] if a is not None else None}
+    for i, nome in enumerate(s["mun"]):
+        r = reg(nome)
+        v = [s["v"][k][i][u] for k in ("sup", "raiz", "sub")]
+        if r and any(x is not None for x in v):
+            r["so"] = v + [s["v"][k][i][a] if a is not None else None for k in ("sup", "raiz", "sub")]
+
+
+# margem do São Francisco entre Malhada e Barra: réguas que valem para cada cidade (a dela ou as vizinhas, rio acima e rio abaixo)
+MARGEM = {"Malhada": ["45298000"], "Carinhanha": ["45298000"], "Serra do Ramalho": ["45298000", "45480000"], "Bom Jesus da Lapa": ["45480000"],
+          "Sítio do Mato": ["45480000", "46360000"], "Paratinga": ["45480000", "46360000"], "Ibotirama": ["45480000", "46360000"],
+          "Muquém do São Francisco": ["45480000", "46360000"], "Morpará": ["46360000"], "Barra": ["46998000"]}
+
+
+@G.parte("onda")
+def onda():
+    """subida ou descida do São Francisco prevista pelas réguas rio acima (robô onda/gerar_onda.py)"""
+    o = dados("dados-onda", "onda/onda.json")
+    est = {}
+    for e in o["est"]:
+        if e["uf"] != "BA" or e.get("m") is None or G.idade_h(e["t"]) > 24:
+            continue
+        p = e.get("prev") or {}
+        pico = min((q for w in o["ondas"] if w["tipo"] == "p" for q in w["p"] if q[0] == e["c"] and q[3] == "esperado" and q[1][:10] >= HOJE.isoformat()),
+                   key=lambda q: q[1], default=None)
+        # dias à frente, mudança prevista (cm) e faixa em que caem 8 de cada 10 casos
+        est[e["c"]] = {"n": e["n"], "t": e["t"], "m": round(e["m"]), "d1": e.get("d1"), "cotas": e.get("cotas") or {}, "t0": p.get("t"), "n0": p.get("n0"),
+                       "h": [h[:4] for h in p.get("h") or []], "pico": [pico[1], pico[2]] if pico else None}
+    if not est:
+        raise RuntimeError("nenhuma régua da Bahia com leitura nas últimas 24 h")
+    TOP["onda"] = {"ate": o["dado_ate"], "est": est}
+    for nome, cs in MARGEM.items():
+        r = reg(nome)
+        cs = [c for c in cs if c in est]
+        if r is None:
+            raise RuntimeError("município não reconhecido: " + nome)
+        if cs:
+            r["on"] = cs
+
+
+def meio(v):
+    v = sorted(v)
+    n = len(v)
+    return None if not n else v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+@G.parte("queimada")
+def queimada():
+    """área queimada (ha), MapBiomas: Monitor do Fogo (mensal, desde 2019) e Coleção 5.1 (anual, 1985-2025). As duas não se emendam."""
+    q, h = dados("dados-queimadas", "queimadas/mensal.json"), dados("dados-queimadas", "queimadas/historico.json")
+    u = q["meses"][-1]
+    ano, um = int(u[:4]), int(u[5:])
+    ref = [a for a in sorted({int(m[:4]) for m in q["meses"]}) if a < ano]
+    TOP["queima"] = {"mes": u, "ref": [ref[0], ref[-1]], "hist": [h["anos"][0], h["anos"][-1]], "grupos": q["grupos"]}
+    pos = {m: i for i, m in enumerate(q["meses"])}
+    uso = q["uso_ano"].get(str(ano)) or {}
+    for cod, v in q["mun"].items():
+        r = reg(q["nomes"][cod])
+        if not r:
+            continue
+        ate = lambda a: sum(v[pos["%d-%02d" % (a, m)]] for m in range(1, um + 1))
+        x = ate(ano)
+        g = max((uso.get(cod) or {}).items(), key=lambda t: t[1], default=None)
+        hv = h["mun"].get(cod)
+        k = max(range(len(hv)), key=lambda i: hv[i]) if hv and max(hv) >= .05 else None
+        # no ano, último mês, valor do meio dos outros anos nos mesmos meses, km2, cobertura que mais queimou e a sua parte (%);
+        # na Coleção 5.1: média por ano, pior ano e o valor dele
+        r["aq"] = [round(x, 1), v[-1], round(meio([ate(a) for a in ref]), 1), q["area"][cod], g[0] if g and x else None, round(100 * g[1] / sum(uso[cod].values())) if g and x else None,
+                   round(sum(hv) / len(hv), 1) if hv else 0, h["anos"][k] if k is not None else None, hv[k] if k is not None else None]
+
+
 @G.parte("vegetacao")
 def vegetacao():
     v = dados("dados-vegetacao", "vegetacao/semanal.json")
@@ -294,7 +372,7 @@ def main():
     previsao()
     if len(M) != 417:
         raise SystemExit("::error::previsão com %d municípios" % len(M))
-    for f in (chance, alertas, fogo, focos, rios, reservatorios, chuva24, chuva_mes, seca, vegetacao, campo, zarc, mar, ar):
+    for f in (chance, alertas, fogo, focos, rios, reservatorios, chuva24, chuva_mes, seca, solo, onda, vegetacao, queimada, campo, zarc, mar, ar):
         f()
     out = {"v": 1, "gerado_em": G.AGORA.strftime("%Y-%m-%dT%H:%M-03:00"), "t": TOP,
            "mun": sorted(M.values(), key=lambda r: G.chave(r["n"])), "erros": G.ERROS}
