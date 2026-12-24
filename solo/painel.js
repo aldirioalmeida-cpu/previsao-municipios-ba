@@ -134,7 +134,7 @@
   }
   function monta() {
     D.mun.forEach(function (n, i) { G[norm(n)] = i; }); S.t = D.datas.length - 1;
-    var q = new URLSearchParams(location.search); if (VAR[q.get("camada")]) S.v = q.get("camada"); var m0 = G[norm(q.get("municipio"))]; if (m0 != null) S.m = m0;
+    var q = new URLSearchParams(location.search); if (Object.prototype.hasOwnProperty.call(VAR, q.get("camada"))) S.v = q.get("camada"); var m0 = G[norm(q.get("municipio"))]; if (m0 != null) S.m = m0;
     var u = D.datas[S.t], id = (Date.now() - Date.parse(u + "T12:00:00Z")) / 864e5;
     EL.innerHTML = "<h2>Umidade do solo e água subterrânea</h2><p class='so-at'>Semana de " + dma(u) + (id > 21 ? " <b>(sem semana nova há " + Math.round(id) + " dias)</b>" : "") + ". Compara com a mesma época do ano na série de 1948 a 2014.</p>" +
       "<div class='so-ctl'><div role='group' aria-label='Camada'><span>Camada</span>" + Object.keys(VAR).map(function (v) { return "<button type='button' data-v='" + v + "'>" + VAR[v][0] + "</button>"; }).join("") + "</div>" +
