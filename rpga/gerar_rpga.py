@@ -7,6 +7,9 @@ Junta, para cada RPGA, o que os outros robôs já publicam por município (nada 
   seca   % da área em cada classe do Monitor de Secas no último mapa (secas/secas.json)
   veg    índice de saúde da vegetação VHI da última semana (vegetacao/semanal.json)
   fogo   risco de incêndio hoje e nos próximos 7 dias, focos dos últimos 7 dias (risco/risco.json)
+  merge  chuva recente (MERGE/INPE, diária): últimos 7 dias e o mês até agora, média ponderada pela área (chuva/merge.json)
+  solo   umidade do solo e água subterrânea (NASA GRACE-FO): percentil médio e % da área seca (solo/atual.json)
+  queima área queimada (MapBiomas): o ano até o último mês publicado, os outros anos e a média de 1985 a 2025 (queimadas/*.json)
   tend   tendência de chuva (probabilidades abaixo/normal/acima do NMME) por horizonte (clima/tendencia.json)
 Cada parte é independente: se uma fonte faltar ou mudar de formato, a parte fica nula e o resto sai normalmente.
 Uso: python rpga/gerar_rpga.py   (na raiz do repositório)
@@ -26,7 +29,8 @@ ERROS = {}
 
 # de que ramo de dados vem cada arquivo, quando não está na pasta (depois que os dados saírem do ramo principal)
 RAMO_DE = {"chuva/mensal.json": "dados-chuva", "risco/risco.json": "dados-risco", "secas/secas.json": "dados-secas",
-           "vegetacao/semanal.json": "dados-vegetacao", "clima/tendencia.json": "dados-clima", "extremos.json": "dados-previsao"}
+           "vegetacao/semanal.json": "dados-vegetacao", "clima/tendencia.json": "dados-clima", "extremos.json": "dados-previsao",
+           "chuva/merge.json": "dados-merge", "solo/atual.json": "dados-solo", "queimadas/mensal.json": "dados-queimadas", "queimadas/historico.json": "dados-queimadas"}
 CDN = "https://cdn.jsdelivr.net/gh/%s@" % REPO
 
 
@@ -262,6 +266,95 @@ def fogo():
     return {"hoje": datas[h], "classes": f["classes"], "focos_sat": "referencia", "por": {r: o for r, o in out.items() if o["n"]}}
 
 
+@parte("merge")
+def merge():
+    """chuva dos últimos 7 dias e do mês até agora, com a média do mês inteiro (CHIRPS 1991-2020) para dar a proporção"""
+    c = ler("chuva/merge.json")
+    ini, fim = datetime.date.fromisoformat(c["inicio"]), datetime.date.fromisoformat(c["fim"])
+    n = (fim - ini).days + 1
+    j0 = (fim.replace(day=1) - ini).days
+    m = ler("chuva/mensal.json")
+    area = {k(x): a for x, a in zip(m["mun"], m["area"])}
+    a0, m0 = map(int, m["inicio"].split("-"))
+    idx = [(y - a0) * 12 + (fim.month - m0) for y in range(1991, 2021)]
+    norm = []
+    for s in m["v"]:
+        xs = [s[i] for i in idx if 0 <= i < len(s) and s[i] is not None]
+        norm.append(sum(xs) / len(xs) if xs else None)
+    # dia sem dado em algum município (arquivo do INPE que faltou) derruba só a soma que passa por ele
+    def soma(v, i0):
+        v = v[max(0, i0):n]
+        return sum(v) if v and all(x is not None for x in v) else None
+    pesos = [area.get(k(x)) or 0 for x in c["mun"]]
+    v7 = [soma(v, n - 7) for v in c["v"]]
+    g7, gm, gn = por_rpga(c["mun"], v7, pesos), por_rpga(c["mun"], [soma(v, j0) for v in c["v"]], pesos), por_rpga(m["mun"], norm, m["area"])
+    out = {}
+    for r in NOMES:
+        a, b, x = media(g7[r]), media(gm[r]), media(gn[r])
+        if a is None and b is None:
+            continue
+        mais = max(((v, nm) for v, nm in zip(v7, c["mun"]) if v is not None and RPGA_DE.get(k(nm)) == r), default=None)
+        out[r] = {"d7": r1(a), "mes": r1(b), "normal": r1(x), "mais": [mais[1], r1(mais[0])] if mais else None}
+    return {"fim": c["fim"], "por": out}
+
+
+@parte("solo")
+def solo():
+    s = ler("solo/atual.json")
+    u = len(s["datas"]) - 1
+    a = u - 4 if u >= 4 else None
+    out = {}
+    for cam in ("sup", "raiz", "sub"):
+        v = s["v"][cam]
+        g = por_rpga(s["mun"], [x[u] for x in v], s["area"])
+        b = por_rpga(s["mun"], [x[a] if a is not None else None for x in v], s["area"])
+        for r in NOMES:
+            m = media(g[r])
+            if m is not None:       # percentil médio, % da área com percentil abaixo de 20 (seco) e o percentil médio 4 semanas antes
+                out.setdefault(r, {})[cam] = [r1(m), round(100 * sum(w for x, w in g[r] if x < 20) / sum(w for _, w in g[r])), r1(media(b[r]))]
+    return {"semana": s["datas"][u], "antes": s["datas"][a] if a is not None else None, "por": out}
+
+
+@parte("queima")
+def queima():
+    """as duas fontes do MapBiomas (mensal desde 2019 e anual 1985-2025) não se emendam numa série só"""
+    q, h = ler("queimadas/mensal.json"), ler("queimadas/historico.json")
+    u = q["meses"][-1]
+    ano, um = int(u[:4]), int(u[5:])
+    ref = [a for a in sorted({int(m[:4]) for m in q["meses"]}) if a < ano]
+    pos = {m: i for i, m in enumerate(q["meses"])}
+    S = {r: [0.0] * len(q["meses"]) for r in NOMES}
+    H = {r: [0.0] * len(h["anos"]) for r in NOMES}
+    A = {r: 0.0 for r in NOMES}
+    top = {}
+    fora = []
+    for cod, v in q["mun"].items():
+        r = RPGA_DE.get(k(q["nomes"][cod]))
+        if r not in S:
+            fora.append(q["nomes"][cod])
+            continue
+        S[r] = [x + y for x, y in zip(S[r], v)]
+        if cod in h["mun"]:
+            H[r] = [x + y for x, y in zip(H[r], h["mun"][cod])]
+        A[r] += q["area"][cod] * 100       # km2 -> ha
+        x = sum(v[pos["%d-%02d" % (ano, m)]] for m in range(1, um + 1))
+        if x > top.get(r, (0, ""))[0]:
+            top[r] = (x, q["nomes"][cod])
+    if fora:
+        raise RuntimeError("municípios sem RPGA: " + ", ".join(fora[:5]))
+    out = {}
+    for r in NOMES:
+        if not A[r]:
+            continue
+        ate = [sum(S[r][pos["%d-%02d" % (a, m)]] for m in range(1, um + 1)) for a in ref + [ano]]
+        o = sorted(ate[:-1])
+        n = len(o)
+        mx = max(H[r])
+        out[r] = {"ano": r1(ate[-1]), "mes": r1(S[r][-1]), "meio": r1(o[n // 2] if n % 2 else (o[n // 2 - 1] + o[n // 2]) / 2), "pct": round(100 * ate[-1] / A[r], 3),
+                  "media": r1(sum(H[r]) / len(H[r])), "pior": [h["anos"][H[r].index(mx)], r1(mx)] if mx >= .05 else None, "mais": [top[r][1], r1(top[r][0])] if r in top else None}
+    return {"mes": u, "ref": [ref[0], ref[-1]], "hist": [h["anos"][0], h["anos"][-1]], "por": out}
+
+
 @parte("tend")
 def tendencia():
     t = ler("clima/tendencia.json")
@@ -289,7 +382,7 @@ def tendencia():
 
 
 def main():
-    partes = {"prev": prevista(), "chuva": chuva(), "rios": rios(), "seca": seca(), "veg": veg(), "fogo": fogo(), "tend": tendencia()}
+    partes = {"prev": prevista(), "chuva": chuva(), "merge": merge(), "rios": rios(), "seca": seca(), "solo": solo(), "veg": veg(), "fogo": fogo(), "queima": queima(), "tend": tendencia()}
     fichas = []
     for r in RPGAS:
         n = r["nome"]
