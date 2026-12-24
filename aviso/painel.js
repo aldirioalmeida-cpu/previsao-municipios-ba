@@ -14,6 +14,15 @@
   var CDN = "https://cdn.jsdelivr.net/gh/aldirioalmeida-cpu/previsao-municipios-ba@";
   var BASE = EU ? EU.replace(/aviso\/painel\.js(\?.*)?$/, "") : CDN + "main/";
   var URL_MOD = CDN + "mapas-dados/curto.json", URL_IMG = "https://raw.githubusercontent.com/aldirioalmeida-cpu/previsao-municipios-ba/mapas/";
+  // índice mais novo entre os ramos: o jsDelivr pode entregar um deles com horas de atraso, e a figura (sempre nova) saía com a hora errada
+  function indiceMapas() {
+    function ler(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+    var nada = function () { return null; }, I = window.INEMA;
+    return Promise.all([I && I.base ? I.base("dados-mapas").then(function (b) { return ler(b + "indices/curto.json"); }).catch(nada) : null, ler(URL_MOD).catch(nada), ler(CDN + "mapas/curto.json").catch(nada)]).then(function (v) {
+      v = v.filter(Boolean); if (!v.length) throw new Error("índice dos mapas indisponível");
+      return v.reduce(function (a, b) { return new Date(b.gerado_em) > new Date(a.gerado_em) ? b : a; });
+    });
+  }
   var GUARDA = "inema-aviso-rascunho", ULTIMO = "inema-aviso-ultimo";
 
   // ------------------------------------------------------------ níveis (bit, nome, cor) — do menos ao mais grave
@@ -227,14 +236,14 @@
   function horasMod() { var x = CURTO && CURTO.modelos[F.mod], l = (x && x.mapas.ne && x.mapas.ne[F.v]) || [], r = rod(F.mod); return l.map(function (h) { return r + h * 36e5; }); }
   function modelo() {
     var n = ++pedido;
-    if (!CURTO) { fundoInfo("Buscando a lista dos mapas…"); fetch(URL_MOD, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { CURTO = j; if (n === pedido) { botoesFundo(); modelo(); } }).catch(function (e) { if (n === pedido) semFundo("Não foi possível buscar os mapas dos modelos (" + e.message + ")."); }); return; }
+    if (!CURTO) { fundoInfo("Buscando a lista dos mapas…"); indiceMapas().then(function (j) { CURTO = j; if (n === pedido) { botoesFundo(); modelo(); } }).catch(function (e) { if (n === pedido) semFundo("Não foi possível buscar os mapas dos modelos (" + e.message + ")."); }); return; }
     var hs = horasMod(); if (!hs.length) { semFundo("Este modelo não tem esta variável na rodada atual."); botoesFundo(); return; }
     if (F.vt === null) F.vt = hs.filter(function (t) { return t >= Date.now(); })[0] || hs[hs.length - 1];
     F.vt = hs.reduce(function (a, t) { return Math.abs(t - F.vt) < Math.abs(a - F.vt) ? t : a; });
     botoesFundo();
     var r = rod(F.mod), p = Math.round((F.vt - r) / 36e5), nome = MODS.filter(function (m) { return m[0] === F.mod; })[0][1], j = JAN[F.v], vn = VARS.filter(function (v) { return v[0] === F.v; })[0][1].replace(" (9h a 9h)", "").replace(" (só GFS)", "");
     fundoInfo("Buscando o mapa do " + nome + "…");
-    pega(URL_IMG + F.mod + "_ne_" + F.v + "_" + ("00" + p).slice(-3) + ".png?v=" + encodeURIComponent(CURTO.gerado_em || "")).then(function (i) {
+    pega((/^[0-9a-f]{40}$/.test(CURTO.figuras || "") ? URL_IMG.replace(/mapas\/$/, CURTO.figuras + "/") : URL_IMG) + F.mod + "_ne_" + F.v + "_" + ("00" + p).slice(-3) + ".png?v=" + encodeURIComponent(CURTO.gerado_em || "")).then(function (i) {
       if (n !== pedido) return;
       // mapas/gerar_curto.py: figura 814x770, eixo com margem de 0,5 % e proporção de 14° S, de -50 a -33,5 e de -21,5 a -6,5
       var kx = i.naturalWidth / 814, ky = i.naturalHeight / 770, lw = 814 * .99, lh = lw * 15 / Math.cos(14 * Math.PI / 180) / 16.5;
