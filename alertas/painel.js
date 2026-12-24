@@ -73,7 +73,7 @@
       ref: "Critério do INEMA (limiares absolutos de temperatura máxima). O aviso de onda de calor do INMET usa 5 °C acima da média por 2 a 5 dias, o que exige a normal de cada município." },
     ic: { nome: "Índice de calor (calor com umidade)", curto: "Índ. calor", campo: "ic", un: "°C", casas: 0, sobe: true, lim: [38, 40, 44],
       oque: "maior índice de calor do dia entre os pixels do município: a sensação de calor que combina temperatura e umidade relativa, calculada a cada 3 horas",
-      ref: "Índice de calor do NWS/NOAA (equação de Rothfusz), calculado para sombra e vento fraco (ao sol a sensação pode ser até cerca de 8 °C maior). Critério do INEMA: atenção a partir de 38 °C (topo do “cuidado extremo” do NWS), alerta a partir de 41 °C (“perigo” do NWS, a partir de 39 °C) e alerta máximo a partir de 45 °C, entre o nível 4 (≥ 40 °C) e o nível 5 (≥ 44 °C) do Protocolo de Calor do Rio de Janeiro. Com índice de calor nessas faixas, cãibras, exaustão e insolação ficam prováveis com exposição prolongada ao sol ou esforço físico. Valores de 33 a 37 °C são comuns em boa parte da Bahia e não geram aviso." },
+      ref: "Índice de calor do NWS/NOAA (equação de Rothfusz), calculado para sombra e vento fraco (ao sol a sensação pode ser até cerca de 8 °C maior). Critério do INEMA: atenção a partir de 38 °C (topo do “cuidado extremo” do NWS), alerta a partir de 41 °C (“perigo” do NWS, a partir de 39 °C) e alerta máximo a partir de 45 °C, entre o nível 4 (≥ 40 °C) e o nível 5 (≥ 44 °C) do Protocolo de Calor do Rio de Janeiro. Segundo o NWS, com exposição prolongada ou esforço físico: de 32 a 39 °C, cãibras e exaustão pelo calor são possíveis; de 39 a 51 °C, são prováveis, e a insolação é possível. Valores de 33 a 37 °C são comuns em boa parte da Bahia e não geram aviso." },
     umid: { nome: "Umidade relativa reduzida", curto: "UR mín.", campo: "urmin", un: "%", casas: 0, sobe: false, lim: [30, 20, 12],
       oque: "menor umidade relativa prevista em pelo menos 10% da área do município ou na sede",
       ref: "Critério de baixa umidade do INMET, alinhado à OMS e à Defesa Civil." },
@@ -96,7 +96,7 @@
 
   var S = { v: "todos", d: 0, mun: null, busca: "" };
   var LIM = {}; Object.keys(VARS).forEach(function (k) { LIM[k] = VARS[k].lim || null; });
-  (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva1" || qv === "chuva3" || qv === "intensa") qv = "chuva6"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = +q.get("dia"); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
+  (function () { var q = new URLSearchParams(location.search); var qv = q.get("var"); if (qv === "chuva1" || qv === "chuva3" || qv === "intensa") qv = "chuva6"; if (ORDEM.indexOf(qv) >= 0) S.v = qv; var d = Math.floor(+q.get("dia")); if (d >= 0 && d < NDIAS) S.d = d; S.mun = q.get("municipio"); })();
 
   // grade do ECMWF usada nos extremos publicados (o robô grava "0p1" ou "0p25")
   function gradeTxt(km) { var g = ((D && D.modelos && D.modelos.ecmwf) || {}).grade === "0p1"; return (g ? "0,1°" : "0,25°") + (km ? (g ? " (≈ 11 km)" : " (≈ 28 km)") : ""); }
@@ -237,7 +237,7 @@
 
   carregaCss("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css");
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), dadosJ("dados-previsao", "extremos.json"),
-               munJ(), json(BASE + "estacoes/camadas/limite.json")])
+               munJ(), json(BASE + "estacoes/camadas/limite.json").catch(function () { return { f: [] }; })])
     .then(function (r) { D = r[1]; MUN = r[2]; LIMITE = r[3]; prepara(); })
     .catch(function (e) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>Não foi possível carregar os dados (" + esc(e.message) + "). Tente recarregar a página.</div>"; $("ia-atual").textContent = ""; });
 
@@ -247,7 +247,7 @@
     // dias a partir de hoje (horário da Bahia); se o arquivo for de ontem, descarta o primeiro dia
     var hoje = hojeBahia();
     D.datas.forEach(function (d, i) { if (d >= hoje && IDX.length < NDIAS) { IDX.push(i); DATAS.push(d); } });
-    if (!DATAS.length) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão disponível está desatualizada (gerada em " + esc(String(D.gerado_em).slice(0, 10).split("-").reverse().join("/")) + "); o robô da previsão pode estar parado.</div>"; return; }
+    if (!DATAS.length) { $("ia-map").innerHTML = "<div class='ia-erro' style='margin:1rem'>A previsão disponível está desatualizada (gerada em " + esc(String(D.gerado_em).slice(0, 10).split("-").reverse().join("/")) + "); o robô da previsão pode estar parado.</div>"; $("ia-atual").textContent = "Sem previsão para hoje em diante."; return; }
     if (S.d >= DATAS.length) S.d = 0;
     var porChave = {}; Object.keys(ec.municipios).forEach(function (n) { porChave[chave(n)] = ec.municipios[n]; });
     MUN.f.forEach(function (f) { f.m = porChave[chave(f.n)] || null; });
