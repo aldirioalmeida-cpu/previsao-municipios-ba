@@ -33,7 +33,7 @@
     { id: "chuva", nome: "Chuva do último mês fechado",
       cl: function (f) { var a = f.chuva && f.chuva.anom; return a == null ? null : a <= -50 ? 0 : a <= -20 ? 1 : a < 20 ? 2 : a < 50 ? 3 : 4; },
       cores: ["#8c510a", "#d8b365", "#f2efe6", "#5ab4ac", "#01665e"],
-      nomes: ["50% ou mais abaixo", "20 a 50% abaixo", "perto da normal", "20 a 50% acima", "50% ou mais acima"], nota: "Comparação com a normal 1991–2020 do mesmo mês (CHIRPS). O CHIRPS final sai com cerca de 6 semanas de atraso." },
+      nomes: ["50% ou mais abaixo", "20 a 50% abaixo", "perto da normal", "20 a 50% acima", "50% ou mais acima"], nota: "Comparação com a normal 1991–2020 do mesmo mês (CHIRPS). O CHIRPS final de um mês sai por volta da terceira semana do mês seguinte." },
     { id: "rios", nome: "Rios",
       cl: function (f) { var r = f.rios; if (!r || !r.n) return null; var c = r.classes || {}, b = (c.abaixo || 0) + (c.muito_abaixo || 0), t = 0; for (var k in c) t += c[k]; if (!t) return null; var q = b / t; return q < .25 ? 0 : q < .5 ? 1 : q < .75 ? 2 : 3; },
       cores: [COR.ok, COR.atencao, COR.alerta, COR.perigo],
@@ -105,7 +105,7 @@
     Promise.all([pr, json(BASE + "estacoes/camadas/rpga.json")]).then(function (v) {
       R = v[0]; CAM = v[1];
       var h = (location.hash.match(/rpga=([^&]+)/) || [])[1];
-      SEL = h ? decodeURIComponent(h) : null;
+      try { SEL = h ? decodeURIComponent(h) : null; } catch (e) { SEL = null; }
       if (!R.rpga.some(function (f) { return f.nome === SEL; })) SEL = null;
       if (!SEL) SEL = (R.rpga.filter(function (f) { return f.codigo === "X"; })[0] || R.rpga[0]).nome;
       montar();
