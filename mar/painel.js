@@ -66,7 +66,7 @@
 
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function n1(v, c) { return v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function n1(v, c) { if (v != null && Math.abs(v) < .5 * Math.pow(10, -(c || 0))) v = 0; return v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); }
   function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " em " + u.split("/").pop()); return r.json(); }); }
   function carregaScript(u) { return new Promise(function (ok, erro) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { erro(new Error("não carregou " + u)); }; document.head.appendChild(s); }); }
@@ -329,7 +329,7 @@
     $("im2-mare").innerHTML = "<div class='im2-mh'><h3>Previsão de maré (modelo) — " + rotDiaRel(S.d).toLowerCase() + ", " + ddmm(d) + "</h3>" +
       "<div class='im2-set'><button type='button' data-passo='-1' aria-label='Dia anterior'" + (S.d ? "" : " disabled") + ">‹</button><button type='button' data-passo='1' aria-label='Próximo dia'" + (S.d < S.nd - 1 ? "" : " disabled") + ">›</button></div></div>" +
       (ev.length ? "<table class='im2-mares'>" + ev.map(function (e) { return "<tr><td class='" + (e[2] === "P" ? "im2-p" : "im2-b") + "'>" + (e[2] === "P" ? "▲ Preamar" : "▼ Baixa-mar") + "</td><td class='t'>" + hm(e[0]) + "</td><td class='h'>" + n1(e[1], 1) + " m</td></tr>"; }).join("") + "</table>" : "<p class='im2-nota'>Sem dado de maré para este dia.</p>") +
-      svg + "<p class='im2-nota'><b>Altura</b>: quanto a água está acima do zero da tábua, que aqui é a maré mais baixa do modelo neste ponto nos últimos 3 meses (como o nível de redução das tábuas da Marinha, por isso as alturas são sempre positivas). " +
+      svg + "<p class='im2-nota'><b>Altura</b>: quanto a água está acima do zero da tábua, que aqui é a maré mais baixa do modelo neste ponto nos últimos 3 meses (como o nível de redução das tábuas da Marinha, por isso as alturas são quase sempre positivas). " +
       "<b>Maré total</b>: astronômica (Lua e Sol) somada à meteorológica (vento e pressão do ar). Horário de Brasília.</p>";
   }
 
