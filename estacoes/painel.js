@@ -223,7 +223,7 @@
       return j;
     });
   Promise.all([carregaScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"), infoP,
-               infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json"); })])
+               infoP.then(function () { return json(BASE + "estacoes.json"); }), infoP.then(function () { return json(BASE + "camadas/limite.json").catch(function () { return { f: [{ g: [] }] }; }); })])
     .then(function (r) { INFO = r[1]; EST = r[2]; CAMS.limite = r[3]; L = window.L; EST.forEach(function (e) { POR[e.c] = e; }); monta(); })
     .catch(function (e) { RAIZ.innerHTML = "<style>" + CSS + "</style><div class='ie-erro'>Não foi possível carregar o painel (" + esc(e.message) + "). Tente recarregar a página.</div>"; });
 
@@ -258,7 +258,7 @@
       "<aside class='ie-side' aria-label='Opções do mapa'>" +
         "<div class='ie-grp ie-busca'><span class='ie-rot'>Buscar estação ou município</span><input id='ie-busca' type='search' placeholder='ex.: Barreiras, Ibicuí, 1241008' autocomplete='off' aria-label='Buscar estação ou município'><div class='ie-sug' id='ie-sug' hidden></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Período</span><div class='ie-chips' id='ie-per'></div><div id='ie-per-op'></div></div>" +
-        "<div class='ie-grp'><span class='ie-rot'>Informação</span><select id='ie-var'>" +
+        "<div class='ie-grp'><span class='ie-rot'>Informação</span><select id='ie-var' aria-label='Informação mostrada no mapa'>" +
           "<option value='total'>Chuva acumulada (mm)</option><option value='anom'>Anomalia (% da normal INMET 1991–2020)</option><option value='anomm'>Anomalia (mm em relação à normal)</option><option value='dias'>Dias com chuva (≥ 1 mm)</option><option value='max'>Maior chuva em um dia (mm)</option></select></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Visualização</span><div class='ie-chips v' id='ie-vis'></div><div id='ie-vis-op'></div></div>" +
         "<div class='ie-grp'><span class='ie-rot'>Recorte</span><div class='ie-dupla'><select id='ie-ft' aria-label='Tipo de recorte'><option value=''>Bahia inteira</option>" +

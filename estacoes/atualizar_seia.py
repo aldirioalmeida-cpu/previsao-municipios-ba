@@ -201,6 +201,17 @@ def main():
             ANOS[a] = carrega(f"diario/{a}.json") or {"ano": a, "dias": 0, "est": {}}
         return ANOS[a]
 
+    # proteção: planilha vazia ou com muito menos estações e valores que o que já temos para os mesmos dias não é aplicada
+    tem_est, tem_val = 0, 0
+    for c in {c for a in {d.year for d in dias} for c in ano(a)["est"]}:
+        vs = [ano(d.year)["est"].get(c, []) for d in dias]
+        k = sum(1 for d, arr in zip(dias, vs) if (d - dt.date(d.year, 1, 1)).days < len(arr) and arr[(d - dt.date(d.year, 1, 1)).days] is not None)
+        tem_val += k; tem_est += k > 0
+    vem_val = sum(1 for r in dados.values() for d in dias if r["v"].get(d.isoformat()) is not None); vem_est = sum(any(r["v"].get(d.isoformat()) is not None for d in dias) for r in dados.values())
+    log(f"período: já temos {tem_est} estações e {tem_val} valores; vieram {vem_est} e {vem_val}")
+    if not vem_val or (tem_val > 200 and (vem_val < .5 * tem_val or vem_est < .5 * tem_est)):
+        sys.exit("A planilha do SEIA veio vazia ou muito incompleta; nada foi alterado.")
+
     # aplica os dias baixados (só os dias do período; o resto do histórico fica como está)
     novos, n_val, n_excl = {}, 0, 0
     for a in sorted({d.year for d in dias}):
@@ -216,8 +227,10 @@ def main():
             for d in dias:
                 if d.year != a or d.isoformat() not in reg["v"]: continue
                 v = reg["v"][d.isoformat()]
+                veio = v is not None
                 if v is not None and (v < 0 or v > LIMITE or excluido(c, d.isoformat())):
                     v = None; n_excl += 1
+                if not veio: continue        # célula vazia não apaga o que já estava gravado
                 arr[(d - ini_ano).days] = None if v is None else round(v, 1)
                 if v is not None: n_val += 1
             if c not in POR and c not in novos:
