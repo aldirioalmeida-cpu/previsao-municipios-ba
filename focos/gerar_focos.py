@@ -227,6 +227,8 @@ def main():
             fim = dt.date(y + mm // 12, mm % 12 + 1, 1)       # 1º dia do mês seguinte
             if hoje >= fim + dt.timedelta(days=DIAS_ASSENTAR):
                 memo[(y, mm)] = com_cache(a.cache, f"mensal_{y}{mm:02d}", [u]) or []
+                if not memo[(y, mm)]:
+                    raise SystemExit(f"focos de {mm:02d}/{y}: o arquivo do INPE veio vazio ou não existe; não publico com o mês zerado")
             else:
                 log("baixando (mês recém-fechado, sem cache)", u)
                 memo[(y, mm)] = ler_url(BASE + u) or []
