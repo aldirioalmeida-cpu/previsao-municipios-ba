@@ -78,7 +78,7 @@
     "#inema-normais .nm-val.sel{outline:3px solid #1d2733}" +
     "#inema-normais .nm-seta{font-size:20px;line-height:22px;text-align:center;color:#1d2733;text-shadow:0 0 2px #fff,0 0 3px #fff}" +
     "#inema-normais .nm-dois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media (max-width:980px){#inema-normais .nm-dois{grid-template-columns:minmax(0,1fr)}}" +
-    "#inema-normais .nm-est-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 8px}" +
+    "#inema-normais .nm-est-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 8px}#inema-normais .nm-est-ctl select{min-width:0;max-width:100%;width:100%}#inema-normais .nm-est-ctl label{max-width:100%}" +
     "#inema-normais .nm-est-ctl label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:0;min-width:0}" +
     "#inema-normais .nm-ficha{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;background:var(--bg2);border-radius:10px;padding:8px 12px;margin:0 0 8px}" +
     "#inema-normais .nm-ficha b{font-variant-numeric:tabular-nums}" +
@@ -376,7 +376,7 @@
     var t = meta().tipo, num = t === "m" || t === "d";
     Array.prototype.forEach.call($("nm-vis").children, function (b) { var v = b.getAttribute("data-vis"); b.disabled = !num && (v === "krig" || v === "idw"); });
     R.style.cursor = "progress";
-    variavel(S.v).then(function (dv) { D = dv; R.style.cursor = ""; tudo(); }, function (e) { R.style.cursor = ""; alert("Não foi possível carregar a variável (" + e.message + ")."); });
+    var pedida = S.v; variavel(S.v).then(function (dv) { if (S.v !== pedida) return; D = dv; R.style.cursor = ""; tudo(); }, function (e) { R.style.cursor = ""; alert("Não foi possível carregar a variável (" + e.message + ")."); });
   }
   function tudo() {
     if (!D || D.id !== S.v) return;
