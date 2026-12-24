@@ -265,6 +265,12 @@ def main():
         log(f"mapa de {A.esperado} ainda não publicado pela ANA (os meses já publicados que faltarem são processados)")
 
     mun, info, unid, limite = le_camadas()
+    # mês recente que ficou "ilegível" (download ruim) é refeito: sai da lista e entra de novo
+    if atual:
+        rec = [i for i, x in enumerate(atual["meses"]) if x.get("obs") == "arquivo da ANA ilegível" and i >= len(atual["meses"]) - 4]
+        for i in reversed(rec):
+            log(f"{atual['meses'][i]['m']}: estava ilegível; tento de novo")
+            for L in [atual["meses"], atual["pior"], atual["pct"]] + [atual["unid"][t]["pct"] for t in atual["unid"]]: del L[i]
     feitos = {x["m"]: i for i, x in enumerate(atual["meses"])} if atual else {}
     if atual and ([x["n"] for x in atual["municipios"]] != [x["n"] for x in info]
                   or any(atual["unid"][t]["nomes"] != [n for n, _ in unid[t]] for t in unid)):
@@ -282,7 +288,12 @@ def main():
         info_m = {"m": chave, "id": m["id"], "pub": (m.get("data_criacao") or "")[:10]}
         ex = {"unid": {}, "tracado": None}
         try:
-            nome, leitura, w, p, dif, ex = processa_mes(baixa_zip(url), mun, bbox, est.get(chave), unid, limite)
+            conteudo = baixa_zip(url)
+            if conteudo[:2] != b"PK": raise ValueError("a resposta não é um arquivo zip")
+        except Exception as e:   # falha de rede: o mês não entra; a próxima rodada tenta de novo
+            log(f"::warning::{chave}: não baixou ({e}); fica para a próxima rodada"); continue
+        try:
+            nome, leitura, w, p, dif, ex = processa_mes(conteudo, mun, bbox, est.get(chave), unid, limite)
         except Exception as e:
             log(f"{chave}: ERRO {e}"); w = p = None; info_m["obs"] = "arquivo da ANA ilegível"; dif = None; nome = leitura = "-"
         if dif is not None and dif > 5:
