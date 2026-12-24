@@ -129,7 +129,7 @@
     ".tc-perg-p{font-family:var(--tc-fonte);font-size:16px;margin:0 0 1rem}.tc-perg-p[hidden]{display:none}.tc-perg-p .pq{margin:0}",
     ".tc-perg-cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin:0 0 .5rem}.tc-perg-cab b{font-size:1.05rem;color:var(--tc-txt)}",
     ".tc-perg-p .tc-perg-x{font:inherit;border:1px solid var(--tc-borda);background:#fff;color:var(--tc-pri);border-radius:999px;padding:.35rem 1rem;min-height:44px;font-weight:600;cursor:pointer}",
-    "@media (max-width:700px){.tc-nav-barra .tc-perg-b{position:sticky;left:0;z-index:2;min-height:38px;box-shadow:0 0 0 .3rem var(--tc-fundo)}.tc-perg-p{position:fixed;inset:0;z-index:100000;background:#fff;overflow:auto;padding:.7rem .7rem 2rem;margin:0;overscroll-behavior:contain}.tc-perg-cab{position:sticky;top:-.7rem;z-index:3;background:#fff;margin:-.7rem -.7rem .5rem;padding:.5rem .7rem;border-bottom:1px solid var(--tc-borda)}html.tc-perg-on,html.tc-perg-on body{overflow:hidden}}",
+    "@media (pointer:coarse){.tc-nav-barra .tc-perg-b{min-height:44px!important}}@media (max-width:700px){.tc-nav-barra .tc-perg-b{position:sticky;left:0;z-index:2;min-height:38px;box-shadow:0 0 0 .3rem var(--tc-fundo)}.tc-perg-p{position:fixed;inset:0;z-index:100000;background:#fff;overflow:auto;padding:.7rem .7rem 2rem;margin:0;overscroll-behavior:contain}.tc-perg-cab{position:sticky;top:-.7rem;z-index:3;background:#fff;margin:-.7rem -.7rem .5rem;padding:.5rem .7rem;border-bottom:1px solid var(--tc-borda)}html.tc-perg-on,html.tc-perg-on body{overflow:hidden}}",
     "#inema-tc .tc-pq{border:1px solid #bcd3e8;background:#f3f8fd;border-radius:14px;padding:14px 16px;margin:0 0 1.2rem}#inema-tc .tc-pq form{display:flex;flex-wrap:wrap;gap:8px;margin:0}#inema-tc .tc-pq label{flex:1 1 100%;font-weight:700;font-size:1.08rem;color:var(--tc-pri)}",
     "#inema-tc .tc-pq input{font:inherit;flex:1 1 280px;min-width:0;border:1px solid #8aa3ba;border-radius:10px;padding:10px 12px;background:#fff;color:inherit}#inema-tc .tc-pq form button{font:inherit;border:1px solid var(--tc-pri);background:var(--tc-pri);color:#fff;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}",
     "#inema-tc .tc-pq div{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}#inema-tc .tc-pq div button{font:inherit;font-size:.92rem;border:1px solid #b5c9dc;background:#fff;color:var(--tc-pri);border-radius:999px;padding:5px 12px;cursor:pointer;text-align:left}#inema-tc .tc-pq p{margin:.6rem 0 0;color:var(--tc-txt2);font-size:.92rem}",
@@ -244,10 +244,10 @@
       pronto = INEMA.pergunte(cx, { pagina: ASS[slug] }).then(foca, function () { pronto = null; cx.innerHTML = "<p>Não consegui abrir agora. Verifique a conexão e toque em Pergunte de novo.</p>"; });
     }
     b.addEventListener("click", function () { if (p.hidden) abre(); else fecha(); }); p.querySelector(".tc-perg-x").addEventListener("click", fecha);
-    p.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { e.stopPropagation(); fecha(); return; }
+    p.tabIndex = -1; document.addEventListener("keydown", function (e) {
+      if (p.hidden) return; if (e.key === "Escape") { e.stopPropagation(); fecha(); return; }
       if (e.key !== "Tab" || !celular()) return; var f = [].filter.call(p.querySelectorAll("button,input,a[href],summary"), function (x) { return x.offsetParent; }), a = f[0], z = f[f.length - 1];   // em tela cheia, o Tab não sai do diálogo
-      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      if (!p.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     });
   }
   // na página inicial o campo já aparece aberto; os arquivos só vêm com a primeira pergunta (ou com ?q= no endereço)

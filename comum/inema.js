@@ -174,7 +174,7 @@
       return l.map(function (v) {
         if (v == null) return "";
         if (typeof v === "number") return String(v).replace(".", ",");
-        v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+        v = String(v); if (/^[=@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
       }).join(";");
     }).join("\r\n");
     baixa(nome, "﻿" + t, "text/csv;charset=utf-8");

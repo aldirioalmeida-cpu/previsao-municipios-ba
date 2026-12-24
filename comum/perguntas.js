@@ -18,8 +18,8 @@
       .replace(/–|—/g, "-").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d)/g, "$1.$2").replace(/([a-z])[-\/.,]+/g, "$1 ").replace(/[-\/.,]+(?=[a-z])/g, " ")
       .replace(/(\d)([a-z])/g, "$1 $2").replace(/[,.](?!\d)/g, " ").replace(/[^a-z0-9.\/<>=% -]/g, " ").replace(/\s+/g, " ").trim();
   }
-  var ABR = { q: "que", hj: "hoje", ta: "esta", tah: "esta", tao: "estao", qdo: "quando", qnd: "quando", qto: "quanto", qtos: "quantos", qts: "quantos", qtas: "quantas", vc: "voce", pra: "para", pro: "para o", fds: "fim de semana", amanhan: "amanha", dps: "depois", mto: "muito", n: "nao", nd: "nada", cid: "cidade", mun: "municipio", munic: "municipio", dez: "dez" };
-  function abrev(s) { return norm(s).split(" ").map(function (w) { return ABR[w] || w; }).join(" "); }
+  var ABR = { q: "que", hj: "hoje", ta: "esta", tah: "esta", tao: "estao", qdo: "quando", qnd: "quando", qto: "quanto", qtos: "quantos", qts: "quantos", qtas: "quantas", vc: "voce", pra: "para", pro: "para o", fds: "fim de semana", amanhan: "amanha", dps: "depois", mto: "muito", xover: "chover", chuver: "chover", xuva: "chuva", xove: "chove", xoveu: "choveu", chuvendo: "chovendo", chuvenu: "chovendo", choveno: "chovendo", oje: "hoje", qnto: "quanto", qnta: "quanta", qntos: "quantos", qntas: "quantas", tbm: "tambem", tb: "tambem", vcs: "voces", kd: "onde", cade: "onde", tava: "estava", tamo: "estamos", blz: "", reservatorios: "reservatorios", n: "nao", nd: "nada", cid: "cidade", mun: "municipio", munic: "municipio", dez: "dez" };
+  function abrev(s) { return norm(s).split(" ").map(function (w) { return Object.prototype.hasOwnProperty.call(ABR, w) ? ABR[w] : w; }).join(" "); }
   // ---------- datas (sempre AAAA-MM-DD) ----------
   function D(s) { return new Date(s + "T12:00:00Z"); }
   function iso(d) { return d.toISOString().slice(0, 10); }
@@ -49,7 +49,7 @@
   var M = "(janeiro|jan|fevereiro|fev|marco|mar|abril|abr|maio|mai|junho|jun|julho|jul|agosto|ago|setembro|set|outubro|out|novembro|nov|dezembro|dez)";
   var MLONGO = "(janeiro|jan|fevereiro|fev|marco|abril|abr|maio|junho|jun|julho|jul|agosto|setembro|outubro|novembro|nov|dezembro)";   // sem ano: evita "dez municípios", "mar", "set", "out"
   var ANO = "(19[3-9]\\d|20\\d\\d)", Nn = "(\\d{1,3}|" + Object.keys(NUM).join("|") + ")";
-  function num(x) { return NUM[x] || +x; }
+  function num(x) { return Object.prototype.hasOwnProperty.call(NUM, x) ? NUM[x] : +x; }
 
   function tempos(txt, fim) {
     var s = " " + txt + " ", L = [], h = hojeBA(), A = +h.slice(0, 4), Mh = +h.slice(5, 7);
@@ -58,10 +58,10 @@
     }
     var X = "(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4}|\\d{2})";
     tira("(?: de| entre| do dia)? " + X + " (?:a|ate|e|-) (?:o dia )?" + X + "(?= )", function (_, d1, m1, a1, d2, m2, a2) { var a = dt(anoDe(a1), m1, d1), b = dt(anoDe(a2), m2, d2); if (+m1 > 12 || +m2 > 12) return false; if (a > b) { var t = a; a = b; b = t; } return per(a, b, "de " + dBR(a) + " a " + dBR(b)); });
-    tira("(?: em| no dia| dia)? " + X + "(?= )", function (_, d, m, a) { if (+m > 12 || +d > 31) return false; var x = dt(anoDe(a), m, d); return per(x, x, dBR(x), "dia"); });
-    tira("(?: de| entre)?(?: o dia)? (\\d{1,2})o? (?:a|ate|e) (\\d{1,2}) (?:de )?" + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d1, d2, m, a) { m = mesDe(m); a = a ? +a : dt(A, m, 1) > h ? A - 1 : A; if (+d2 > 31 || +d1 > +d2) return false; d2 = Math.min(+d2, dim(a, m)); return per(dt(a, m, d1), dt(a, m, d2), "de " + d1 + " a " + d2 + " de " + mesNome(a, m)); });
-    tira("(?: no| do| em)?(?: dia)? (\\d{1,2}|primeiro)o? de " + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d, m, a) { d = d === "primeiro" ? 1 : +d; m = mesDe(m); a = a ? +a : dt(A, m, d) > h ? A - 1 : A; if (d < 1 || d > dim(a, m)) return false; var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
-    tira("(?: no| do| em)? dia (\\d{1,2})(?= )", function (_, d) { d = +d; if (d < 1 || d > 31) return false; var m = Mh, a = A; if (d > +h.slice(8) || d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > dim(a, m)) return false; var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
+    tira("(?: em| no dia| dia)? " + X + "(?= )", function (_, d, m, a) { if (+m > 12 || +m < 1 || +d < 1 || +d > dim(anoDe(a), +m)) { L.nota = "A data " + _.trim().replace(/^(em|no dia|dia) /, "") + " não existe no calendário."; return []; } var x = dt(anoDe(a), m, d); return per(x, x, dBR(x), "dia"); });
+    tira("(?: de| entre)?(?: o dia)? (\\d{1,2})o? (?:a|ate|e) (\\d{1,2}) (?:de )?" + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d1, d2, m, a) { m = mesDe(m); a = a ? +a : dt(A, m, 1) > h ? A - 1 : A; if (+d2 > 31 || +d1 > 31) return false; d2 = Math.min(+d2, dim(a, m)); if (+d1 > +d2) { var ma = m === 1 ? 12 : m - 1, aa = m === 1 ? a - 1 : a; return per(dt(aa, ma, Math.min(+d1, dim(aa, ma))), dt(a, m, d2), "de " + dBR(dt(aa, ma, Math.min(+d1, dim(aa, ma)))) + " a " + dBR(dt(a, m, d2))); } return per(dt(a, m, d1), dt(a, m, d2), "de " + d1 + " a " + d2 + " de " + mesNome(a, m)); });
+    tira("(?: no| do| em)?(?: dia)? (\\d{1,2}|primeiro)o? de " + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, d, m, a) { d = d === "primeiro" ? 1 : +d; m = mesDe(m); a = a ? +a : dt(A, m, d) > h ? A - 1 : A; if (d < 1 || d > dim(a, m)) { L.nota = "O dia " + d + " de " + MES[m - 1] + " não existe."; return []; } var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
+    tira("(?: no| do| em)? dia (\\d{1,2})(?= )", function (_, d) { d = +d; if (d < 1 || d > 31) return false; var m = Mh, a = A; if (d > +h.slice(8) || d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > dim(a, m)) { m--; if (!m) { m = 12; a--; } } if (d > +h.slice(8)) L.nota = "O dia " + d + " deste mês ainda não chegou: mostro o do mês passado."; var x = dt(a, m, d); return per(x, x, dBR(x), "dia"); });
     tira("(?: no| do)? ano hidrologico(?: de)?(?: " + ANO + "(?: ?[\\/-] ?(\\d{4}|\\d{2}))?)?(?= )", function (_, a, b) { var a0 = a ? +a : Mh >= 10 ? A : A - 1; return per(a0 + "-10-01", (a0 + 1) + "-09-30", "ano hidrológico " + a0 + "/" + (a0 + 1)); });
     // de mês a mês
     tira("(?: de| entre| desde)? " + M + "(?: de| do)?(?: " + ANO + ")? (?:a|ate|e) " + M + "(?: de| do)? " + ANO + "(?= )", function (z, m1, a1, m2, a2) {
@@ -69,10 +69,22 @@
       if (ehE) return [tMes(a1 ? +a1 : a2, m1), tMes(a2, m2)];          // "novembro e dezembro de 2025": dois meses
       a1 = a1 ? +a1 : m1 > m2 ? a2 - 1 : a2; return per(dt(a1, m1, 1), dt(a2, m2, dim(a2, m2)), "de " + mesNome(a1, m1) + " a " + mesNome(a2, m2));
     });
+    // "dezembro do ano passado", "março deste ano"
+    tira("(?: em| no| do| de)?(?: mes de)? " + M + " (?:do|de|no) (?:ano passado|ultimo ano|ano anterior)(?= )", function (_, m) { return tMes(A - 1, mesDe(m)); });
+    tira("(?: em| no| do| de)?(?: mes de)? " + M + " (?:deste|desse|neste|nesse|do) ano(?: atual| corrente)?(?= )", function (_, m) { return tMes(A, mesDe(m)); });
+    tira(" (?:no |do |de |o )?(?:primeiro|1o?) semestre(?: de| do)?(?: " + ANO + ")?(?= )", function (_, a) { a = a ? +a : A; return per(a + "-01-01", a + "-06-30", "1º semestre de " + a); });
+    tira(" (?:no |do |de |o )?(?:segundo|2o?) semestre(?: de| do)?(?: " + ANO + ")?(?= )", function (_, a) { a = a ? +a : (Mh > 6 ? A : A - 1); return per(a + "-07-01", a + "-12-31", "2º semestre de " + a); });
+    tira(" (?:no |do |o )?(?:semestre (?:passado|anterior)|ultimo semestre)(?= )", function () { return Mh > 6 ? per(A + "-01-01", A + "-06-30", "1º semestre de " + A) : per((A - 1) + "-07-01", (A - 1) + "-12-31", "2º semestre de " + (A - 1)); });
+    tira(" (?:no |do |o )?(?:trimestre (?:passado|anterior)|ultimo trimestre)(?= )", function () { var f = Mh === 1 ? 12 : Mh - 1, af = Mh === 1 ? A - 1 : A, i = f - 2, ai = af; if (i < 1) { i += 12; ai--; } return per(dt(ai, i, 1), dt(af, f, dim(af, f)), "de " + mesNome(ai, i) + " a " + mesNome(af, f)); });
     tira(" (?:desde|a partir de)(?: o)?(?: mes de)? " + M + "(?: de| do)?(?: " + ANO + ")?(?= )", function (_, m, a) { m = mesDe(m); a = a ? +a : m > Mh ? A - 1 : A; return per(dt(a, m, 1), fim, "desde " + mesNome(a, m)); });
     tira("(?: em| no| do| de)?(?: mes de)? " + M + "(?: de| do| em)? " + ANO + "(?: e " + ANO + ")?(?= )", function (_, m, a, b) { m = mesDe(m); return b ? [tMes(+a, m), tMes(+b, m)] : tMes(+a, m); });
     tira("(?: em| de)? (0?[1-9]|1[0-2])[\\/-]" + ANO + "(?= )", function (_, m, a) { return tMes(+a, +m); });
     // estações do ano
+    // "verão passado": o último que já terminou
+    tira("(?: no| do| na| da)?( ultimo| ultima)? (verao|outono|inverno|primavera)( passado| passada| anterior)?(?= )(?! de \\d| \\d| do ano| \\/)", function (z, u, e, p) {
+      if (!u && !p) return false; var R = { verao: [12, 2, "verão"], outono: [3, 5, "outono"], inverno: [6, 8, "inverno"], primavera: [9, 11, "primavera"] }[e], x = ultima(meses(R[0], R[1]), h, R[2]);
+      if (x.ate >= h) { var a0 = +x.de.slice(0, 4) - 1, af = +x.ate.slice(0, 4) - 1; x = per(dt(a0, R[0], 1), dt(af, R[1], dim(af, R[1])), R[2] + " de " + (a0 === af ? af : a0 + "/" + af)); } return x;
+    });
     tira("(?: no| do| na| da)?(?: ultimo| ultima| passado| passada)? (verao|outono|inverno|primavera)(?: de| do)?(?: " + ANO + "(?: ?[\\/-] ?(\\d{4}|\\d{2}))?)?(?= )", function (_, e, a, b) {
       var R = { verao: [12, 2, "verão"], outono: [3, 5, "outono"], inverno: [6, 8, "inverno"], primavera: [9, 11, "primavera"] }[e], ms = meses(R[0], R[1]);
       if (!a) return { k: "cal", meses: ms, nome: R[2] };
@@ -114,7 +126,7 @@
     } else if (cal.length === 1 && T.length === 2) {   // "dezembros desde 2010"
       var y = T.filter(function (t) { return t.k === "anos"; })[0]; if (y) T = [{ k: "cal", meses: cal[0].meses, nome: cal[0].nome + " " + y.nome, a0: y.a0, a1: y.a1 }];
     }
-    return { T: T, s: s.replace(/\s+/g, " ").trim() };
+    return { T: T, s: s.replace(/\s+/g, " ").trim(), nota: L.nota };
   }
 
   // ---------- limite ("mais de 50 mm") e quantidade ("os 10 maiores") ----------
@@ -143,9 +155,9 @@
   /* entradas: [{k: "texto normalizado", t: tipo, v: valor, nome}], na ordem de preferência entre textos iguais.
      qual = {tipo: /palavra antes que pede esse tipo/} */
   function Lugares(ent, qual, vocab) {
-    var mapa = {}, chaves; ent.forEach(function (e) { if (e.k && e.k.length > 1) (mapa[e.k] = mapa[e.k] || []).push(e); });
+    var mapa = Object.create(null), chaves; ent.forEach(function (e) { if (e.k && e.k.length > 1) (mapa[e.k] = mapa[e.k] || []).push(e); });
     chaves = Object.keys(mapa).sort(function (a, b) { return b.length - a.length; });
-    var ini = {}; chaves.forEach(function (k) { var w = k.split(" ")[0]; (ini[w] = ini[w] || []).push(k); });
+    var ini = Object.create(null); chaves.forEach(function (k) { var w = k.split(" ")[0]; (ini[w] = ini[w] || []).push(k); });
     var PRE = "(?:(?:n[oa]s?|d[oa]s?|de|em|para|pr[oa]s?|os?|as?) )?((?:municipios?|cidades?|estac(?:ao|oes)|posto|territorios?|regi(?:ao|oes)|bacias?|biomas?|rpgas?|rios?)(?: d[eoa]s?| hidrograficas?(?: d[eoa]s?)?)? )?(?:de |do |da |em )?";
     function acha(txt) {
       var s = " " + txt + " ", out = [], usado = {};
@@ -162,10 +174,11 @@
       return { L: out.sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.e; }), s: s.replace(/\s+/g, " ").trim() };
     }
     // nome escrito com erro: compara trechos de 1 a 4 palavras com os nomes
+    var COMUNS = /^(tabelas?|graficos?|planilhas?|series?|serie|matriz|dados|completa|completo|historico|historica|excel|baixar|pedras?|pocos?|poco|piadas?|festas?|natal|carnaval|terremoto|geada|granizo|roupa|roupas|carro|viajar|viagem|pescar|pesca|praia|banho|passeio|estrada|enchente|chapada|sertao|semiarido|agreste|litoral|caindo|subindo|maior|menor|cruzar|cruzamento|relacao|conta|todas?|todos?|centro|noite|tarde|manha|madrugada|email|relatorio|imprimir|mostra|mostre|brasil|capital)$/;
     function parecido(txt) {
       var w = txt.split(" "), best = null;
       for (var n = Math.min(5, w.length); n >= 1; n--) for (var i = 0; i + n <= w.length; i++) {
-        var p = w.slice(i, i + n).join(" "); if (p.length < 5 || /[#\d]/.test(p) || (n === 1 && vocab.test(p)) || /^(em|no|na|de|do|da|o|a|e|os|as|que|com|por|para) | (em|no|na|de|do|da|o|a|e|que)$/.test(p)) continue;
+        var p = w.slice(i, i + n).join(" "); if (p.length < 5 || /[#\d]/.test(p) || (n === 1 && (vocab.test(p) || COMUNS.test(p))) || /^(em|no|na|de|do|da|o|a|e|os|as|que|com|por|para) | (em|no|na|de|do|da|o|a|e|que)$/.test(p)) continue;
         var mx = p.length >= 9 ? 2 : 1;
         chaves.forEach(function (k) { if (mapa[k][0].t !== "mun" && mapa[k][0].t !== "rio") return; var d = lev(p, k, mx); if (d <= mx && (!best || d < best.d || (d === best.d && k.length > best.k.length))) best = { d: d, k: k, p: p, e: mapa[k][0] }; });
       }
@@ -180,7 +193,7 @@
     if (document.getElementById("inema-perg-css")) return; var st = document.createElement("style"); st.id = "inema-perg-css";
     st.textContent = [".pq{border:1px solid #bcd3e8;background:#f3f8fd;border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#1d2733;line-height:1.45}", ".pq *{box-sizing:border-box}",
       ".pq form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}", ".pq label.t{flex:1 1 100%;font-weight:700;font-size:1.08rem;color:#0b4f8a}",
-      ".pq input{font:inherit;font-size:1rem;flex:1 1 280px;min-width:0;border:1px solid #8aa3ba;border-radius:10px;padding:10px 12px;background:#fff;color:inherit}",
+      ".pq input{font:inherit;font-size:1rem;flex:1 1 280px;min-width:0;border:1px solid #6b8399;border-radius:10px;padding:10px 12px;background:#fff;color:inherit}",
       ".pq button{font:inherit;cursor:pointer}", ".pq .ir{border:1px solid #0b4f8a;background:#0b4f8a;color:#fff;border-radius:10px;padding:10px 18px;font-weight:600}",
       ".pq .ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}", ".pq .ex button,.pq .seg button{border:1px solid #b5c9dc;background:#fff;color:#0b4f8a;border-radius:999px;padding:5px 12px;font-size:.92rem;text-align:left}", ".pq .ex button:hover,.pq .seg button:hover{border-color:#0b4f8a}",
       ".pq details.aj{margin:10px 0 0;font-size:.94rem}", ".pq summary{cursor:pointer;color:#0b4f8a;font-weight:600}", ".pq .aj h5{margin:12px 0 5px;font-size:.95rem;color:#1d2733}", ".pq .aj .ex{margin:0}",
@@ -190,39 +203,42 @@
       ".pq .rs th,.pq .rs td,.pq .rs td *{word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}", ".pq .rs .c{min-width:7.5em}", ".pq .rs tr.d td{background:#fff6d9}", ".pq .rs td button.lk{border:0;background:none;color:#0b4f8a;text-decoration:underline;padding:0;text-align:left}", ".pq .rs ul.nt{margin:8px 0 0;padding:0 0 0 18px;font-size:.88rem;color:#5b6773}",
       ".pq .ac{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}", ".pq .ac button{border:1px solid #0b4f8a;background:#fff;color:#0b4f8a;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.93rem}", ".pq .ac button:hover{background:#e8f0f8}",
       ".pq .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #e6ebf0;font-size:.92rem}", ".pq .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}", ".pq .rs .ft{font-size:.88rem;color:#44505c;margin:0 34px 4px 0}", ".pq .rs h4:focus,.pq .rs h4:focus-visible{outline:none!important}", ".pq .op{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}", ".pq .op button{border:1px solid #0b4f8a;background:#0b4f8a;color:#fff;border-radius:10px;padding:9px 14px;font-weight:600;text-align:left}", ".pq .ac a{border:1px solid #0b4f8a;background:#fff;color:#0b4f8a;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.93rem;text-decoration:none}", ".pq .ac a:hover{background:#e8f0f8}", ".pq .gf{overflow-x:auto}", ".pq .gf svg{display:block;width:100%;height:auto;min-width:420px;max-width:900px}", ".pq .mais{border:0;background:none;color:#0b4f8a;font-weight:600;padding:4px 0}",
-      "@media (pointer:coarse){.pq .ex button,.pq .seg button,.pq .ac button,.pq .ac a,.pq .op button{min-height:44px}}",
-      "@media (max-width:700px){.pq .rs .so{display:none}.pq{padding:12px}.pq>.ex{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pq>.ex button{flex:none}.pq .ir{flex:1 1 100%}.pq .rs{padding:12px}}",
+      "@media (pointer:coarse){.pq .rs .x{min-width:44px;min-height:44px}.pq .rs td .lk,.pq .rs td a{display:inline-block;padding:10px 0!important}.pq .mais,.pq summary{min-height:44px;padding:10px 0}.pq .ex button,.pq .seg button,.pq .ac button,.pq .ac a,.pq .op button{min-height:44px}}",
+      "@media (max-width:700px){.pq .rs .so{display:none}.pq .rs th.n{white-space:normal;min-width:5em}.pq .gf svg{min-width:680px}.pq{padding:12px}.pq>.ex{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pq>.ex button{flex:none}.pq .ir{flex:1 1 100%}.pq .rs{padding:12px}}",
       "@media print{.pq form,.pq .ex,.pq .aj,.pq .ac,.pq .seg{display:none}}"].join("\n");
     document.head.appendChild(st);
   }
   // barras (chuva) ou linha (nível), com referência opcional
+  var CORES = ["#0b4f8a", "#c2571c", "#2e7d32", "#7b3fa0", "#5b6773"];
   function grafico(g) {
-    var n = g.val.length, W = 900, H = 240, pe = 46, pd = 8, pt = 14, pb = 40, tudo = g.val.concat(g.ref || [], g.linhas ? g.linhas.map(function (l) { return l.v; }) : []).filter(function (v) { return v != null; }); if (!tudo.length) return "";
-    var mx = Math.max.apply(null, tudo), mn = g.tipo === "linha" ? Math.min.apply(null, tudo) : 0; if (g.tipo === "linha") { var f = (mx - mn) * .08 || 5; mx += f; mn -= f; } else mx = mx * 1.08 || 1;
+    if (g.tipo === "linhas") g.val = [].concat.apply([], g.series.map(function (x) { return x.val; }));
+    var n = g.tipo === "linhas" ? g.rot.length : g.val.length, W = 900, H = 240, pe = 46, pd = 8, pt = 14, pb = 40, tudo = g.val.concat(g.ref || [], g.linhas ? g.linhas.map(function (l) { return l.v; }) : []).filter(function (v) { return v != null; }); if (!tudo.length) return "";
+    var mx = Math.max.apply(null, tudo), LI = /^linha/.test(g.tipo), mn = LI && !g.zero ? Math.min.apply(null, tudo) : 0; if (LI && !g.zero) { var f = (mx - mn) * .08 || 5; mx += f; mn -= f; } else mx = mx * 1.08 || 1;
     var y = function (v) { return pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn)); }, lw = (W - pe - pd) / n, x = function (i) { return pe + lw * (i + .5); }, h = "", k, passo = Math.pow(10, Math.floor(Math.log10((mx - mn) / 3))), q = (mx - mn) / passo; passo *= q > 12 ? 5 : q > 6 ? 2 : 1;
     for (k = Math.ceil(mn / passo) * passo; k <= mx; k += passo) h += "<line x1='" + pe + "' x2='" + (W - pd) + "' y1='" + y(k).toFixed(1) + "' y2='" + y(k).toFixed(1) + "' stroke='#e3e8ed'/><text x='" + (pe - 6) + "' y='" + (y(k) + 4).toFixed(1) + "' font-size='13' text-anchor='end' fill='#5b6773'>" + nb(k, passo < 1 ? 1 : 0) + "</text>";
-    if (g.tipo === "linha") {
+    if (g.tipo === "linhas") g.series.forEach(function (q, j) { var p = "", novo = true; q.val.forEach(function (v, i) { if (v == null) { novo = true; return; } p += (novo ? "M" : "L") + x(i).toFixed(1) + " " + y(v).toFixed(1); novo = false; }); h += "<path d='" + p + "' fill='none' stroke='" + CORES[j % 5] + "' stroke-width='2.2' stroke-linejoin='round'" + (j ? " stroke-dasharray='" + ["", "7 3", "2 3", "9 3 2 3", "4 4"][j % 5] + "'" : "") + "/>"; });
+    else if (g.tipo === "linha") {
       var p = "", novo = true; g.val.forEach(function (v, i) { if (v == null) { novo = true; return; } p += (novo ? "M" : "L") + x(i).toFixed(1) + " " + y(v).toFixed(1); novo = false; });
       if (g.ref) { var r = "", nv = true; g.ref.forEach(function (v, i) { if (v == null) { nv = true; return; } r += (nv ? "M" : "L") + x(i).toFixed(1) + " " + y(v).toFixed(1); nv = false; }); h += "<path d='" + r + "' fill='none' stroke='#c2771c' stroke-width='2' stroke-dasharray='6 4'/>"; }
       h += "<path d='" + p + "' fill='none' stroke='#0b4f8a' stroke-width='2.2' stroke-linejoin='round'/>";
       if (n <= 40) g.val.forEach(function (v, i) { if (v != null) h += "<circle cx='" + x(i).toFixed(1) + "' cy='" + y(v).toFixed(1) + "' r='3' fill='#0b4f8a'><title>" + esc(g.rot[i]) + ": " + nb(v, g.c) + " " + g.un + "</title></circle>"; });
       (g.linhas || []).forEach(function (l) { h += "<line x1='" + pe + "' x2='" + (W - pd) + "' y1='" + y(l.v).toFixed(1) + "' y2='" + y(l.v).toFixed(1) + "' stroke='" + l.cor + "' stroke-width='1.6' stroke-dasharray='3 3'/><text x='" + (W - pd - 4) + "' y='" + (y(l.v) - 4).toFixed(1) + "' font-size='12' text-anchor='end' fill='" + l.cor + "'>" + esc(l.n) + "</text>"; });
     } else g.val.forEach(function (v, i) {
-      var b = Math.max(1, Math.min(lw * .72, 46)), cor = g.marca === i ? "#e08a00" : "#2f7fc1";
+      var b = Math.max(1, Math.min(lw * .72, 46)), cor = g.marca === i ? "#b35f00" : "#2f7fc1";
       if (v != null) h += "<rect x='" + (x(i) - b / 2).toFixed(1) + "' y='" + y(v).toFixed(1) + "' width='" + b.toFixed(1) + "' height='" + Math.max(0, y(0) - y(v)).toFixed(1) + "' fill='" + cor + "'><title>" + esc(g.rot[i]) + ": " + nb(v, g.c == null ? 1 : g.c) + " " + g.un + (g.ref && g.ref[i] != null ? " (" + (g.refn || "média") + ": " + nb(g.ref[i], 0) + ")" : "") + "</title></rect>" + (n <= 14 ? "<text x='" + x(i).toFixed(1) + "' y='" + (y(v) - 4).toFixed(1) + "' font-size='13' text-anchor='middle' fill='#1d2733'>" + nb(v, v < 10 ? 1 : 0) + "</text>" : "");
       if (g.ref && g.ref[i] != null) h += "<line x1='" + (x(i) - b * .62).toFixed(1) + "' x2='" + (x(i) + b * .62).toFixed(1) + "' y1='" + y(g.ref[i]).toFixed(1) + "' y2='" + y(g.ref[i]).toFixed(1) + "' stroke='#c2771c' stroke-width='2.5'/>";
     });
     var salto = Math.max(1, Math.ceil(n * 62 / (W - pe - pd))); g.rot.forEach(function (t, i) { if (i % salto === 0) h += "<text x='" + x(i).toFixed(1) + "' y='" + (H - 20) + "' font-size='13' text-anchor='middle' fill='#44505c'>" + esc(t) + "</text>"; });
-    return "<div class='gf'><svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(g.titulo || "Gráfico") + "'>" + h + "</svg></div><p style='font-size:.86rem;color:#5b6773'>" + esc(g.titulo || "") + (g.ref ? " · <span style='color:#a85f0c'>traço laranja: " + esc(g.refn || "média") + "</span>" : "") + "</p>";
+    return "<div class='gf' tabindex='0' role='region' aria-label='Gráfico; role para os lados'><svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc((g.titulo || "Gráfico") + ". De " + nb(Math.min.apply(null, tudo), 1) + " a " + nb(Math.max.apply(null, tudo), 1) + " " + (g.un || "") + "; os valores estão na tabela.") + "'>" + h + "</svg></div><p style='font-size:.86rem;color:#5b6773'>" + esc(g.titulo || "") + (g.tipo === "linhas" ? " · " + g.series.map(function (q, j) { return "<span style='color:" + CORES[j % 5] + ";font-weight:600'>" + (j ? "tracejado" : "cheio") + ": " + esc(q.n) + "</span>"; }).join(" · ") : "") + (g.ref ? " · <span style='color:#a85f0c'>traço laranja: " + esc(g.refn || "média") + "</span>" : "") + "</p>";
   }
   var SEQ = 0;
   function limpo(h) { return String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"'); }
   function caixa(o) {   // o = {el, exemplos, ajuda, dica, responde(texto, anterior, assunto), assunto (id do painel, para levar a pergunta de outro assunto ao campo único), baixa(nome, linhas), arquivo}
     css(); var EL = o.el, ANT = null, vez = 0, ID = "pq-i" + (SEQ++); EL.className = "pq";
     EL.innerHTML = "<form role='search'><label class='t' for='" + ID + "'>" + esc(o.titulo) + "</label><input id='" + ID + "' type='text' autocomplete='off' enterkeyhint='search' placeholder='" + esc(o.dica) + "'><button type='submit' class='ir'>Perguntar</button></form><div class='sr' role='status' aria-live='polite'></div><div class='rp'></div>" +
-      "<div class='ex' aria-label='Exemplos'>" + o.exemplos.map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>" +
+      "<div class='ex' role='group' aria-label='Exemplos'>" + o.exemplos.map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>" +
       "<details class='aj'><summary>Tudo o que dá para perguntar</summary>" + o.ajuda.map(function (a) { return "<h5>" + esc(a[0]) + "</h5><div class='ex'>" + a[1].map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>"; }).join("") + "<p style='margin:12px 0 0;color:#5b6773'>" + o.nota + "</p></details>";
-    var inp = EL.querySelector("input"), rp = EL.querySelector(".rp"), sr = EL.querySelector(".sr"), R = null;
+    var inp = EL.querySelector("input"), rp = EL.querySelector(".rp"), sr = EL.querySelector(".sr"), R = null, NL = 10;
     function resp(txt, mod) {   // no painel: o assunto dele responde primeiro; o que for de outro assunto vai para o campo único
       if (!o.assunto) return o.responde(txt, ANT, mod);
       return campo().then(function (C) { return C.responde(txt, ANT, mod, { pagina: o.assunto, local: { id: o.assunto, responde: o.responde } }); }, function () { return o.responde(txt, ANT); });
@@ -230,10 +246,10 @@
     function cl(c, j, cols) { var a = c.n ? "n" : c.t ? "c" : "", k = j > 0 && cols[j - 1].t && cols.length > 2 && /^(Território|Município)$/.test(c.t); return k ? " class='" + a + " so'" : a ? " class='" + a + "'" : ""; }
     function linha(l, i, cols) { return "<tr" + (l.d ? " class='d'" : "") + ">" + (l.c || l).map(function (v, j) { var c = cols[j] || {}, t = v && v.url ? "<a href='" + esc(v.url) + "'>" + esc(v.t) + "</a>" : v && v.est ? "<button type='button' class='lk' data-e='" + esc(v.est) + "'>" + esc(v.t) + "</button>" : v && v.q ? "<button type='button' class='lk' data-q='" + esc(v.q) + "'>" + esc(v.t) + "</button>" : typeof v === "number" ? nb(v, c.c || 0) : v == null ? "–" : esc(v); return "<td" + cl(c, j, cols) + ">" + t + "</td>"; }).join("") + "</tr>"; }
     function desenha(todas) {
-      var t = R.tab, lim = todas ? 1e9 : 10, h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.fonte ? "<div class='ft'><b>" + esc(R.fonte.nome) + "</b>" + (R.fonte.tipo ? " · " + esc(R.fonte.tipo) : "") + (R.fonte.ate ? " · " + esc(R.fonte.ate) : "") + "</div>" : "") + (R.titulo ? "<h4 tabindex='-1' style='outline:none!important;box-shadow:none!important'>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase ? "<p>" + R.frase + "</p>" : "") + (R.graf ? grafico(R.graf) : "") + (R.opcoes ? "<div class='op'>" + R.opcoes.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m || "") + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>" : "");
-      if (t && t.lin.length) h += "<div class='tb'><table><thead><tr>" + t.cols.map(function (c, j) { return "<th" + cl(c, j, t.cols) + ">" + esc(c.t) + "</th>"; }).join("") + "</tr></thead><tbody>" + t.lin.slice(0, lim).map(function (l, i) { return linha(l, i, t.cols); }).join("") + "</tbody></table></div>" + (t.lin.length > lim ? "<button type='button' class='mais'>Mostrar as " + t.lin.length + " linhas</button>" : "");
+      var t = R.tab, lim = todas ? (NL = NL + 100) : (NL = 10), h = "<button type='button' class='x' aria-label='Fechar a resposta'>×</button>" + (R.fonte ? "<div class='ft'><b>" + esc(R.fonte.nome) + "</b>" + (R.fonte.tipo ? " · " + esc(R.fonte.tipo) : "") + (R.fonte.ate ? " · " + esc(R.fonte.ate) : "") + "</div>" : "") + (R.titulo ? "<h4 tabindex='-1' style='outline:none!important;box-shadow:none!important'>" + esc(R.titulo) + "</h4>" : "") + (R.destaque ? "<div class='dq'>" + R.destaque + "</div>" : "") + (R.frase ? "<p>" + R.frase + "</p>" : "") + (R.graf ? grafico(R.graf) : "") + (R.graf2 ? grafico(R.graf2) : "") + (R.opcoes ? "<div class='op'>" + R.opcoes.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m || "") + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>" : "");
+      if (t && t.lin.length) h += "<div class='tb' tabindex='0' role='region' aria-label='Tabela da resposta; role para os lados'><table><thead><tr>" + t.cols.map(function (c, j) { return "<th" + cl(c, j, t.cols) + ">" + esc(c.t) + "</th>"; }).join("") + "</tr></thead><tbody>" + t.lin.slice(0, lim).map(function (l, i) { return linha(l, i, t.cols); }).join("") + "</tbody></table></div>" + (t.lin.length > lim ? "<button type='button' class='mais'>Mostrar mais linhas (" + lim + " de " + t.lin.length + ")</button>" : "");
       if (R.notas && R.notas.length) h += "<ul class='nt'>" + R.notas.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ul>";
-      var ac = (R.acoes || []).slice(); h += "<div class='ac'>" + ac.map(function (a, i) { return a.url ? "<a href='" + esc(a.url) + "'>" + esc(a.t) + "</a>" : "<button type='button' data-a='" + i + "'>" + esc(a.t) + "</button>"; }).join("") + (t && t.lin.length ? "<button type='button' data-a='csv'>Baixar tabela (CSV)</button>" : "") + (R.Q ? "<button type='button' data-a='link'>Copiar link da resposta</button>" : "") + "</div>";
+      var ac = (R.acoes || []).slice(); h += "<div class='ac'>" + ac.map(function (a, i) { return a.url ? "<a href='" + esc(a.url) + "'>" + esc(a.t) + "</a>" : "<button type='button' data-a='" + i + "'>" + esc(a.t) + "</button>"; }).join("") + (t && t.lin.length ? "<button type='button' data-a='csv'>Baixar tabela (CSV, " + t.lin.length + (t.lin.length === 1 ? " linha" : " linhas") + ")</button>" : "") + (R.graf && window.INEMA && INEMA.png ? "<button type='button' data-a='png'>Baixar gráfico (imagem)</button>" : "") + (R.Q ? "<button type='button' data-a='link'>Copiar link da resposta</button>" : "") + "</div>";
       if (R.seguir && R.seguir.length) h += "<div class='seg'><span>Pergunte também:</span>" + R.seguir.map(function (e) { return "<button type='button' data-q='" + esc(e) + "'>" + esc(e) + "</button>"; }).join("") + "</div>";
       if (R.tambem && R.tambem.length) h += "<div class='seg'><span>A mesma pergunta em:</span>" + R.tambem.map(function (x) { return "<button type='button' data-q='" + esc(x.q) + "' data-m='" + esc(x.m) + "'>" + esc(x.t) + "</button>"; }).join("") + "</div>";
       rp.innerHTML = "<div class='rs'>" + h + "</div>";
@@ -243,18 +259,20 @@
       return Promise.resolve().then(function () { return resp(txt, mod); }).then(function (r) {
         clearTimeout(t0); if (v !== vez) return; R = r; if (r.Q) ANT = r.Q; desenha(false); if (r.Q && o.url) o.url(txt);
         sr.textContent = [r.fonte && r.fonte.nome, r.titulo, limpo(r.destaque), limpo(r.frase)].filter(Boolean).join(". ").slice(0, 400);   // o leitor de tela ouve o resumo, não a tabela inteira
-        if (rola) { var h4 = rp.querySelector("h4"); if (h4) h4.focus({ preventScroll: true }); rp.scrollIntoView({ behavior: "smooth", block: "nearest" }); } return r; })
+        if (rola) { var h4 = rp.querySelector("h4"); if (h4) h4.focus({ preventScroll: true }); rp.scrollIntoView({ behavior: window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" }); } return r; })
         .catch(function (e) { clearTimeout(t0); if (v !== vez) return; if (window.console) console.error(e); R = { titulo: "Não consegui responder agora", frase: "Os dados não carregaram ou a pergunta saiu do esperado. Tente de novo ou escolha um dos exemplos." }; desenha(false); return R; });
     }
     EL.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); pergunta(inp.value, true); });
     EL.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || b.type === "submit") return;
       if (b.classList.contains("x")) { rp.innerHTML = ""; ANT = null; vez++; if (o.url) o.url(null); inp.value = ""; inp.focus(); return; }
-      if (b.classList.contains("mais")) return desenha(true);
+      if (b.classList.contains("mais")) { var j0 = NL; desenha(true); var ln = rp.querySelectorAll(".tb tbody tr")[j0]; if (ln) { ln.tabIndex = -1; ln.focus({ preventScroll: true }); } return; }
       if (b.dataset.q) { var d = b.closest("details"); if (d) d.open = false; return pergunta(b.dataset.q, true, b.dataset.m || null); }
       if (b.dataset.e) return o.abre(b.dataset.e);
       var a = b.dataset.a; if (a == null) return;
-      if (a === "csv") return o.baixa(o.arquivo + ".csv", [R.tab.cols.map(function (c) { return c.t; })].concat(R.tab.lin.map(function (l) { return (l.c || l).map(function (v, j) { return v && (v.est || v.q || v.url) ? v.t : typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : v; }); })));
+      if (a === "csv") return o.baixa(o.arquivo + ".csv", [R.tab.cols.map(function (c) { return c.t; })].concat(R.tab.lin.map(function (l) { return (l.c || l).map(function (v, j) { return v && (v.est || v.q || v.url) ? v.t : typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : v; }); })).concat([[], ["Consulta: " + limpo(R.titulo)], ["Fonte: " + (R.fonte ? [R.fonte.nome, R.fonte.tipo, R.fonte.ate].filter(Boolean).join(", ") : "INEMA, Tempo e Clima")]]));
+      if (a === "png") { var sv = rp.querySelector(".gf svg"); if (!sv) return; var cp = sv.cloneNode(true), g0 = document.createElementNS("http://www.w3.org/2000/svg", "g"), tx = function (y, s, t, c) { var x = document.createElementNS("http://www.w3.org/2000/svg", "text"); x.setAttribute("x", 8); x.setAttribute("y", y); x.setAttribute("font-size", s); x.setAttribute("font-family", "sans-serif"); x.setAttribute("fill", c); x.textContent = t; return x; };   // a imagem leva o título e a fonte
+        while (cp.firstChild) g0.appendChild(cp.firstChild); g0.setAttribute("transform", "translate(0,46)"); cp.setAttribute("viewBox", "0 0 900 306"); cp.setAttribute("font-family", "sans-serif"); cp.appendChild(tx(20, 17, limpo(R.titulo).slice(0, 95), "#1d2733")); cp.appendChild(tx(39, 13, limpo((R.graf.titulo || "") + (R.graf.series ? " · " + R.graf.series.map(function (q, j) { return (j ? "tracejado: " : "cheio: ") + q.n; }).join(", ") : "") + (R.fonte ? " · " + R.fonte.nome + (R.fonte.ate ? ", " + R.fonte.ate : "") : "") + " · INEMA").slice(0, 145), "#5b6773")); cp.appendChild(g0); return INEMA.png("grafico.png", cp, { largura: 900, altura: 306 }); }
       if (a === "link") { var u = o.link ? o.link(inp.value) : location.href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { b.textContent = "Link copiado"; }, function () { window.prompt("Copie o link:", u); }); return; }
       R.acoes[+a].f();
     });
