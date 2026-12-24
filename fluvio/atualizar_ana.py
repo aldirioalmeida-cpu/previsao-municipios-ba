@@ -379,7 +379,13 @@ def mensal(P, EST, series, api, agora, t_ini, carga=False):
             for j, d in soma.items():
                 if mm["chuva"][j] is None:
                     mm["chuva"][j] = round(sum(d.values()), 1)
-            mm["janelas"] = sorted(set(mm.get("janelas", [])) | {jan})
+            # janela recente sem nenhum registro: pode ser falha da ANA; só fecha na 3ª vez
+            vz = mm.setdefault("vazias", {})
+            if not por.get(c) and jan >= (hoje - dt.timedelta(days=60)).isoformat() and vz.get(jan, 0) < 2:
+                vz[jan] = vz.get(jan, 0) + 1
+            else:
+                vz.pop(jan, None); mm["janelas"] = sorted(set(mm.get("janelas", [])) | {jan})
+            if not vz: mm.pop("vazias", None)
             salva(arq(a, m, c), mm)
         pend = [x for x in pend if not (x[:4] == (a, m, jan, rng) and x[4] in lote)]
     log(f"mensal (desde {desde.isoformat()}): {feitas} consultas da telemetria antiga; {len(pend)} janelas de estação pendentes")
@@ -705,8 +711,13 @@ def main():
             break
         hp = os.path.join(P, "hist", e["c"] + ".json")
         h = hz.le(hp)
-        falta = [a for a in range(agora.year - ANOS_HIST, agora.year) if a not in h["anos"] and a not in h["sem"]]
-        if not falta or len(h["sem"]) >= 4 and not h["anos"]:   # estação sem histórico convencional: desiste
+        # a leitura convencional chega à ANA com meses de atraso: os 2 últimos anos só fecham com dezembro lido; até lá, uma consulta por mês
+        mes_ag, tent = agora.strftime("%Y-%m"), h.setdefault("tent", {})
+        dez = {d[:4] for d in h["diario"] if d[5:7] == "12"}
+        aberto = {a for a in (agora.year - 1, agora.year - 2) if not (a in h["anos"] and str(a) in dez)}
+        falta = [a for a in range(agora.year - ANOS_HIST, agora.year)
+                 if (a in aberto and tent.get(str(a)) != mes_ag) or (a not in aberto and a not in h["anos"] and a not in h["sem"])]
+        if not falta or len([x for x in h["sem"] if x < agora.year - 2]) >= 3 and not h["anos"]:   # estação sem histórico convencional: desiste
             continue
         for a in falta[-3:]:
             if gastos >= ORC_HIST or time.time() - t_ini > PRAZO_S:
@@ -720,7 +731,11 @@ def main():
             d = le_hist(itens)
             if itens and not d:
                 log(f"histórico {e['c']} {a}: formato não reconhecido; campos: {', '.join(sorted(itens[0].keys()))[:300]}")
-            (h["anos"] if d else h["sem"]).append(a)
+            if a in aberto:
+                tent[str(a)] = mes_ag
+            lst = h["anos"] if d else h["sem"]
+            if a not in lst: lst.append(a)
+            if d and a in h["sem"]: h["sem"].remove(a)
             h["diario"].update(d)
         grava_h(hp, h)
     log(f"histórico: {gastos} consultas nesta execução")
