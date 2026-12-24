@@ -131,6 +131,7 @@ jobs:
         run: python mapas/gerar_curto.py --juntar --saida saida --anterior anterior
 
       - name: Publicar no ramo mapas (substitui a versão anterior, sem acumular histórico)
+        id: fig
         run: |
           cd saida
           git init -q
@@ -140,6 +141,7 @@ jobs:
           git add -A
           git commit -q -m "Mapas $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mapas
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Publicar os índices no ramo pequeno mapas-dados
         # O ramo "mapas" passa de 100 MB e o jsDelivr pode recusar pacotes acima de 50 MB;
@@ -148,6 +150,10 @@ jobs:
           mkdir -p indices
           cp saida/info.json indices/
           if [ -f saida/curto.json ]; then cp saida/curto.json indices/; fi
+          # commit das figuras no índice: o painel lê cada figura por ele, e índice atrasado no cache não combina com figura nova
+          python -c "import json,glob; [json.dump({**json.load(open(f, encoding='utf-8')), 'figuras': '${{ steps.fig.outputs.sha }}'}, open(f + '.n', 'w', encoding='utf-8'), ensure_ascii=False) for f in glob.glob('indices/*.json')]"
+          for f in indices/*.json; do mv "$f.n" "$f"; done
+          cp -r indices /tmp/indices
           cd indices
           git init -q
           git checkout -q -b mapas-dados
@@ -156,6 +162,14 @@ jobs:
           git add -A
           git commit -q -m "Índices dos mapas $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mapas-dados
+
+      - name: Publicar os índices no ramo dados-mapas (lido pelo commit, sem depender da limpeza de cache)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf indices && cp -r /tmp/indices indices
+          bash comum/publica_dados.sh dados-mapas indices
 
       - name: Limpar cache do jsDelivr
         # Duas limpezas: logo após publicar o jsDelivr ainda pode apontar para a versão anterior do ramo
