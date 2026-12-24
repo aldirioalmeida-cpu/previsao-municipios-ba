@@ -13,7 +13,7 @@ Saídas (pasta queimadas/, ramo dados-queimadas):
   historico_uso.json  o mesmo por grupo de cobertura em cada município (só carregado quando alguém pede)
   zonas.json       área queimada por unidade de conservação (113, base do INEMA) e por bioma, por mês (Monitor) e por ano (5.1):
                    o MapBiomas não publica esse recorte por mês; o robô mede nas próprias imagens (zonas.npz, de prepara_zonas.py)
-  mapas/m2026.png  cicatrizes do Monitor no ano: valor do pixel = mês (1-12; o último, se queimou mais de uma vez)
+  mapas/m2026.png  cicatrizes do Monitor no ano: vermelho = último mês em que queimou (1-12); verde e azul = todos os meses, em bits (jan-ago; set-dez)
   mapas/a1985.png  cicatrizes da Coleção 5.1 no ano (0/1)
   mapas/freq.png   número de anos com fogo entre 1985 e 2025; mapas/mapas.json: limites e resumo
 
@@ -30,7 +30,7 @@ ZOOM, OESTE, LESTE, NORTE, SUL = 9, -46.65, -37.3, -8.5, -18.36
 # grupos de cobertura (classes da Coleção 11): nomes curtos para o público
 GRUPOS = [("flo", "Floresta", (3, 5, 6, 49)), ("sav", "Savana e caatinga arbórea", (4, 7)),
           ("cam", "Campo e vegetação baixa", (10, 11, 12, 13, 29, 32, 50, 77, 84)),
-          ("pas", "Pastagem", (15,)), ("mos", "Mosaico de agricultura e pastagem", (21,)),
+          ("pas", "Pastagem", (15,)), ("mos", "Lavoura e pasto misturados", (21,)),
           ("agr", "Agricultura", (18, 19, 20, 35, 36, 39, 40, 41, 46, 47, 48, 62)), ("sil", "Silvicultura", (9,)),
           ("out", "Outras áreas", ())]
 G_DE = {c: k for k, _, cs in GRUPOS for c in cs}
@@ -111,6 +111,12 @@ def mensal(saida):
         return [round(d.get(m) or 0, 1) for m in M]
     est = serie("state", 29)
     with ThreadPoolExecutor(4) as ex: S = dict(zip(cods, ex.map(lambda c: serie("city", c), cods)))
+    # proteção: a API já respondeu "certo" com tudo zerado? Nenhum ano completo da Bahia queima tão pouco, e mês antigo não despenca
+    for a in sorted({m[:4] for m in M}):
+        t = sum(v for v, m in zip(est, M) if m[:4] == a)
+        if sum(m[:4] == a for m in M) == 12 and t < 50000: raise SystemExit(f"{a}: só {t:.0f} ha no estado; a resposta da API parece vazia")
+    for m, v in zip(ant.get("meses") or [], ant.get("estado") or []):
+        if v > 2000 and (m not in M or est[M.index(m)] < .5 * v): raise SystemExit(f"{m}: caiu de {v:.0f} ha para {est[M.index(m)] if m in M else 0:.0f} ha; confira antes de publicar")
     # conferência: a soma dos municípios tem de ser o total do estado em cada mês (tolerância: 0,5% ou 30 ha de arredondamento)
     for i, m in enumerate(M):
         s = sum(v[i] for v in S.values())
@@ -186,7 +192,7 @@ def fracao(url, L):
     from PIL import Image
     A = np.zeros(((Y1 - Y0 + 1) * 256, (X1 - X0 + 1) * 256), "uint8")
     def um(t): return np.array(Image.open(io.BytesIO(baixa(url.replace("{z}", str(ZOOM)).replace("{x}", str(t[0])).replace("{y}", str(t[1]))))).convert("RGBA"))[:, :, 3]
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(12) as ex:
         for (x, y), a in zip(L, ex.map(um, L)): A[(y - Y0) * 256:(y - Y0 + 1) * 256, (x - X0) * 256:(x - X0 + 1) * 256] = a
     return A.astype("float32") / 255
 
@@ -206,6 +212,22 @@ def binariza(F, ha):
     return F >= melhor, alvo
 
 
+def salva_mes(p, A):
+    """A = 12 bits, um por mês: vermelho = último mês, verde = janeiro a agosto, azul = setembro a dezembro"""
+    import numpy as np
+    from PIL import Image
+    os.makedirs(os.path.dirname(p), exist_ok=True); u = np.zeros(A.shape, "uint8")
+    for k in range(12): u[(A >> k) & 1 == 1] = k + 1
+    Image.fromarray(np.dstack([u, (A & 255).astype("uint8"), (A >> 8).astype("uint8"), np.where(A > 0, 255, 0).astype("uint8")]), "RGBA").save(p, "PNG", optimize=True)
+    print(os.path.basename(p), os.path.getsize(p) // 1024, "KB", flush=True)
+
+
+def le_mes(p):
+    import numpy as np
+    from PIL import Image
+    a = np.array(Image.open(p).convert("RGBA")).astype("uint16"); return a[:, :, 1] | (a[:, :, 2] << 8)
+
+
 def salva(p, A, bits):
     import numpy as np
     from PIL import Image
@@ -215,7 +237,9 @@ def salva(p, A, bits):
 
 
 def confere(tag, medido, oficial):
-    if oficial and abs(medido - oficial) > max(400, .04 * oficial): print(f"::warning::{tag}: mapa {medido:.0f} ha x estatística {oficial:.0f} ha")
+    d = abs(medido - oficial)
+    if d > max(3000, .1 * oficial): raise SystemExit(f"{tag}: o mapa dá {medido:.0f} ha e a estatística, {oficial:.0f} ha; não publico")
+    if d > max(400, .04 * oficial): print(f"::warning::{tag}: mapa {medido:.0f} ha x estatística {oficial:.0f} ha")
     return round(medido)
 
 
@@ -241,23 +265,27 @@ class Zonas:
 
 def mapas_mensais(saida, malha, quais):
     import numpy as np
-    from PIL import Image
     d = le(os.path.join(saida, "mensal.json")); L = quadros(malha); ha = ha_linha(); pj = os.path.join(saida, "mapas", "mapas.json")
-    J = le(pj) or {}; Z = Zonas(saida); feitos = {k: v for k, v in (J.get("mensal") or {}).items() if k in Z.d["mensal"]}; M = d["meses"]; rev = M[-2:]   # os dois últimos meses são refeitos
+    J = le(pj) or {}; Z = Zonas(saida); M, E = d["meses"], d["estado"]; ofi = dict(J.get("oficial") or {}); feitos = dict(J.get("mensal") or {}) if J.get("formato") == 2 else {}
+    # refaz: mês novo, mês cujo total o MapBiomas revisou e os dois últimos (ou todos, a pedido)
+    falta = lambda m, v: quais == "todos" or m not in feitos or m not in Z.d["mensal"] or m in M[-2:] or abs((ofi.get(m) if ofi.get(m) is not None else -1e9) - v) > max(1, .001 * v)
     for a in sorted({m[:4] for m in M}):
-        alvo = [m for m in M if m[:4] == a and (quais == "todos" and m not in feitos or m not in feitos or m in rev)]
+        p = os.path.join(saida, "mapas", f"m{a}.png"); alvo = [m for m, v in zip(M, E) if m[:4] == a and (falta(m, v) or not os.path.exists(p))]
         if not alvo: continue
-        p = os.path.join(saida, "mapas", f"m{a}.png"); A = np.array(Image.open(p)) if os.path.exists(p) else np.zeros(((Y1 - Y0 + 1) * 256, (X1 - X0 + 1) * 256), "uint8")
+        A = le_mes(p) if os.path.exists(p) and J.get("formato") == 2 else np.zeros(((Y1 - Y0 + 1) * 256, (X1 - X0 + 1) * 256), "uint16")
         for m in alvo:
-            k = int(m[5:]); u = mon(f"maps/fire/monthly?year={a}&monthStart={k}&monthEnd={k}&territoryType=state&territoryCode=29")["url"]
-            F = fracao(u, L); Z.mede(F, "mensal", m, d["estado"][M.index(m)]); B, area = binariza(F, ha); A[A == k] = 0; A[B & (A < k)] = k; feitos[m] = confere(m, area, d["estado"][M.index(m)])
-        salva(p, A, 4); J.update(limites=limites(), mensal=dict(sorted(feitos.items()))); grava(pj, J); Z.grava()
+            k = int(m[5:]); of = E[M.index(m)]; u = mon(f"maps/fire/monthly?year={a}&monthStart={k}&monthEnd={k}&territoryType=state&territoryCode=29")["url"]
+            F = fracao(u, L); B, area = binariza(F, ha); feitos[m] = confere(m, area, of); Z.mede(F, "mensal", m, of); ofi[m] = of
+            bit = np.uint16(1 << (k - 1)); A = np.where(B, A | bit, A & np.uint16(4095 ^ int(bit)))
+        salva_mes(p, A); J.update(formato=2, limites=limites(), mensal=dict(sorted(feitos.items())), oficial=dict(sorted(ofi.items()))); grava(pj, J); Z.grava()
 
 
 def mapas_anuais(saida, malha):
     import numpy as np
     from PIL import Image
     h = le(os.path.join(saida, "historico.json")); L = quadros(malha); ha = ha_linha(); pj = os.path.join(saida, "mapas", "mapas.json"); J = le(pj) or {}; Z = Zonas(saida); feitos = {k: v for k, v in (J.get("anual") or {}).items() if k in Z.d["anual"]}
+    if all(str(a) in feitos and os.path.exists(os.path.join(saida, "mapas", f"a{a}.png")) for a in h["anos"]) and os.path.exists(os.path.join(saida, "mapas", "freq.png")):
+        print("mapas anuais: nada a fazer"); return   # a atualização do mês não depende da plataforma da Coleção 5.1
     est = [t for t in pla("territories?search=Bahia&page=1&pageSize=1000")["territories"] if t["name"].strip() == "Bahia"]
     if not est: raise SystemExit("território da Bahia não encontrado na plataforma")
     T = est[0]; print("território", T)
