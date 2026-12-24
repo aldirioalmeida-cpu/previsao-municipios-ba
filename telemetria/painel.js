@@ -87,7 +87,7 @@
   function json(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
   function carrega() {
     if (window.INEMA_TELEM_DADOS) return json(window.INEMA_TELEM_DADOS + (window.INEMA_TELEM_DADOS.indexOf("?") < 0 ? "?t=" : "&t=") + Date.now());
-    if (window.INEMA && INEMA.dados) return INEMA.dados("dados-telemetria", "telemetria/status.json");
+    if (window.INEMA && INEMA.dados) return INEMA.dados("dados-telemetria", "telemetria/status.json", { fresco: true });
     return json(CDN + "@dados-telemetria/info.json").then(function (i) { return json(CDN + "@" + i.commit + "/telemetria/status.json"); });
   }
 
