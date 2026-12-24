@@ -44,4 +44,4 @@ jobs:
       - name: Publicar no ramo dados-telemetria
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash comum/publica_dados.sh dados-telemetria telemetria/status.json telemetria/historico.json
+        run: bash comum/publica_dados.sh dados-telemetria telemetria/status.json telemetria/historico.json telemetria/clima
