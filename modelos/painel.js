@@ -325,7 +325,9 @@
   function ordemVars() { var o = []; Array.prototype.forEach.call($("im-var").options, function (x) { o.push(x.value); }); return o; }
 
   function arqCurto(m, h) { return m + "_" + C.r + "_" + C.v + "_" + ("00" + h).slice(-3) + ".png"; }
-  function urlCurto(m, h) { return URL_IMG + arqCurto(m, h) + "?v=" + encodeURIComponent(curto.gerado_em || ""); }
+  // figuras lidas pelo commit gravado no índice: índice velho em cache do jsDelivr não mostra mais a figura de outra rodada com o rótulo errado
+  function baseFig(j) { return !window.INEMA_MOD_IMG && j && /^[0-9a-f]{40}$/.test(j.figuras || "") ? "https://raw.githubusercontent.com/" + REPO + "/" + j.figuras + "/" : URL_IMG; }
+  function urlCurto(m, h) { return baseFig(curto) + arqCurto(m, h) + "?v=" + encodeURIComponent(curto.gerado_em || ""); }
   function figCurto(m, nome) {
     var x = curto.modelos[m], hm = C.h + desloc(m), tem = x && ((x.mapas[C.r] || {})[C.v] || []).indexOf(hm) >= 0;
     if (!x) return "<figure><figcaption>" + esc(nome) + "</figcaption><div class='im-falta'>" + esc(nome) + " indisponível nesta atualização" + (curto.erros[m] ? " (" + esc(curto.erros[m]) + ")" : "") + ".</div></figure>";
@@ -419,7 +421,7 @@
   var dias = [], sel = { v: "chuva", d: 0, vis: "comparar" };
   try { var gd = JSON.parse(localStorage.getItem("inemaModelos") || "{}"); if (gd.v) sel.v = gd.v; if (gd.vis) sel.vis = gd.vis; } catch (e) {}
   function rotDia(iso) { var p = iso.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]); return DSEM[d.getDay()] + " " + p[2] + "/" + p[1]; }
-  function img(arq) { return URL_IMG + arq + "?v=" + encodeURIComponent(info.gerado_em || ""); }
+  function img(arq) { return baseFig(info) + arq + "?v=" + encodeURIComponent(info.gerado_em || ""); }
   function guarda() { try { localStorage.setItem("inemaModelos", JSON.stringify({ v: sel.v, vis: sel.vis })); } catch (e) {} }
   // todos os dias que algum modelo tem; abre no primeiro que todos têm (de hoje em diante, se houver). Antes usava os dias do ECMWF e,
   // com GFS e ICON já na rodada das 12 UTC, abria num dia que os dois não tinham.
@@ -551,6 +553,7 @@
     if (CH.prom) return CH.prom;
     var cdn = "https://cdn.jsdelivr.net/gh/" + REPO + "@";
     CH.prom = (window.INEMA_MOD_CHANCE ? Promise.resolve(window.INEMA_MOD_CHANCE)
+      : window.INEMA && window.INEMA.base ? window.INEMA.base("dados-chance").then(function (b) { return b + "chance/"; })
       : fetch(cdn + "dados-chance/info.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (i) { return cdn + i.commit + "/chance/"; }))
       .then(function (b) { CH.base = b; return fetch(b + "chance.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); })
       .then(function (j) { CH.j = j; return j; });
@@ -675,8 +678,14 @@
     function ler(base) {
       return fetch(base + arq + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
     }
-    // reserva: o ramo "mapas" (grande, com as figuras); o jsDelivr às vezes recusa pacotes acima de 50 MB
-    return ler(URL_DADOS).catch(function (e) { return URL_RESERVA && URL_RESERVA !== URL_DADOS ? ler(URL_RESERVA) : Promise.reject(e); });
+    if (!URL_RESERVA) return ler(URL_DADOS);
+    // O jsDelivr pode entregar o índice de um ramo com horas de atraso. "dados-mapas" é lido pelo commit (INEMA.base, sempre atual); os outros dois
+    // são reserva. Vale o mais novo. O ramo "mapas" é grande (com as figuras) e às vezes é recusado (acima de 50 MB).
+    var nada = function () { return null; }, I = window.INEMA;
+    return Promise.all([I && I.base ? I.base("dados-mapas").then(function (b) { return ler(b + "indices/"); }).catch(nada) : null, ler(URL_DADOS).catch(nada), ler(URL_RESERVA).catch(nada)]).then(function (v) {
+      v = v.filter(Boolean); if (!v.length) throw new Error("índice indisponível");
+      return v.reduce(function (a, b) { return new Date(b.gerado_em) > new Date(a.gerado_em) ? b : a; });
+    });
   }
   lerHash();
   Promise.all([json("info.json").catch(function () { return null; }), json("curto.json").catch(function () { return null; })]).then(function (res) {
