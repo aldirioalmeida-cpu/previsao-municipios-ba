@@ -39,7 +39,7 @@
   var SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   function sem(ms) { return SEM[new Date(ms - 3 * 36e5).getUTCDay()]; }
   function dur(h) { return h < 48 ? Math.round(h) + " h" : nb(h / 24, 1) + " dias"; }
-  function rumo(e) { return e.d1 == null ? ["sem dado", "#8a96a3", "·"] : e.d1 >= 3 ? ["subindo", "#c0392b", "↑"] : e.d1 <= -3 ? ["descendo", "#1f6fb2", "↓"] : ["estável", "#5e8c4a", "→"]; }
+  function rumo(e) { return e.d1 == null ? ["sem dado", "#8a96a3", "·"] : e.d1 >= 3 ? ["subindo", "#c0392b", "↑"] : e.d1 <= -3 ? ["descendo", "#1f6fb2", "↓"] : ["estável", "#4a7339", "→"]; }
   function sit(e) {
     var c = e.cotas, v = e.m; if (v == null || !Object.keys(c).length) return "";
     return c.emergencia != null && v >= c.emergencia ? "acima da cota de emergência" : c.alerta != null && v >= c.alerta ? "acima da cota de alerta" : c.atencao != null && v >= c.atencao ? "acima da cota de atenção" : c.estiagem != null && v < c.estiagem ? "abaixo da cota de estiagem" : "nível normal";
@@ -53,7 +53,7 @@
       // maior mudança prevista em relação a hoje, só entre os dias em que a faixa inteira fica do mesmo lado (sobe ou desce)
       var b = null, t0 = T(e.prev.t); e.prev.h.forEach(function (h) { if (h[2] * h[3] > 0 && (!b || Math.abs(h[1]) > Math.abs(b[1]))) b = h; });
       if (!b || Math.abs(b[1]) < 5) { L.push([0, "<li style='border-left-color:#5e8c4a'><b>" + esc(e.n) + ": sem mudança clara.</b> A previsão não aponta subida nem descida certa de 5 cm ou mais até " + dm(t0 + e.prev.h[e.prev.h.length - 1][0] * 864e5) + ".</li>"]); return; }
-      var q = t0 + b[0] * 864e5, c = e.cotas, pass = "";
+      var q = t0 + b[0] * 864e5, c = e.cotas, pass = ""; if (q < ag - 432e5) return;   // previsão vencida (robô parado): não mostra como se fosse adiante
       ["emergencia", "alerta", "atencao"].some(function (k) { if (c[k] != null && e.prev.n0 < c[k] && e.prev.n0 + b[1] >= c[k]) { pass = " Passa da cota de " + { emergencia: "emergência", alerta: "alerta", atencao: "atenção" }[k] + " (" + m(c[k]) + ")."; return true; } return false; });
       L.push([Math.abs(b[1]), "<li class='" + (b[1] > 0 ? "s" : "") + "'><b>" + esc(e.n) + " deve " + (b[1] > 0 ? "subir" : "descer") + " " + nb(Math.abs(b[1])) + " cm até " + sem(q) + ", " + dm(q) + ".</b> De " + m(e.prev.n0) + " para cerca de " + m(e.prev.n0 + b[1]) + " (entre " + m(e.prev.n0 + b[2]) + " e " + m(e.prev.n0 + b[3]) + ")." + pass + "</li>"]);
     });
