@@ -8,6 +8,7 @@ FTP_USUARIO, FTP_SENHA, FTP_HOST (opcional). Sem eles a parte correspondente só
 O FTP do INEMA só aceita conexões do Brasil: o workflow roda no servidor próprio em São Paulo (sp-seia).
 Sensores: faixas aceitas por tipo em telemetria/limites.json (NaN e valores fora da faixa viram alerta).
 Chuva: só a soma das leituras da estação (24 h, 7 e 30 dias), sem comparação com satélite.
+Temperatura, umidade e vento das CL e PR: valores por hora e resumo por dia em telemetria/clima/ (telemetria/clima.py).
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import time
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clima  # noqa: E402
 import dds  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -37,10 +39,25 @@ METEO = {"Meteorológica Hobeco", "Meteorológica Campbell"}
 PLUVIO = {"Pluviométrica Campbell", "Pluviométrica Ativa (Porto Sul)"}
 FTP_PASTA = "/FTPCONSULTA/PCD-PLU"
 FTP_LIMITE_S = int(os.environ.get("FTP_LIMITE_S", "1200"))   # tempo máximo lendo o FTP por rodada
+FTP_PASSADO_S = int(os.environ.get("FTP_PASSADO_S", "480"))  # tempo máximo, por rodada, buscando o passado de temperatura e umidade
+GOES_PASSADO_S = int(os.environ.get("GOES_PASSADO_S", "480"))   # idem, na NOAA (só até completar os 30 dias)
+CLIMA = None                   # coletor de temperatura, umidade e vento; None = desligado nesta rodada
 
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, file=sys.stderr, flush=True)
+
+
+def ao_clima(rede, *a):
+    """Entrega a leitura ao coletor; uma mensagem estranha não pode parar o painel da rede."""
+    if CLIMA is None:
+        return
+    try:
+        getattr(CLIMA, rede)(*a)
+    except Exception as e:  # noqa
+        CLIMA.falhas += 1
+        if CLIMA.falhas <= 3:
+            log(f"clima: leitura ignorada em {a[0]} ({type(e).__name__}: {e})")
 
 
 def norm(s):
@@ -239,11 +256,44 @@ def busca_goes(h, est, erros):
                 continue
             volt, chuva, prob = le_goes(m, tipos[m.endereco])
             junta(h["goes"].setdefault(m.endereco, {}), slot(m.hora), m.falha in "G?", m.sinal, volt, chuva, prob)
+            if m.falha == "G":                           # paridade ruim pode trocar um dígito: fora do histórico
+                ao_clima("goes", m.endereco, m.hora, m.dados.decode("ascii", "replace"))
         total += len(msgs)
         log(f"  lote {i // 20 + 1}: {len(msgs)} mensagens")
     log(f"GOES: {total} mensagens")
     if not incompleto:
         h["ate"]["goes"] = slot(agora)
+    if CLIMA is not None and not CLIMA.marcas.get("goes_passado"):
+        passado_goes(host, usu, sen, agora)
+
+
+def passado_goes(host, usu, sen, agora):
+    """Uma vez só: os 30 dias que a NOAA guarda, para temperatura, umidade e vento. Se um lote falhar, repete na próxima rodada."""
+    ids = [i for r, i in CLIMA.ch if r == "goes"]
+    feitos, t0 = CLIMA.marcas.setdefault("goes_lotes", []), time.time()
+    for i in range(0, len(ids), 10):
+        lote = ids[i:i + 10]
+        if set(lote) <= set(feitos):
+            continue
+        if time.time() - t0 > GOES_PASSADO_S:
+            log(f"clima: passado GOES continua na próxima rodada ({len(feitos)} de {len(ids)} estações)")
+            return
+        try:
+            with dds.SessaoDDS(host, usu, sen, timeout=90) as s:
+                s.criterio(lote, agora - dt.timedelta(days=30), agora)
+                msgs, ok = s.mensagens(limite_s=300)
+        except Exception as e:  # noqa
+            log(f"clima: passado GOES, lote {i // 10 + 1}: {type(e).__name__}: {e}")
+            return
+        for m in msgs:
+            if m.falha == "G":
+                ao_clima("goes", m.endereco, m.hora, m.dados.decode("ascii", "replace"))
+        log(f"clima: passado GOES, lote {i // 10 + 1}: {len(msgs)} mensagens, completo={ok}")
+        if not ok:
+            return
+        feitos.extend(lote)
+    CLIMA.marcas["goes_passado"] = slot(agora)
+    CLIMA.marcas.pop("goes_lotes", None)
 
 
 # ---------------- celulares / FTP ----------------
@@ -345,6 +395,8 @@ def busca_celular(h, est, erros):
             except ftplib.all_errors:
                 continue
             desde = max(ini, marca.get(e["id"], ""))
+            if CLIMA is not None:                      # daqui para trás é trabalho de passado_celular
+                CLIMA.marcas.setdefault("cel_passado", {}).setdefault(e["id"], desde)
             tocados = set()                            # horas já refeitas nesta rodada (reler um arquivo não soma de novo)
             for n in sorted(arqs, key=lambda x: (ARQ_RE.search(x) or [None, ""])[1]):
                 m = ARQ_RE.search(n)
@@ -375,6 +427,7 @@ def busca_celular(h, est, erros):
                     except (ValueError, IndexError):
                         continue
                     volt, chuva, sinal, prob = le_celular(r, cab)
+                    ao_clima("celular", e["id"], quando, r, cab, num)
                     s = slot(quando)
                     v = reg.get(s)
                     if v is None or s not in tocados:  # primeira leitura desta hora nesta rodada: refaz a hora
@@ -395,6 +448,8 @@ def busca_celular(h, est, erros):
                                 "(o robô continua na próxima rodada)")
         else:
             h["ate"]["celular"] = slot(agora)
+            if CLIMA is not None:                      # só quando a leitura normal está em dia
+                passado_celular(ftp, est, pastas, ini)
     except Exception as e:  # noqa
         erros["celular"] = f"FTP: {type(e).__name__}: {e}"[:300]
     finally:
@@ -402,6 +457,44 @@ def busca_celular(h, est, erros):
             ftp.quit()
         except Exception:  # noqa
             pass
+
+
+def passado_celular(ftp, est, pastas, ini):
+    """Temperatura e umidade dos arquivos já lidos antes de o histórico existir: do mais novo ao mais antigo, até 30 dias,
+    um pouco por rodada. CLIMA.marcas["cel_passado"][id] = nome do arquivo mais antigo já lido; "" = terminou."""
+    marca, t0, lidos = CLIMA.marcas.setdefault("cel_passado", {}), time.time(), 0
+    for e in sorted(est, key=lambda x: marca.get(x["id"], ""), reverse=True):
+        pasta, ate = pastas.get(norm(e["id"])), marca.get(e["id"], "")
+        if not pasta or not ate or time.time() - t0 > FTP_PASSADO_S:
+            continue
+        try:
+            arqs = [(m.group(1), n) for n in ftp.nlst(pasta) for m in [ARQ_RE.search(n)] if m and ini <= m.group(1) < ate]
+        except ftplib.error_perm:
+            continue
+        for nome, n in sorted(arqs, reverse=True):
+            if time.time() - t0 > FTP_PASSADO_S:
+                break
+            buf = io.BytesIO()
+            try:
+                ftp.retrbinary(f"RETR {n if '/' in n else pasta + '/' + n}", buf.write)
+            except ftplib.error_perm:
+                marca[e["id"]] = nome
+                continue
+            lidos, cab = lidos + 1, None
+            for r in csv.reader(buf.getvalue().decode("latin-1").splitlines()):
+                if r and r[0].strip().upper() == "TIMESTAMP":
+                    cab = [c.strip() for c in r]
+                    continue
+                try:
+                    quando = dt.datetime.strptime(r[0].strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+                except (ValueError, IndexError):
+                    continue
+                ao_clima("celular", e["id"], quando, r, cab, num)
+            marca[e["id"]] = nome
+        else:
+            marca[e["id"]] = ""
+    if lidos:
+        log(f"clima: {lidos} arquivos do passado em {time.time() - t0:.0f} s; faltam {sum(1 for v in marca.values() if v)} estações")
 
 
 # ---------------- indicadores ----------------
@@ -521,13 +614,27 @@ def resumo(rede, e, reg, agora):
     }
 
 def main():
+    global CLIMA
     with open(os.path.join(AQUI, "estacoes.json"), encoding="utf-8") as f:
         EST = json.load(f)
     h = carrega_hist()
+    pasta = os.path.join(AQUI, "clima")
+    try:
+        if h.get("clima") and not os.path.exists(os.path.join(pasta, "horas.json")):
+            raise FileNotFoundError("o histórico de temperatura já existe, mas não veio do ramo de dados")
+        CLIMA = clima.Coletor(pasta, EST, FAIXAS, val, campos, CEL_CAMPOS, norm)
+    except Exception as e:  # noqa
+        log(f"::warning::clima desligado nesta rodada: {type(e).__name__}: {e}")
     erros = {}
     busca_goes(h, EST["goes"], erros)
     busca_celular(h, EST["celular"], erros)
     poda(h)
+    if CLIMA is not None:
+        try:
+            log("clima:", CLIMA.fecha(dt.datetime.now(UTC)))
+            h["clima"] = 1
+        except Exception as e:  # noqa
+            log(f"::warning::clima não gravado nesta rodada: {type(e).__name__}: {e}")
     with open(HIST, "w", encoding="utf-8") as f:
         json.dump(h, f, separators=(",", ":"))
     agora = dt.datetime.now(UTC)
