@@ -58,7 +58,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Focos $(TZ=America/Bahia date '+%d/%m/%Y %H:%M')"
-          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" focos
+          for i in 1 2 3; do git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" focos && break; if [ $i = 3 ]; then exit 1; fi; sleep $((i*15)); done
 
       # Duas limpezas do cache do jsDelivr (a 2ª, 2 min depois, garante a versão nova)
       - name: Limpar cache do jsDelivr

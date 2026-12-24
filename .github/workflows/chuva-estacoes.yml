@@ -90,7 +90,7 @@ jobs:
           for s in $(seq 0 143); do cp estacoes/info.json "estacoes/i/$s.json"; done
           git add -A
           git commit -qm "Chuva nas estações: info.json aponta para os dados ${SHA:0:7}"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" estacoes-dados
+          for i in 1 2 3; do git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" estacoes-dados && break; if [ $i = 3 ]; then exit 1; fi; sleep $((i*15)); done
 
       - name: Limpar cache do jsDelivr (só o info.json)
         # os outros arquivos são lidos pelo commit gravado no info.json (endereço imutável): não precisam de limpeza.

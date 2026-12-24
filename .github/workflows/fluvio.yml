@@ -87,7 +87,7 @@ jobs:
           for s in $(seq 0 143); do cp fluvio/info.json "fluvio/i/$s.json"; done
           git add -A
           git commit -qm "Rios: info.json aponta para os dados ${SHA:0:7}"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fluvio-dados
+          for i in 1 2 3; do git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fluvio-dados && break; if [ $i = 3 ]; then exit 1; fi; sleep $((i*15)); done
 
       - name: Limpar cache do jsDelivr (só o info.json)
         if: ${{ !inputs.descobrir }}
