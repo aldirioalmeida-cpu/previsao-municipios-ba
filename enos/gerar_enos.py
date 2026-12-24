@@ -199,6 +199,7 @@ def main():
         doc["atlantico"] = [[m, v, dsa.get(m), round(v - dsa[m], 2) if m in dsa else None] for m, v in tna if m >= "1980-01"]
     except Exception as e:  # noqa
         doc["erros"]["atlantico"] = str(e)[:200]
+        if ant.get("atlantico"): doc["atlantico"] = ant["atlantico"]
     if "semanal" not in doc:
         raise SystemExit("sem os índices semanais: " + json.dumps(doc["erros"]))
     doc["campos_semanal"] = ["semana", "anom_1+2", "anom_3", "anom_3.4", "anom_4", "tsm_1+2", "tsm_3", "tsm_3.4", "tsm_4",
