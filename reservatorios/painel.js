@@ -810,7 +810,7 @@
         g.push(l[0] === "area" ? "<rect x='" + xx + "' y='" + (yy - 9) + "' width='24' height='11' rx='2' fill='" + l[1] + "'/>" : "<line x1='" + xx + "' x2='" + (xx + 24) + "' y1='" + (yy - 4) + "' y2='" + (yy - 4) + "' stroke='" + l[1] + "' stroke-width='2'" + (l[2] ? " stroke-dasharray='" + l[2] + "'" : "") + "/>");
         g.push("<text x='" + (xx + 30) + "' y='" + yy + "' font-size='11.5' fill='#17212b'>" + esc(l[3]) + "</text>");
       });
-      var fonte = (ons ? "ONS (dados hidrológicos abertos)" : "SAR/ANA (cota e leituras)") + (s.curva ? " · volume pela curva cota–volume do operador (" + (s.curva.dono || "") + ")" : "") + (refs.length ? " · referências: COCSB/INEMA, Informativo Barragens nº 35 (14/12/2026)" : "") + " · INEMA / Tempo e Clima · gerado em " + dBRa(iso(new Date()));
+      var fonte = (ons ? "ONS (dados hidrológicos abertos)" : "SAR/ANA (cota e leituras)") + (s.curva ? " · volume pela curva cota–volume do operador (" + (s.curva.dono || "") + ")" : "") + (refs.length ? " · referências: COCSB/INEMA, Informativo Barragens nº 35 (14/12/2026)" : "") + " · INEMA / Tempo e Clima · gerado em " + dBRa(iso(new Date(Date.now() - 108e5)));
       g.push("<text x='" + ml + "' y='" + (Hx - 12) + "' font-size='11' fill='#52606d'>" + esc(fonte) + "</text></svg>");
       return { svg: g.join(""), W: W, H: Hx };
     }
