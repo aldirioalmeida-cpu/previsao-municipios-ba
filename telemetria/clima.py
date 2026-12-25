@@ -7,6 +7,8 @@ A chuva também: o valor diário oficial é o do SEIA, com fechamento às 9h.
 Saídas (ramo dados-telemetria):
   telemetria/clima/horas.json      valores por hora dos últimos 35 dias e até onde a leitura do passado chegou
   telemetria/clima/dia/AAAA.json   um resumo por estação e dia (0h às 24h, hora da Bahia); nunca é apagado
+Sensores com defeito confirmado: telemetria/clima_fora.json (estação -> "temp_umid" e/ou "vento"). O que estiver ali não entra
+e sai do que já foi guardado; "ate" (AAAA-MM-DD), quando o sensor for trocado, volta a aceitar os dias seguintes.
 Hora: a chave AAAAMMDDHH (UTC) é o FIM da hora, isto é, 2026122420 vale de 19h01 a 20h00 UTC.
 Estação: a chave é o código (CL/PR), não o transmissor, que pode mudar de lugar. Código repetido leva "@transmissor".
 """
@@ -66,6 +68,16 @@ class Coletor:
         self.marcas = d.get("marcas", {})
         self.anos = set(d.get("anos", []))
         self.falhas = 0
+        self.fora = self._le(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clima_fora.json")).get("estacoes", {})
+
+    def _limpa(self, k, dia, r, i_tu, i_v, vazio):
+        """Apaga do registro r o que a lista de sensores com defeito manda desconsiderar naquele dia."""
+        x = self.fora.get(k)
+        if x and dia <= (x.get("ate") or "9999"):
+            for s, ii in (("temp_umid", i_tu), ("vento", i_v)):
+                for i in ii if s in x["sensores"] else ():
+                    r[i] = vazio.get(i)
+        return r
 
     @staticmethod
     def _le(p):
@@ -199,6 +211,7 @@ class Coletor:
                 del regs[s]
             por = {}
             for s, r in regs.items():
+                self._limpa(k, dia_local(s), r, range(ST, UN + 1), (VV, VD, VR), {ST: 0, NT: 0, SU: 0, NU: 0})
                 por.setdefault(dia_local(s), {})[s] = r
             for d, rs in por.items():
                 novo = self._resume(rs)
@@ -216,6 +229,20 @@ class Coletor:
                 if ant is None or (total(novo) >= total(ant) and novo != ant):
                     e[d[5:]] = novo
                     mudou += 1
+        # o que já estava guardado das estações com defeito
+        c = {n: i for i, n in enumerate(CAMPOS_DIA)}
+        tu, vt = [*range(c["horas_t"], c["hora_ur_min"] + 1), c["suspeito"]], range(c["horas_vento"], c["hora_rajada"] + 1)
+        for a in sorted(self.anos | set(anos)) if self.fora else ():
+            j = anos.get(a) or self._le(os.path.join(self.pasta, "dia", a + ".json"))
+            for k in set(self.fora) & set(j.get("est", {})):
+                for d, r in list(j["est"][k].items()):
+                    self._limpa(k, f"{a}-{d}", r, tu, vt, {c["horas_t"]: 0, c["horas_ur"]: 0, c["horas_vento"]: 0, c["suspeito"]: 0})
+                    if not (r[c["horas_t"]] or r[c["horas_ur"]] or r[c["horas_vento"]] or r[c["rajada"]] is not None):
+                        del j["est"][k][d]
+                if not j["est"][k]:
+                    del j["est"][k]
+            if j:
+                anos[a] = j
         self.h = {k: v for k, v in self.h.items() if v}
         os.makedirs(os.path.join(self.pasta, "dia"), exist_ok=True)
         for a, j in anos.items():

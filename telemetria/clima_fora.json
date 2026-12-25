@@ -1,0 +1,25 @@
+{
+ "estacoes": {
+  "PG-CL-02": {
+   "sensores": [
+    "temp_umid"
+   ],
+   "motivo": "Ipirá: sonda de temperatura e umidade com defeito (INEMA, 24/12/2026)",
+   "ate": null
+  },
+  "LE-CL-02": {
+   "sensores": [
+    "temp_umid"
+   ],
+   "motivo": "Jussari: sonda de temperatura e umidade com defeito (INEMA, 24/12/2026)",
+   "ate": null
+  },
+  "PG-CL-04": {
+   "sensores": [
+    "temp_umid"
+   ],
+   "motivo": "Souto Soares: sonda de temperatura e umidade com defeito (INEMA, 24/12/2026)",
+   "ate": null
+  }
+ }
+}
