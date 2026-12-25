@@ -257,6 +257,7 @@ def busca_goes(h, est, erros):
             volt, chuva, prob = le_goes(m, tipos[m.endereco])
             junta(h["goes"].setdefault(m.endereco, {}), slot(m.hora), m.falha in "G?", m.sinal, volt, chuva, prob)
             if m.falha == "G":                           # paridade ruim pode trocar um dígito: fora do histórico
+                ao_clima("chuva", "goes", m.endereco, m.hora, chuva)
                 ao_clima("goes", m.endereco, m.hora, m.dados.decode("ascii", "replace"))
         total += len(msgs)
         log(f"  lote {i // 20 + 1}: {len(msgs)} mensagens")
@@ -428,6 +429,7 @@ def busca_celular(h, est, erros):
                         continue
                     volt, chuva, sinal, prob = le_celular(r, cab)
                     ao_clima("celular", e["id"], quando, r, cab, num)
+                    ao_clima("chuva", "celular", e["id"], quando, chuva)
                     s = slot(quando)
                     v = reg.get(s)
                     if v is None or s not in tocados:  # primeira leitura desta hora nesta rodada: refaz a hora

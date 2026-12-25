@@ -2,10 +2,11 @@
 
 Usado por gerar_telemetria.py, que entrega aqui cada mensagem (GOES) e cada linha (celulares) que lê. Entram só as
 meteorológicas (CL) e as pluviométricas (PR); hidrológicas e barragens ficam de fora (decisão do INEMA, 24/12/2026).
-A chuva também: o valor diário oficial é o do SEIA, com fechamento às 9h.
+A chuva não entra no resumo: o valor do dia é o do SEIA, com fechamento às 9h. Só as últimas 24 h ficam, para telemetria/chuva24.py.
 
 Saídas (ramo dados-telemetria):
   telemetria/clima/horas.json      valores por hora dos últimos 35 dias e até onde a leitura do passado chegou
+  telemetria/clima/chuva24.json    chuva por hora das últimas 24 h {estação: {hora: [bits, mm]}}; o que passa disso é apagado
   telemetria/clima/dia/AAAA.json   um resumo por estação e dia (0h às 24h, hora da Bahia); nunca é apagado
 Sensores com defeito confirmado: telemetria/clima_fora.json (estação -> "temp_umid" e/ou "vento"). O que estiver ali não entra
 e sai do que já foi guardado; "ate" (AAAA-MM-DD), quando o sensor for trocado, volta a aceitar os dias seguintes.
@@ -66,6 +67,7 @@ class Coletor:
         d = self._le(os.path.join(pasta, "horas.json"))
         self.h = d.get("est", {})
         self.marcas = d.get("marcas", {})
+        self.ch24 = self._le(os.path.join(pasta, "chuva24.json")).get("est", {})
         self.anos = set(d.get("anos", []))
         self.falhas = 0
         self.fora = self._le(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clima_fora.json")).get("estacoes", {})
@@ -168,6 +170,19 @@ class Coletor:
         u = self._trio(g("UmidadedoAr"), g("UmidadedoAr_Max"), g("UmidadedoAr_Min"), "umidade")
         self._junta(k, quando, 1 << (quando.minute // 10), t, u)
 
+    def chuva(self, rede: str, ident: str, quando: dt.datetime, mm):
+        """Chuva de uma mensagem GOES (a hora que fechou) ou de uma linha de celular (10 min)."""
+        k = self.ch.get((rede, ident))
+        if not k or mm is None or not (self.faixas["chuva"]["min"] <= mm <= self.faixas["chuva"]["max"]):
+            return
+        goes = rede == "goes"
+        s = chave_hora(quando.astimezone(UTC).replace(minute=0, second=0, microsecond=0) if goes else quando)
+        bit = 1 if goes else 1 << (quando.minute // 10)
+        r = self.ch24.setdefault(k, {}).setdefault(s, [0, 0])
+        if not r[0] & bit:                                                   # leitura repetida não soma de novo
+            r[0] |= bit
+            r[1] = round(r[1] + mm, 2)
+
     # ---------- resumo do dia ----------
     @staticmethod
     def _resume(regs: dict):
@@ -247,6 +262,9 @@ class Coletor:
         os.makedirs(os.path.join(self.pasta, "dia"), exist_ok=True)
         for a, j in anos.items():
             self._grava(os.path.join(self.pasta, "dia", a + ".json"), j)
+        l24 = chave_hora(agora - dt.timedelta(hours=24))
+        self.ch24 = {k: v for k, v in ((k, {s: r for s, r in v.items() if l24 < s <= fut}) for k, v in self.ch24.items()) if v}
+        self._grava(os.path.join(self.pasta, "chuva24.json"), {"campos": ["bits", "mm"], "est": self.ch24})
         self._grava(os.path.join(self.pasta, "horas.json"), {
             "gerado_em": agora.astimezone(FUSO).isoformat(timespec="minutes"), "marcas": self.marcas, "anos": sorted(self.anos | set(anos)),
             "campos": ["bits", "soma_t", "n_t", "t_max", "t_min", "soma_ur", "n_ur", "ur_max", "ur_min", "vento", "direcao", "rajada"],
