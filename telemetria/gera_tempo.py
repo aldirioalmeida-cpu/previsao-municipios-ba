@@ -6,7 +6,9 @@ Cemaden e ANA) e, se vier, telemetria/seia_dia.json (chuva diária do SEIA, o va
 Saídas (ramo dados-tempo):
   telemetria/tempo/agora.json        estações, últimas 72 h, hoje, ontem, chuva das últimas horas
   telemetria/tempo/hist/<cod>.json   por estação: resumo de cada mês, desde o começo, e os últimos 400 dias
-  telemetria/tempo/estado.json       por mês: as 5 maiores máximas, menores mínimas, menores umidades e maiores rajadas
+  telemetria/tempo/estado.json       por mês: as 20 maiores máximas, menores mínimas, menores umidades e maiores rajadas
+  telemetria/tempo/dia/AAAA-MM.json  todas as estações, dia a dia ("p": dias com menos de 18 horas de leitura e quantas foram)
+  telemetria/tempo/ano/AAAA.json     todas as estações, mês a mês
 
 Convencionais do INMET entram só no histórico, como estações próprias (aparelho e forma de medir diferentes).
 Leitura em conferência: continua no arquivo, com a marca, mas fica fora de recordes, médias do mês e destaques.
@@ -38,7 +40,9 @@ HORAS = 72                                    # horas de temperatura, umidade e 
 ATRASO = 3                                    # a leitura de agora pode ter no máximo estas horas
 DIAS_SERIE = 400
 MIN_H = 18                                    # horas para o dia entrar nas médias
+TOPO = 20                                     # quantos extremos de cada mês ficam no estado.json
 JANELAS = (1, 3, 6, 12, 24)
+GRAFIA = (("Esctirório", "Escritório"), ("Quinjingue", "Quijingue"), ("Iacú", "Iaçu"), ("Morro do  Chapéu", "Morro do Chapéu"))   # erros de escrita no cadastro de origem
 C = {n: i for i, n in enumerate(clima.CAMPOS_DIA)}
 CAMPOS_MES = ["n_t", "t_med", "tx_med", "tn_med", "tx", "dia_tx", "tn", "dia_tn", "n_ur", "ur_med", "ur_min", "dia_ur", "n_v", "v_med",
               "rajada", "dia_raj", "n_x", "n_n", "incompleto"]
@@ -98,7 +102,7 @@ def marca(cad, dias, min_h=None):
     """Põe em cada resumo do dia a soma das marcas de conferência, comparando com as vizinhas no mesmo dia."""
     min_h, novas = MIN_H if min_h is None else min_h, []
     viz = vizinhas(cad, dias)
-    iht, ihu, itx, itn, iun, isu = (C[c] for c in ("horas_t", "horas_ur", "t_max", "t_min", "ur_min", "suspeito"))
+    iht, ihu, itx, itn, iun, ium, isu = (C[c] for c in ("horas_t", "horas_ur", "t_max", "t_min", "ur_min", "ur_med", "suspeito"))
 
     def perto(z, d, i, ih, bit, x, lo, hi):
         """Mediana das vizinhas; None também quando 4 delas já concordam com x (a mediana não teria como sair da faixa). São mais de
@@ -127,6 +131,9 @@ def marca(cad, dias, min_h=None):
             if r[iun] is not None and umid_susp(r[iun], perto(z, d, iun, ihu, 0, r[iun], -35, 99) if r[iun] >= 10 else mediana(z, lambda q: (
                     lambda y: y[iun] if y and y[ihu] >= min_h else None)(dias[q].get(d)))):
                 b |= U_BIT
+            if not b & U_BIT and r[ium] is not None and r[ihu] >= min_h:        # sensor preso em valor baixo o dia todo
+                m = perto(z, d, ium, ihu, 0, r[ium], -35, 99)
+                b |= U_BIT if m is not None and m - r[ium] > 35 else 0
             raj, med = r[C["rajada"]], r[C["vento_med"]]
             b |= R_BIT if vento_susp(raj, med) else 0
             b |= V_BIT if med is not None and med < .5 and raj is not None and raj >= 6 else 0
@@ -134,6 +141,33 @@ def marca(cad, dias, min_h=None):
                 novas.append((r, b))
     for r, b in novas:                            # só no fim: a marca de uma não muda a conta da outra
         r[isu] = b
+
+
+def cronico(dias, hoje):
+    """Sensor com defeito não falha todo dia. Se em um mês (ou nos últimos 30 dias) a conferência pegou 5 dias ou mais e um terço dos que têm dado,
+    marca todos os dias dele. Devolve {estação: bits} do que está assim nos últimos 30 dias, para marcar também o dia em curso."""
+    isu, d30, agora = C["suspeito"], (hoje - dt.timedelta(days=30)).isoformat(), {}
+    for k, ds in dias.items():
+        grupos = {}
+        for d, r in ds.items():
+            grupos.setdefault(d[:7], []).append(r)
+            if d >= d30:
+                grupos.setdefault("30", []).append(r)
+        for m, rs in grupos.items():
+            bits = 0
+            for bit, c in ((T_BIT, "t_max"), (U_BIT, "ur_min")):
+                com = [r for r in rs if r[C[c]] is not None]
+                ruins = sum(1 for r in com if r[isu] & bit)
+                bits |= bit if ruins >= 5 and ruins * 3 >= len(com) else 0
+            if bits:
+                grupos[m] = (rs, bits)
+        for m, q in grupos.items():
+            if isinstance(q, tuple):
+                for r in q[0]:
+                    r[isu] |= q[1]
+                if m == "30":
+                    agora[k] = q[1]
+    return agora
 
 
 def cadastro(chuva=None):
@@ -157,6 +191,9 @@ def cadastro(chuva=None):
     for k, e in (chuva or {}).get("est", {}).items():
         if e["rede"] == "ANA" and k not in out:
             out[k] = {c: e.get(c) for c in ("rede", "nome", "mun", "lat", "lon", "op")}
+    for v in out.values():
+        for a, b in GRAFIA:
+            v["nome"] = v["nome"].replace(a, b)
     return {k: v for k, v in out.items() if v["lat"] is not None and v["lon"] is not None}
 
 
@@ -180,7 +217,7 @@ def hoje_de(regs, dia):
     return None if r is None else r
 
 
-def agora_json(agora, cad, regs, dias, chuva, seia):
+def agora_json(agora, cad, regs, dias, chuva, seia, cron=None):
     chs = [(agora.replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=k)).strftime("%Y%m%d%H") for k in range(HORAS - 1, -1, -1)]
     hoje = agora.astimezone(clima.FUSO).date()
     ontem = (hoje - dt.timedelta(days=1)).isoformat()
@@ -214,7 +251,13 @@ def agora_json(agora, cad, regs, dias, chuva, seia):
             est[k] = o
     passadas = (agora.astimezone(clima.FUSO).hour or 24)
     marca(cad, {k: {"hoje": o["hoje"]} for k, o in est.items() if "hoje" in o}, max(1, round(passadas * .75)))
+    for k, b in (cron or {}).items():                  # sensor com defeito conhecido: a marca vale também para hoje
+        if k in est and "hoje" in est[k]:
+            est[k]["hoje"][C["suspeito"]] |= b
     confere(est, cad, chs)
+    for k, b in (cron or {}).items():
+        if k in est:
+            est[k]["susp"] = "".join(sorted(set(est[k].get("susp", "")) | {x for x, q in (("t", T_BIT), ("u", U_BIT)) if b & q}))
     return {"gerado_em": agora.astimezone(clima.FUSO).isoformat(timespec="minutes"), "horas": chs, "campos_dia": clima.CAMPOS_DIA,
             "chuva": {"gerado_em": chuva.get("gerado_em"), "horas": chuva.get("horas", [])[-25:], "fechamento": chuva.get("fechamento"),
                       "janelas": JANELAS, "erros": chuva.get("erros", {})},
@@ -300,8 +343,9 @@ def mes_de(ds, am):
     cheio = lambda c, h: {int(d[8:]): r[C[c]] for d, r in ds.items() if r[C[c]] is not None and r[C[h]] >= MIN_H and not r[C["suspeito"]] & bit[c[0]]}
     tm, tx, tn, um, vm = cheio("t_med", "horas_t"), cheio("t_max", "horas_t"), cheio("t_min", "horas_t"), cheio("ur_med", "horas_ur"), cheio("vento_med", "horas_vento")
     raj, v, nada = g("rajada"), lambda q: list(q.values()), (None, None)
+    minima = [(x, d) for d, x in sorted(tn.items())]        # a mínima de um dia pela metade é a da parte quente: só dias de MIN_H horas
     alto = lambda q: max(q, key=lambda x: x[0], default=nada)     # no empate, o primeiro dia
-    mx, mn, un, vr = alto(g("t_max")), min(g("t_min"), default=nada), min(g("ur_min"), default=nada), alto(raj)
+    mx, mn, un, vr = alto(g("t_max")), min(minima, default=nada), min(g("ur_min"), default=nada), alto(raj)
     inc = sum(b for b, q in ((1, tm), (2, tx), (4, tn), (8, um), (16, {d for _, d in raj})) if falha_mes(q, am))
     return [len(tm), media(v(tm)), media(v(tx)), media(v(tn)), mx[0], mx[1], mn[0], mn[1], len(um), media(v(um), 0), un[0], un[1], len(vm), media(v(vm)), vr[0], vr[1],
             len(tx), len(tn), inc]
@@ -348,6 +392,11 @@ def historico(agora, cad, dias):
                     d = d0 + dt.timedelta(days=i)
                     q = por_dia.setdefault(d.isoformat()[:7], {}).setdefault(k, {})
                     q.setdefault(n, [None] * calendar.monthrange(d.year, d.month)[1])[d.day - 1] = x
+        for i in range(DIAS_SERIE):                                      # dia com poucas horas: a máxima pode ter sido maior
+            d = d0 + dt.timedelta(days=i)
+            r = ds.get(d.isoformat())
+            if r and r[C["t_max"]] is not None and r[C["horas_t"]] < MIN_H and k in por_dia.get(d.isoformat()[:7], {}):
+                por_dia[d.isoformat()[:7]][k].setdefault("p", {})[str(d.day)] = r[C["horas_t"]]
         for m, v in meses.items():
             por_ano.setdefault(m[:4], {}).setdefault(k, {})[m[5:]] = v
             e = estado.setdefault(m, {"tx": [], "tn": [], "ur": [], "raj": []})
@@ -357,7 +406,7 @@ def historico(agora, cad, dias):
     for e in estado.values():
         e["n"] = {c: len(e[c]) for c in ("tx", "tn", "ur", "raj")}
         for c, inv in (("tx", True), ("tn", False), ("ur", False), ("raj", True)):
-            e[c] = sorted(e[c], key=lambda q: q[0], reverse=inv)[:5]
+            e[c] = sorted(e[c], key=lambda q: q[0], reverse=inv)[:TOPO]
     for x, q in (("dia", por_dia), ("ano", por_ano)):
         for m, est in q.items():
             clima.Coletor._grava(os.path.join(PASTA, x, m + ".json"), {"est": est})
@@ -380,7 +429,8 @@ def main():
     regs = {**ho.get("est", {}), **hi.get("est", {}), **ha.get("est", {})}
     dias = {**dias_auto("clima"), **dias_auto("inmet"), **dias_auto("aeroportos"), **dias_conv()}
     marca(cad, dias)
-    A = agora_json(agora, cad, regs, dias, chuva, le("seia_dia.json"))
+    cron = cronico(dias, agora.astimezone(clima.FUSO).date())
+    A = agora_json(agora, cad, regs, dias, chuva, le("seia_dia.json"), cron)
     tem, estado = historico(agora, cad, dias)
     A["cad"] = {k: {**{c: v for c, v in e.items() if c != "seia"}, **({"hist": tem[k]} if k in tem else {})} for k, e in cad.items()}
     falta = hi.get("marcas", {}).get("passado", {})
@@ -393,7 +443,7 @@ def main():
     clima.Coletor._grava(os.path.join(PASTA, "agora.json"), A)
     clima.Coletor._grava(os.path.join(PASTA, "estado.json"), {"gerado_em": A["gerado_em"], "meses": dict(sorted(estado.items()))})
     print("tempo:", {"agora": len(A["est"]), "com_temperatura": sum(1 for o in A["est"].values() if "t" in o), "com_chuva": sum(1 for o in A["est"].values() if "h" in o),
-                     "historico": len(tem), "meses": len(estado), "em_conferencia": sorted(k for k, o in A["est"].items() if "susp" in o)})
+                     "historico": len(tem), "meses": len(estado), "cronicas": cron, "em_conferencia": sorted(k for k, o in A["est"].items() if "susp" in o)})
 
 
 if __name__ == "__main__":
