@@ -31,7 +31,7 @@ import clima  # noqa: E402
 URL = "https://apitempo.inmet.gov.br/token/estacao/{tipo}{ini}/{fim}/{cod}/{token}"
 PASTA = os.path.join(AQUI, "inmet")
 PASSADO_S = int(os.environ.get("INMET_PASSADO_S", "480"))    # tempo máximo, por rodada, buscando anos anteriores
-A_CADA_H = 5.5                                              # com o passado completo, só lê se a última leitura tem mais que isto
+A_CADA_H = 0.8                                              # com o passado completo, só lê se a última leitura tem mais que isto
 CONV = {"tx": ("TEMP_MAX", "temp_ar"), "tn": ("TEMP_MIN", "temp_ar"), "tm": ("TEMP_MED", "temp_ar"),
         "ur": ("UMID_MED", "umidade"), "vv": ("VEL_VENTO_MED", "vento")}
 MEDIDAS = {"tx": "temperatura máxima (°C)", "tn": "temperatura mínima (°C)", "tm": "temperatura média (°C)",

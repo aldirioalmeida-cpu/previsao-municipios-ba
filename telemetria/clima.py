@@ -27,6 +27,7 @@ METEO = {"Meteorológica Hobeco", "Meteorológica Campbell"}
 PLUVIO = {"Pluviométrica Campbell", "Pluviométrica Ativa (Porto Sul)"}
 CEL = {"Pluviométrica DualBase"}
 # registro da hora: [leituras já somadas (bits), soma T, n T, T máx, T mín, soma UR, n UR, UR máx, UR mín, vento, direção, rajada]
+UR_PISO = 5          # umidade abaixo disto é falha da sonda (várias caem a ~0% de madrugada, com o ar quase saturado): descarta
 BITS, ST, NT, TX, TN, SU, NU, UX, UN, VV, VD, VR = range(12)
 CAMPOS_DIA = ["horas_t", "t_med", "t_max", "hora_t_max", "t_min", "hora_t_min", "horas_ur", "ur_med", "ur_min", "hora_ur_min",
               "horas_vento", "vento_med", "rajada", "dir_rajada", "hora_rajada", "suspeito"]
@@ -95,11 +96,15 @@ class Coletor:
         fx = self.faixas[tipo]
         if v is None or not (fx["min"] <= v <= fx["max"]):
             return None
-        return None if v == 0 and tipo in ("temp_ar", "umidade") else v     # 0 exato é sonda desligada
+        if tipo == "umidade" and v < UR_PISO:
+            return None
+        return None if v == 0 and tipo == "temp_ar" else v                   # 0 exato é sonda desligada
 
     def _trio(self, med, mx, mn, tipo):
         """(média, máx., mín.) coerentes; None no que faltar. Se a ordem não fecha, descarta os três."""
         a, b, c = self._ok(med, tipo), self._ok(mx, tipo), self._ok(mn, tipo)
+        if tipo == "umidade" and c is None and (self.val(mn) is not None or a is None):
+            return None, None, None                                          # a mínima da hora caiu a ~0: a hora toda é suspeita
         if a is None and b is not None and c is not None:
             a = (b + c) / 2
         if a is None:
@@ -227,6 +232,8 @@ class Coletor:
             por = {}
             for s, r in regs.items():
                 self._limpa(k, dia_local(s), r, range(ST, UN + 1), (VV, VD, VR), {ST: 0, NT: 0, SU: 0, NU: 0})
+                if r[UN] is not None and r[UN] < UR_PISO:                     # guardado antes desta regra
+                    r[SU], r[NU], r[UX], r[UN] = 0, 0, None, None
                 por.setdefault(dia_local(s), {})[s] = r
             for d, rs in por.items():
                 novo = self._resume(rs)
@@ -241,7 +248,8 @@ class Coletor:
                 e = anos[a]["est"].setdefault(k, {})
                 ant = e.get(d[5:])
                 total = lambda q: q[0] + q[6] + q[10]
-                if ant is None or (total(novo) >= total(ant) and novo != ant):
+                velha = ant is not None and ant[8] is not None and ant[8] < UR_PISO   # ur_min guardada antes da regra: refaz
+                if ant is None or velha or (total(novo) >= total(ant) and novo != ant):
                     e[d[5:]] = novo
                     mudou += 1
         # o que já estava guardado das estações com defeito
