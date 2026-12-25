@@ -253,6 +253,7 @@
       "<div class='ie-acoes'><span id='ie-atu-hora'></span><button type='button' class='ie-bt' id='ie-atu' title='Pede ao robô uma busca agora no SEIA'>⟳ Atualizar agora</button>" +
       "<button type='button' class='ie-bt' id='ie-png' title='Baixa o mapa atual com título, legenda e fonte (sem o mapa de fundo)'>⤓ Salvar imagem</button></div><div class='ie-nota' id='ie-atu-st' hidden></div></div></div>" +
       avisoFim() +
+      "<p class='ie-nota' style='margin:0 0 .8rem'>Aqui, a chuva de cada dia, fechada às 9h. Para a chuva das últimas horas, a temperatura, a umidade e o vento, veja <a href='/inema/tempo-e-clima/tempo-nas-estacoes'>Tempo nas estações</a>.</p>" +
       "<section id='ie-perg' aria-label='Perguntas sobre a chuva'></section>" +
       "<div class='ie-app'>" +
       "<aside class='ie-side' aria-label='Opções do mapa'>" +
