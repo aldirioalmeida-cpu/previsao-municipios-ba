@@ -20,6 +20,55 @@
    ],
    "motivo": "Souto Soares: sonda de temperatura e umidade com defeito (INEMA, 24/12/2026)",
    "ate": null
+  },
+  "PG-PR-21": {
+   "sensores": [
+    "temp_umid"
+   ],
+   "motivo": "Iraquara (Afrânio Peixoto): temperatura e umidade com defeito (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "PG-CL-07": {
+   "sensores": [
+    "temp_umid"
+   ],
+   "motivo": "Pé de Serra: temperatura e umidade com defeito (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "PG-CL-01": {
+   "sensores": [
+    "umid"
+   ],
+   "motivo": "Mundo Novo (Ibiaporã): umidade parada em 0 a 1% (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "RN-PR-07": {
+   "sensores": [
+    "umid"
+   ],
+   "motivo": "Salvador (CAB): umidade parada em 16% (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "IT-PR-08": {
+   "sensores": [
+    "umid"
+   ],
+   "motivo": "Crisópolis: umidade uns 30 pontos abaixo das vizinhas (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "IT-PR-42": {
+   "sensores": [
+    "umid"
+   ],
+   "motivo": "Itiúba: umidade uns 20 pontos abaixo das vizinhas (INEMA, 25/12/2026)",
+   "ate": null
+  },
+  "PG-CL-11": {
+   "sensores": [
+    "vento"
+   ],
+   "motivo": "Itaetê: rajada de 100 a 120 km/h todo dia, sem vento médio (INEMA, 25/12/2026)",
+   "ate": null
   }
  }
 }
