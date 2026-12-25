@@ -100,6 +100,8 @@ done
 if [ "$ok" != "1" ]; then echo "::error::não foi possível publicar o ramo $RAMO"; exit 1; fi
 echo "$RAMO publicado: dados em $SHA"
 echo "mudou=true" >> "${GITHUB_OUTPUT:-/dev/null}"
+# SEM_ESPERA=1: ramo lido só por outros robôs, direto do GitHub; não precisa limpar nem esperar o cache do jsDelivr
+if [ -n "${SEM_ESPERA:-}" ]; then exit 0; fi
 
 # um único purge: o info.json do ramo (duas vezes, porque logo após o push o jsDelivr ainda pode ver a versão anterior)
 # e confere se o CDN já entrega o commit novo; se não, limpa de novo (até 3 vezes a mais)
