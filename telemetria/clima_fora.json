@@ -69,6 +69,13 @@
    ],
    "motivo": "Itaetê: rajada de 100 a 120 km/h todo dia, sem vento médio (INEMA, 25/12/2026)",
    "ate": null
+  },
+  "IT-PR-29": {
+   "sensores": [
+    "umid"
+   ],
+   "motivo": "Mirangaba: umidade cai para uns 50% toda madrugada, com as vizinhas perto de 87%; temperatura conferida e normal (INEMA, 25/12/2026)",
+   "ate": null
   }
  }
 }
