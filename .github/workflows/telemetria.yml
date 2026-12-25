@@ -5,8 +5,8 @@ name: Rede telemétrica
 # robô do SEIA, que divide o servidor, já terminou) e quando o botão "Atualizar agora" do painel pedir.
 # O cron do GitHub abaixo não chegou a disparar nenhuma vez; fica só de reserva (a concorrência evita rodar dobrado).
 # Segredos: DDS_USUARIO, DDS_SENHA (e DDS_HOST, opcional); FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional); INMET_TOKEN; CEMADEN_USUARIO, CEMADEN_SENHA.
-# No fim, a chuva das últimas 24 h (telemetria/chuva24.py) e o histórico do INMET (telemetria/inmet.py); uma falha ali não
-# afeta a rede do INEMA.
+# No fim, a chuva das últimas 24 h (telemetria/chuva24.py), o histórico do INMET (telemetria/inmet.py) e os aeroportos
+# (telemetria/aeroportos.py); uma falha ali não afeta a rede do INEMA.
 # O FTP do INEMA só aceita conexões do Brasil: o robô roda no servidor próprio em São Paulo (executor "self-hosted"
 # sp-seia, rótulo "seia", o mesmo do robô do SEIA), que alcança o FTP e o DDS da NOAA. Só Python padrão (sem pip).
 on:
@@ -50,7 +50,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-telemetria telemetria/status.json telemetria/historico.json telemetria/clima
 
-      # chuva das últimas 24 h, hora a hora (INEMA, INMET e Cemaden); a do dia é a do SEIA. Sem histórico: pode faltar o ramo
+      # chuva das últimas 24 h, hora a hora (INEMA, INMET, Cemaden e ANA); a do dia é a do SEIA. Sem histórico: pode faltar o ramo.
+      # A da ANA é a que o robô dos Rios já gravou: vem só a pasta das séries, sem baixar o histórico inteiro
       - name: Chuva das últimas 24 horas
         id: chuva
         continue-on-error: true
@@ -59,8 +60,16 @@ jobs:
           INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
           CEMADEN_USUARIO: ${{ secrets.CEMADEN_USUARIO }}
           CEMADEN_SENHA: ${{ secrets.CEMADEN_SENHA }}
+          ANA_DIR: ${{ runner.temp }}/rios/fluvio
         run: |
           bash comum/restaura_dados.sh dados-chuva24
+          R="$RUNNER_TEMP/rios"; rm -rf "$R"
+          if timeout 120 git clone -q --depth=1 --filter=blob:none --no-checkout -b fluvio-dados "https://github.com/$GITHUB_REPOSITORY.git" "$R"; then
+            git -C "$R" config core.sparseCheckout true
+            mkdir -p "$R/.git/info"
+            printf '/fluvio/estacoes.json\n/fluvio/info.json\n/fluvio/serie/\n' > "$R/.git/info/sparse-checkout"
+            timeout 120 git -C "$R" checkout -q fluvio-dados || echo "::warning::as séries dos Rios não vieram"
+          fi
           python3 telemetria/chuva24.py
       - name: Publicar no ramo dados-chuva24
         if: steps.chuva.outcome == 'success'
@@ -95,6 +104,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SEM_ESPERA: "1"
         run: bash comum/publica_dados.sh dados-inmet telemetria/inmet
+
+      # temperatura, umidade e vento dos aeroportos (METAR), sem chave
+      - name: Aeroportos
+        id: aero
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          bash comum/restaura_dados.sh dados-aeroportos
+          bash comum/confere_ramo.sh dados-aeroportos telemetria/aeroportos/horas.json
+          python3 telemetria/aeroportos.py
+          [ -e telemetria/aeroportos/horas.json ] && echo "tem=sim" >> "$GITHUB_OUTPUT" || true
+      - name: Publicar no ramo dados-aeroportos
+        if: steps.aero.outcome == 'success' && steps.aero.outputs.tem == 'sim'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEM_ESPERA: "1"
+        run: bash comum/publica_dados.sh dados-aeroportos telemetria/aeroportos
 
       # painel Tempo nas estações: só junta o que os passos acima gravaram. Sem o histórico do INMET (falha ao trazer o ramo) não roda,
       # para não publicar por cima um painel sem ele
