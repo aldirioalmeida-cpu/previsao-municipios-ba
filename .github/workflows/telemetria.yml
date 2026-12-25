@@ -4,7 +4,9 @@ name: Rede telemétrica
 # Roda de hora em hora pelo Apps Script "Disparador robôs INEMA" (horários HH:45 UTC, no disparo de ~:57, depois que o
 # robô do SEIA, que divide o servidor, já terminou) e quando o botão "Atualizar agora" do painel pedir.
 # O cron do GitHub abaixo não chegou a disparar nenhuma vez; fica só de reserva (a concorrência evita rodar dobrado).
-# Segredos: DDS_USUARIO, DDS_SENHA (e DDS_HOST, opcional); FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
+# Segredos: DDS_USUARIO, DDS_SENHA (e DDS_HOST, opcional); FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional); INMET_TOKEN; CEMADEN_USUARIO, CEMADEN_SENHA.
+# No fim, a chuva das últimas 24 h (telemetria/chuva24.py) e o histórico do INMET (telemetria/inmet.py); uma falha ali não
+# afeta a rede do INEMA.
 # O FTP do INEMA só aceita conexões do Brasil: o robô roda no servidor próprio em São Paulo (executor "self-hosted"
 # sp-seia, rótulo "seia", o mesmo do robô do SEIA), que alcança o FTP e o DDS da NOAA. Só Python padrão (sem pip).
 on:
@@ -45,3 +47,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash comum/publica_dados.sh dados-telemetria telemetria/status.json telemetria/historico.json telemetria/clima
+
+      # chuva das últimas 24 h, hora a hora (INEMA, INMET e Cemaden); a do dia é a do SEIA. Sem histórico: pode faltar o ramo
+      - name: Chuva das últimas 24 horas
+        id: chuva
+        continue-on-error: true
+        env:
+          INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
+          CEMADEN_USUARIO: ${{ secrets.CEMADEN_USUARIO }}
+          CEMADEN_SENHA: ${{ secrets.CEMADEN_SENHA }}
+        run: |
+          bash comum/restaura_dados.sh dados-chuva24
+          python3 telemetria/chuva24.py
+      - name: Publicar no ramo dados-chuva24
+        if: steps.chuva.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-chuva24 telemetria/chuva24
+
+      # temperatura, umidade e vento das 86 do INMET que estão no SEIA (histórico)
+      - name: Trazer os dados atuais do INMET
+        id: inmet
+        continue-on-error: true
+        run: |
+          bash comum/restaura_dados.sh dados-inmet
+          bash comum/confere_ramo.sh dados-inmet telemetria/inmet/horas.json
+      - name: Ler as estações do INMET
+        id: inmet_le
+        if: steps.inmet.outcome == 'success'
+        continue-on-error: true
+        env:
+          INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
+          INMET_PASSADO_S: "300"
+        run: |
+          python3 telemetria/inmet.py
+          [ -e telemetria/inmet/horas.json ] && echo "tem=sim" >> "$GITHUB_OUTPUT" || true
+      - name: Publicar no ramo dados-inmet
+        if: steps.inmet_le.outcome == 'success' && steps.inmet_le.outputs.tem == 'sim'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-inmet telemetria/inmet
