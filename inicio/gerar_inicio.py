@@ -8,15 +8,19 @@ A página inicial não baixa mais os arquivos grandes de cada robô: este script
   rios    situação das estações fluviométricas pelas cotas do boletim da Sala de Situação
   seca    último mapa do Monitor de Secas (% da área da Bahia por classe)
   clima   fase do ENOS e tendência de chuva do próximo mês (NMME)
-Cada parte é independente: se uma fonte falhar, a parte sai nula e a página mostra "indisponível" só nela.
+Cada parte é independente: se uma fonte falhar, o robô tenta de novo; se não der, repete a parte do resumo anterior enquanto
+ela ainda vale (REPETE); só depois disso a parte sai nula e a página mostra "indisponível" nela.
 Uso: python inicio/gerar_inicio.py   (na raiz do repositório; lê os dados publicados pelos outros robôs)
 """
 import datetime
+import http.client
 import json
 import math
 import os
 import sys
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,9 +33,27 @@ AGORA = datetime.datetime.now(BA)
 ERROS = {}
 
 
+ESPERAS = (3, 8, 20, 40)    # s entre as tentativas: o servidor de arquivos do GitHub às vezes responde 503 por alguns segundos
+ESPERA_MAX = 240            # s de espera somados na rodada inteira, para uma queda longa não estourar o tempo do robô
+_esperou = [0]
+
+
 def baixar(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "inema-inicio"}), timeout=120) as f:
-        return json.load(f)
+    """lê um JSON; tenta de novo quando o servidor falha (429, 5xx, sem conexão, resposta cortada); 404 não se repete"""
+    for t in range(len(ESPERAS) + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "inema-inicio"}), timeout=120) as f:
+                return json.load(f)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500:
+                raise
+            erro = e
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            erro = e
+        if t == len(ESPERAS) or _esperou[0] + ESPERAS[t] > ESPERA_MAX:
+            raise erro
+        _esperou[0] += ESPERAS[t]
+        time.sleep(ESPERAS[t])
 
 
 def ler(ramo, arq):
@@ -47,6 +69,8 @@ def ler(ramo, arq):
             return baixar(RAW + r + "/" + arq)
         except Exception as e:
             print("aviso: %s@%s: %s" % (arq, r, e), file=sys.stderr)
+            if getattr(e, "code", None) != 404:     # o servidor falhou, não é que o ramo não exista
+                raise RuntimeError("%s: %s" % (arq, e))
     raise RuntimeError("não encontrei " + arq)
 
 
@@ -528,6 +552,47 @@ def clima():
     return out
 
 
+REPETE = {"focos": 6, "chuva": 24, "rios": 3, "seca": 72, "clima": 72, "mar": 12, "vegetacao": 72}   # por quantas horas repetir
+
+
+def completa(out):
+    """partes que falharam agora: repete as do resumo publicado antes, se ainda valem; "reuso" diz de quando são"""
+    faltam = [k for k in REPETE if out[k] is None]
+    c = out["clima"] or {}
+    pedacos = [k for k in ("enos", "tend") if out["clima"] is not None and k not in c]
+    bloco = not out["mun"] or out["alertas"] is None or out["fogo"] is None
+    if not (faltam or pedacos or bloco):
+        return
+    try:
+        ant = ler("dados-inicio", "inicio/resumo.json")
+    except Exception as e:
+        print("aviso: sem o resumo anterior: %s" % e, file=sys.stderr)
+        return
+    velho = ant.get("reuso") or {}
+    reuso = {}
+
+    def vale(k, horas):
+        de = velho.get(k) or ant["gerado_em"]
+        if idade_h(de) > horas:
+            return False
+        reuso[k] = de
+        return True
+    for k in faltam:
+        if ant.get(k) is not None and vale(k, REPETE[k]):
+            out[k] = ant[k]
+    for k in pedacos:
+        a = {x: v for x, v in (ant.get("clima") or {}).items() if x.startswith(k)}
+        if a and vale(k, REPETE["clima"]):
+            c.update(a)
+    # previsão, alertas e fogo andam juntos (o nível de cada município sai dos três) e só servem no mesmo dia
+    if bloco and ant.get("datas") == out["datas"] and ant.get("mun") and ant.get("alertas") and ant.get("fogo") and vale("previsao", 12):
+        for k in ("mun", "previsao_em", "alertas", "fogo"):
+            out[k] = ant[k]
+    if reuso:
+        out["reuso"] = reuso
+        print("aviso: partes repetidas do resumo anterior: %s" % ", ".join("%s (%s)" % x for x in reuso.items()), file=sys.stderr)
+
+
 def main():
     prev = previsao()
     al = alertas()
@@ -568,6 +633,7 @@ def main():
            "previsao_em": prev and prev["gerado_em"], "mun": mun, "alertas": al, "fogo": fg,
            "focos": focos(), "chuva": ch, "rios": rs, "seca": seca(), "clima": clima(),
            "mar": mar(), "vegetacao": vegetacao(), "erros": ERROS}
+    completa(out)
     os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
     tmp = SAIDA + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
