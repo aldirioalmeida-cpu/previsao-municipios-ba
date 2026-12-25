@@ -51,16 +51,16 @@
   },
   "IT-PR-08": {
    "sensores": [
-    "umid"
+    "temp_umid"
    ],
-   "motivo": "Crisópolis: umidade uns 30 pontos abaixo das vizinhas (INEMA, 25/12/2026)",
+   "motivo": "Crisópolis: temperatura e umidade somem toda noite; umidade uns 30 pontos abaixo das vizinhas (INEMA, 25/12/2026)",
    "ate": null
   },
   "IT-PR-42": {
    "sensores": [
     "umid"
    ],
-   "motivo": "Itiúba: umidade uns 20 pontos abaixo das vizinhas (INEMA, 25/12/2026)",
+   "motivo": "Itiúba: umidade cai de madrugada, até 70 pontos abaixo das vizinhas; temperatura conferida e normal (INEMA, 25/12/2026)",
    "ate": null
   },
   "PG-CL-11": {
