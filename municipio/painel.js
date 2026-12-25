@@ -148,7 +148,7 @@
       (m.nm ? " A média do mês inteiro é de " + nb(m.nm) + " mm" + (m.nm >= 10 ? ": choveu cerca de " + p + "% dela até agora. É uma comparação aproximada, porque as fontes são diferentes." : ".") : "") + "</p>" +
       "<p>" + (m.cm[2] >= 1 ? "<b>" + m.cm[2] + (m.cm[3] ? " dias ou mais" : m.cm[2] > 1 ? " dias" : " dia") + " sem chuva</b> de 1 mm ou mais." : "<b>Choveu</b> no último dia com dado.") +
       (m.e24 != null && D.t.est ? " Nas estações, a maior chuva de 24 h até " + dm(D.t.est.fim) + " às 9h foi de <b>" + nb(m.e24, m.e24 > 0 && m.e24 < 10 ? 1 : 0) + " mm</b>." : "") + "</p>",
-      link("chuva-por-satelite?" + q, "Ver a chuva por satélite"));
+      link("chuva-por-satelite?" + q, "Ver a chuva por satélite") + (m.e24 != null ? "<br>" + link("tempo-nas-estacoes?" + q, "Ver chuva, temperatura e vento agora") : ""));
   }
   var MARCA = { usina: "nível controlado por usina", mare: "sob influência da maré", capt: "oscila com captação de água", verif: "leitura em verificação" };
   function cRios(m) {
