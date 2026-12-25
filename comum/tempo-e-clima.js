@@ -227,7 +227,7 @@
   }
 
   // ---------- campo "Pergunte" (perguntas/campo.js): só baixa os arquivos quando alguém abre ----------
-  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "area-queimada": "queimadas", "chuva-nas-estacoes": "estacoes", "tempo-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
+  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "area-queimada": "queimadas", "chuva-nas-estacoes": "estacoes", "tempo-nas-estacoes": "medido", "boletins-de-chuva": "estacoes",
     "qualidade-do-ar": "ar", rios: "rios", "previsao-dos-rios": "rios", "onda-do-sao-francisco": "onda", reservatorios: "reserv", "chuva-por-satelite": "satelite", "monitor-de-secas": "seca", "umidade-do-solo": "solo", vegetacao: "vegetacao", agrometeorologia: "campo", "normais-climatologicas": "normais", "tendencia-climatica": "tendencia", "oceanos-el-nino": "enos" };
   function botaoPergunte(nav, slug) {
     if (!window.INEMA || !INEMA.pergunte) return;
