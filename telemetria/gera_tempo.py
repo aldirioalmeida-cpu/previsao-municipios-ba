@@ -9,10 +9,14 @@ Saídas (ramo dados-tempo):
   telemetria/tempo/estado.json       por mês: as 5 maiores máximas, menores mínimas, menores umidades e maiores rajadas
 
 Convencionais do INMET entram só no histórico, como estações próprias (aparelho e forma de medir diferentes).
-Leitura em conferência ("susp"): continua no arquivo, com a marca, mas fica fora de recordes, médias do mês e destaques.
+Leitura em conferência: continua no arquivo, com a marca, mas fica fora de recordes, médias do mês e destaques.
+  no resumo do dia, campo "suspeito" (soma): 1 temperatura, 2 umidade, 4 rajada, 8 vento médio
+  em agora.json, "susp" (letras): t temperatura, u umidade, v rajada, m vento médio, c chuva
+As regras ficam só aqui e em clima.py; o painel usa a marca pronta.
 """
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import math
@@ -26,7 +30,9 @@ sys.path.insert(0, AQUI)
 import clima  # noqa: E402
 
 PASTA = os.path.join(AQUI, "tempo")
-UR_CONF = 10                                  # umidade mínima do dia abaixo disto: em conferência
+KM = 200                                      # vizinhas: as 6 mais próximas com leitura, até esta distância; com menos de 4 não compara
+CHUVA_CONF = 80                               # mm em uma hora: acima disto, em conferência
+T_BIT, U_BIT, R_BIT, V_BIT = 1, 2, 4, 8
 HORAS = 72                                    # horas de temperatura, umidade e vento no arquivo agora.json
 ATRASO = 3                                    # a leitura de agora pode ter no máximo estas horas
 DIAS_SERIE = 400
@@ -34,7 +40,7 @@ MIN_H = 18                                    # horas para o dia entrar nas méd
 JANELAS = (1, 3, 6, 12, 24)
 C = {n: i for i, n in enumerate(clima.CAMPOS_DIA)}
 CAMPOS_MES = ["n_t", "t_med", "tx_med", "tn_med", "tx", "dia_tx", "tn", "dia_tn", "n_ur", "ur_med", "ur_min", "dia_ur", "n_v", "v_med",
-              "rajada", "dia_raj", "n_x", "n_n"]
+              "rajada", "dia_raj", "n_x", "n_n", "incompleto"]
 
 
 def le(*p, padrao=None):
@@ -56,11 +62,77 @@ def km(a, b):
 
 def vento_susp(raj, med):
     """Rajada que só um defeito explica na maior parte dos casos: 100 km/h ou mais, ou forte e muito acima do vento médio do dia."""
-    return raj is not None and (raj >= 27.8 or (raj >= 20 and med is not None and raj > 6 * max(med, 1)))
+    return raj is not None and (raj >= 27.8 or (raj >= 20 and (med is None or raj > 6 * max(med, 1))))
 
 
-def umid_susp(r):
-    return r[C["ur_min"]] is not None and r[C["ur_min"]] < UR_CONF
+def frio_demais(dif, noite):
+    """dif = estação menos a mediana das vizinhas. De noite as chapadas (Piatã, Morro do Chapéu) esfriam bem mais que a volta."""
+    return dif < -(14 if noite else 10)
+
+
+def umid_susp(ur, med):
+    """Umidade baixa que as vizinhas não confirmam. Sem vizinhas, só o que é baixo demais."""
+    return ur is not None and (ur < clima.UR_PISO or (ur < 10 and (med is None or med - ur >= 15)) or (med is not None and med - ur > 35))
+
+
+def vizinhas(cad, quais):
+    """{estação: [as outras, da mais próxima à mais distante, até KM]}"""
+    ks = [k for k in quais if k in cad]
+    return {k: [q for d, q in sorted((km(cad[k], cad[q]), q) for q in ks if q != k) if d <= KM] for k in ks}
+
+
+def mediana(viz, pega):
+    """Mediana das 6 primeiras vizinhas com valor; None se forem menos de 4."""
+    v = []
+    for q in viz:
+        x = pega(q)
+        if x is not None:
+            v.append(x)
+            if len(v) == 6:
+                break
+    return statistics.median(v) if len(v) >= 4 else None
+
+
+def marca(cad, dias, min_h=None):
+    """Põe em cada resumo do dia a soma das marcas de conferência, comparando com as vizinhas no mesmo dia."""
+    min_h, novas = MIN_H if min_h is None else min_h, []
+    viz = vizinhas(cad, dias)
+    iht, ihu, itx, itn, iun, isu = (C[c] for c in ("horas_t", "horas_ur", "t_max", "t_min", "ur_min", "suspeito"))
+
+    def perto(z, d, i, ih, bit, x, lo, hi):
+        """Mediana das vizinhas; None também quando 4 delas já concordam com x (a mediana não teria como sair da faixa). São mais de
+        um milhão de dias por rodada: por isso o atalho."""
+        v, ok = [], 0
+        for q in z:
+            r = dias[q].get(d)
+            if r and r[i] is not None and r[ih] >= min_h and not (bit and r[isu]):
+                v.append(r[i])
+                ok += lo <= x - r[i] <= hi
+                if ok == 4:
+                    return None
+                if len(v) == 6:
+                    break
+        return statistics.median(v) if len(v) >= 4 else None
+    for k, ds in dias.items():
+        z = viz.get(k, ())
+        for d, r in ds.items():
+            b = T_BIT if r[isu] else 0
+            if not b and r[itx] is not None:
+                m = perto(z, d, itx, iht, 1, r[itx], -99, 10)
+                b |= T_BIT if m is not None and r[itx] - m > 10 else 0
+            if not b and r[itn] is not None:
+                m = perto(z, d, itn, iht, 1, r[itn], -14, 99)
+                b |= T_BIT if m is not None and frio_demais(r[itn] - m, True) else 0
+            if r[iun] is not None and umid_susp(r[iun], perto(z, d, iun, ihu, 0, r[iun], -35, 99) if r[iun] >= 10 else mediana(z, lambda q: (
+                    lambda y: y[iun] if y and y[ihu] >= min_h else None)(dias[q].get(d)))):
+                b |= U_BIT
+            raj, med = r[C["rajada"]], r[C["vento_med"]]
+            b |= R_BIT if vento_susp(raj, med) else 0
+            b |= V_BIT if med is not None and med < .5 and raj is not None and raj >= 6 else 0
+            if b != r[isu]:
+                novas.append((r, b))
+    for r, b in novas:                            # só no fim: a marca de uma não muda a conta da outra
+        r[isu] = b
 
 
 def cadastro():
@@ -119,14 +191,14 @@ def agora_json(agora, cad, regs, dias, chuva, seia):
                     del o[c]
             h = hoje_de(rs, hoje.isoformat())
             if h:
-                o["hoje"] = h
+                o["hoje"] = h = list(h)
         x = (dias.get(k) or {}).get(ontem)
         if x:
             o["ontem"] = x
         q = chuva.get("est", {}).get(k)
         if q:
-            o["h"], o["d9"], o["n9"] = q["h"], q["desde_9h"], q["n9"]
-            j = janelas(q["h"], chuva["horas"], agora)
+            o["h"], o["d9"], o["n9"] = q["h"][-25:], q["desde_9h"], q["n9"]      # 24 horas completas e a que está em curso
+            j = janelas(q["h"], chuva["horas"], dt.datetime.fromisoformat(chuva["gerado_em"]).astimezone(clima.UTC))   # hora completa quando a chuva foi lida
             if j:
                 o["ch"] = j
         s = (seia.get("est") or {}).get(e.get("seia") or k)
@@ -134,32 +206,38 @@ def agora_json(agora, cad, regs, dias, chuva, seia):
             o["seia"] = s[seia["dias"] - 1]
         if any(c in o for c in ("t", "ur", "v", "r", "h", "hoje")):
             est[k] = o
-    confere(est, cad)
+    passadas = (agora.astimezone(clima.FUSO).hour or 24)
+    marca(cad, {k: {"hoje": o["hoje"]} for k, o in est.items() if "hoje" in o}, max(1, round(passadas * .75)))
+    confere(est, cad, chs)
     return {"gerado_em": agora.astimezone(clima.FUSO).isoformat(timespec="minutes"), "horas": chs, "campos_dia": clima.CAMPOS_DIA,
-            "chuva": {"gerado_em": chuva.get("gerado_em"), "horas": chuva.get("horas", []), "fechamento": chuva.get("fechamento"),
+            "chuva": {"gerado_em": chuva.get("gerado_em"), "horas": chuva.get("horas", [])[-25:], "fechamento": chuva.get("fechamento"),
                       "janelas": JANELAS, "erros": chuva.get("erros", {})},
             "seia_dia": (dt.date(seia["ano"], 1, 1) + dt.timedelta(days=seia["dias"] - 1)).isoformat() if seia.get("dias") else None,
             "est": est}
 
 
-def confere(est, cad):
-    """Marca leituras de agora para conferência: "t" muito diferente das vizinhas na mesma hora; "v" pela regra da rajada."""
-    com = {k: (len(o["t"]) - 1 - next((i for i, x in enumerate(reversed(o["t"])) if x is not None), 99)) for k, o in est.items() if "t" in o}
+def confere(est, cad, chs):
+    """Letras de conferência das leituras de agora: compara com as vizinhas na mesma hora e junta as marcas do dia."""
+    viz = vizinhas(cad, [k for k, o in est.items() if "t" in o or "ur" in o])
     for k, o in est.items():
         s = set()
-        if "hoje" in o and o["hoje"][C["suspeito"]]:
-            s.add("t")
-        i = com.get(k, -1)
-        if i >= 0:
-            v = sorted((km(cad[k], cad[q]), est[q]["t"][i]) for q in com if q != k and est[q]["t"][i] is not None)[:6]
-            v = [t for d, t in v if d <= 200]
-            if len(v) >= 4 and abs(o["t"][i] - statistics.median(v)) > 10:
-                s.add("t")
-        for r in (o.get("hoje"), o.get("ontem")):
-            if r and vento_susp(r[C["rajada"]], r[C["vento_med"]]):
-                s.add("v")
-            if r and umid_susp(r):
-                s.add("u")
+        for c, letra in (("t", "t"), ("ur", "u")):
+            v = o.get(c) or []
+            i = next((i for i in range(len(v) - 1, max(-1, len(v) - 2 - ATRASO), -1) if v[i] is not None), None)
+            if i is None:
+                continue
+            m, h = mediana(viz[k], lambda q: (est[q].get(c) or [None] * len(v))[i]), clima.hora(chs[i]).astimezone(clima.FUSO).hour
+            if c == "ur":
+                ruim = umid_susp(v[i], m)
+            else:
+                ruim = m is not None and (v[i] - m > 10 or frio_demais(v[i] - m, h >= 18 or h <= 8))
+            if ruim:
+                s.add(letra)
+        for r, bits in ((o.get("hoje"), 15), (o.get("ontem"), R_BIT | V_BIT)):
+            if r:
+                s.update(x for x, q in (("t", T_BIT), ("u", U_BIT), ("v", R_BIT), ("m", V_BIT)) if r[C["suspeito"]] & bits & q)
+        if any(x is not None and x > CHUVA_CONF for x in o.get("h", ())):
+            s.add("c")
         if s:
             o["susp"] = "".join(sorted(s))
 
@@ -199,15 +277,28 @@ def dias_conv():
     return out
 
 
-def mes_de(ds, conv):
-    """ds {dia: registro} de um mês -> lista na ordem de CAMPOS_MES. Médias só com dias de MIN_H horas ou mais."""
-    ruim = lambda c, r: (c[0] == "t" and r[C["suspeito"]]) or (c[0] == "u" and umid_susp(r))
-    g = lambda c: [(r[C[c]], int(d[8:])) for d, r in sorted(ds.items()) if r[C[c]] is not None and not ruim(c, r)]
-    cheio = lambda c, h: [r[C[c]] for d, r in ds.items() if r[C[c]] is not None and r[C[h]] >= MIN_H and not ruim(c, r)]
-    raj = [(r[C["rajada"]], int(d[8:])) for d, r in sorted(ds.items()) if r[C["rajada"]] is not None and not vento_susp(r[C["rajada"]], r[C["vento_med"]])]
+def falha_mes(com, am):
+    """Regra da OMM (nº 1203): o mês não vale com 11 ou mais dias faltando ou com 5 ou mais seguidos."""
+    n, falta, seg, pior = calendar.monthrange(int(am[:4]), int(am[5:]))[1], 0, 0, 0
+    for d in range(1, n + 1):
+        seg = 0 if d in com else seg + 1
+        falta, pior = falta + (d not in com), max(pior, seg)
+    return falta > 10 or pior >= 5
+
+
+def mes_de(ds, am):
+    """ds {dia: registro} de um mês -> lista na ordem de CAMPOS_MES. Médias só com dias de MIN_H horas ou mais.
+    "incompleto" (soma): 1 média, 2 máxima, 4 mínima, 8 umidade, 16 rajada."""
+    bit = {"t": T_BIT, "u": U_BIT, "r": R_BIT, "v": V_BIT}
+    g = lambda c: [(r[C[c]], int(d[8:])) for d, r in sorted(ds.items()) if r[C[c]] is not None and not r[C["suspeito"]] & bit[c[0]]]
+    cheio = lambda c, h: {int(d[8:]): r[C[c]] for d, r in ds.items() if r[C[c]] is not None and r[C[h]] >= MIN_H and not r[C["suspeito"]] & bit[c[0]]}
     tm, tx, tn, um, vm = cheio("t_med", "horas_t"), cheio("t_max", "horas_t"), cheio("t_min", "horas_t"), cheio("ur_med", "horas_ur"), cheio("vento_med", "horas_vento")
-    mx, mn, un, vr = max(g("t_max"), default=(None, None)), min(g("t_min"), default=(None, None)), min(g("ur_min"), default=(None, None)), max(raj, default=(None, None))
-    return [len(tm), media(tm), media(tx), media(tn), mx[0], mx[1], mn[0], mn[1], len(um), media(um, 0), un[0], un[1], len(vm), media(vm), vr[0], vr[1], len(tx), len(tn)]
+    raj, v, nada = g("rajada"), lambda q: list(q.values()), (None, None)
+    alto = lambda q: max(q, key=lambda x: x[0], default=nada)     # no empate, o primeiro dia
+    mx, mn, un, vr = alto(g("t_max")), min(g("t_min"), default=nada), min(g("ur_min"), default=nada), alto(raj)
+    inc = sum(b for b, q in ((1, tm), (2, tx), (4, tn), (8, um), (16, {d for _, d in raj})) if falha_mes(q, am))
+    return [len(tm), media(v(tm)), media(v(tx)), media(v(tn)), mx[0], mx[1], mn[0], mn[1], len(um), media(v(um), 0), un[0], un[1], len(vm), media(v(vm)), vr[0], vr[1],
+            len(tx), len(tn), inc]
 
 
 def historico(agora, cad, dias):
@@ -223,23 +314,24 @@ def historico(agora, cad, dias):
         por = {}
         for d, r in ds.items():
             por.setdefault(d[:7], {})[d] = r
-        conv = bool(cad[k].get("conv"))
-        meses = {m: mes_de(por[m], conv) for m in sorted(por)}
+        meses = {m: mes_de(por[m], m) for m in sorted(por)}
         meses = {m: v for m, v in meses.items() if any(v[i] is not None for i in (1, 4, 6, 9, 10, 13, 14))}
         if not meses:
             continue
         serie = {}
-        for n, c in (("tx", "t_max"), ("tn", "t_min"), ("tm", "t_med"), ("ur", "ur_med"), ("un", "ur_min"), ("raj", "rajada")):
+        # média e mínima de um dia pela metade enganam (só a parte quente do dia): exigem MIN_H horas
+        for n, c, h, bit in (("tx", "t_max", None, T_BIT), ("tn", "t_min", "horas_t", T_BIT), ("tm", "t_med", "horas_t", T_BIT), ("ur", "ur_med", "horas_ur", U_BIT),
+                             ("un", "ur_min", None, U_BIT), ("raj", "rajada", None, R_BIT)):
             v = []
             for i in range(DIAS_SERIE):
                 r = ds.get((d0 + dt.timedelta(days=i)).isoformat())
-                ruim = r and ((n[0] == "t" and r[C["suspeito"]]) or (n[0] == "u" and umid_susp(r)) or (n == "raj" and vento_susp(r[C["rajada"]], r[C["vento_med"]])))
+                ruim = r and (r[C["suspeito"]] & bit or (h and r[C[h]] < MIN_H))
                 v.append(None if r is None or ruim else r[C[c]])
             if any(x is not None for x in v):
                 serie[n] = v
         nome = k.replace("@", "_")
         clima.Coletor._grava(os.path.join(pasta, nome + ".json"), {"cod": k, "campos": CAMPOS_MES, "meses": meses, "de": d0.isoformat(), "dias": serie,
-                             "conferir": sum(1 for r in ds.values() if r[C["suspeito"]] or umid_susp(r) or vento_susp(r[C["rajada"]], r[C["vento_med"]]))})
+                             "conferir": sum(1 for r in ds.values() if r[C["suspeito"]] & (T_BIT | U_BIT | R_BIT))})
         a = sorted(meses)
         tem[k] = [a[0], a[-1], len(meses)]
         for m, v in meses.items():
@@ -254,16 +346,28 @@ def historico(agora, cad, dias):
     return tem, estado
 
 
+def chuva_nova(agora):
+    """chuva24.json, só se for desta rodada ou quase: o arquivo restaurado do ramo pode ser de dias atrás."""
+    ch = le("chuva24", "chuva24.json")
+    if ch.get("gerado_em") and agora - dt.datetime.fromisoformat(ch["gerado_em"]) <= dt.timedelta(hours=ATRASO):
+        return ch
+    return {"erros": dict.fromkeys(("INEMA", "INMET", "CEMADEN"), "sem atualização")}
+
+
 def main():
     agora = dt.datetime.now(clima.UTC)
     cad = cadastro()
     ho, hi = le("clima", "horas.json"), le("inmet", "horas.json")
     regs = {**ho.get("est", {}), **hi.get("est", {})}
     dias = {**dias_auto("clima"), **dias_auto("inmet"), **dias_conv()}
-    A = agora_json(agora, cad, regs, dias, le("chuva24", "chuva24.json"), le("seia_dia.json"))
+    marca(cad, dias)
+    A = agora_json(agora, cad, regs, dias, chuva_nova(agora), le("seia_dia.json"))
     tem, estado = historico(agora, cad, dias)
-    A["cad"] = {k: {**{c: v for c, v in e.items() if c != "seia"}, **({"hist": tem[k]} if k in tem else {})} for k, e in cad.items() if k in A["est"] or k in tem}
+    A["cad"] = {k: {**{c: v for c, v in e.items() if c != "seia"}, **({"hist": tem[k]} if k in tem else {})} for k, e in cad.items()}
     falta = hi.get("marcas", {}).get("passado", {})
+    for e in le("inmet_estacoes.json")["estacoes"]:                       # passado ainda chegando: ano em que a estação começou
+        if e["cod"] in A["cad"] and falta.get(e["cod"], e.get("ate", agora.year)) >= e["de"]:
+            A["cad"][e["cod"]]["baixando"] = e["de"]
     A["inmet"] = {"gerado_em": hi.get("gerado_em"), "faltam": sum(max(0, falta.get(e["cod"], e.get("ate", agora.year)) - e["de"] + 1) for e in le("inmet_estacoes.json")["estacoes"])}
     A["inema"] = {"gerado_em": ho.get("gerado_em")}
     os.makedirs(PASTA, exist_ok=True)

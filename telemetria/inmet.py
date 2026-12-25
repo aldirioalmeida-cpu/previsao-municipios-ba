@@ -17,6 +17,7 @@ Segredo (variável de ambiente, nunca no código nem no log): INMET_TOKEN. Sem e
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import json
 import os
 import sys
@@ -31,6 +32,8 @@ import clima  # noqa: E402
 URL = "https://apitempo.inmet.gov.br/token/estacao/{tipo}{ini}/{fim}/{cod}/{token}"
 PASTA = os.path.join(AQUI, "inmet")
 PASSADO_S = int(os.environ.get("INMET_PASSADO_S", "480"))    # tempo máximo, por rodada, buscando anos anteriores
+RECENTE_S = 360                                             # tempo máximo, por rodada, lendo os últimos dias
+SEGUIDAS = 3                                                # falhas seguidas para considerar o serviço fora do ar
 A_CADA_H = 0.8                                              # com o passado completo, só lê se a última leitura tem mais que isto
 CONV = {"tx": ("TEMP_MAX", "temp_ar"), "tn": ("TEMP_MIN", "temp_ar"), "tm": ("TEMP_MED", "temp_ar"),
         "ur": ("UMID_MED", "umidade"), "vv": ("VEL_VENTO_MED", "vento")}
@@ -61,7 +64,7 @@ def busca(cod: str, ini: dt.date, fim: dt.date, token: str, tipo: str = "") -> l
         try:
             req = urllib.request.Request(URL.format(tipo=tipo, ini=ini, fim=fim, cod=cod, token=token),
                                          headers={"User-Agent": "robo-tempo-e-clima"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 txt = r.read().decode("utf-8")
             j = json.loads(txt) if txt.strip() else []       # 204 = sem dado no período
             if isinstance(j, list):
@@ -71,7 +74,7 @@ def busca(cod: str, ini: dt.date, fim: dt.date, token: str, tipo: str = "") -> l
             erro = f"HTTP {e.code}"
             if e.code in (401, 403):
                 break                                        # token recusado: insistir não adianta
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, http.client.HTTPException) as e:   # só o nome do erro: o texto pode trazer o endereço com o token
             erro = type(e).__name__
         time.sleep(5 * (tent + 1))
     raise Falha(erro) from None
@@ -150,12 +153,28 @@ class Inmet:
                 if s[n] != x:
                     s[n] = x
                     self.mudou += 1
+            # a máxima e a mínima podem chegar em rodadas diferentes: confere o dia como ficou
+            q = {k: e[k][n] if k in e and n < len(e[k]) else None for k in ("tx", "tn", "tm")}
+            if q["tx"] is not None and q["tn"] is not None and q["tx"] < q["tn"]:
+                fora = ("tx", "tn", "tm")
+            elif q["tm"] is not None and ((q["tx"] is not None and q["tm"] > q["tx"]) or (q["tn"] is not None and q["tm"] < q["tn"])):
+                fora = ("tm",)
+            else:
+                fora = ()
+            for k in fora:
+                if q[k] is not None:
+                    e[k][n] = None
 
     # ---------- buscas ----------
     def recente(self, est, token, agora):
+        """Lê os últimos dias. Devolve (falhas, quantas responderam). As lidas há mais tempo vão primeiro: se o tempo acabar, a fila roda."""
         lim = clima.chave_hora(agora - dt.timedelta(days=clima.DIAS))
-        hoje, falhas = agora.astimezone(clima.UTC).date(), []
-        for e in est:
+        hoje, falhas, ok, seg, t0 = agora.astimezone(clima.UTC).date(), [], 0, 0, time.time()
+        lido = self.marcas.setdefault("lido", {})
+        for e in sorted(est, key=lambda e: lido.get(e["cod"], "")):
+            if seg >= SEGUIDAS or time.time() - t0 > RECENTE_S:
+                log(f"INMET: leitura interrompida ({'falhas seguidas' if seg >= SEGUIDAS else 'tempo esgotado'}); {ok} de {len(est)} estações lidas")
+                break
             cod, conv = e["cod"], e["tipo"] == "convencional"
             regs = {} if conv else self.h.setdefault(cod, {})
             ult = max(regs) if regs else lim                  # convencional: sempre a janela toda, porque há dado que chega semanas depois
@@ -166,7 +185,9 @@ class Inmet:
                 if str(x) in ("HTTP 401", "HTTP 403"):
                     raise
                 falhas.append(f"{cod} ({x})")
+                seg += 1
                 continue
+            seg, ok, lido[cod] = 0, ok + 1, agora.strftime("%Y%m%d%H%M")
             if conv:
                 self.guarda_conv(cod, linhas)
                 continue
@@ -174,35 +195,56 @@ class Inmet:
             for s in [s for s in regs if s < lim]:
                 del regs[s]
             self.guarda(cod, regs)                            # o dia cortado no começo da janela não troca o completo: ver guarda()
-        return falhas
+        return falhas, ok
 
     def falta(self, est, este):
         """[(ano, estação)] do passado ainda por buscar. marcas["passado"][cod] = próximo ano; abaixo de "de" = terminou."""
         m = self.marcas.setdefault("passado", {})
         return [(m.get(e["cod"], e.get("ate", este)), e) for e in est if m.get(e["cod"], e.get("ate", este)) >= e["de"]]
 
+    def repete(self, est, hoje):
+        """Anos que vieram sem nenhuma linha: consultados de novo, em outro dia, antes de aceitar que não há dado. "" = confirmado."""
+        z = self.marcas.setdefault("vazios", {})
+        return [(int(a), e) for e in est for a, d in z.get(e["cod"], {}).items() if d and d < hoje.isoformat()]
+
     def passado(self, est, token, agora):
         este, hoje, t0, n = agora.astimezone(clima.FUSO).year, agora.astimezone(clima.UTC).date(), time.time(), 0
+        pulados, seg, vazios = set(), 0, 0
         # as convencionais são rápidas e as mais longas: vão antes. Dentro de cada rede, todas avançam juntas, ano a ano
-        while time.time() - t0 < PASSADO_S:
-            fila = self.falta(est, este)
+        while time.time() - t0 < PASSADO_S and seg < SEGUIDAS:
+            pend = self.falta(est, este)
+            fila = [q for q in (pend or self.repete(est, hoje)) if q[1]["cod"] not in pulados]
             if not fila:
                 break
             a, e = max(fila, key=lambda q: (q[1]["tipo"] == "convencional", q[0]))
             cod = e["cod"]
-            if e["tipo"] == "convencional":
-                self.guarda_conv(cod, busca(cod, dt.date(a, 1, 1), min(dt.date(a, 12, 31), hoje), token, "diaria/"))
-            else:
-                regs = {}
-                for ini, fim in ((dt.date(a, 1, 1), dt.date(a, 6, 30)), (dt.date(a, 7, 1), dt.date(a + 1, 1, 1))):   # 1º/1: horas que fecham 31/12
-                    if ini <= hoje:
-                        regs.update(q for q in map(self.registro, busca(cod, ini, min(fim, hoje), token)) if q)
-                self.guarda(cod, regs, str(a))
-            self.marcas["passado"][cod] = a - 1
-            n += 1
+            try:
+                if e["tipo"] == "convencional":
+                    partes = [busca(cod, dt.date(a, 1, 1), min(dt.date(a, 12, 31), hoje), token, "diaria/")]
+                    self.guarda_conv(cod, partes[0])
+                else:                                         # vai até 1º/1 do ano seguinte: horas que fecham 31/12
+                    partes = [busca(cod, ini, min(fim, hoje), token) for ini, fim in
+                              ((dt.date(a, 1, 1), dt.date(a, 6, 30)), (dt.date(a, 7, 1), dt.date(a + 1, 1, 1))) if ini <= hoje]
+                    self.guarda(cod, dict(q for p in partes for q in map(self.registro, p) if q), str(a))
+            except Falha as x:
+                if str(x) in ("HTTP 401", "HTTP 403"):
+                    raise
+                log(f"INMET: {cod}, ano {a}: {x}; fica para outra rodada")
+                pulados.add(cod)                              # um ano com erro não pode travar as outras estações
+                seg += 1
+                continue
+            seg, n = 0, n + 1
+            z = self.marcas.setdefault("vazios", {}).setdefault(cod, {})
+            if all(partes):
+                z.pop(str(a), None)
+            else:                                             # veio vazio (o ano ou um semestre): pode ser falha passageira
+                z[str(a)] = "" if pend == [] else hoje.isoformat()
+                vazios += 1
+            if pend:
+                self.marcas["passado"][cod] = a - 1
             time.sleep(.5)
         if n:
-            log(f"INMET: {n} anos do passado em {time.time() - t0:.0f} s; faltam {sum(a - e['de'] + 1 for a, e in self.falta(est, este))}")
+            log(f"INMET: {n} anos do passado em {time.time() - t0:.0f} s; faltam {sum(a - e['de'] + 1 for a, e in self.falta(est, este))}; vazios {vazios}")
 
     def grava(self, agora):
         for sub, anos in self.anos.items():
@@ -232,12 +274,12 @@ def main():
             log("INMET: lido há pouco; fica para uma próxima rodada")
             return
     try:
-        falhas = x.recente(ativas, token, agora)
+        falhas, ok = x.recente(ativas, token, agora)
     except Falha as e:
         log(f"::warning::INMET: acesso recusado ({e}); confira o segredo INMET_TOKEN")
         return
-    if len(falhas) == len(ativas):
-        log(f"::warning::INMET: nenhuma estação respondeu: {falhas[0]}")
+    if not ok:
+        log(f"::warning::INMET: nenhuma estação respondeu: {falhas[:1]}")
         return
     try:
         x.passado(est, token, agora)

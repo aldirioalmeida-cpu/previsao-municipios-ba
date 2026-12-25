@@ -451,9 +451,13 @@ def busca_celular(h, est, erros):
         else:
             h["ate"]["celular"] = slot(agora)
             if CLIMA is not None:                      # só quando a leitura normal está em dia
-                passado_celular(ftp, est, pastas, ini)
-    except Exception as e:  # noqa
-        erros["celular"] = f"FTP: {type(e).__name__}: {e}"[:300]
+                try:
+                    passado_celular(ftp, est, pastas, ini)
+                except Exception as e:  # noqa         # a leitura normal terminou: não é erro da rede
+                    log(f"clima: o passado das celulares continua na próxima rodada ({type(e).__name__})")
+    except Exception as e:  # noqa                     # só o código: o texto do servidor pode trazer o nome do usuário
+        cod = str(e)[:3]
+        erros["celular"] = f"FTP: {type(e).__name__}" + (f" {cod}" if cod.isdigit() else "")
     finally:
         try:
             ftp.quit()
@@ -627,16 +631,23 @@ def main():
         CLIMA = clima.Coletor(pasta, EST, FAIXAS, val, campos, CEL_CAMPOS, norm)
     except Exception as e:  # noqa
         log(f"::warning::clima desligado nesta rodada: {type(e).__name__}: {e}")
-    erros = {}
+    if CLIMA is not None and h.get("clima_falhou", 0) >= 2:   # rodadas seguidas sem gravar: o que foi lido nelas precisa ser relido
+        CLIMA.marcas.setdefault("cel_passado", {}).update(h.get("ate_cel", {}))
+        if h["clima_falhou"] > 6:
+            CLIMA.marcas.pop("goes_passado", None)
+            CLIMA.marcas.pop("goes_lotes", None)
+        log(f"clima: {h['clima_falhou']} rodadas sem gravar; relendo o que faltou")
+    erros, gravou = {}, False
     busca_goes(h, EST["goes"], erros)
     busca_celular(h, EST["celular"], erros)
     poda(h)
     if CLIMA is not None:
         try:
             log("clima:", CLIMA.fecha(dt.datetime.now(UTC)))
-            h["clima"] = 1
+            h["clima"], gravou = 1, True
         except Exception as e:  # noqa
             log(f"::warning::clima não gravado nesta rodada: {type(e).__name__}: {e}")
+    h["clima_falhou"] = 0 if gravou else h.get("clima_falhou", 0) + 1
     with open(HIST, "w", encoding="utf-8") as f:
         json.dump(h, f, separators=(",", ":"))
     agora = dt.datetime.now(UTC)

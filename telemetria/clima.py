@@ -2,11 +2,11 @@
 
 Usado por gerar_telemetria.py, que entrega aqui cada mensagem (GOES) e cada linha (celulares) que lê. Entram só as
 meteorológicas (CL) e as pluviométricas (PR); hidrológicas e barragens ficam de fora (decisão do INEMA, 24/12/2026).
-A chuva não entra no resumo: o valor do dia é o do SEIA, com fechamento às 9h. Só as últimas 24 h ficam, para telemetria/chuva24.py.
+A chuva não entra no resumo: o valor do dia é o do SEIA, com fechamento às 9h. Só as últimas horas ficam, para telemetria/chuva24.py.
 
 Saídas (ramo dados-telemetria):
   telemetria/clima/horas.json      valores por hora dos últimos 35 dias e até onde a leitura do passado chegou
-  telemetria/clima/chuva24.json    chuva por hora das últimas 24 h {estação: {hora: [bits, mm]}}; o que passa disso é apagado
+  telemetria/clima/chuva24.json    chuva por hora das últimas 28 h {estação: {hora: [bits, mm]}}; o que passa disso é apagado
   telemetria/clima/dia/AAAA.json   um resumo por estação e dia (0h às 24h, hora da Bahia); nunca é apagado
 Sensores com defeito confirmado: telemetria/clima_fora.json (estação -> "temp_umid" e/ou "vento"). O que estiver ali não entra
 e sai do que já foi guardado; "ate" (AAAA-MM-DD), quando o sensor for trocado, volta a aceitar os dias seguintes.
@@ -28,6 +28,7 @@ PLUVIO = {"Pluviométrica Campbell", "Pluviométrica Ativa (Porto Sul)"}
 CEL = {"Pluviométrica DualBase"}
 # registro da hora: [leituras já somadas (bits), soma T, n T, T máx, T mín, soma UR, n UR, UR máx, UR mín, vento, direção, rajada]
 UR_PISO = 5          # umidade abaixo disto é falha da sonda (várias caem a ~0% de madrugada, com o ar quase saturado): descarta
+CH_MAX = 150         # chuva de uma hora (mm) acima disto é falha; entre 80 e 150 o painel mostra em conferência
 BITS, ST, NT, TX, TN, SU, NU, UX, UN, VV, VD, VR = range(12)
 CAMPOS_DIA = ["horas_t", "t_med", "t_max", "hora_t_max", "t_min", "hora_t_min", "horas_ur", "ur_med", "ur_min", "hora_ur_min",
               "horas_vento", "vento_med", "rajada", "dir_rajada", "hora_rajada", "suspeito"]
@@ -178,7 +179,7 @@ class Coletor:
     def chuva(self, rede: str, ident: str, quando: dt.datetime, mm):
         """Chuva de uma mensagem GOES (a hora que fechou) ou de uma linha de celular (10 min)."""
         k = self.ch.get((rede, ident))
-        if not k or mm is None or not (self.faixas["chuva"]["min"] <= mm <= self.faixas["chuva"]["max"]):
+        if not k or mm is None or not 0 <= mm <= CH_MAX:
             return
         goes = rede == "goes"
         s = chave_hora(quando.astimezone(UTC).replace(minute=0, second=0, microsecond=0) if goes else quando)
@@ -206,10 +207,11 @@ class Coletor:
             o["t_med"] = round(sum(r[ST] / r[NT] for _, r in T) / len(T), 1)
             o["t_max"], o["hora_t_max"], o["t_min"], o["hora_t_min"] = x[1][TX], hl(x[0]), n[1][TN], hl(n[0])
             amp = x[1][TX] - n[1][TN]
-            vizinho = [abs(r[TX] - x[1][TX]) for s, r in T if s != x[0] and abs(hora(s) - hora(x[0])) <= dt.timedelta(hours=1)]
+            perto = lambda s, z: s != z and abs(hora(s) - hora(z)) <= dt.timedelta(hours=1)
+            vx, vn = [abs(r[TX] - x[1][TX]) for s, r in T if perto(s, x[0])], [abs(r[TN] - n[1][TN]) for s, r in T if perto(s, n[0])]
             # para conferência, sem apagar: sensor travado, amplitude impossível, recorde ou pico isolado
-            o["suspeito"] = int((len(T) >= 18 and amp < .5) or amp > 28 or x[1][TX] > 43 or n[1][TN] < 5
-                                or (bool(vizinho) and min(vizinho) > 8))
+            o["suspeito"] = int((len(T) >= 18 and amp < .5) or amp > 28 or x[1][TX] > 43 or n[1][TN] < 3
+                                or (bool(vx) and min(vx) > 5) or (bool(vn) and min(vn) > 5))
         if U:
             n = min(U, key=lambda q: q[1][UN])
             o["ur_med"] = round(sum(r[SU] / r[NU] for _, r in U) / len(U))
@@ -218,7 +220,8 @@ class Coletor:
             o["vento_med"] = round(sum(r[VV] for _, r in V) / len(V), 1)
         if R:
             x = max(R, key=lambda q: q[1][VR])
-            o["rajada"], o["dir_rajada"], o["hora_rajada"] = x[1][VR], x[1][VD], hl(x[0])
+            if x[1][VR] > 0 or (V and len(R) < 12):                          # zero o dia todo, ou sem vento médio: anemômetro parado
+                o["rajada"], o["dir_rajada"], o["hora_rajada"] = x[1][VR], x[1][VD], hl(x[0])
         return [o[c] for c in CAMPOS_DIA]
 
     def fecha(self, agora: dt.datetime):
@@ -270,7 +273,7 @@ class Coletor:
         os.makedirs(os.path.join(self.pasta, "dia"), exist_ok=True)
         for a, j in anos.items():
             self._grava(os.path.join(self.pasta, "dia", a + ".json"), j)
-        l24 = chave_hora(agora - dt.timedelta(hours=24))
+        l24 = chave_hora(agora - dt.timedelta(hours=28))                     # 24 h e a folga de quem transmite atrasado
         self.ch24 = {k: v for k, v in ((k, {s: r for s, r in v.items() if l24 < s <= fut}) for k, v in self.ch24.items()) if v}
         self._grava(os.path.join(self.pasta, "chuva24.json"), {"campos": ["bits", "mm"], "est": self.ch24})
         self._grava(os.path.join(self.pasta, "horas.json"), {
