@@ -27,7 +27,8 @@
       ["area-queimada", "Área queimada", "Quantos hectares queimaram em cada município, território e unidade de conservação, mês a mês e desde 1985."]] },
     { id: "agora", nome: "Agora", cor: "#0f766e", ic: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", perg: "O que está acontecendo neste momento?", itens: [
       ["satelite-e-radar", "Satélite e radar", "Imagens em tempo quase real."],
-      ["chuva-nas-estacoes", "Chuva nas estações", "Chuva medida nas estações automáticas."],
+      ["tempo-nas-estacoes", "Tempo nas estações", "Chuva das últimas horas, temperatura, umidade e vento medidos nas estações, com o histórico."],
+      ["chuva-nas-estacoes", "Chuva nas estações", "Chuva de cada dia, fechada às 9h, nas estações automáticas."],
       ["boletins-de-chuva", "Boletins de chuva", "Chuva acumulada nos municípios."],
       ["qualidade-do-ar", "Qualidade do ar", "Índice de qualidade do ar nas estações de Salvador e do Polo de Camaçari."]] },
     { id: "rios", nome: "Rios e bacias", cor: "#1d4ed8", ic: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M12 3s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z", perg: "Como estão os rios?", itens: [
@@ -226,7 +227,7 @@
   }
 
   // ---------- campo "Pergunte" (perguntas/campo.js): só baixa os arquivos quando alguém abre ----------
-  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "area-queimada": "queimadas", "chuva-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
+  var ASS = { "meu-municipio": "cidade", "previsao-por-municipio": "previsao", "boletim-de-previsao": "previsao", "mapas-dos-modelos": "previsao", "radiacao-ultravioleta": "previsao", "ondas-e-mares": "mar", alertas: "alertas", "focos-de-calor": "focos", "area-queimada": "queimadas", "chuva-nas-estacoes": "estacoes", "tempo-nas-estacoes": "estacoes", "boletins-de-chuva": "estacoes",
     "qualidade-do-ar": "ar", rios: "rios", "previsao-dos-rios": "rios", "onda-do-sao-francisco": "onda", reservatorios: "reserv", "chuva-por-satelite": "satelite", "monitor-de-secas": "seca", "umidade-do-solo": "solo", vegetacao: "vegetacao", agrometeorologia: "campo", "normais-climatologicas": "normais", "tendencia-climatica": "tendencia", "oceanos-el-nino": "enos" };
   function botaoPergunte(nav, slug) {
     if (!window.INEMA || !INEMA.pergunte) return;
