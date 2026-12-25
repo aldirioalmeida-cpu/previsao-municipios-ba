@@ -20,7 +20,7 @@
     ["Focos de calor (INPE)", "Focos de calor", "focos", "meta.json", "focos-de-calor.yml", "a cada 3 horas", 4, 7],
     ["Chuva nas estações (SEIA)", "Chuva nas estações, Boletins de chuva", "estacoes-dados", "estacoes/info.json", "chuva-estacoes.yml", "4 vezes por dia (00h, 09h, 10h e 12h)", 13, 30],
     ["Rede telemétrica (PCDs)", "Uso interno: Rede telemétrica", "dados-telemetria", "info.json", "telemetria.yml", "de hora em hora", 2, 4],
-    ["Tempo nas estações (INEMA, INMET e Cemaden)", "Tempo nas estações", "dados-tempo", "info.json", "telemetria.yml", "de hora em hora", 2, 4],
+    ["Tempo nas estações (INEMA, INMET, Cemaden, ANA e aeroportos)", "Tempo nas estações", "dados-tempo", "info.json", "telemetria.yml", "de hora em hora", 2, 4],
     ["Qualidade do ar (MonitorAr)", "Qualidade do ar", "dados-ar", "info.json", "qualidade-ar.yml", "de hora em hora", 2, 4, { c: "dado_ate", at: 6, pa: 12 }],
     ["Previsão dos rios (GloFAS)", "Rios (modo Previsão)", "dados-previsao-rios", "info.json", "previsao-rios.yml", "uma vez por dia (por volta das 08h40)", 26, 30],
     ["Reservatórios (SAR/ANA e ONS)", "Reservatórios", "dados-reservatorios", "info.json", "reservatorios.yml", "1 a 2 vezes por dia (09h40; 08h30 e 16h30 quando estiver no disparador)", 26, 36],
