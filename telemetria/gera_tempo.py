@@ -311,9 +311,11 @@ def historico(agora, cad, dias):
     hoje = agora.astimezone(clima.FUSO).date()
     d0 = hoje - dt.timedelta(days=DIAS_SERIE - 1)
     pasta, estado, tem = os.path.join(PASTA, "hist"), {}, {}
-    os.makedirs(pasta, exist_ok=True)
-    for f in os.listdir(pasta):
-        os.remove(os.path.join(pasta, f))
+    por_dia, por_ano = {}, {}                                            # todas as estações juntas: mapa do histórico e perguntas
+    for x in ("hist", "dia", "ano"):
+        os.makedirs(os.path.join(PASTA, x), exist_ok=True)
+        for f in os.listdir(os.path.join(PASTA, x)):
+            os.remove(os.path.join(PASTA, x, f))
     for k, ds in dias.items():
         if k not in cad:
             continue
@@ -340,7 +342,14 @@ def historico(agora, cad, dias):
                              "conferir": sum(1 for r in ds.values() if r[C["suspeito"]] & (T_BIT | U_BIT | R_BIT))})
         a = sorted(meses)
         tem[k] = [a[0], a[-1], len(meses)]
+        for n, v in serie.items():
+            for i, x in enumerate(v):
+                if x is not None:
+                    d = d0 + dt.timedelta(days=i)
+                    q = por_dia.setdefault(d.isoformat()[:7], {}).setdefault(k, {})
+                    q.setdefault(n, [None] * calendar.monthrange(d.year, d.month)[1])[d.day - 1] = x
         for m, v in meses.items():
+            por_ano.setdefault(m[:4], {}).setdefault(k, {})[m[5:]] = v
             e = estado.setdefault(m, {"tx": [], "tn": [], "ur": [], "raj": []})
             for c, i in (("tx", 4), ("tn", 6), ("ur", 10), ("raj", 14)):
                 if v[i] is not None:
@@ -349,6 +358,9 @@ def historico(agora, cad, dias):
         e["n"] = {c: len(e[c]) for c in ("tx", "tn", "ur", "raj")}
         for c, inv in (("tx", True), ("tn", False), ("ur", False), ("raj", True)):
             e[c] = sorted(e[c], key=lambda q: q[0], reverse=inv)[:5]
+    for x, q in (("dia", por_dia), ("ano", por_ano)):
+        for m, est in q.items():
+            clima.Coletor._grava(os.path.join(PASTA, x, m + ".json"), {"est": est})
     return tem, estado
 
 
