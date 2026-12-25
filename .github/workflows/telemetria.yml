@@ -25,7 +25,7 @@ jobs:
   telemetria:
     if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
     runs-on: [self-hosted, linux, seia]
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       # histórico das rodadas anteriores
@@ -42,6 +42,8 @@ jobs:
           FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
           FTP_SENHA: ${{ secrets.FTP_SENHA }}
           FTP_HOST: ${{ secrets.FTP_HOST }}
+          GOES_PASSADO_S: "300"
+          FTP_PASSADO_S: "300"
         run: python3 telemetria/gerar_telemetria.py
       - name: Publicar no ramo dados-telemetria
         env:
@@ -64,6 +66,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          SEM_ESPERA: "1"
         run: bash comum/publica_dados.sh dados-chuva24 telemetria/chuva24
 
       # temperatura, umidade e vento das 86 do INMET que estão no SEIA (histórico)
@@ -88,4 +91,23 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          SEM_ESPERA: "1"
         run: bash comum/publica_dados.sh dados-inmet telemetria/inmet
+
+      # painel Tempo nas estações: só junta o que os passos acima gravaram. Sem o histórico do INMET (falha ao trazer o ramo) não roda,
+      # para não publicar por cima um painel sem ele
+      - name: Chuva diária do SEIA (o valor que vale para o dia)
+        continue-on-error: true
+        run: |
+          git fetch -q --depth=1 origin "+refs/heads/estacoes-dados:refs/remotes/origin/estacoes-dados"
+          git show "origin/estacoes-dados:estacoes/diario/$(TZ=America/Bahia date +%Y).json" > telemetria/seia_dia.json || rm -f telemetria/seia_dia.json
+      - name: Arquivos do painel Tempo nas estações
+        id: tempo
+        if: steps.inmet.outcome == 'success'
+        continue-on-error: true
+        run: python3 telemetria/gera_tempo.py
+      - name: Publicar no ramo dados-tempo
+        if: steps.tempo.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash comum/publica_dados.sh dados-tempo telemetria/tempo
