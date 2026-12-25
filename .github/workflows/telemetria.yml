@@ -54,6 +54,7 @@ jobs:
       - name: Chuva das últimas 24 horas
         id: chuva
         continue-on-error: true
+        timeout-minutes: 10
         env:
           INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
           CEMADEN_USUARIO: ${{ secrets.CEMADEN_USUARIO }}
@@ -80,6 +81,7 @@ jobs:
         id: inmet_le
         if: steps.inmet.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 18
         env:
           INMET_TOKEN: ${{ secrets.INMET_TOKEN }}
           INMET_PASSADO_S: "300"
@@ -100,7 +102,11 @@ jobs:
         continue-on-error: true
         run: |
           git fetch -q --depth=1 origin "+refs/heads/estacoes-dados:refs/remotes/origin/estacoes-dados"
-          git show "origin/estacoes-dados:estacoes/diario/$(TZ=America/Bahia date +%Y).json" > telemetria/seia_dia.json || rm -f telemetria/seia_dia.json
+          A=$(TZ=America/Bahia date +%Y)
+          for X in "$A" "$((A - 1))"; do      # em 1º/1 o arquivo do ano novo pode ainda não existir
+            if git show "origin/estacoes-dados:estacoes/diario/$X.json" > telemetria/seia_dia.json; then break; fi
+            rm -f telemetria/seia_dia.json
+          done
       - name: Arquivos do painel Tempo nas estações
         id: tempo
         if: steps.inmet.outcome == 'success'
