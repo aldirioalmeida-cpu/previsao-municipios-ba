@@ -1,7 +1,7 @@
 """Prepara os arquivos do painel Tempo nas estações a partir do que os outros robôs da telemetria já gravaram.
 
-Lê: telemetria/clima (INEMA), telemetria/inmet (INMET), telemetria/chuva24 (chuva das últimas 24 h das três redes) e, se vier,
-telemetria/seia_dia.json (chuva diária do SEIA, o valor oficial do dia). Não consulta nenhum serviço.
+Lê: telemetria/clima (INEMA), telemetria/inmet (INMET), telemetria/aeroportos (METAR), telemetria/chuva24 (chuva das últimas 24 h de INEMA, INMET,
+Cemaden e ANA) e, se vier, telemetria/seia_dia.json (chuva diária do SEIA, o valor oficial do dia). Não consulta nenhum serviço.
 
 Saídas (ramo dados-tempo):
   telemetria/tempo/agora.json        estações, últimas 72 h, hoje, ontem, chuva das últimas horas
@@ -27,6 +27,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import aeroportos  # noqa: E402
 import clima  # noqa: E402
 
 PASTA = os.path.join(AQUI, "tempo")
@@ -135,8 +136,8 @@ def marca(cad, dias, min_h=None):
         r[isu] = b
 
 
-def cadastro():
-    """{código: dados fixos}, das que têm coordenada."""
+def cadastro(chuva=None):
+    """{código: dados fixos}, das que têm coordenada. As da ANA vêm com a chuva: só entram as que têm leitura."""
     out = {}
     cad = le("estacoes.json")
     por = {(r, e["id"]): e for r in ("goes", "celular") for e in cad[r]}
@@ -151,6 +152,11 @@ def cadastro():
             out[e["cod"]]["fechada"] = 1
     for e in le("cemaden_estacoes.json")["estacoes"]:
         out[e["cod"]] = {"rede": "CEMADEN", "nome": e["nome"], "mun": e["mun"], "lat": e["lat"], "lon": e["lon"], "seia": e.get("seia")}
+    for k, e in aeroportos.EST.items():
+        out[k] = {"rede": "AEROPORTO", **e}
+    for k, e in (chuva or {}).get("est", {}).items():
+        if e["rede"] == "ANA" and k not in out:
+            out[k] = {c: e.get(c) for c in ("rede", "nome", "mun", "lat", "lon", "op")}
     return {k: v for k, v in out.items() if v["lat"] is not None and v["lon"] is not None}
 
 
@@ -351,17 +357,18 @@ def chuva_nova(agora):
     ch = le("chuva24", "chuva24.json")
     if ch.get("gerado_em") and agora - dt.datetime.fromisoformat(ch["gerado_em"]) <= dt.timedelta(hours=ATRASO):
         return ch
-    return {"erros": dict.fromkeys(("INEMA", "INMET", "CEMADEN"), "sem atualização")}
+    return {"erros": dict.fromkeys(("INEMA", "INMET", "CEMADEN", "ANA"), "sem atualização")}
 
 
 def main():
     agora = dt.datetime.now(clima.UTC)
-    cad = cadastro()
-    ho, hi = le("clima", "horas.json"), le("inmet", "horas.json")
-    regs = {**ho.get("est", {}), **hi.get("est", {})}
-    dias = {**dias_auto("clima"), **dias_auto("inmet"), **dias_conv()}
+    chuva = chuva_nova(agora)
+    cad = cadastro(chuva)
+    ho, hi, ha = le("clima", "horas.json"), le("inmet", "horas.json"), le("aeroportos", "horas.json")
+    regs = {**ho.get("est", {}), **hi.get("est", {}), **ha.get("est", {})}
+    dias = {**dias_auto("clima"), **dias_auto("inmet"), **dias_auto("aeroportos"), **dias_conv()}
     marca(cad, dias)
-    A = agora_json(agora, cad, regs, dias, chuva_nova(agora), le("seia_dia.json"))
+    A = agora_json(agora, cad, regs, dias, chuva, le("seia_dia.json"))
     tem, estado = historico(agora, cad, dias)
     A["cad"] = {k: {**{c: v for c, v in e.items() if c != "seia"}, **({"hist": tem[k]} if k in tem else {})} for k, e in cad.items()}
     falta = hi.get("marcas", {}).get("passado", {})
@@ -369,7 +376,7 @@ def main():
         if e["cod"] in A["cad"] and falta.get(e["cod"], e.get("ate", agora.year)) >= e["de"]:
             A["cad"][e["cod"]]["baixando"] = e["de"]
     A["inmet"] = {"gerado_em": hi.get("gerado_em"), "faltam": sum(max(0, falta.get(e["cod"], e.get("ate", agora.year)) - e["de"] + 1) for e in le("inmet_estacoes.json")["estacoes"])}
-    A["inema"] = {"gerado_em": ho.get("gerado_em")}
+    A["inema"], A["aeroportos"] = {"gerado_em": ho.get("gerado_em")}, {"gerado_em": ha.get("gerado_em")}
     os.makedirs(PASTA, exist_ok=True)
     clima.Coletor._grava(os.path.join(PASTA, "agora.json"), A)
     clima.Coletor._grava(os.path.join(PASTA, "estado.json"), {"gerado_em": A["gerado_em"], "meses": dict(sorted(estado.items()))})

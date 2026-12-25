@@ -1,11 +1,12 @@
-"""Chuva das últimas 24 horas, hora a hora: INEMA, INMET e Cemaden, sem histórico.
+"""Chuva das últimas 24 horas, hora a hora: INEMA, INMET, Cemaden e ANA, sem histórico.
 
 Regra do INEMA (24/12/2026): esta chuva serve só para mostrar as últimas horas. A chuva do dia é a do SEIA, que fecha às 9h;
 depois do fechamento o que vale é o SEIA. Por isso só ficam guardadas 28 h (as 24 e a folga de quem transmite atrasado) e nenhum total diário sai daqui.
 INMET e Cemaden: só as estações com chuva recente no SEIA (as outras têm defeito conhecido).
 
 Fontes: INEMA, telemetria/clima/chuva24.json (gravado por gerar_telemetria.py na mesma rodada); INMET, API com token;
-Cemaden, PED (consulta das últimas 3 horas; o que falta das 24 h vem da rodada anterior, em cemaden.json).
+Cemaden, PED (consulta das últimas 3 horas; o que falta das 24 h vem da rodada anterior, em cemaden.json); ANA, a série horária que o
+robô dos Rios já gravou no ramo fluvio-dados (pasta em ANA_DIR), sem nova consulta à ANA.
 
 Saídas (ramo dados-chuva24):
   telemetria/chuva24/chuva24.json  {"horas": [28 chaves AAAAMMDDHH, UTC, fim da hora], "est": {código: {..., "h": [28 valores em mm]}}}
@@ -20,8 +21,10 @@ from __future__ import annotations
 import datetime as dt
 import http.client
 import json
+import math
 import os
 import re
+import statistics
 import sys
 import time
 import urllib.error
@@ -123,6 +126,60 @@ def do_inmet(horas, token, mx):
     return out
 
 
+def nome_ana(s):
+    """"Uhe Pedra Do Cavalo" -> "UHE Pedra do Cavalo"."""
+    s = re.sub(r"\b(Uhe|Pch|Cgh|Br)\b", lambda m: m.group().upper(), str(s or ""))
+    return re.sub(r"(?<=\S )(D[aeo]s?|E)(?= )", lambda m: m.group().lower(), s)
+
+
+def parada(e, tot):
+    """Pluviômetro com 15 dias ou mais de leitura e nenhuma chuva em 30 dias, enquanto os vizinhos (os 4 mais próximos, até 100 km) tiveram
+    10 mm ou mais: entupido ou desligado."""
+    if e["mm"] > 0 or e["nh"] < 360:
+        return False
+    km = lambda q: 111.2 * math.hypot(e["la"] - q["la"], (e["lo"] - q["lo"]) * math.cos(math.radians(e["la"])))
+    v = [q["mm"] for d, q in sorted(((km(q), q) for q in tot if q is not e), key=lambda z: z[0])[:4] if d <= 100]
+    return len(v) >= 3 and statistics.median(v) >= 10
+
+
+def do_ana(horas, pasta, mx):
+    """A série dos Rios guarda a chuva pela hora em que começa, na hora da Bahia: a das 14h vale de 14h a 15h e aqui fica na chave das 15h
+    (conferido com o total do dia no SEIA). A hora que ainda não tinha terminado na leitura fica de fora."""
+    def abre(*p):
+        with open(os.path.join(pasta, *p), encoding="utf-8") as f:
+            return json.load(f)
+    try:
+        lido = dt.datetime.fromisoformat(abre("info.json")["gerado_em"])
+        cad = [e for e in abre("estacoes.json") if e.get("la") is not None and e.get("lo") is not None]
+    except (OSError, ValueError, KeyError, TypeError) as x:
+        raise Falha(f"dados dos Rios não vieram ({type(x).__name__})") from None
+    tot = []
+    for e in cad:
+        try:
+            s = abre("serie", e["c"] + ".json")
+            h, t0 = s.get("chuva") or [], dt.datetime.fromisoformat(s["t0"]).replace(tzinfo=clima.FUSO)
+            tu = dt.datetime.fromisoformat(s["tu"]).replace(tzinfo=clima.FUSO) if s.get("tu") else None
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        v = {}
+        for i in range(max(0, len(h) - HORAS - 48), len(h)):
+            ini = t0 + dt.timedelta(hours=i)
+            meia = tu is not None and ini <= tu < ini + dt.timedelta(minutes=45)     # última leitura no meio da hora: ainda falta chuva
+            if h[i] is not None and 0 <= h[i] <= mx and ini + dt.timedelta(hours=1) <= lido and not meia:
+                v[clima.chave_hora(ini + dt.timedelta(hours=1))] = round(h[i], 1)
+        x = [q for q in h if q is not None]
+        if any(k in v for k in horas):
+            tot.append({**e, "v": v, "mm": sum(x), "nh": len(x)})
+    fora = [e["c"] for e in tot if parada(e, tot)]
+    if fora:
+        log("chuva 24 h, ANA: sem chuva há 30 dias, com chuva nas vizinhas; fora:", fora)
+    out = {e["c"]: {"rede": "ANA", "nome": nome_ana(e["n"]), "mun": nome_ana(e["mun"]), "lat": e["la"], "lon": e["lo"], "op": e.get("op"),
+                    "h": [e["v"].get(s) for s in horas]} for e in tot if e["c"] not in fora}
+    if not out:
+        raise Falha("sem leitura nas últimas horas")
+    return out
+
+
 def do_cemaden(horas, usu, sen, mx, ant):
     """ant = {código: {AAAAMMDDHHMM: mm}} da rodada anterior; é atualizado aqui, mesmo quando a consulta falha."""
     cad, erro = {e["cod"]: e for e in le("cemaden_estacoes.json", {"estacoes": []})["estacoes"]}, None
@@ -179,14 +236,15 @@ def do_cemaden(horas, usu, sen, mx, ant):
     return out, erro
 
 
-def monta(agora, token, usu, sen, ant):
+def monta(agora, token, usu, sen, ant, ana=None):
     fim = clima.hora(clima.chave_hora(agora))                  # a última hora ainda está em curso
     horas = [(fim - dt.timedelta(hours=k)).strftime("%Y%m%d%H") for k in range(HORAS - 1, -1, -1)]
     f9 = agora.astimezone(clima.FUSO).replace(hour=9, minute=0, second=0, microsecond=0)
     f9 -= dt.timedelta(days=1) if f9 > agora else dt.timedelta(0)
     mx = clima.CH_MAX
     est, erros = {}, {}
-    for nome, f in (("INEMA", lambda: do_inema(horas)), ("INMET", lambda: do_inmet(horas, token, mx))):
+    for nome, f in (("INEMA", lambda: do_inema(horas)), ("INMET", lambda: do_inmet(horas, token, mx)),
+                    ("ANA", lambda: do_ana(horas, ana or os.path.join(AQUI, "..", "fluvio"), mx))):
         try:
             est.update(f())
         except Falha as x:
@@ -210,7 +268,7 @@ def monta(agora, token, usu, sen, ant):
 
 def main():
     ant, g = le(os.path.join("chuva24", "cemaden.json"), {}), lambda n: (os.environ.get(n) or "").strip()
-    d = monta(dt.datetime.now(clima.UTC), g("INMET_TOKEN"), g("CEMADEN_USUARIO"), g("CEMADEN_SENHA"), ant)
+    d = monta(dt.datetime.now(clima.UTC), g("INMET_TOKEN"), g("CEMADEN_USUARIO"), g("CEMADEN_SENHA"), ant, g("ANA_DIR"))
     os.makedirs(PASTA, exist_ok=True)
     clima.Coletor._grava(os.path.join(PASTA, "chuva24.json"), d)
     clima.Coletor._grava(os.path.join(PASTA, "cemaden.json"), ant)

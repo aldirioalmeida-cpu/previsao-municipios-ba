@@ -246,13 +246,13 @@ class Inmet:
         if n:
             log(f"INMET: {n} anos do passado em {time.time() - t0:.0f} s; faltam {sum(a - e['de'] + 1 for a, e in self.falta(est, este))}; vazios {vazios}")
 
-    def grava(self, agora):
+    def grava(self, agora, fonte="INMET"):
         for sub, anos in self.anos.items():
             os.makedirs(os.path.join(self.pasta, sub), exist_ok=True)
             for a, j in anos.items():
                 clima.Coletor._grava(os.path.join(self.pasta, sub, a + ".json"), j)
         clima.Coletor._grava(os.path.join(self.pasta, "horas.json"), {
-            "gerado_em": agora.astimezone(clima.FUSO).isoformat(timespec="minutes"), "fonte": "INMET", "marcas": self.marcas,
+            "gerado_em": agora.astimezone(clima.FUSO).isoformat(timespec="minutes"), "fonte": fonte, "marcas": self.marcas,
             "anos": sorted(self.pub["dia"] | set(self.anos["dia"])), "anos_conv": sorted(self.pub["conv"] | set(self.anos["conv"])),
             "campos": ["bits", "soma_t", "n_t", "t_max", "t_min", "soma_ur", "n_ur", "ur_max", "ur_min", "vento", "direcao", "rajada"],
             "est": {k: v for k, v in self.h.items() if v}})
