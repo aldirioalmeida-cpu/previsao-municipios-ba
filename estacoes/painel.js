@@ -308,7 +308,7 @@
           rola("ie-map");
         },
         url: function (p) { S.perg = p; url(); } });
-      window.__iePerg = C; var q = null; try { q = new URLSearchParams(location.search).get("pergunta"); } catch (e) { /* ignora */ } if (q) C.pergunta(q.slice(0, 200), false);
+      window.__iePerg = C; C.doLink("pergunta", false);
     }).catch(function (e) { if (window.console) console.error(e); el.hidden = true; });
   }
 

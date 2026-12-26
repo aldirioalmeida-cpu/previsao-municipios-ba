@@ -141,7 +141,7 @@
       if ((!i || i === "resumo") && Q.T[0] && Q.T[0].k === "cal" && Q.T[0].a0 != null && Q.lug.length < 2) i = "anoaano";
       if (re0(/quant\w* dias (que )?(nao|sem) (chov\w+|chuva)/) && Q.T.length) i = "diaspouco"; if (re0(/(sequencia|seguidos|consecutivos|seguida)/) && re0(/(com|de) chuva|chovendo|chuvos/) && !re0(/sem (chuva|chover)/)) i = "molhado"; if (re0(/primeir[ao] (dia (de|com|que) )?(chuva|chov\w+|temporal)/)) i = "primeira"; if (i === "semchover" && Q.lim && Q.lim.v > 1) i = "ultima";
       if (re0(/(qual|quanto) (e |seria |foi )?(o |a )?(normal|media|esperad)/) && !CMP && Q.T[0] && Q.T[0].k === "per" && Q.T[0].u === "mes") { i = "media"; Q.T = [{ k: "cal", meses: [+Q.T[0].de.slice(5, 7)], nome: MES[+Q.T[0].de.slice(5, 7) - 1] }]; }
-      Q.porLugar = re0(/(mes|meses|dezembro|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro) (mais|menos) (chuvos|sec|molhad)/);
+      Q.porLugar = re0(/(mes|meses|dezembro|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro) (mais|menos) (chuvos|sec|molhad)/); if (Q.porLugar && i === "maior" && Q.T[0] && Q.T[0].k === "cal") i = "maxmes";   // "novembro mais chuvoso": é o total do mês, não o maior dia
       if (/^(minano|maxano)$/.test(i) && Q.T[0] && Q.T[0].k === "per" && Q.T[0].u === "ano" && Q.T[0].ate > FIM) Q.notas.push(Q.T[0].nome + " ainda não terminou: a lista só tem anos completos.");
       if (Q.lug[0] && Q.lug[0].t === "mun" && re0(/estac\w*( \w+){0,5} (perto|proxim\w+)|(perto|proxim\w+)( \w+){0,3} estac/)) i = "perto";
       if (re0(/(em|por|cada|numa|de) (1|uma) hora\b|horari[ao]s?\b|por hora\b|de hora em hora/) && !re0(/que horas/)) Q.notas.push("Aqui a chuva é o total de cada dia: não há dado por hora.");
