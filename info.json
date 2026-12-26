@@ -1,0 +1,102 @@
+{
+ "gerado_em": "2026-12-26T13:18-03:00",
+ "rodada_comum": "2026-12-26T00Z",
+ "modelos": {
+  "gfs": {
+   "rodada": "2026-12-26T12Z",
+   "mapas": 38,
+   "analise": true,
+   "dias": [
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "acumulados": {
+    "5": {
+     "de": "2026-12-27T00:00",
+     "ate": "2027-01-01T00:00"
+    }
+   },
+   "longo_havia": false
+  },
+  "ecmwf": {
+   "rodada": "2026-12-26T00Z",
+   "mapas": 40,
+   "analise": true,
+   "dias": [
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "acumulados": {
+    "5": {
+     "de": "2026-12-26T00:00",
+     "ate": "2026-12-31T00:00"
+    },
+    "10": {
+     "de": "2026-12-26T00:00",
+     "ate": "2027-01-05T03:00"
+    },
+    "15": {
+     "de": "2026-12-26T00:00",
+     "ate": "2027-01-09T21:00"
+    }
+   },
+   "longo_havia": true
+  },
+  "icon": {
+   "rodada": "2026-12-26T12Z",
+   "mapas": 38,
+   "analise": true,
+   "dias": [
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "acumulados": {
+    "5": {
+     "de": "2026-12-27T00:00",
+     "ate": "2027-01-01T00:00"
+    }
+   },
+   "longo_havia": false
+  }
+ },
+ "erros": {},
+ "variaveis": {
+  "chuva": "Chuva acumulada no dia (mm)",
+  "tmax": "Temperatura máxima (°C)",
+  "tmin": "Temperatura mínima (°C)",
+  "urmin": "Umidade relativa mínima (%)",
+  "vento": "Vento máximo a 10 m (km/h)",
+  "pnmm850": "Pressão ao nível do mar e vento em 850 hPa (12 UTC)",
+  "v200": "Linhas de corrente e vento em 200 hPa (12 UTC)"
+ },
+ "analise": "2026-12-26T12Z",
+ "consenso": {
+  "modelos": [
+   "ecmwf",
+   "gfs",
+   "icon"
+  ],
+  "dias": [
+   "2026-12-27",
+   "2026-12-28",
+   "2026-12-29",
+   "2026-12-30"
+  ],
+  "chuva5": true,
+  "maximo": true,
+  "periodo5": {
+   "de": "2026-12-27",
+   "ate": "2026-12-30",
+   "n": 4
+  }
+ }
+}
