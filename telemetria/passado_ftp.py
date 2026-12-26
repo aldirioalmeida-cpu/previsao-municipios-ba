@@ -48,7 +48,7 @@ local = threading.local()
 def prazo(agora: dt.datetime) -> float:
     """Segundos até a próxima parada, já com a folga de publicar."""
     m = agora.minute + agora.second / 60
-    if any(p <= m < p + 5 for p in PARADAS):                                 # o outro robô está para começar
+    if any(p <= m < p + 3 for p in PARADAS):                                 # o outro robô está para começar (chamado aos :27 e :57)
         return 0
     return min((p - m) % 60 for p in PARADAS) * 60 - 100
 
