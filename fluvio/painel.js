@@ -528,7 +528,7 @@
           clica(o.cor || "sit"); situacoes(); atualiza(true); mascara(!!S.rpga); rola("#ir-map");
         },
         url: function (p) { try { var u = new URL(location.href); if (p) u.searchParams.set("pergunta", p); else u.searchParams.delete("pergunta"); history.replaceState(null, "", u); } catch (er) { /* ignora */ } } });
-      window.__irPerg = C; var q = new URLSearchParams(location.search).get("pergunta"); if (q) C.pergunta(q.slice(0, 200), false);
+      window.__irPerg = C; C.doLink("pergunta", false);
     }).catch(function (e) { if (window.console) console.error(e); el.hidden = true; });
   }
   function seg(sel, chave, fn) {
@@ -1055,6 +1055,7 @@
     RAIZ.querySelector("#ir-gch").onchange = function () { S.chuva = this.checked; desenhaFicha(); };
     RAIZ.querySelector("#ir-grf").onchange = function () { S.refs = this.checked; desenhaFicha(); };
     RAIZ.querySelector("#ir-gvz").onchange = function () { S.vaz = this.checked; desenhaFicha(); };
+    var vez = 0;   // antes do primeiro desenho: depois dele, zerava a vez e descartava o gráfico de 7 dias
     desenhaFicha();
     function dados() {
       if (S.dias) return serie(c).then(function (sr) { return { s: sr, o: { dias: S.dias } }; });
@@ -1062,7 +1063,6 @@
         return { s: montaPeriodo(r[0], r[1], S.de, S.ate), o: { dias: 1e7, periodo: true }, h: r[1] };
       });
     }
-    var vez = 0;
     function desenhaFicha() {
       var minha = ++vez;   // resposta lenta de um período já trocado não pode desenhar por cima
       var per = RAIZ.querySelector("#ir-per"); if (per) per.hidden = !!S.dias;
