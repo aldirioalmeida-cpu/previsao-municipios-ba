@@ -8,7 +8,7 @@ name: Passado das estações (FTP do INEMA)
 on:
   workflow_dispatch: {}
   workflow_run:
-    workflows: ["Rede telemétrica", "Chuva nas estações (SEIA)"]
+    workflows: ["Rede telemétrica", "Chuva nas estações (SEIA)", "Rios (ANA)"]   # Rios: ocupa a meia hora livre quando o SEIA não roda
     types: [completed]
     branches: [main]
 
