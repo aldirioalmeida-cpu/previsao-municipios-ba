@@ -285,7 +285,7 @@
     if (!window.INEMA || !INEMA.pergunte) pg.hidden = true;
     pg.addEventListener("toggle", function () {
       if (!pg.open || pgOk) return; pgOk = true; var cx = pg.querySelector("div"); cx.innerHTML = "<p>Abrindo…</p>";
-      INEMA.pergunte(cx, { so: "ceurh" }).then(function (c) { if (pgQ) { c.pergunta(pgQ.slice(0, 200), true); pgQ = null; return; } var i = cx.querySelector("input"); if (i) i.focus({ preventScroll: true }); }, function () { pgOk = false; cx.innerHTML = "<p>Não consegui abrir agora. Feche e abra de novo.</p>"; });
+      INEMA.pergunte(cx, { so: "ceurh" }).then(function (c) { if (pgQ) { if (c.doLink) c.doLink("pergunta", true); else c.pergunta(pgQ.slice(0, 200), true); pgQ = null; return; } var i = cx.querySelector("input"); if (i) i.focus({ preventScroll: true }); }, function () { pgOk = false; cx.innerHTML = "<p>Não consegui abrir agora. Feche e abra de novo.</p>"; });
     });
     if (pgQ && !pg.hidden) pg.open = true;
     function th(k, t, cl, n) { return "<th scope='col' class='" + (cl || "") + (n ? " n" : "") + "'><button type='button' data-ord='" + k + "'>" + t + " <span aria-hidden='true'></span></button></th>"; }
