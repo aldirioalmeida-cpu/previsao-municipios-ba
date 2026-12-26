@@ -1,0 +1,28 @@
+name: Passado das estações (FTP do INEMA)
+
+# Inventário do FTP do INEMA, só leitura: pastas, datas, formatos e velocidade (telemetria/ftp_inventario.py). Só roda a pedido.
+# O FTP só aceita conexões do Brasil: usa o servidor próprio em São Paulo (sp-seia, rótulo "seia"), dividido com os robôs
+# do SEIA (~:27) e da rede telemétrica (~:57). Segredos: FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telemetria-ftp
+  cancel-in-progress: false
+
+jobs:
+  inventario:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventário do FTP
+        env:
+          FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
+          FTP_SENHA: ${{ secrets.FTP_SENHA }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+        run: python3 telemetria/ftp_inventario.py
