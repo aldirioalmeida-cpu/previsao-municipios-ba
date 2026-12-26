@@ -1,28 +1,49 @@
 name: Passado das estações (FTP do INEMA)
 
-# Inventário do FTP do INEMA, só leitura: pastas, datas, formatos e velocidade (telemetria/ftp_inventario.py). Só roda a pedido.
-# O FTP só aceita conexões do Brasil: usa o servidor próprio em São Paulo (sp-seia, rótulo "seia"), dividido com os robôs
-# do SEIA (~:27) e da rede telemétrica (~:57). Segredos: FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
+# Temperatura e umidade das estações celulares desde 2017, dos arquivos horários do FTP do INEMA (telemetria/passado_ftp.py).
+# São uns 1,25 milhão de arquivos: roda aos poucos, logo depois de cada robô que divide o servidor (rede telemétrica e SEIA), e para
+# sozinho antes da vez do próximo. Quando terminar, o gatilho "workflow_run" pode ser retirado.
+# O FTP só aceita conexões do Brasil: usa o servidor próprio em São Paulo (sp-seia, rótulo "seia").
+# Segredos: FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
 on:
   workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Rede telemétrica", "Chuva nas estações (SEIA)"]
+    types: [completed]
+    branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: telemetria-ftp
   cancel-in-progress: false
 
 jobs:
-  inventario:
-    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+  passado:
+    if: >-
+      github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: [self-hosted, linux, seia]
-    timeout-minutes: 15
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
-      - name: Inventário do FTP
+      - name: Trazer o que já foi lido
+        run: |
+          bash comum/restaura_dados.sh dados-ftp
+          bash comum/confere_ramo.sh dados-ftp telemetria/passado/estado.json
+      - name: Ler mais um pedaço do FTP
+        id: le
         env:
           FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
           FTP_SENHA: ${{ secrets.FTP_SENHA }}
           FTP_HOST: ${{ secrets.FTP_HOST }}
-        run: python3 telemetria/ftp_inventario.py
+        run: |
+          python3 telemetria/passado_ftp.py
+          [ -e telemetria/passado/estado.json ] && echo "tem=sim" >> "$GITHUB_OUTPUT" || true
+      - name: Publicar no ramo dados-ftp
+        if: steps.le.outputs.tem == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEM_ESPERA: "1"
+        run: bash comum/publica_dados.sh dados-ftp telemetria/passado
