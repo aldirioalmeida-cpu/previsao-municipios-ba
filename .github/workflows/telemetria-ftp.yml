@@ -1,16 +1,12 @@
 name: Passado das estações (FTP do INEMA)
 
 # Temperatura e umidade das estações celulares desde 2017, dos arquivos horários do FTP do INEMA (telemetria/passado_ftp.py).
-# São uns 1,25 milhão de arquivos: roda aos poucos, logo depois de cada robô que divide o servidor (rede telemétrica e SEIA), e para
-# sozinho antes da vez do próximo. Quando terminar, o gatilho "workflow_run" pode ser retirado.
+# A leitura dos 1,25 milhão de arquivos terminou em 27/12/2026 (ramo dados-ftp); só roda à mão. O segundo trabalho resume por dia, sem os
+# valores suspeitos (telemetria/passado_dia.py), no ramo dados-passado, que o robô de hora em hora junta ao histórico do painel.
 # O FTP só aceita conexões do Brasil: usa o servidor próprio em São Paulo (sp-seia, rótulo "seia").
 # Segredos: FTP_USUARIO, FTP_SENHA (e FTP_HOST, opcional).
 on:
   workflow_dispatch: {}
-  workflow_run:
-    workflows: ["Rede telemétrica", "Chuva nas estações (SEIA)", "Rios (ANA)"]   # Rios: ocupa a meia hora livre quando o SEIA não roda
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -21,9 +17,7 @@ concurrency:
 
 jobs:
   passado:
-    if: >-
-      github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
     runs-on: [self-hosted, linux, seia]
     timeout-minutes: 32
     steps:
@@ -47,3 +41,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SEM_ESPERA: "1"
         run: bash comum/publica_dados.sh dados-ftp telemetria/passado
+
+  # não usa o FTP: roda no servidor do GitHub
+  dias:
+    needs: passado
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trazer as horas do FTP e os dias do INMET (vizinhas)
+        run: |
+          bash comum/restaura_dados.sh dados-ftp dados-inmet
+          test -e telemetria/passado/estado.json && test -d telemetria/inmet/dia
+      - name: Resumir por dia, sem os valores suspeitos
+        run: python3 telemetria/passado_dia.py
+      - name: Publicar no ramo dados-passado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEM_ESPERA: "1"
+        run: bash comum/publica_dados.sh dados-passado telemetria/passado_dia

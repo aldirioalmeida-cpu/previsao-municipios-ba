@@ -138,7 +138,10 @@ jobs:
         id: tempo
         if: steps.inmet.outcome == 'success'
         continue-on-error: true
-        run: python3 telemetria/gera_tempo.py
+        run: |
+          bash comum/restaura_dados.sh dados-passado      # INEMA de 2017 a novembro de 2026, lido do FTP uma vez (telemetria-ftp.yml)
+          bash comum/confere_ramo.sh dados-passado telemetria/passado_dia/descartes.json
+          python3 telemetria/gera_tempo.py
       - name: Publicar no ramo dados-tempo
         if: steps.tempo.outcome == 'success'
         env:
