@@ -1,6 +1,6 @@
 """Prepara os arquivos do painel Tempo nas estações a partir do que os outros robôs da telemetria já gravaram.
 
-Lê: telemetria/clima (INEMA), telemetria/inmet (INMET), telemetria/aeroportos (METAR), telemetria/chuva24 (chuva das últimas 24 h de INEMA, INMET,
+Lê: telemetria/clima (INEMA), telemetria/passado_dia (INEMA, celulares de 2017 até o robô começar), telemetria/inmet (INMET), telemetria/aeroportos (METAR), telemetria/chuva24 (chuva das últimas 24 h de INEMA, INMET,
 Cemaden e ANA) e, se vier, telemetria/seia_dia.json (chuva diária do SEIA, o valor oficial do dia). Não consulta nenhum serviço.
 
 Saídas (ramo dados-tempo):
@@ -178,6 +178,8 @@ def cadastro(chuva=None):
     for q, k in clima.chaves(cad).items():
         e = por[q]
         out[k] = {"rede": "INEMA", "nome": e["nome"].title() if e["nome"].isupper() else e["nome"], "mun": e["municipio"], "lat": e.get("lat"), "lon": e.get("lon")}
+    for k, e in le("passado_estacoes.json").get("estacoes", {}).items():      # desativadas: só no histórico
+        out.setdefault(k, {"rede": "INEMA", **e, "fechada": 1})
     for e in le("inmet_estacoes.json")["estacoes"]:
         out[e["cod"]] = {"rede": "INMET", "nome": e["nome"].title() if e["nome"].isupper() else e["nome"], "mun": e["mun"], "lat": e["lat"], "lon": e["lon"]}
         if e["tipo"] == "convencional":
@@ -304,6 +306,14 @@ def dias_auto(sub):
     return out
 
 
+def dias_inema():
+    """O que o robô guardou, completado pelo passado do FTP; no mesmo dia vale o do robô."""
+    out = dias_auto("passado_dia")
+    for k, ds in dias_auto("clima").items():
+        out.setdefault(k, {}).update(ds)
+    return out
+
+
 def dias_conv():
     """As convencionais no mesmo formato das automáticas: máxima, mínima, média e umidade do dia; sem as horas."""
     out, p = {}, os.path.join(AQUI, "inmet", "conv")
@@ -427,7 +437,7 @@ def main():
     cad = cadastro(chuva)
     ho, hi, ha = le("clima", "horas.json"), le("inmet", "horas.json"), le("aeroportos", "horas.json")
     regs = {**ho.get("est", {}), **hi.get("est", {}), **ha.get("est", {})}
-    dias = {**dias_auto("clima"), **dias_auto("inmet"), **dias_auto("aeroportos"), **dias_conv()}
+    dias = {**dias_inema(), **dias_auto("inmet"), **dias_auto("aeroportos"), **dias_conv()}
     marca(cad, dias)
     cron = cronico(dias, agora.astimezone(clima.FUSO).date())
     A = agora_json(agora, cad, regs, dias, chuva, le("seia_dia.json"), cron)

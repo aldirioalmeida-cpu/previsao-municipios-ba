@@ -1,0 +1,12 @@
+{
+ "_leia": "Estações celulares do INEMA fora do cadastro da rede telemétrica, com arquivos antigos no FTP. Entram só no histórico (passado_dia.py e gera_tempo.py). Coordenadas do SEIA.",
+ "estacoes": {
+  "IT-PR-14": {"nome": "Conceição do Coité", "mun": "Conceição do Coité", "lat": -11.52517, "lon": -39.31314},
+  "IT-PR-24": {"nome": "Monte Santo (Pedra Vermelha)", "mun": "Monte Santo", "lat": -10.45311, "lon": -39.55881},
+  "IT-PR-27": {"nome": "Campo Formoso", "mun": "Campo Formoso", "lat": -10.51033, "lon": -40.33285},
+  "IT-PR-31": {"nome": "Conde", "mun": "Conde", "lat": -11.81343, "lon": -37.61693},
+  "PG-PR-13": {"nome": "Feira de Santana", "mun": "Feira de Santana", "lat": -12.26816, "lon": -38.96642},
+  "PG-PR-17": {"nome": "Boa Vista do Tupim", "mun": "Boa Vista do Tupim", "lat": -12.65622, "lon": -40.58981},
+  "VJ-PR-23": {"nome": "Lapão", "mun": "Lapão", "lat": -11.40162, "lon": -41.894}
+ }
+}
