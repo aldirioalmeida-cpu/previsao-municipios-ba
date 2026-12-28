@@ -29,7 +29,7 @@
         carrega(BASE + "figura/painel.js");
       } },
     { id: "temperaturas", nome: "Previsão de temperaturas por cidades", ic: "M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v8M17 5h4M17 9h3M17 13h4",
-      desc: "Mínimas e máximas de 2 a 7 dias nas 21 cidades do boletim ou em todos os municípios, com planilha do Excel.",
+      desc: "Mínimas e máximas de 2 a 7 dias nas 21 cidades do boletim ou em todos os municípios, com planilha do Excel e imagem PNG.",
       abre: function (area) {
         area.innerHTML = "<div id='inema-prev' data-so='tabela'></div>";
         carrega(BASE + "extremos/painel.js");
