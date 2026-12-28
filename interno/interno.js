@@ -47,7 +47,7 @@
         carrega(BASE + "saude/painel.js");
       } },
     { id: "tv", nome: "Modo TV da Sala", ic: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4",
-      desc: "Uma tela que se atualiza sozinha: satélite, raios e radar, rios, chuva de 24 h, alertas, focos, seca e reservatórios.",
+      desc: "Uma tela que se atualiza sozinha: satélite, raios e radar, rios, chuva, temperatura e vento das estações, alertas, focos, seca e reservatórios.",
       abre: function (area) {
         area.innerHTML = "<div id='inema-tv'></div>";
         carrega(BASE + "tv/painel.js");
