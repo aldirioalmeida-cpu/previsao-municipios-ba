@@ -129,12 +129,13 @@
       "<p class='ip-nota'>As listas usam, para cada município (malha IBGE 2024), o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) dentro do município. " +
       "No ECMWF, a grade é a de 0,1° (≈ 11 km), ou a de 0,25° (≈ 28 km) enquanto a fina não sai; no GFS e no ICON, 0,25°.</p>"
       :
-      "<div class='ip-rot' id='ip-nd-r'>Dias da previsão <span>(a partir de hoje; vale também para a planilha)</span></div>" +
+      "<div class='ip-rot' id='ip-nd-r'>Dias da previsão <span>(a partir de hoje; vale também para a planilha e a imagem)</span></div>" +
       "<div class='ip-dias' id='ip-nd' role='group' aria-labelledby='ip-nd-r'></div>" +
       "<div class='ip-ferr'>" +
         "<label><input type='checkbox' id='ip-todos'> Mostrar todos os municípios</label>" +
         "<input type='search' id='ip-busca' placeholder='Buscar município…' aria-label='Buscar município' hidden>" +
-        "<button type='button' id='ip-xls'>Baixar planilha (Excel)</button>" +
+        "<button type='button' id='ip-xls'>⤓ Baixar planilha (Excel)</button>" +
+        "<button type='button' id='ip-png'>⤓ Baixar imagem (PNG)</button>" +
         "<span class='ip-cont' id='ip-cont'></span>" +
       "</div>" +
       "<div class='ip-tab-wrap'>" + TB + " id='ip-tab'><thead></thead><tbody></tbody></table></div>" +
@@ -144,7 +145,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], ordem = { col: null, asc: true }, destaque = {};
+  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], LISTA_T = [], ordem = { col: null, asc: true }, destaque = {};
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sa(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
@@ -263,6 +264,7 @@
         return (ordem.asc ? va - vb : vb - va) || a.localeCompare(b, "pt");
       });
     }
+    LISTA_T = lst;
     $("ip-tab").tBodies[0].innerHTML = lst.map(function (m) {
       var tr = "<tr>" + TD + " class='mun'>" + esc(m) + "</td>";
       datas.forEach(function (d, i) {
@@ -280,7 +282,7 @@
     });
   }
 
-  // Planilha do Excel (.xlsx) com a aparência da tabela e só os dias marcados: Município | data (Mín, Máx) | data (Mín, Máx) ...
+  // Planilha do Excel (.xlsx) com a aparência da tabela e só os dias marcados (a imagem PNG segue o mesmo desenho): Município | data (Mín, Máx) | data (Mín, Máx) ...
   // As linhas seguem a ordem fixa do boletim, para o bloco de números poder ser copiado e colado direto nele.
   // Usa a biblioteca ExcelJS (carregada só no clique, do cdn.jsdelivr.net, já liberado no site).
   var libExcel = null;
@@ -329,6 +331,10 @@
       ws.getRow(l).height = 18;
     });
   }
+  function baixa(blob, nome) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000);
+  }
   function baixarXls() {
     var bt = $("ip-xls"), txt = bt.textContent;
     bt.disabled = true; bt.textContent = "Gerando…";
@@ -338,13 +344,52 @@
       aba(wb, "Todos os municípios", "Previsão de temperaturas (°C) por municípios", nomes);
       return wb.xlsx.writeBuffer();
     }).then(function (buf) {
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      a.download = "previsao-temperaturas-" + datas[0] + "-a-" + datas[datas.length - 1] + ".xlsx";
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000);
+      baixa(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "previsao-temperaturas-" + datas[0] + "-a-" + datas[datas.length - 1] + ".xlsx");
     }).catch(function (e) {
       alert("Não foi possível gerar a planilha (" + e.message + "). Tente novamente.");
     }).then(function () { bt.disabled = false; bt.textContent = txt; });
+  }
+
+  // Imagem PNG com a mesma aparência da planilha: os dias marcados e as linhas que estão na tela, na ordem da tela
+  function baixarPng() {
+    var bt = $("ip-png"), txt = bt.textContent, L = LISTA_T, n = datas.length;
+    if (!L.length) { alert("Nenhum município na tabela para exportar."); return; }
+    bt.disabled = true; bt.textContent = "Gerando…";
+    var C1 = 250, CV = 72, HT = 46, H1 = 32, H2 = 28, HL = L.length > 60 ? 28 : 30, M = 14;
+    var W = C1 + CV * 2 * n, H = HT + H1 + H2 + HL * L.length, esc2 = L.length > 60 ? 1 : 2;   // lista longa: escala 1, para caber no limite de tamanho dos celulares
+    var cv = document.createElement("canvas"); cv.width = (W + 2 * M) * esc2; cv.height = (H + 2 * M) * esc2;
+    var g = cv.getContext("2d"), F = "'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif";
+    g.scale(esc2, esc2); g.fillStyle = "#fff"; g.fillRect(0, 0, W + 2 * M, H + 2 * M); g.translate(M, M);
+    g.textBaseline = "middle"; g.lineWidth = 1;
+    function cel(x, y, w, h, t, cor, fundo, negrito, tam, esq) {
+      if (fundo) { g.fillStyle = fundo; g.fillRect(x, y, w, h); }
+      g.strokeStyle = "#d7dee6"; g.strokeRect(x + .5, y + .5, w, h);
+      if (t == null || t === "") return;
+      g.font = (negrito ? "700 " : "400 ") + tam + "px " + F; g.fillStyle = cor; g.textAlign = esq ? "left" : "center";
+      g.fillText(t, esq ? x + 12 : x + w / 2, y + h / 2 + 1, w - (esq ? 18 : 6));
+    }
+    cel(0, 0, W, HT, "Previsão de temperaturas (°C) por " + ($("ip-todos").checked ? "municípios" : "cidades"), "#0b4f8a", null, true, 18);
+    cel(0, HT, C1, H1 + H2, "Município", "#fff", "#0b4f8a", true, 15, true);
+    datas.forEach(function (d, i) {
+      var x = C1 + CV * 2 * i;
+      cel(x, HT, CV * 2, H1, rotDia(d), "#fff", "#0b4f8a", true, 15);
+      cel(x, HT + H1, CV, H2, "Mín", "#fff", "#0f5f9f", true, 14); cel(x + CV, HT + H1, CV, H2, "Máx", "#fff", "#0f5f9f", true, 14);
+    });
+    L.forEach(function (m, k) {
+      var y = HT + H1 + H2 + HL * k, z = k % 2 ? "#f6f8fa" : "#fff";
+      cel(0, y, C1, HL, m, "#1d2733", z, false, 15, true);
+      datas.forEach(function (d, i) {
+        var x = C1 + CV * 2 * i;
+        cel(x, y, CV, HL, num(val(m, "min", i)), "#1f6fb2", z, destaque["min" + i][m], 15);
+        cel(x + CV, y, CV, HL, num(val(m, "max", i)), "#c0392b", z, destaque["max" + i][m], 15);
+      });
+    });
+    var nome = "previsao-temperaturas-" + datas[0] + "-a-" + datas[n - 1] + ".png";
+    cv.toBlob(function (b) {
+      bt.disabled = false; bt.textContent = txt;
+      if (!b) { alert("Não foi possível gerar a imagem neste aparelho. Tente com menos municípios."); return; }
+      baixa(b, nome);
+    }, "image/png");
   }
 
   // quantos dias a tabela e a planilha mostram, a partir de hoje (abre sempre com 2)
@@ -398,7 +443,7 @@
       };
       $("ip-busca").oninput = desenhaTabela;
       $("ip-todos").onchange = function () { ordem = { col: null, asc: true }; desenhaTabela(); };
-      $("ip-xls").onclick = baixarXls;
+      $("ip-xls").onclick = baixarXls; $("ip-png").onclick = baixarPng;
       $("ip-nd").onclick = function (e) { var b = e.target.closest("button"); if (b && !b.disabled) { escolheDias(+b.getAttribute("data-n")); var f = $("ip-nd").querySelector("[aria-pressed=true]"); if (f) f.focus(); } };
       escolheDias(2);
       $("ip-status").hidden = true; $("ip-conteudo").hidden = false;
