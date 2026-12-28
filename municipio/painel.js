@@ -7,7 +7,7 @@
   if (!EL || EL.getAttribute("data-ok")) return;
   EL.setAttribute("data-ok", "1");
   var TC = "/inema/tempo-e-clima/", CH = "inema-tc-mun";   // mesma cidade guardada na página inicial de Tempo e Clima
-  var D = null, POR = {}, ATUAL = null;
+  var D = null, POR = {}, ATUAL = null, PROV = false;   // PROV: cidade provisória, enquanto a localização não chega
 
   var CSS = [
     "#inema-mun{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2733;font-size:16px;line-height:1.45}",
@@ -264,7 +264,7 @@
   // ---------- montagem ----------
   function mostra(m, grava) {
     var q = "municipio=" + encodeURIComponent(m.n), alvo = EL.querySelector(".mm-corpo");
-    ATUAL = m.n; if (grava) guarda(m.n);
+    ATUAL = m.n; PROV = false; if (grava) guarda(m.n);
     try { var u = new URL(location.href); if (u.searchParams.get("municipio") !== m.n) { u.searchParams.set("municipio", m.n); history.replaceState(null, "", u.toString()); } } catch (e) { /* ignora */ }
     EL.querySelector("input").value = m.n;
     var temPrev = D.t.prev.datas.some(function (d) { return d >= hoje(); });
@@ -297,19 +297,24 @@
     inp.addEventListener("change", function () { if (POR[chave(inp.value)]) vai(); });
     inp.addEventListener("focus", function () { inp.select(); });
     var g = EL.querySelector(".mm-geo");
-    if (g) g.addEventListener("click", function () {
-      msg.textContent = "Obtendo a localização…";
+    var perto = function (semSaida) {   // semSaida: abertura da página, sem avisos de erro
+      if (!semSaida) msg.textContent = "Obtendo a localização…";
       navigator.geolocation.getCurrentPosition(function (p) {
+        if (semSaida && ATUAL && !PROV) return;   // a pessoa já escolheu uma cidade
         var la = p.coords.latitude, lo = p.coords.longitude, b = null, dmin = 1e9;
         D.mun.forEach(function (m) { var d = Math.pow(m.ll[0] - la, 2) + Math.pow((m.ll[1] - lo) * Math.cos(la * Math.PI / 180), 2); if (d < dmin) { dmin = d; b = m; } });
-        if (dmin > 1) { msg.textContent = "Você parece estar fora da Bahia. Digite o município."; return; }
+        if (dmin > 1) { if (semSaida) return semSaida(); msg.textContent = "Você parece estar fora da Bahia. Digite o município."; return; }
         msg.textContent = "Mostrando a sede de município mais próxima de você."; mostra(b, false);
-      }, function () { msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { timeout: 10000, maximumAge: 6e5 });
-    });
+      }, function () { if (semSaida) return semSaida(); msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { timeout: 10000, maximumAge: 6e5 });
+    };
+    if (g) g.addEventListener("click", function () { perto(); });
     var ini = new URLSearchParams(location.search).get("municipio"), m0 = ini && procura(ini);
     if (ini && !m0) msg.textContent = "Não encontrei “" + ini + "”. Escolha um nome da lista.";
-    m0 = m0 || procura(pega() || "");
-    if (m0) mostra(m0, false); else EL.querySelector(".mm-corpo").innerHTML = "<p>Digite o nome do município para ver o resumo.</p>";
+    // sem cidade no endereço: a cidade onde a pessoa está; a última pesquisada só se a localização falhar ou demorar mais de 3 segundos
+    var ultima = function () { if (ATUAL) return; var m = procura(pega() || ""); PROV = true; if (m) { mostra(m, false); PROV = true; } else EL.querySelector(".mm-corpo").innerHTML = "<p>Digite o nome do município para ver o resumo.</p>"; };
+    if (m0) mostra(m0, false);
+    else if (ini || !g || window.isSecureContext === false) ultima();
+    else { EL.querySelector(".mm-corpo").innerHTML = "<p role='status'>Procurando a sua cidade…</p>"; setTimeout(ultima, 3000); perto(ultima); }
   }
   EL.innerHTML = "<div class='inema-carregando'>Carregando os dados do município…</div>";
   function carrega() {
