@@ -114,6 +114,7 @@
     "#inema-tc .tc-geo:hover,#inema-tc .tc-geo:focus-visible{background:rgba(255,255,255,.15);outline:2px solid #ffd166}",
     "#inema-tc .tc-msg{font-size:.95rem}",
     "#inema-tc .tc-meu{background:#fff;color:var(--tc-txt);border-radius:12px;padding:.6rem .8rem .55rem;margin:.8rem 0 0;max-width:760px;box-shadow:0 4px 14px rgba(0,0,0,.15)}",
+    "#inema-tc .tc-meu-esp{min-height:13rem;display:flex;align-items:center;justify-content:center}#inema-tc .tc-hero .tc-meu-esp p{margin:0;color:var(--tc-txt2)}",
     "#inema-tc .tc-meu-cab{display:flex;justify-content:space-between;align-items:center;gap:.2rem .6rem;flex-wrap:wrap}",
     "#inema-tc .tc-meu h3{margin:0;font-size:1.1rem;color:var(--tc-txt);line-height:1.3}",
     "#inema-tc .tc-meu h3 small{display:inline;margin:0;opacity:1;font-size:.8rem;font-weight:400;color:var(--tc-txt2)}",
@@ -395,7 +396,7 @@
     function escolhe(m) {
       if (!m) return;
       inp.value = m[0]; lst.hidden = true; inp.setAttribute("aria-expanded", "false");
-      guarda("inema-tc-mun", m[0]); meu(m, "salvo"); msg.textContent = "";
+      ESCOLHEU = m[0]; guarda("inema-tc-mun", m[0]); meu(m, "salvo"); msg.textContent = "";
       var c = $("#tc-meu"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
     inp.addEventListener("input", mostraLista);
@@ -415,8 +416,9 @@
       if (exato || r.length === 1) escolhe(exato || r[0]);
       else msg.textContent = r.length ? "Escolha um dos municípios da lista." : "Município não encontrado. Confira o nome (são os 417 municípios da Bahia).";
     });
-    // ---- localização: botão na faixa; automática (sem perguntar) só quando o navegador já tem a permissão concedida
-    var GEO = !!navigator.geolocation, ORIG = "", TENTOU = false;
+    // ---- localização: ao entrar, a faixa abre na cidade onde a pessoa está (o navegador pergunta na primeira vez). A última pesquisada, ou
+    // Salvador como exemplo, só aparece se a localização for negada, falhar, der fora da Bahia ou demorar mais de 3 segundos
+    var GEO = !!navigator.geolocation && window.isSecureContext !== false, ORIG = "", ESPERA = false, TENTOU = false, ESCOLHEU = null;   // ESCOLHEU: cidade que a pessoa buscou nesta visita
     function proximo(la, lo) {
       var best = null, dmin = 1e9;
       (R ? R.mun : []).forEach(function (m) { if (!m[1]) return; var d = Math.pow(m[1][0] - la, 2) + Math.pow((m[1][1] - lo) * Math.cos(la * Math.PI / 180), 2); if (d < dmin) { dmin = d; best = m; } });
@@ -428,13 +430,26 @@
       navigator.geolocation.getCurrentPosition(function (p) {
         var m = proximo(p.coords.latitude, p.coords.longitude);
         if (!m) { if (!silencioso) msg.textContent = "Sua localização parece estar fora da Bahia. Digite o município."; return; }
-        guarda("inema-tc-mun", null); meu(m, "geo"); msg.textContent = "";
+        ESCOLHEU = null; meu(m, "geo"); msg.textContent = "";
       }, function () { if (!silencioso) msg.textContent = "Não foi possível obter a localização. Digite o município."; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
     }
     function autoLocaliza() {
-      if (TENTOU || !GEO || !navigator.permissions || !navigator.permissions.query) return;
-      TENTOU = true;
-      navigator.permissions.query({ name: "geolocation" }).then(function (s) { if (s.state === "granted" && ORIG !== "salvo") localiza(true); }).catch(function () { /* sem suporte */ });
+      if (TENTOU || !GEO) return;
+      TENTOU = ESPERA = true;
+      var desiste = function () { if (ESPERA) { ESPERA = false; cidade(); } };
+      setTimeout(desiste, 3000);   // a resposta que chegar depois ainda vale, se a pessoa não tiver escolhido outra cidade
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var m = proximo(p.coords.latitude, p.coords.longitude); if (!m) return desiste();
+        ESPERA = false; if (!ESCOLHEU) meu(m, "geo");
+      }, desiste, { enableHighAccuracy: false, timeout: 10000, maximumAge: 6e5 });
+    }
+    // cidade da faixa: a escolhida nesta visita > a localização > a última pesquisada > Salvador como exemplo
+    function cidade() {
+      var acha1 = function (n) { return n && R.mun.filter(function (x) { return x[0] === n; })[0]; }, h = $("#tc-h-meu"), m = acha1(ESCOLHEU);
+      if (m) return meu(m, "salvo");
+      if (ORIG === "geo" && h && (m = acha1(h.getAttribute("data-n")))) return meu(m, "geo");
+      if (ESPERA) { $("#tc-meu").innerHTML = "<section class='tc-meu tc-meu-esp'><p role='status'>📍 Procurando a sua cidade…</p></section>"; return; }
+      m = acha1(pega("inema-tc-mun")); meu(m || acha1("Salvador") || R.mun[0], m ? "ultima" : "padrao");
     }
 
     function icone(c) {
@@ -497,7 +512,7 @@
       if (!m) { c.innerHTML = ""; ORIG = ""; return; }
       ORIG = orig || "salvo";
       var u = RAIZ + "/previsao-por-municipio?municipio=" + encodeURIComponent(m[0]);
-      var sub = ORIG === "geo" ? "perto de você" : ORIG === "padrao" ? "exemplo" : "";
+      var sub = ORIG === "geo" ? "perto de você" : ORIG === "ultima" ? "última pesquisada" : ORIG === "padrao" ? "exemplo" : "";
       // previsão velha: o resumo é refeito toda hora, mas a rodada da previsão pode ter parado
       var i0 = iDia(0), i1 = iDia(1), ip = idadeH(R.previsao_em), aviso = "";
       if (i0 < 0 && i1 < 0) aviso = "Previsão desatualizada: abra a previsão de 6 dias.";
@@ -694,12 +709,7 @@
       var g = r.gerado_em, velho = (Date.now() - new Date(g).getTime()) / 36e5;
       $("#tc-atual").textContent = "Atualizado em " + dm(g) + " às " + hm(g) + (velho > 3 ? " (dados antigos: a atualização automática está atrasada)" : "") + (doCache ? " · atualizando…" : "") + ".";
       alertas(); agora();
-      // faixa do município: o que já está na tela (ex.: localização) > escolhido e guardado > Salvador como exemplo
-      var atual = $("#tc-h-meu"), nAt = ORIG === "geo" && atual ? atual.getAttribute("data-n") : null;
-      var nome = nAt || pega("inema-tc-mun"), acha1 = function (n) { return n && r.mun.filter(function (x) { return x[0] === n; })[0]; };
-      var m = acha1(nome);
-      if (m) meu(m, nAt ? "geo" : "salvo"); else meu(acha1("Salvador") || r.mun[0], "padrao");
-      autoLocaliza();
+      autoLocaliza(); cidade();
       return true;
     }
     var cache = null; try { cache = JSON.parse(pega("inema-tc-resumo") || "null"); } catch (e) { cache = null; }
