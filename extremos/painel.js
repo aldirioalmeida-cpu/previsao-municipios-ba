@@ -1,4 +1,6 @@
-/* INEMA · Meteorologia — Previsão de temperaturas e extremos (aba "Tabelas de extremos" da página de alertas).
+/* INEMA · Meteorologia — duas telas no mesmo arquivo, dentro de #inema-prev:
+   - extremos previstos (aba "Tabelas de extremos" da página de alertas);
+   - previsão de temperaturas por cidades, com a planilha do boletim (Uso interno): <div id="inema-prev" data-so="tabela">.
    Gerado a partir da página antiga (previsao-temperaturas); CSS embutido abaixo.
    Toda a estrutura é montada por este script: o editor do site apaga elementos vazios
    e injeta style="border…" em toda tag de célula de tabela escrita por extenso (até dentro do script).
@@ -92,6 +94,7 @@
   var raiz = document.getElementById("inema-prev");
   if (!raiz || raiz.getAttribute("data-ok")) return;
   raiz.setAttribute("data-ok", "1");
+  var TAB = raiz.getAttribute("data-so") === "tabela";   // Uso interno: só a tabela de temperaturas por cidades
   var EMB = !!raiz.closest("#inema-alertas");   // dentro da página de alertas: sem título e sem navegação próprios
   var st = document.createElement("style"); st.textContent = "#inema-prev{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--zebra:#f6f8fa;--quente:#c0392b;--frio:#1f6fb2;--chuva:#127a6b;--vento:#7a4fb0;font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1280px;margin:0 auto}\n#inema-prev *{box-sizing:border-box}\n#inema-prev h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}\n#inema-prev h3{font-size:1.1rem;margin:1.6rem 0 .6rem;color:var(--az)}\n#inema-prev .ip-meta{color:var(--tx2);font-size:.88rem;margin-bottom:1rem}\n#inema-prev .ip-meta b{color:var(--tx)}\n#inema-prev .ip-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:0 0 .8rem}\n#inema-prev .ip-nav a{color:var(--az)}\n#inema-prev .ip-nav b{color:var(--tx)}\n#inema-prev .ip-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}\n#inema-prev .ip-status.err{background:#fdecea;color:#8a1c12}\n#inema-prev .ip-dias{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 1rem}\n#inema-prev .ip-dias button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.45rem .8rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-dias button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}\n#inema-prev .ip-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}\n@media (max-width:900px){#inema-prev .ip-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media (max-width:560px){#inema-prev .ip-cards{grid-template-columns:minmax(0,1fr)}}\n#inema-prev .ip-card{border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--bg)}\n#inema-prev .ip-card h4{margin:0;padding:.6rem .8rem;font-size:.95rem;color:#fff}\n#inema-prev .ip-card.q h4{background:var(--quente)}\n#inema-prev .ip-card.f h4{background:var(--frio)}\n#inema-prev .ip-card.v h4{background:var(--vento)}\n#inema-prev .ip-card.c h4{background:var(--chuva)}\n#inema-prev .ip-card.u h4{background:#9a5b00}\n#inema-prev .ip-card.w h4{background:#3d5a99}\n#inema-prev .ip-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .2rem}\n#inema-prev .ip-rot span{text-transform:none;font-weight:400;letter-spacing:0}\n#inema-prev .ip-regs button[aria-pressed=true]{background:#2e6b4f;border-color:#2e6b4f;color:#fff}\n#inema-prev .ip-mods button[aria-pressed=true]{background:#7a4b00;border-color:#7a4b00;color:#fff}\n#inema-prev .ip-mods button:disabled{opacity:.45;cursor:not-allowed}\n#inema-prev .ip-mods small{font-size:.75rem;opacity:.85}\n#inema-prev .ip-card ol{list-style:none;margin:0;padding:0}\n#inema-prev .ip-card li{display:flex;gap:.5rem;align-items:baseline;padding:.4rem .8rem;border-top:1px solid var(--ln);font-size:.9rem;margin:0}\n#inema-prev .ip-card li:nth-child(even){background:var(--zebra)}\n#inema-prev .ip-card .pos{color:var(--tx2);width:1.6rem;flex:none;text-align:right}\n#inema-prev .ip-card .mun{flex:1;min-width:0}\n#inema-prev .ip-card .mun span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#inema-prev .ip-card .loc{color:var(--tx2);font-size:.76rem;line-height:1.3}\n#inema-prev .ip-card .val{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}\n#inema-prev .ip-card .vazio{color:var(--tx2);font-size:.88rem}\n#inema-prev .ip-bc{padding:.45rem .6rem;border-top:1px solid var(--ln);background:var(--zebra)}\n#inema-prev .ip-bc input{width:100%;box-sizing:border-box;padding:.35rem .6rem;border:1px solid var(--ln);border-radius:6px;font:inherit;font-size:.86rem;margin:0}\n#inema-prev .ip-card ol.ip-res li{background:#fff8e1;border-top:1px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res{border-bottom:2px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res .pos{width:auto;min-width:1.6rem}\n#inema-prev .ip-ferr{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .6rem}\n#inema-prev .ip-ferr label{display:flex;align-items:center;gap:.35rem;font-size:.9rem;cursor:pointer;margin:0}\n#inema-prev .ip-ferr input[type=search]{flex:1 1 220px;max-width:340px;padding:.45rem .7rem;border:1px solid var(--ln);border-radius:6px;font:inherit}\n#inema-prev .ip-ferr button{padding:.45rem .9rem;border:1px solid var(--az);background:var(--bg);color:var(--az);border-radius:6px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-ferr .ip-cont{color:var(--tx2);font-size:.85rem}\n#inema-prev .ip-tab-wrap{overflow:auto;max-height:70vh;border:1px solid var(--ln);border-radius:8px}\n#inema-prev table{border-collapse:separate;border-spacing:0;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums;margin:0}\n#inema-prev table th,#inema-prev table td{padding:.35rem .55rem;border:0;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}\n#inema-prev thead th{position:sticky;background:var(--az);color:#fff;font-weight:600;z-index:2}\n#inema-prev thead tr:first-child th{top:0}\n#inema-prev thead tr:nth-child(2) th{top:2.05rem;background:#0f5f9f;font-weight:500;font-size:.8rem;cursor:pointer}\n#inema-prev thead th.ord::after{content:\" ▾\"}\n#inema-prev thead th.ord.asc::after{content:\" ▴\"}\n#inema-prev table th.mun,#inema-prev table td.mun{position:sticky;left:0;text-align:left;z-index:1;background:var(--bg);border-right:1px solid var(--ln)}\n#inema-prev thead th.mun{z-index:3;background:var(--az);cursor:pointer}\n#inema-prev tbody tr:nth-child(even) td{background:var(--zebra)}\n#inema-prev table td.dia1{border-left:1px solid var(--ln)}\n#inema-prev td.tmin{color:var(--frio)}\n#inema-prev td.tmax{color:var(--quente)}\n#inema-prev td.dest{font-weight:700}\n#inema-prev .ip-nota{color:var(--tx2);font-size:.8rem;margin-top:.6rem}\n@media (max-width:600px){#inema-prev{font-size:14px}#inema-prev h2{font-size:1.2rem}}\n#inema-prev .ip-fixo{position:sticky;top:var(--ip-topo,0px);z-index:30;background:#fff;padding:.35rem 0 .25rem;margin:0 0 .7rem;border-bottom:1px solid var(--ln)}\n#inema-prev .ip-fixo.preso{box-shadow:0 8px 10px -8px rgba(0,0,0,.3)}\n#inema-prev .ip-fixo .ip-dias{margin:.15rem 0 .35rem}\n#inema-prev .ip-fixo .ip-rot{margin:.3rem 0 .1rem}\n#inema-prev .ip-card ol.ip-lst{max-height:22rem;overflow-y:auto;overscroll-behavior:contain}\n#inema-prev .ip-card h4 small{font-weight:400;opacity:.85;font-size:.8rem}\n#inema-prev .ip-dica{color:var(--tx2);font-size:.82rem;margin:-.3rem 0 .7rem}\n@media (max-width:700px){#inema-prev .ip-fixo .ip-dias{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-prev .ip-fixo .ip-dias button{flex:none;padding:.35rem .65rem;font-size:.84rem}#inema-prev .ip-fixo .ip-rot{font-size:.72rem}#inema-prev .ip-card ol.ip-lst{max-height:17rem}}";
   document.head.appendChild(st);
@@ -101,11 +104,11 @@
       "<ol class='ip-res' id='" + id.replace("ip-l-", "ip-r-") + "' hidden></ol><ol class='ip-lst' id='" + id + "'></ol></div>";
   }
   raiz.innerHTML =
-    (EMB ? "" : "<h2>Previsão de temperaturas e extremos — municípios da Bahia</h2>") +
+    (EMB ? "" : "<h2>" + (TAB ? "Previsão de temperaturas (°C) por cidades" : "Extremos previstos — municípios da Bahia") + "</h2>") +
     "<div class='ip-meta' id='ip-meta'></div>" +
     "<div class='ip-status' id='ip-status'>Buscando dados…</div>" +
     "<div id='ip-conteudo' hidden>" +
-      "<div class='ip-sec-ext'><h3>Extremos previstos</h3>" +
+      (!TAB ? "<div class='ip-sec-ext'><h3>Extremos previstos</h3>" +
       "<p class='ip-dica'>Cada lista traz todos os municípios em ordem; role dentro dela para ver mais. Dia e modelo ficam fixos no alto ao descer a página.</p>" +
       "<div class='ip-fixo' id='ip-fixo'>" +
       "<div class='ip-rot'>Dia</div>" +
@@ -123,7 +126,9 @@
         cardLista("w", "Maiores ventos médios (km/h)", "ip-l-v") +
         cardLista("v", "Maiores rajadas (km/h)", "ip-l-raj") +
       "</div></div>" +
-      "<h3>Previsão de temperaturas (°C) por cidades</h3>" +
+      "<p class='ip-nota'>As listas usam, para cada município (malha IBGE 2024), o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) dentro do município. " +
+      "No ECMWF, a grade é a de 0,1° (≈ 11 km), ou a de 0,25° (≈ 28 km) enquanto a fina não sai; no GFS e no ICON, 0,25°.</p>"
+      :
       "<div class='ip-ferr'>" +
         "<label><input type='checkbox' id='ip-todos'> Mostrar todos os municípios</label>" +
         "<input type='search' id='ip-busca' placeholder='Buscar município…' aria-label='Buscar município' hidden>" +
@@ -132,8 +137,7 @@
       "</div>" +
       "<div class='ip-tab-wrap'>" + TB + " id='ip-tab'><thead></thead><tbody></tbody></table></div>" +
       "<p class='ip-nota'>Clique no cabeçalho de uma coluna para ordenar. Valores em negrito: estão entre as 10 maiores máximas ou as 10 menores mínimas do estado naquele dia. " +
-      "A tabela e a planilha usam a previsão do ECMWF no ponto da sede (Open-Meteo). As listas de extremos usam, para cada município (malha IBGE 2024), " +
-      "o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) dentro do município. No ECMWF, a grade é a de 0,1° (≈ 11 km), ou a de 0,25° (≈ 28 km) enquanto a fina não sai; no GFS e no ICON, 0,25°.</p>" +
+      "A tabela e a planilha usam a previsão do ECMWF no ponto da sede (Open-Meteo).</p>") +
     "</div>";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -346,10 +350,25 @@
       });
     });
     var g = new Date((EXT || j).gerado_em || "");
-    $("ip-meta").innerHTML = "Tabela: <b>ECMWF IFS 9 km (Open-Meteo, na sede)</b>" +
-      (EXT ? " · Extremos: <b>maior/menor valor da grade no município</b>, rodada <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "") +
+    if (TAB) g = new Date(j.gerado_em || "");
+    $("ip-meta").innerHTML = (TAB ? "<b>ECMWF IFS 9 km (Open-Meteo, na sede)</b>" :
+      EXT ? "<b>Maior ou menor valor da grade no município</b>, rodada do ECMWF <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "<b>Valores na sede do município</b>") +
       " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") +
-      "</b> · " + nomes.length + " municípios · " + datas.length + " dias" + avisoIdade((EXT || j).gerado_em, 18, "várias vezes por dia");
+      "</b> · " + nomes.length + " municípios · " + datas.length + " dias" + avisoIdade((TAB ? j : EXT || j).gerado_em, 18, "várias vezes por dia");
+    if (TAB) {
+      $("ip-tab").tHead.onclick = function (e) {
+        var th = e.target.closest("[data-col]"); if (!th) return;
+        var c = th.getAttribute("data-col");
+        ordem = ordem.col === c ? { col: c, asc: !ordem.asc } : { col: c, asc: c === "mun" || c.indexOf("min") === 0 };
+        desenhaTabela();
+      };
+      $("ip-busca").oninput = desenhaTabela;
+      $("ip-todos").onchange = function () { ordem = { col: null, asc: true }; desenhaTabela(); };
+      $("ip-xls").onclick = baixarXls;
+      cabecalho(); desenhaTabela();
+      $("ip-status").hidden = true; $("ip-conteudo").hidden = false;
+      return;
+    }
     if (!EXT || !EXT.modelos[modExt]) modExt = "ecmwf";
     desenhaModelos();
     $("ip-mods").onclick = function (e) {
@@ -373,13 +392,6 @@
       desenhaRegioes(); desenhaExtremos();
     };
     desenhaRegioes();
-    $("ip-tab").tHead.onclick = function (e) {
-      var th = e.target.closest("[data-col]"); if (!th) return;
-      var c = th.getAttribute("data-col");
-      ordem = ordem.col === c ? { col: c, asc: !ordem.asc } : { col: c, asc: c === "mun" || c.indexOf("min") === 0 };
-      desenhaTabela();
-    };
-    $("ip-busca").oninput = desenhaTabela;
     // busca dentro dos cards de extremos (lista de nomes para o autocompletar)
     var dl = document.createElement("datalist"); dl.id = "ip-dl-mun";
     dl.innerHTML = nomes.slice().sort(function (a, b) { return a.localeCompare(b, "pt"); })
@@ -388,9 +400,7 @@
     raiz.querySelector(".ip-cards").addEventListener("input", function (e) {
       if (e.target.matches && e.target.matches("input[data-l]")) desenhaExtremos();
     });
-    $("ip-todos").onchange = function () { ordem = { col: null, asc: true }; desenhaTabela(); };
-    $("ip-xls").onclick = baixarXls;
-    cabecalho(); desenhaExtremos(); desenhaTabela();
+    desenhaExtremos();
     $("ip-status").hidden = true; $("ip-conteudo").hidden = false;
     topo(); setTimeout(topo, 1500);
   }
