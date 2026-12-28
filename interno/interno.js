@@ -28,6 +28,12 @@
         area.innerHTML = "<div id='inema-figura'></div>";
         carrega(BASE + "figura/painel.js");
       } },
+    { id: "temperaturas", nome: "Previsão de temperaturas por cidades", ic: "M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v8M17 5h4M17 9h3M17 13h4",
+      desc: "Mínimas e máximas dos próximos dias nas 21 cidades do boletim ou em todos os municípios, com planilha (XLS).",
+      abre: function (area) {
+        area.innerHTML = "<div id='inema-prev' data-so='tabela'></div>";
+        carrega(BASE + "extremos/painel.js");
+      } },
     { id: "aviso", nome: "Mapa de aviso meteorológico", ic: "M12 3 2 20h20zM12 10v4M12 17v.1",
       desc: "Marca municípios em Atenção, Alerta e Alerta Máximo, com GOES ou modelos por baixo; exporta a figura e a lista.",
       abre: function (area) {
