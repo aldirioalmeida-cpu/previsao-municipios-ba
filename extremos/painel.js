@@ -96,7 +96,7 @@
   raiz.setAttribute("data-ok", "1");
   var TAB = raiz.getAttribute("data-so") === "tabela";   // Uso interno: só a tabela de temperaturas por cidades
   var EMB = !!raiz.closest("#inema-alertas");   // dentro da página de alertas: sem título e sem navegação próprios
-  var st = document.createElement("style"); st.textContent = "#inema-prev{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--zebra:#f6f8fa;--quente:#c0392b;--frio:#1f6fb2;--chuva:#127a6b;--vento:#7a4fb0;font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1280px;margin:0 auto}\n#inema-prev *{box-sizing:border-box}\n#inema-prev h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}\n#inema-prev h3{font-size:1.1rem;margin:1.6rem 0 .6rem;color:var(--az)}\n#inema-prev .ip-meta{color:var(--tx2);font-size:.88rem;margin-bottom:1rem}\n#inema-prev .ip-meta b{color:var(--tx)}\n#inema-prev .ip-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:0 0 .8rem}\n#inema-prev .ip-nav a{color:var(--az)}\n#inema-prev .ip-nav b{color:var(--tx)}\n#inema-prev .ip-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}\n#inema-prev .ip-status.err{background:#fdecea;color:#8a1c12}\n#inema-prev .ip-dias{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 1rem}\n#inema-prev .ip-dias button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.45rem .8rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-dias button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}\n#inema-prev #ip-nd button{min-width:46px;min-height:40px}#inema-prev #ip-nd button:disabled{opacity:.45;cursor:not-allowed}#inema-prev .ip-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}\n@media (max-width:900px){#inema-prev .ip-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media (max-width:560px){#inema-prev .ip-cards{grid-template-columns:minmax(0,1fr)}}\n#inema-prev .ip-card{border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--bg)}\n#inema-prev .ip-card h4{margin:0;padding:.6rem .8rem;font-size:.95rem;color:#fff}\n#inema-prev .ip-card.q h4{background:var(--quente)}\n#inema-prev .ip-card.f h4{background:var(--frio)}\n#inema-prev .ip-card.v h4{background:var(--vento)}\n#inema-prev .ip-card.c h4{background:var(--chuva)}\n#inema-prev .ip-card.u h4{background:#9a5b00}\n#inema-prev .ip-card.w h4{background:#3d5a99}\n#inema-prev .ip-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .2rem}\n#inema-prev .ip-rot span{text-transform:none;font-weight:400;letter-spacing:0}\n#inema-prev .ip-regs button[aria-pressed=true]{background:#2e6b4f;border-color:#2e6b4f;color:#fff}\n#inema-prev .ip-mods button[aria-pressed=true]{background:#7a4b00;border-color:#7a4b00;color:#fff}\n#inema-prev .ip-mods button:disabled{opacity:.45;cursor:not-allowed}\n#inema-prev .ip-mods small{font-size:.75rem;opacity:.85}\n#inema-prev .ip-card ol{list-style:none;margin:0;padding:0}\n#inema-prev .ip-card li{display:flex;gap:.5rem;align-items:baseline;padding:.4rem .8rem;border-top:1px solid var(--ln);font-size:.9rem;margin:0}\n#inema-prev .ip-card li:nth-child(even){background:var(--zebra)}\n#inema-prev .ip-card .pos{color:var(--tx2);width:1.6rem;flex:none;text-align:right}\n#inema-prev .ip-card .mun{flex:1;min-width:0}\n#inema-prev .ip-card .mun span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#inema-prev .ip-card .loc{color:var(--tx2);font-size:.76rem;line-height:1.3}\n#inema-prev .ip-card .val{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}\n#inema-prev .ip-card .vazio{color:var(--tx2);font-size:.88rem}\n#inema-prev .ip-bc{padding:.45rem .6rem;border-top:1px solid var(--ln);background:var(--zebra)}\n#inema-prev .ip-bc input{width:100%;box-sizing:border-box;padding:.35rem .6rem;border:1px solid var(--ln);border-radius:6px;font:inherit;font-size:.86rem;margin:0}\n#inema-prev .ip-card ol.ip-res li{background:#fff8e1;border-top:1px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res{border-bottom:2px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res .pos{width:auto;min-width:1.6rem}\n#inema-prev .ip-ferr{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .6rem}\n#inema-prev .ip-ferr label{display:flex;align-items:center;gap:.35rem;font-size:.9rem;cursor:pointer;margin:0}\n#inema-prev .ip-ferr input[type=search]{flex:1 1 220px;max-width:340px;padding:.45rem .7rem;border:1px solid var(--ln);border-radius:6px;font:inherit}\n#inema-prev .ip-ferr button{padding:.45rem .9rem;border:1px solid var(--az);background:var(--bg);color:var(--az);border-radius:6px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-ferr .ip-cont{color:var(--tx2);font-size:.85rem}\n#inema-prev .ip-tab-wrap{overflow:auto;max-height:70vh;border:1px solid var(--ln);border-radius:8px}\n#inema-prev table{border-collapse:separate;border-spacing:0;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums;margin:0}\n#inema-prev table th,#inema-prev table td{padding:.35rem .55rem;border:0;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}\n#inema-prev thead th{position:sticky;background:var(--az);color:#fff;font-weight:600;z-index:2}\n#inema-prev thead tr:first-child th{top:0}\n#inema-prev thead tr:nth-child(2) th{top:2.05rem;background:#0f5f9f;font-weight:500;font-size:.8rem;cursor:pointer}\n#inema-prev thead th.ord::after{content:\" ▾\"}\n#inema-prev thead th.ord.asc::after{content:\" ▴\"}\n#inema-prev table th.mun,#inema-prev table td.mun{position:sticky;left:0;text-align:left;z-index:1;background:var(--bg);border-right:1px solid var(--ln)}\n#inema-prev thead th.mun{z-index:3;background:var(--az);cursor:pointer}\n#inema-prev tbody tr:nth-child(even) td{background:var(--zebra)}\n#inema-prev table td.dia1{border-left:1px solid var(--ln)}\n#inema-prev td.tmin{color:var(--frio)}\n#inema-prev td.tmax{color:var(--quente)}\n#inema-prev td.dest{font-weight:700}\n#inema-prev .ip-nota{color:var(--tx2);font-size:.8rem;margin-top:.6rem}\n@media (max-width:600px){#inema-prev{font-size:14px}#inema-prev h2{font-size:1.2rem}}\n#inema-prev .ip-fixo{position:sticky;top:var(--ip-topo,0px);z-index:30;background:#fff;padding:.35rem 0 .25rem;margin:0 0 .7rem;border-bottom:1px solid var(--ln)}\n#inema-prev .ip-fixo.preso{box-shadow:0 8px 10px -8px rgba(0,0,0,.3)}\n#inema-prev .ip-fixo .ip-dias{margin:.15rem 0 .35rem}\n#inema-prev .ip-fixo .ip-rot{margin:.3rem 0 .1rem}\n#inema-prev .ip-card ol.ip-lst{max-height:22rem;overflow-y:auto;overscroll-behavior:contain}\n#inema-prev .ip-card h4 small{font-weight:400;opacity:.85;font-size:.8rem}\n#inema-prev .ip-dica{color:var(--tx2);font-size:.82rem;margin:-.3rem 0 .7rem}\n@media (max-width:700px){#inema-prev .ip-fixo .ip-dias{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-prev .ip-fixo .ip-dias button{flex:none;padding:.35rem .65rem;font-size:.84rem}#inema-prev .ip-fixo .ip-rot{font-size:.72rem}#inema-prev .ip-card ol.ip-lst{max-height:17rem}}";
+  var st = document.createElement("style"); st.textContent = "#inema-prev{--az:#0b4f8a;--az2:#e8f0f8;--tx:#1d2733;--tx2:#5b6773;--ln:#d7dee6;--bg:#fff;--zebra:#f6f8fa;--quente:#c0392b;--frio:#1f6fb2;--chuva:#127a6b;--vento:#7a4fb0;font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;color:var(--tx);font-size:15px;line-height:1.4;max-width:1280px;margin:0 auto}\n#inema-prev *{box-sizing:border-box}\n#inema-prev h2{font-size:1.45rem;margin:0 0 .25rem;color:var(--az)}\n#inema-prev h3{font-size:1.1rem;margin:1.6rem 0 .6rem;color:var(--az)}\n#inema-prev .ip-meta{color:var(--tx2);font-size:.88rem;margin-bottom:1rem}\n#inema-prev .ip-meta b{color:var(--tx)}\n#inema-prev .ip-nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem;margin:0 0 .8rem}\n#inema-prev .ip-nav a{color:var(--az)}\n#inema-prev .ip-nav b{color:var(--tx)}\n#inema-prev .ip-status{padding:.8rem 1rem;border-radius:6px;background:var(--az2);margin:1rem 0}\n#inema-prev .ip-status.err{background:#fdecea;color:#8a1c12}\n#inema-prev .ip-dias{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 1rem}\n#inema-prev .ip-dias button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:.45rem .8rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-dias button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}\n#inema-prev #ip-nd button{min-width:46px;min-height:40px}#inema-prev #ip-nd button:disabled{opacity:.45;cursor:not-allowed}#inema-prev .ip-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}\n@media (max-width:900px){#inema-prev .ip-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media (max-width:560px){#inema-prev .ip-cards{grid-template-columns:minmax(0,1fr)}}\n#inema-prev .ip-card{border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--bg)}\n#inema-prev .ip-card h4{margin:0;padding:.6rem .8rem;font-size:.95rem;color:#fff}\n#inema-prev .ip-card.q h4{background:var(--quente)}\n#inema-prev .ip-card.f h4{background:var(--frio)}\n#inema-prev .ip-card.v h4{background:var(--vento)}\n#inema-prev .ip-card.c h4{background:var(--chuva)}\n#inema-prev .ip-card.u h4{background:#9a5b00}\n#inema-prev .ip-card.w h4{background:#3d5a99}\n#inema-prev .ip-rot{font-size:.8rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em;margin:.6rem 0 .2rem}\n#inema-prev .ip-rot span{text-transform:none;font-weight:400;letter-spacing:0}\n#inema-prev .ip-regs button[aria-pressed=true]{background:#2e6b4f;border-color:#2e6b4f;color:#fff}\n#inema-prev .ip-mods button[aria-pressed=true]{background:#7a4b00;border-color:#7a4b00;color:#fff}\n#inema-prev .ip-mods button:disabled{opacity:.45;cursor:not-allowed}\n#inema-prev .ip-mods small{font-size:.75rem;opacity:.85}\n#inema-prev .ip-card ol{list-style:none;margin:0;padding:0}\n#inema-prev .ip-card li{display:flex;gap:.5rem;align-items:baseline;padding:.4rem .8rem;border-top:1px solid var(--ln);font-size:.9rem;margin:0}\n#inema-prev .ip-card li:nth-child(even){background:var(--zebra)}\n#inema-prev .ip-card .pos{color:var(--tx2);width:1.6rem;flex:none;text-align:right}\n#inema-prev .ip-card .mun{flex:1;min-width:0}\n#inema-prev .ip-card .mun span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#inema-prev .ip-card .loc{color:var(--tx2);font-size:.76rem;line-height:1.3}\n#inema-prev .ip-card .val{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}\n#inema-prev .ip-card .vazio{color:var(--tx2);font-size:.88rem}\n#inema-prev .ip-bc{padding:.45rem .6rem;border-top:1px solid var(--ln);background:var(--zebra)}\n#inema-prev .ip-bc input{width:100%;box-sizing:border-box;padding:.35rem .6rem;border:1px solid var(--ln);border-radius:6px;font:inherit;font-size:.86rem;margin:0}\n#inema-prev .ip-card ol.ip-res li{background:#fff8e1;border-top:1px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res{border-bottom:2px solid #f0d78c}\n#inema-prev .ip-card ol.ip-res .pos{width:auto;min-width:1.6rem}\n#inema-prev .ip-ferr{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .6rem}\n#inema-prev .ip-ferr label{display:flex;align-items:center;gap:.35rem;font-size:.9rem;cursor:pointer;margin:0}\n#inema-prev .ip-ferr input[type=search]{flex:1 1 220px;max-width:340px;padding:.45rem .7rem;border:1px solid var(--ln);border-radius:6px;font:inherit}\n#inema-prev .ip-ferr button{padding:.45rem .9rem;border:1px solid var(--az);background:var(--bg);color:var(--az);border-radius:6px;cursor:pointer;font:inherit;font-size:.9rem}\n#inema-prev .ip-ferr .ip-cont{color:var(--tx2);font-size:.85rem}\n#inema-prev .ip-tab-wrap{overflow:auto;max-height:70vh;border:1px solid var(--ln);border-radius:8px}\n#inema-prev table{border-collapse:separate;border-spacing:0;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums;margin:0}\n#inema-prev table th,#inema-prev table td{padding:.35rem .55rem;border:0;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}\n#inema-prev thead th{position:sticky;background:var(--az);color:#fff;font-weight:600;z-index:2}\n#inema-prev thead tr:first-child th{top:0}\n#inema-prev thead tr:nth-child(2) th{top:2.05rem;background:#0f5f9f;font-weight:500;font-size:.8rem;cursor:pointer}\n#inema-prev thead th.ord::after{content:\" ▾\"}\n#inema-prev thead th.ord.asc::after{content:\" ▴\"}\n#inema-prev table th.mun,#inema-prev table td.mun{position:sticky;left:0;text-align:left;z-index:1;background:var(--bg);border-right:1px solid var(--ln)}\n#inema-prev thead th.mun{z-index:3;background:var(--az);cursor:pointer}\n#inema-prev tbody tr:nth-child(even) td{background:var(--zebra)}\n#inema-prev table td.dia1{border-left:1px solid var(--ln)}\n#inema-prev td.tmin{color:var(--frio)}\n#inema-prev td.tmax{color:var(--quente)}\n#inema-prev #ip-tab{font-family:Calibri,Carlito,\"Segoe UI\",Arial,sans-serif;font-size:8pt;line-height:1.3}\n#inema-prev #ip-tab th,#inema-prev #ip-tab td{font-family:inherit;font-size:8pt;font-weight:700;padding:4px 8px}\n#inema-prev #ip-tab thead th{height:26px}\n#inema-prev #ip-tab thead tr:nth-child(2) th{top:26px}\n#inema-prev .ip-nota{color:var(--tx2);font-size:.8rem;margin-top:.6rem}\n@media (max-width:600px){#inema-prev{font-size:14px}#inema-prev h2{font-size:1.2rem}}\n#inema-prev .ip-fixo{position:sticky;top:var(--ip-topo,0px);z-index:30;background:#fff;padding:.35rem 0 .25rem;margin:0 0 .7rem;border-bottom:1px solid var(--ln)}\n#inema-prev .ip-fixo.preso{box-shadow:0 8px 10px -8px rgba(0,0,0,.3)}\n#inema-prev .ip-fixo .ip-dias{margin:.15rem 0 .35rem}\n#inema-prev .ip-fixo .ip-rot{margin:.3rem 0 .1rem}\n#inema-prev .ip-card ol.ip-lst{max-height:22rem;overflow-y:auto;overscroll-behavior:contain}\n#inema-prev .ip-card h4 small{font-weight:400;opacity:.85;font-size:.8rem}\n#inema-prev .ip-dica{color:var(--tx2);font-size:.82rem;margin:-.3rem 0 .7rem}\n@media (max-width:700px){#inema-prev .ip-fixo .ip-dias{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scrollbar-width:thin}#inema-prev .ip-fixo .ip-dias button{flex:none;padding:.35rem .65rem;font-size:.84rem}#inema-prev .ip-fixo .ip-rot{font-size:.72rem}#inema-prev .ip-card ol.ip-lst{max-height:17rem}}";
   document.head.appendChild(st);
   function cardLista(cls, titulo, id) {
     return "<div class='ip-card " + cls + "'><h4>" + titulo + "</h4>" +
@@ -139,13 +139,13 @@
         "<span class='ip-cont' id='ip-cont'></span>" +
       "</div>" +
       "<div class='ip-tab-wrap'>" + TB + " id='ip-tab'><thead></thead><tbody></tbody></table></div>" +
-      "<p class='ip-nota'>Clique no cabeçalho de uma coluna para ordenar. Valores em negrito: estão entre as 10 maiores máximas ou as 10 menores mínimas do estado naquele dia. " +
+      "<p class='ip-nota'>Clique no cabeçalho de uma coluna para ordenar. Para levar ao boletim, selecione as linhas, copie e cole no Word: vão em Calibri 8, negrito. " +
       "A tabela e a planilha usam a previsão do ECMWF no ponto da sede (Open-Meteo).</p>") +
     "</div>";
 
   var $ = function (id) { return document.getElementById(id); };
   var DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], LISTA_T = [], ordem = { col: null, asc: true }, destaque = {};
+  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], LISTA_T = [], ordem = { col: null, asc: true };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sa(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
@@ -158,14 +158,14 @@
   var EXT = null, modExt = "ecmwf";
   try { var mx = localStorage.getItem("inemaPrevModelo"); if (mx === "gfs" || mx === "icon") modExt = mx; } catch (e) {}
   function fonte(mod) { return EXT && EXT.modelos && EXT.modelos[mod] ? EXT.modelos[mod].municipios : dados.municipios; }
-  function valM(mod, m, campo, i) { if (mod === "sede") return val(m, campo, i); var M = fonte(mod)[m], l = M && M[campo]; return l && i < l.length ? l[i] : null; }
+  function valM(mod, m, campo, i) { var M = fonte(mod)[m], l = M && M[campo]; return l && i < l.length ? l[i] : null; }
   // Tabela das 21 cidades e planilha: valores da sede (previsao.json / Open-Meteo), como nos cards.
   function val(m, campo, i) { var l = dados.municipios[m] && dados.municipios[m][campo]; var k = dados.datas.indexOf(datas[i]); return l && k >= 0 && k < l.length ? l[k] : null; }
   function rodadaTxt(r) { var x = (r || "").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/); return x ? x[3] + "/" + x[2] + " " + x[4] + " UTC" : "–"; }
   function regiao(m) { return LOCAL[m] ? REGIOES[LOCAL[m][0]] : "–"; }
   function territorio(m) { return LOCAL[m] ? TERRITORIOS[LOCAL[m][1]] : "–"; }
 
-  // filtroReg: true = aplica as regiões selecionadas (listas de extremos); false = estado inteiro (negrito da tabela)
+  // filtroReg: true = aplica as regiões selecionadas (listas de extremos); false = estado inteiro
   // completo: true = ranking inteiro (usado na busca de município dentro de cada card)
   function ranking(campo, i, crescente, filtroReg, mod, completo) {
     mod = mod || "ecmwf";
@@ -268,8 +268,8 @@
     $("ip-tab").tBodies[0].innerHTML = lst.map(function (m) {
       var tr = "<tr>" + TD + " class='mun'>" + esc(m) + "</td>";
       datas.forEach(function (d, i) {
-        tr += TD + " class='tmin dia1" + (destaque["min" + i][m] ? " dest" : "") + "'>" + num(val(m, "min", i)) + "</td>" +
-              TD + " class='tmax" + (destaque["max" + i][m] ? " dest" : "") + "'>" + num(val(m, "max", i)) + "</td>";
+        tr += TD + " class='tmin dia1'>" + num(val(m, "min", i)) + "</td>" +
+              TD + " class='tmax'>" + num(val(m, "max", i)) + "</td>";
       });
       return tr + "</tr>";
     }).join("");
@@ -301,34 +301,34 @@
     var nc = 1 + datas.length * 2, fino = { style: "thin", color: { argb: "FFD7DEE6" } }, borda = { top: fino, left: fino, bottom: fino, right: fino };
     var ws = wb.addWorksheet(nome, { views: [{ state: "frozen", xSplit: 1, ySplit: 3, showGridLines: false }],
       pageSetup: { paperSize: 9, orientation: datas.length > 3 ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: "1:3" } });
-    function cel(l, c, v, cor, fundo, negrito, esq) {
+    function cel(l, c, v, cor, fundo, esq, tam) {
       var x = ws.getCell(l, c); x.value = v; x.border = borda;
-      x.font = { name: "Calibri", size: 11, bold: !!negrito, color: { argb: cor } };
+      x.font = { name: "Calibri", size: tam || 8, bold: true, color: { argb: cor } };
       if (fundo) x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fundo } };
       x.alignment = { horizontal: esq ? "left" : "center", vertical: "middle", indent: esq ? 1 : 0 };
       return x;
     }
     var BR = "FFFFFFFF", AZ = "FF0B4F8A", AZ2 = "FF0F5F9F";
-    ws.getColumn(1).width = 30;
-    for (var c = 2; c <= nc; c++) ws.getColumn(c).width = 9;
-    for (c = 1; c <= nc; c++) { cel(1, c, c === 1 ? titulo : null, AZ, null, true); cel(2, c, null, BR, AZ, true); cel(3, c, null, BR, c === 1 ? AZ : AZ2, true); }
-    cel(2, 1, "Município", BR, AZ, true, true);
+    ws.getColumn(1).width = 24;
+    for (var c = 2; c <= nc; c++) ws.getColumn(c).width = 7;
+    for (c = 1; c <= nc; c++) { cel(1, c, c === 1 ? titulo : null, AZ, null, false, 11); cel(2, c, null, BR, AZ); cel(3, c, null, BR, c === 1 ? AZ : AZ2); }
+    cel(2, 1, "Município", BR, AZ, true);
     ws.mergeCells(1, 1, 1, nc); ws.mergeCells(2, 1, 3, 1);
     ws.getCell(1, 1).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     datas.forEach(function (d, i) {
-      cel(2, 2 + 2 * i, rotDia(d), BR, AZ, true); ws.mergeCells(2, 2 + 2 * i, 2, 3 + 2 * i);
-      cel(3, 2 + 2 * i, "Mín", BR, AZ2, true); cel(3, 3 + 2 * i, "Máx", BR, AZ2, true);
+      cel(2, 2 + 2 * i, rotDia(d), BR, AZ); ws.mergeCells(2, 2 + 2 * i, 2, 3 + 2 * i);
+      cel(3, 2 + 2 * i, "Mín", BR, AZ2); cel(3, 3 + 2 * i, "Máx", BR, AZ2);
     });
-    ws.getRow(1).height = 32; ws.getRow(2).height = 20; ws.getRow(3).height = 18;
+    ws.getRow(1).height = 32; ws.getRow(2).height = 15; ws.getRow(3).height = 14;
     lista.forEach(function (m, k) {
       var l = 4 + k, z = k % 2 ? "FFF6F8FA" : null;
-      cel(l, 1, m, "FF1D2733", z, false, true);
+      cel(l, 1, m, "FF1D2733", z, true);
       datas.forEach(function (d, i) {
         var mi = val(m, "min", i), ma = val(m, "max", i);
-        cel(l, 2 + 2 * i, mi == null ? null : Math.round(mi), "FF1F6FB2", z, destaque["min" + i][m]).numFmt = "0";
-        cel(l, 3 + 2 * i, ma == null ? null : Math.round(ma), "FFC0392B", z, destaque["max" + i][m]).numFmt = "0";
+        cel(l, 2 + 2 * i, mi == null ? null : Math.round(mi), "FF1F6FB2", z).numFmt = "0";
+        cel(l, 3 + 2 * i, ma == null ? null : Math.round(ma), "FFC0392B", z).numFmt = "0";
       });
-      ws.getRow(l).height = 18;
+      ws.getRow(l).height = 14;
     });
   }
   function baixa(blob, nome) {
@@ -358,30 +358,30 @@
     var C1 = 250, CV = 72, HT = 46, H1 = 32, H2 = 28, HL = L.length > 60 ? 28 : 30, M = 14;
     var W = C1 + CV * 2 * n, H = HT + H1 + H2 + HL * L.length, esc2 = L.length > 60 ? 1 : 2;   // lista longa: escala 1, para caber no limite de tamanho dos celulares
     var cv = document.createElement("canvas"); cv.width = (W + 2 * M) * esc2; cv.height = (H + 2 * M) * esc2;
-    var g = cv.getContext("2d"), F = "'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif";
+    var g = cv.getContext("2d"), F = "Calibri,Carlito,'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif";
     g.scale(esc2, esc2); g.fillStyle = "#fff"; g.fillRect(0, 0, W + 2 * M, H + 2 * M); g.translate(M, M);
     g.textBaseline = "middle"; g.lineWidth = 1;
-    function cel(x, y, w, h, t, cor, fundo, negrito, tam, esq) {
+    function cel(x, y, w, h, t, cor, fundo, tam, esq) {
       if (fundo) { g.fillStyle = fundo; g.fillRect(x, y, w, h); }
       g.strokeStyle = "#d7dee6"; g.strokeRect(x + .5, y + .5, w, h);
       if (t == null || t === "") return;
-      g.font = (negrito ? "700 " : "400 ") + tam + "px " + F; g.fillStyle = cor; g.textAlign = esq ? "left" : "center";
+      g.font = "700 " + tam + "px " + F; g.fillStyle = cor; g.textAlign = esq ? "left" : "center";
       g.fillText(t, esq ? x + 12 : x + w / 2, y + h / 2 + 1, w - (esq ? 18 : 6));
     }
-    cel(0, 0, W, HT, "Previsão de temperaturas (°C) por " + ($("ip-todos").checked ? "municípios" : "cidades"), "#0b4f8a", null, true, 18);
-    cel(0, HT, C1, H1 + H2, "Município", "#fff", "#0b4f8a", true, 15, true);
+    cel(0, 0, W, HT, "Previsão de temperaturas (°C) por " + ($("ip-todos").checked ? "municípios" : "cidades"), "#0b4f8a", null, 19);
+    cel(0, HT, C1, H1 + H2, "Município", "#fff", "#0b4f8a", 16, true);
     datas.forEach(function (d, i) {
       var x = C1 + CV * 2 * i;
-      cel(x, HT, CV * 2, H1, rotDia(d), "#fff", "#0b4f8a", true, 15);
-      cel(x, HT + H1, CV, H2, "Mín", "#fff", "#0f5f9f", true, 14); cel(x + CV, HT + H1, CV, H2, "Máx", "#fff", "#0f5f9f", true, 14);
+      cel(x, HT, CV * 2, H1, rotDia(d), "#fff", "#0b4f8a", 16);
+      cel(x, HT + H1, CV, H2, "Mín", "#fff", "#0f5f9f", 16); cel(x + CV, HT + H1, CV, H2, "Máx", "#fff", "#0f5f9f", 16);
     });
     L.forEach(function (m, k) {
       var y = HT + H1 + H2 + HL * k, z = k % 2 ? "#f6f8fa" : "#fff";
-      cel(0, y, C1, HL, m, "#1d2733", z, false, 15, true);
+      cel(0, y, C1, HL, m, "#1d2733", z, 16, true);
       datas.forEach(function (d, i) {
         var x = C1 + CV * 2 * i;
-        cel(x, y, CV, HL, num(val(m, "min", i)), "#1f6fb2", z, destaque["min" + i][m], 15);
-        cel(x + CV, y, CV, HL, num(val(m, "max", i)), "#c0392b", z, destaque["max" + i][m], 15);
+        cel(x, y, CV, HL, num(val(m, "min", i)), "#1f6fb2", z, 16);
+        cel(x + CV, y, CV, HL, num(val(m, "max", i)), "#c0392b", z, 16);
       });
     });
     var nome = "previsao-temperaturas-" + datas[0] + "-a-" + datas[n - 1] + ".png";
@@ -392,6 +392,45 @@
     }, "image/png");
   }
 
+  // Copiar linhas da tabela: manda para a área de transferência um HTML simples, com o formato em cada célula,
+  // para o Word e o Excel receberem Calibri 8 em negrito, sem espaço extra entre as linhas.
+  function marcada(sel, c) {   // a célula tem algum texto dentro da seleção? (só encostar na borda não conta)
+    for (var k = 0; k < sel.rangeCount; k++) {
+      var g = sel.getRangeAt(k); if (!g.intersectsNode(c)) continue;
+      var r = document.createRange(); r.selectNodeContents(c);
+      if (r.compareBoundaryPoints(Range.START_TO_START, g) < 0) r.setStart(g.startContainer, g.startOffset);
+      if (r.compareBoundaryPoints(Range.END_TO_END, g) > 0) r.setEnd(g.endContainer, g.endOffset);
+      if (r.toString()) return true;
+    }
+    return false;
+  }
+  function htmlCopia(sel) {
+    var h = "", txt = [], n = 0;
+    Array.prototype.forEach.call($("ip-tab").rows, function (tr) {
+      var cs = Array.prototype.filter.call(tr.cells, function (c) { return marcada(sel, c); });
+      if (!cs.length) return;
+      n += cs.length; txt.push(cs.map(function (c) { return c.textContent; }).join("\t"));
+      h += "<tr>" + cs.map(function (c) {
+        var cab = c.tagName === "TH", mun = c.classList.contains("mun"), par = tr.rowIndex % 2;
+        var cor = cab ? "#ffffff" : mun ? "#1d2733" : c.classList.contains("tmin") ? "#1f6fb2" : "#c0392b";
+        var fundo = cab ? (tr.rowIndex === 0 ? "#0b4f8a" : "#0f5f9f") : par ? "#f6f8fa" : "#ffffff";
+        return TD + (c.colSpan > 1 ? " colspan='" + c.colSpan + "'" : "") + (c.rowSpan > 1 ? " rowspan='" + c.rowSpan + "'" : "") +
+          " style='border:.5pt solid #d7dee6;padding:1pt 4pt;vertical-align:middle;background:" + fundo + "'>" +
+          "<p style='margin:0;line-height:normal;text-align:" + (mun ? "left" : "center") + "'>" +
+          "<b><span style='font-family:Calibri,sans-serif;font-size:8.0pt;color:" + cor + "'>" + esc(c.textContent) + "</span></b></p></td>";
+      }).join("") + "</tr>";
+    });
+    return n > 1 ? { html: TB + " style='border-collapse:collapse'>" + h + "</table>", texto: txt.join("\r\n") } : null;
+  }
+  function aoCopiar(e) {
+    var s = window.getSelection(), t = $("ip-tab").parentNode;
+    if (!s.rangeCount || s.isCollapsed || !e.clipboardData) return;
+    var f = s.focusNode, a = s.anchorNode;
+    if (!t.contains(a) && !t.contains(f)) return;
+    var r = htmlCopia(s); if (!r) return;
+    e.clipboardData.setData("text/html", r.html); e.clipboardData.setData("text/plain", r.texto); e.preventDefault();
+  }
+
   // quantos dias a tabela e a planilha mostram, a partir de hoje (abre sempre com 2)
   function escolheDias(n) {
     ND = Math.min(n, DIAS_T.length); datas = DIAS_T.slice(0, ND);
@@ -399,7 +438,7 @@
     $("ip-nd").innerHTML = [2, 3, 4, 5, 6, 7].map(function (k) {
       return "<button type='button' data-n='" + k + "' aria-pressed='" + (k === ND) + "'" + (k > DIAS_T.length ? " disabled title='A previsão atual não chega a " + k + " dias'" : "") + ">" + k + "</button>";
     }).join("");
-    raiz.querySelector(".ip-tab-wrap").style.maxWidth = 300 + ND * 160 + "px";
+    raiz.querySelector(".ip-tab-wrap").style.maxWidth = 240 + ND * 120 + "px";
     cabecalho(); desenhaTabela();
   }
 
@@ -422,12 +461,6 @@
     var hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     if (TAB) { var fut = j.datas.filter(function (d) { return d >= hoje; }); datas = DIAS_T = (fut.length ? fut : j.datas).slice(0, 7); }
     nomes = Object.keys(j.municipios).sort(function (a, b) { return a.localeCompare(b, "pt"); });
-    datas.forEach(function (d, i) {
-      ["max", "min"].forEach(function (c) {
-        destaque[c + i] = {};
-        ranking(c, i, c === "min", false, "sede").forEach(function (m) { destaque[c + i][m] = 1; });
-      });
-    });
     var g = new Date((EXT || j).gerado_em || "");
     if (TAB) g = new Date(j.gerado_em || "");
     $("ip-meta").innerHTML = (TAB ? "<b>ECMWF IFS 9 km (Open-Meteo, na sede)</b>" :
@@ -441,7 +474,7 @@
         ordem = ordem.col === c ? { col: c, asc: !ordem.asc } : { col: c, asc: c === "mun" || c.indexOf("min") === 0 };
         desenhaTabela();
       };
-      $("ip-busca").oninput = desenhaTabela;
+      $("ip-busca").oninput = desenhaTabela; document.addEventListener("copy", aoCopiar);
       $("ip-todos").onchange = function () { ordem = { col: null, asc: true }; desenhaTabela(); };
       $("ip-xls").onclick = baixarXls; $("ip-png").onclick = baixarPng;
       $("ip-nd").onclick = function (e) { var b = e.target.closest("button"); if (b && !b.disabled) { escolheDias(+b.getAttribute("data-n")); var f = $("ip-nd").querySelector("[aria-pressed=true]"); if (f) f.focus(); } };
