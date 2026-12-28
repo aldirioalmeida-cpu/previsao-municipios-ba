@@ -6,9 +6,9 @@ A chuva não entra no resumo: o valor do dia é o do SEIA, com fechamento às 9h
 
 Saídas (ramo dados-telemetria):
   telemetria/clima/horas.json      valores por hora dos últimos 35 dias e até onde a leitura do passado chegou
-  telemetria/clima/chuva24.json    chuva por hora das últimas 28 h {estação: {hora: [bits, mm]}}; o que passa disso é apagado
+  telemetria/clima/chuva24.json    chuva por hora das últimas 52 h {estação: {hora: [bits, mm]}}; o que passa disso é apagado
   telemetria/clima/dia/AAAA.json   um resumo por estação e dia (0h às 24h, hora da Bahia); nunca é apagado
-Sensores com defeito confirmado: telemetria/clima_fora.json (estação -> "temp_umid", "umid" e/ou "vento"). O que estiver ali não entra
+Sensores com defeito confirmado: telemetria/clima_fora.json (estação -> "temp_umid", "temp", "umid" e/ou "vento"). O que estiver ali não entra
 e sai do que já foi guardado; "ate" (AAAA-MM-DD), quando o sensor for trocado, volta a aceitar os dias seguintes.
 Hora: a chave AAAAMMDDHH (UTC) é o FIM da hora, isto é, 2026122420 vale de 19h01 a 20h00 UTC.
 Estação: a chave é o código (CL/PR), não o transmissor, que pode mudar de lugar. Código repetido leva "@transmissor".
@@ -74,11 +74,11 @@ class Coletor:
         self.falhas = 0
         self.fora = self._le(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clima_fora.json")).get("estacoes", {})
 
-    def _limpa(self, k, dia, r, i_tu, i_u, i_v, vazio):
+    def _limpa(self, k, dia, r, i_tu, i_t, i_u, i_v, vazio):
         """Apaga do registro r o que a lista de sensores com defeito manda desconsiderar naquele dia."""
         x = self.fora.get(k)
         if x and dia <= (x.get("ate") or "9999"):
-            for s, ii in (("temp_umid", i_tu), ("umid", i_u), ("vento", i_v)):
+            for s, ii in (("temp_umid", i_tu), ("temp", i_t), ("umid", i_u), ("vento", i_v)):
                 for i in ii if s in x["sensores"] else ():
                     r[i] = vazio.get(i)
         return r
@@ -234,7 +234,7 @@ class Coletor:
                 del regs[s]
             por = {}
             for s, r in regs.items():
-                self._limpa(k, dia_local(s), r, range(ST, UN + 1), (SU, NU, UX, UN), (VV, VD, VR), {ST: 0, NT: 0, SU: 0, NU: 0})
+                self._limpa(k, dia_local(s), r, range(ST, UN + 1), (ST, NT, TX, TN), (SU, NU, UX, UN), (VV, VD, VR), {ST: 0, NT: 0, SU: 0, NU: 0})
                 if r[UN] is not None and r[UN] < UR_PISO:                     # guardado antes desta regra
                     r[SU], r[NU], r[UX], r[UN] = 0, 0, None, None
                 por.setdefault(dia_local(s), {})[s] = r
@@ -258,12 +258,12 @@ class Coletor:
         # o que já estava guardado das estações com defeito
         c = {n: i for i, n in enumerate(CAMPOS_DIA)}
         tu, vt = [*range(c["horas_t"], c["hora_ur_min"] + 1), c["suspeito"]], range(c["horas_vento"], c["hora_rajada"] + 1)
-        um = range(c["horas_ur"], c["hora_ur_min"] + 1)
+        te, um = [*range(c["horas_t"], c["hora_t_min"] + 1), c["suspeito"]], range(c["horas_ur"], c["hora_ur_min"] + 1)
         for a in sorted(self.anos | set(anos)) if self.fora else ():
             j = anos.get(a) or self._le(os.path.join(self.pasta, "dia", a + ".json"))
             for k in set(self.fora) & set(j.get("est", {})):
                 for d, r in list(j["est"][k].items()):
-                    self._limpa(k, f"{a}-{d}", r, tu, um, vt, {c["horas_t"]: 0, c["horas_ur"]: 0, c["horas_vento"]: 0, c["suspeito"]: 0})
+                    self._limpa(k, f"{a}-{d}", r, tu, te, um, vt, {c["horas_t"]: 0, c["horas_ur"]: 0, c["horas_vento"]: 0, c["suspeito"]: 0})
                     if not (r[c["horas_t"]] or r[c["horas_ur"]] or r[c["horas_vento"]] or r[c["rajada"]] is not None):
                         del j["est"][k][d]
                 if not j["est"][k]:
@@ -274,7 +274,7 @@ class Coletor:
         os.makedirs(os.path.join(self.pasta, "dia"), exist_ok=True)
         for a, j in anos.items():
             self._grava(os.path.join(self.pasta, "dia", a + ".json"), j)
-        l24 = chave_hora(agora - dt.timedelta(hours=28))                     # 24 h e a folga de quem transmite atrasado
+        l24 = chave_hora(agora - dt.timedelta(hours=52))                     # 48 h e a folga de quem transmite atrasado
         self.ch24 = {k: v for k, v in ((k, {s: r for s, r in v.items() if l24 < s <= fut}) for k, v in self.ch24.items()) if v}
         self._grava(os.path.join(self.pasta, "chuva24.json"), {"campos": ["bits", "mm"], "est": self.ch24})
         self._grava(os.path.join(self.pasta, "horas.json"), {

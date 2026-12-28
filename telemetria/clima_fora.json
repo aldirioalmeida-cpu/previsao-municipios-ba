@@ -76,6 +76,20 @@
    ],
    "motivo": "Mirangaba: umidade cai para uns 50% toda madrugada, com as vizinhas perto de 87%; temperatura conferida e normal (INEMA, 25/12/2026)",
    "ate": null
+  },
+  "VJ-CL-03": {
+   "sensores": [
+    "vento"
+   ],
+   "motivo": "Itaguaçu da Bahia (AGROBASA): vento desconsiderado (INEMA, 28/12/2026)",
+   "ate": null
+  },
+  "PM-PR-05": {
+   "sensores": [
+    "temp"
+   ],
+   "motivo": "Boquira: máximas uns 3,5 °C acima das vizinhas, provável abrigo aquecendo (INEMA, 28/12/2026)",
+   "ate": null
   }
  }
 }

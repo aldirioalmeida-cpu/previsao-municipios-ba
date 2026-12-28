@@ -12,7 +12,7 @@ Decisão do INEMA (26/12/2026): valor suspeito é desprezado, não só marcado. 
             às vizinhas: 3 °C na média, na máxima, na mínima ou na amplitude, ou 15 pontos na umidade (sonda se descalibrando, abrigo aquecendo);
             mês com 1 ou 2 dias, nenhum completo (teste de instalação)
   na série  variável em que sobrou menos de um terço dos dias, e temperatura com média, máxima e mínima todas a mais de 2,5 °C do que a altitude
-            explica (ALTITUDE_FORA, conferido em 27/12/2026)
+            explica (T_FORA, conferido em 27/12/2026) ou desconsiderada pelo INEMA (Boquira, 28/12/2026)
 As estações de clima_fora.json não são tiradas inteiras: o defeito é recente, e a conferência acima decide dia a dia.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ T_CAMPOS = ("t_med", "t_max", "hora_t_max", "t_min", "hora_t_min")
 U_CAMPOS = ("ur_med", "ur_min", "hora_ur_min")
 D_T, D_U = 3, 15                               # afastamento do próprio normal, em relação às vizinhas
 D_DIA = 7                                      # o mesmo, para a máxima ou a mínima de um dia
-ALTITUDE_FORA = ("PM-PR-07",)                  # Ipupiara: +2,6 +2,7 +2,9 °C, e a umidade travada desde o começo
+T_FORA = ("PM-PR-07", "PM-PR-05")              # Ipupiara: +2,6 +2,7 +2,9 °C, e a umidade travada desde o começo; Boquira: máximas ~3,5 °C acima das vizinhas
 
 
 def le_horas(p):
@@ -173,7 +173,7 @@ def restos(dias, minhas, conta):
                 if tem(r, bit):
                     meses[d[:7]].append(r)
             fica = [r for v in meses.values() for r in v]
-            fora = nome == "t" and k in ALTITUDE_FORA or len(fica) * 3 < conta[k][f"dias_lidos_{nome}"]
+            fora = nome == "t" and k in T_FORA or len(fica) * 3 < conta[k][f"dias_lidos_{nome}"]
             for r in fica if fora else [r for v in meses.values() if len(v) <= 2 and max(x[C[horas]] for x in v) < gt.MIN_H for r in v]:
                 conta[k][f"dias_{nome}_{'serie' if fora else 'avulso'}"] += 1
                 tira(r, bit)

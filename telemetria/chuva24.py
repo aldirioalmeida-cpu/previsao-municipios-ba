@@ -1,15 +1,15 @@
-"""Chuva das últimas 24 horas, hora a hora: INEMA, INMET, Cemaden e ANA, sem histórico.
+"""Chuva das últimas 48 horas, hora a hora: INEMA, INMET, Cemaden e ANA, sem histórico.
 
 Regra do INEMA (24/12/2026): esta chuva serve só para mostrar as últimas horas. A chuva do dia é a do SEIA, que fecha às 9h;
-depois do fechamento o que vale é o SEIA. Por isso só ficam guardadas 28 h (as 24 e a folga de quem transmite atrasado) e nenhum total diário sai daqui.
+depois do fechamento o que vale é o SEIA. Por isso só ficam guardadas 52 h (as 48 do Modo TV da Sala de Situação e a folga de quem transmite atrasado) e nenhum total diário sai daqui.
 INMET e Cemaden: só as estações com chuva recente no SEIA (as outras têm defeito conhecido).
 
 Fontes: INEMA, telemetria/clima/chuva24.json (gravado por gerar_telemetria.py na mesma rodada); INMET, API com token;
-Cemaden, PED (consulta das últimas 3 horas; o que falta das 24 h vem da rodada anterior, em cemaden.json); ANA, a série horária que o
+Cemaden, PED (consulta das últimas 3 horas; o que falta das 48 h vem da rodada anterior, em cemaden.json); ANA, a série horária que o
 robô dos Rios já gravou no ramo fluvio-dados (pasta em ANA_DIR), sem nova consulta à ANA.
 
 Saídas (ramo dados-chuva24):
-  telemetria/chuva24/chuva24.json  {"horas": [28 chaves AAAAMMDDHH, UTC, fim da hora], "est": {código: {..., "h": [28 valores em mm]}}}
+  telemetria/chuva24/chuva24.json  {"horas": [52 chaves AAAAMMDDHH, UTC, fim da hora], "est": {código: {..., "h": [52 valores em mm]}}}
   telemetria/chuva24/cemaden.json  leituras do Cemaden das últimas horas, para a rodada seguinte
 None = sem leitura naquela hora, que é diferente de 0. "desde_9h" = soma parcial desde o último fechamento; "n9" = horas completas com leitura (a que está em curso entra na soma, não na conta).
 
@@ -39,7 +39,8 @@ import inmet  # noqa: E402
 PASTA = os.path.join(AQUI, "chuva24")
 SGAA = "https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens"
 SWS = "https://sws.cemaden.gov.br/PED/rest/pcds/pcds-dados-recentes"
-HORAS = 28                                    # a última está em curso e a leitura pode atrasar 3 h: com 28 sempre há 24 completas
+HORAS = 52                                    # a última está em curso e a leitura pode atrasar 3 h: com 52 sempre há 48 completas
+RECENTE = 28                                  # sem leitura nestas últimas horas, a estação não entra
 INMET_S = 240                                 # tempo máximo lendo o INMET
 log, Falha = inmet.log, inmet.Falha
 
@@ -256,6 +257,7 @@ def monta(agora, token, usu, sen, ant, ana=None):
     except Exception as x:  # noqa
         cem, erro = {}, type(x).__name__
     est.update(cem)
+    est = {k: e for k, e in est.items() if any(v is not None for v in e["h"][-RECENTE:])}
     if erro:
         erros["CEMADEN"] = erro
     desde = f9.astimezone(clima.UTC).strftime("%Y%m%d%H")
