@@ -66,7 +66,17 @@ def nossas():
 def main():
     if not CHAVE:
         sys.exit("Falta o segredo WINDY_KEY.")
-    M = carrega_mun(); L, pag, tot = [], 0, 1
+    M = carrega_mun()
+    # conferência: o catálogo inteiro (ligadas e desligadas), para saber se um zero na Bahia é zero mesmo
+    for st in ("online", "offline"):
+        P, pg, n = [], 0, 1
+        while pg < n and pg < 400:
+            j = pega(f"{BASE}?status={st}&page={pg}"); n = int(j["pagination"]["totalPages"]); P += j["data"]; pg += 1; time.sleep(PAUSA)
+        C = [(float(e["lat"]), float(e["lon"])) for e in P if e.get("lat") is not None and e.get("lon") is not None]
+        print(st, "| lidas:", len(P), "de", j["pagination"]["totalItems"], "| com posição:", len(C), "| América do Sul (caixa):", sum(-56 < a < 13 and -82 < o < -34 for a, o in C),
+              "| caixa do Brasil:", sum(-34 < a < 5.5 and -74 < o < -34 for a, o in C), "| dentro da Bahia:", sum(bool(municipio(M, o, a)) for a, o in C),
+              "| a mais próxima de Salvador, km:", round(min((km(c, (-12.97, -38.5)) for c in C), default=-1)))
+    L, pag, tot = [], 0, 1
     while pag < tot and pag < 400:
         j = pega(f"{BASE}?status=online&page={pag}")
         tot = int(j["pagination"]["totalPages"])
