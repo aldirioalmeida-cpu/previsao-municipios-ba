@@ -131,7 +131,7 @@ def regular_para_alvo(vals, lats, lons):
 # Cada modelo devolve F[(nome, passo)] na grade de trabalho, com nomes e unidades padronizados:
 #   tp mm acumulado desde o início · cape J/kg · cin J/kg · pw mm · gust m/s · t2, td2 °C · ps, msl hPa
 #   u10 v10 m/s · t850 t700 t500 °C · rh850 rh700 % · u/v 850 700 500 200 m/s · z500 m
-#   só para o GDI: t950 °C (no ECMWF, t1000 e t925, pois o open data não tem 950 hPa) · q950 q850 q700 q500 kg/kg (umidade específica)
+#   só para o GDI: t950 °C (no ECMWF, t1000 e t925, pois o open data não tem 950 hPa) · q950 q850 q700 q500 kg/kg (umidade específica; no ICON, calculada de rh950 rh850 rh700 rh500)
 
 # ---------------------------------------------------------------- ECMWF
 # Os mesmos arquivos em três servidores oficiais do open data. Desde 18/12/2026 o data.ecmwf.int às vezes fica lento ou fora
@@ -329,7 +329,7 @@ ICON_SUP = [("TOT_PREC", None, "tp", 1, 0), ("CAPE_ML", None, "cape", 1, 0), ("T
             ("RELHUM", 850, "rh850", 1, 0), ("RELHUM", 700, "rh700", 1, 0),
             ("U", 850, "u850", 1, 0), ("V", 850, "v850", 1, 0), ("U", 700, "u700", 1, 0), ("V", 700, "v700", 1, 0),
             ("U", 500, "u500", 1, 0), ("V", 500, "v500", 1, 0),
-            ("T", 950, "t950", 1, -273.15)] + [("QV", lv, f"q{lv}", 1, 0) for lv in (950, 850, 700, 500)]
+            ("T", 950, "t950", 1, -273.15), ("RELHUM", 950, "rh950", 1, 0), ("RELHUM", 500, "rh500", 1, 0)]
 ICON_SIN = [("PMSL", None, "msl", 0.01, 0), ("U", 200, "u200", 1, 0), ("V", 200, "v200", 1, 0),
             ("FI", 500, "z500", 1 / 9.80665, 0)]
 
@@ -430,6 +430,12 @@ def gdi(t950, t850, t700, t500, r950, r850, r700, r500, ps):
     return cbi + mwi + ii + 18.0 - 9000.0 / (np.asarray(ps, dtype=float) - 500.0)
 
 
+def umid_esp(t, rh, p):
+    """Umidade específica (kg/kg) a partir de T (°C) e UR (%) no nível p (hPa). O ICON não publica a umidade específica em níveis de pressão."""
+    e = es_hpa(t + 273.15) * np.clip(rh, 0, 100) / 100.0
+    return 0.622 * e / (p - 0.378 * e)
+
+
 def em_950(v1000, v925):
     """valor em 950 hPa entre 1000 e 925 hPa, linear no logaritmo da pressão (ECMWF)"""
     f = np.log(1000.0 / 950.0) / np.log(1000.0 / 925.0)
@@ -500,11 +506,13 @@ def campos(F, p, hora0=0):
         td850, td700 = ponto_orvalho(g("t850"), g("rh850")), ponto_orvalho(g("t700"), g("rh700"))
         P[("ne", "k")] = dict(c=(g("t850") - g("t500")) + td850 - (g("t700") - td700))
         P[("ne", "tt")] = dict(c=g("t850") + td850 - 2 * g("t500"))
-    t950, q950 = g("t950"), g("q950")
+    q = {n: g(f"q{n}") if g(f"q{n}") is not None or g(f"t{n}") is None or g(f"rh{n}") is None else umid_esp(g(f"t{n}"), g(f"rh{n}"), n)
+         for n in (950, 850, 700, 500)}
+    t950, q950 = g("t950"), q[950]
     if t950 is None and all(g(n) is not None for n in ("t1000", "t925", "q1000", "q925")):
         t950, q950 = em_950(g("t1000"), g("t925")), em_950(g("q1000"), g("q925"))
-    if t950 is not None and q950 is not None and all(g(n) is not None for n in ("t850", "t700", "t500", "q850", "q700", "q500", "ps")):
-        r = [np.clip(q, 0, 0.05) / (1 - np.clip(q, 0, 0.05)) for q in (q950, g("q850"), g("q700"), g("q500"))]    # umidade específica → razão de mistura
+    if t950 is not None and q950 is not None and all(g(n) is not None for n in ("t850", "t700", "t500", "ps")) and all(q[n] is not None for n in (850, 700, 500)):
+        r = [np.clip(x, 0, 0.05) / (1 - np.clip(x, 0, 0.05)) for x in (q950, q[850], q[700], q[500])]    # umidade específica → razão de mistura
         # onde a superfície passa de 850 hPa, t850 já vem sem valor (mascara_terreno) e o índice fica sem cor
         P[("ne", "gdi")] = dict(c=gdi(t950, g("t850"), g("t700"), g("t500"), *r, np.maximum(g("ps"), 600.0)).astype(np.float32))
     if all(g(n) is not None for n in ("t2", "td2", "ps", "t500")):
