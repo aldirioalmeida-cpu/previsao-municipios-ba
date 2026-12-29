@@ -1,10 +1,13 @@
 """Prepara os arquivos do painel Tempo nas estações a partir do que os outros robôs da telemetria já gravaram.
 
 Lê: telemetria/clima (INEMA), telemetria/passado_dia (INEMA, celulares de 2017 até o robô começar), telemetria/inmet (INMET), telemetria/aeroportos (METAR), telemetria/chuva24 (chuva das últimas 24 h de INEMA, INMET,
-Cemaden e ANA) e, se vier, telemetria/seia_dia.json (chuva diária do SEIA, o valor oficial do dia). Não consulta nenhum serviço.
+Cemaden e ANA) e, se vierem, telemetria/seia_dia.json (chuva diária do SEIA, o valor oficial do dia) e telemetria/particulares (sigma.py).
+Não consulta nenhum serviço.
 
 Saídas (ramo dados-tempo):
   telemetria/tempo/agora.json        estações, últimas 72 h, hoje, ontem, chuva das últimas horas
+  telemetria/tempo/particulares.json as particulares, no mesmo formato e com as mesmas horas; à parte, para não entrarem nas contas das redes
+                                     oficiais (vizinhas, extremos, histórico) nem nos outros painéis que leem agora.json
   telemetria/tempo/hist/<cod>.json   por estação: resumo de cada mês, desde o começo, e os últimos 400 dias
   telemetria/tempo/estado.json       por mês: as 20 maiores máximas, menores mínimas, menores umidades e maiores rajadas
   telemetria/tempo/dia/AAAA-MM.json  todas as estações, dia a dia ("p": dias com menos de 18 horas de leitura e quantas foram)
@@ -31,6 +34,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import aeroportos  # noqa: E402
 import clima  # noqa: E402
+import sigma  # noqa: E402
 
 PASTA = os.path.join(AQUI, "tempo")
 KM = 200                                      # vizinhas: as 6 mais próximas com leitura, até esta distância; com menos de 4 não compara
@@ -431,6 +435,36 @@ def chuva_nova(agora):
     return {"erros": dict.fromkeys(("INEMA", "INMET", "CEMADEN", "ANA"), "sem atualização")}
 
 
+def particulares(agora, cad, regs, dias, chuva, cron):
+    """{"cad", "est"} das estações particulares. São conferidas contra todas as vizinhas, mas nada delas volta para as contas das oficiais."""
+    P = le("particulares", "horas.json")
+    if not P.get("gerado_em") or agora - dt.datetime.fromisoformat(P["gerado_em"]) > dt.timedelta(hours=ATRASO):
+        return {"cad": {}, "est": {}}
+    fora = sigma.repetidas(P["est"], P["regs"])
+    crus = {k: v for k, v in P["regs"].items() if k in P["est"] and k not in fora}
+    pc = {k: {"rede": "PARTICULAR", "nome": f"{e['mun']}, particular {e['n']}", "mun": e["mun"], "lat": e["lat"], "lon": e["lon"], "op": sigma.REDES[e["rede"]]}
+          for k, e in P["est"].items() if k in crus}
+    pr, todos = sigma.registros(crus), {**cad, **pc}
+    ontem = (agora.astimezone(clima.FUSO).date() - dt.timedelta(days=1)).isoformat()
+    ont = {k: {ontem: list(ds[ontem])} for k, ds in dias.items() if ontem in ds}
+    for k, rs in pr.items():
+        r = hoje_de(rs, ontem)
+        if r:
+            ont[k] = {ontem: list(r)}
+    marca(todos, ont)
+    ch, horas = {**chuva, "est": dict(chuva.get("est", {}))}, chuva.get("horas") or []
+    if horas:
+        f9 = dt.datetime.fromisoformat(chuva["fechamento"])
+        for k, hs in crus.items():
+            h = [hs[s][5] if s in hs else None for s in horas]
+            x = [(s, v) for s, v in zip(horas, h) if v is not None and clima.hora(s) > f9]
+            if any(v is not None for v in h):
+                ch["est"][k] = {"h": h, "desde_9h": round(sum(v for _, v in x), 1) if x else None, "n9": sum(1 for s, _ in x if s < horas[-1])}
+    est = agora_json(agora, todos, {**regs, **pr}, ont, ch, {}, cron)["est"]
+    est = {k: o for k, o in est.items() if k in pc}
+    return {"gerado_em_fonte": P["gerado_em"], "repetidas": len(fora), "cad": {k: pc[k] for k in est}, "est": est}
+
+
 def main():
     agora = dt.datetime.now(clima.UTC)
     chuva = chuva_nova(agora)
@@ -451,6 +485,13 @@ def main():
     A["inema"], A["aeroportos"] = {"gerado_em": ho.get("gerado_em")}, {"gerado_em": ha.get("gerado_em")}
     os.makedirs(PASTA, exist_ok=True)
     clima.Coletor._grava(os.path.join(PASTA, "agora.json"), A)
+    try:
+        X = particulares(agora, cad, regs, dias, chuva, cron)
+    except Exception as e:                                              # uma falha aqui não pode tirar do ar as redes oficiais
+        print(f"::warning::particulares: {type(e).__name__}")
+        X = {"cad": {}, "est": {}}
+    clima.Coletor._grava(os.path.join(PASTA, "particulares.json"), {"gerado_em": A["gerado_em"], **X})
+    print("particulares:", {"mostradas": len(X["est"]), "repetidas": X.get("repetidas", 0), "em_conferencia": sum("susp" in o for o in X["est"].values())})
     clima.Coletor._grava(os.path.join(PASTA, "estado.json"), {"gerado_em": A["gerado_em"], "meses": dict(sorted(estado.items()))})
     print("tempo:", {"agora": len(A["est"]), "com_temperatura": sum(1 for o in A["est"].values() if "t" in o), "com_chuva": sum(1 for o in A["est"].values() if "h" in o),
                      "historico": len(tem), "meses": len(estado), "cronicas": cron, "em_conferencia": sorted(k for k, o in A["est"].items() if "susp" in o)})
