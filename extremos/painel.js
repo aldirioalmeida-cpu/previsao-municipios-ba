@@ -141,7 +141,7 @@
       "</div>" +
       "<div class='ip-tab-wrap'>" + TB + " id='ip-tab'><thead></thead><tbody></tbody></table></div>" +
       "<p class='ip-nota'>Clique no cabeçalho de uma coluna para ordenar. Para levar ao boletim, selecione as linhas, copie e cole no Word: vão em Calibri 8, negrito. " +
-      "A tabela e a planilha usam a previsão do ECMWF no ponto da sede (Open-Meteo).</p>") +
+      "<span id='ip-metodo'></span></p>") +
     "</div>";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -160,7 +160,8 @@
   try { var mx = localStorage.getItem("inemaPrevModelo"); if (mx === "gfs" || mx === "icon") modExt = mx; } catch (e) {}
   function fonte(mod) { return EXT && EXT.modelos && EXT.modelos[mod] ? EXT.modelos[mod].municipios : dados.municipios; }
   function valM(mod, m, campo, i) { var M = fonte(mod)[m], l = M && M[campo]; return l && i < l.length ? l[i] : null; }
-  // Tabela das 21 cidades e planilha: valores da sede (previsao.json / Open-Meteo), como nos cards.
+  // Tabela das 21 cidades e planilha: valores da sede. Desde 29/12/2026, a média do ECMWF com o ICON e ajuste único do estado na
+  // máxima (temperatura.json); se esse arquivo faltar ou estiver velho, os do ECMWF (previsao.json), como nos cards públicos.
   function val(m, campo, i) { var l = dados.municipios[m] && dados.municipios[m][campo]; var k = dados.datas.indexOf(datas[i]); return l && k >= 0 && k < l.length ? l[k] : null; }
   function rodadaTxt(r) { var x = (r || "").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)Z$/); return x ? x[3] + "/" + x[2] + " " + x[4] + " UTC" : "–"; }
   function regiao(m) { return LOCAL[m] ? REGIOES[LOCAL[m][0]] : "–"; }
@@ -459,20 +460,35 @@
   function marcaPreso() { var f = $("ip-fixo"); if (!f) return; var t = parseFloat(getComputedStyle(raiz).getPropertyValue("--ip-topo")) || 0; f.classList.toggle("preso", f.getBoundingClientRect().top <= t + 1 && f.offsetParent !== null); }
   window.addEventListener("scroll", marcaPreso, { passive: true });
   window.addEventListener("resize", function () { topo(); marcaPreso(); });
-  function iniciar(j, ext) {
+  // temperatura.json serve se tem o dia de hoje em diante e não é bem mais velho que o previsao.json
+  function servem(t, j, hoje) {
+    return !!(t && t.municipios && t.datas && t.ajuste && Date.parse(t.gerado_em) > Date.parse(j.gerado_em) - 18 * 3600e3 &&
+      t.datas.filter(function (d) { return d > hoje; }).length >= 5);
+  }
+  function br(d) { return d.slice(8) + "/" + d.slice(5, 7); }
+  function metodo(j) {
+    var a = j.ajuste; if (!a) return "A tabela e a planilha usam a previsão do ECMWF na sede do município, sem ajuste, porque a média com o ICON não está disponível agora.";
+    var s = Object.keys(j.um_modelo || {}).filter(function (d) { return d >= HOJE; });
+    return "Valores na sede do município. Mínima: média do ECMWF com o ICON. Máxima: a mesma média, com um ajuste único para todo o estado, hoje de " +
+      (a.dois < 0 ? "−" : "+") + num(Math.abs(a.dois), 1) + " °C (quanto os modelos erraram nos últimos 30 dias, de " + br(a.de) + " a " + br(a.ate) + ", em " + a.cidades + " cidades com estação). " +
+      (s.length ? "Só um dos modelos em " + s.map(br).join(", ") + ". " : "") + "Os cards públicos seguem com o ECMWF, sem ajuste, e podem mostrar valores diferentes.";
+  }
+  function iniciar(j, ext, tmp) {
+    var hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    if (TAB && servem(tmp, j, hoje)) j = tmp;
     dados = j;
     EXT = ext && ext.modelos && ext.modelos.ecmwf ? ext : null;
     datas = EXT ? EXT.datas : j.datas;
-    var hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     if (TAB) { var fut = j.datas.filter(function (d) { return d >= hoje; }); datas = DIAS_T = (fut.length ? fut : j.datas).slice(0, 8); HOJE = hoje; }
     nomes = Object.keys(j.municipios).sort(function (a, b) { return a.localeCompare(b, "pt"); });
     var g = new Date((EXT || j).gerado_em || "");
     if (TAB) g = new Date(j.gerado_em || "");
-    $("ip-meta").innerHTML = (TAB ? "<b>ECMWF IFS 9 km (Open-Meteo, na sede)</b>" :
+    $("ip-meta").innerHTML = (TAB ? "<b>" + (j.ajuste ? "Média do ECMWF com o ICON, máxima ajustada" : "ECMWF, sem ajuste") + "</b>, na sede" :
       EXT ? "<b>Maior ou menor valor da grade no município</b>, rodada do ECMWF <b>" + rodadaTxt(EXT.modelos.ecmwf.rodada) + "</b>" : "<b>Valores na sede do município</b>") +
       " · Gerado em <b>" + (!isNaN(g) ? g.toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" }) : "–") +
       "</b> · " + nomes.length + " municípios" + (TAB ? "" : " · " + datas.length + " dias") + avisoIdade((TAB ? j : EXT || j).gerado_em, 18, "várias vezes por dia");
     if (TAB) {
+      $("ip-metodo").textContent = metodo(j);
       $("ip-tab").tHead.onclick = function (e) {
         var th = e.target.closest("[data-col]"); if (!th) return;
         var c = th.getAttribute("data-col");
@@ -538,9 +554,10 @@
   var URL_EXT = URL_DADOS.replace("previsao.json", "extremos.json");
   Promise.all([
     window.INEMA ? INEMA.dados("dados-previsao", "previsao.json") : fetch(URL_DADOS + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-    (window.INEMA ? INEMA.dados("dados-previsao", "extremos.json") : fetch(URL_EXT + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })).catch(function () { return null; })
+    (window.INEMA ? INEMA.dados("dados-previsao", "extremos.json") : fetch(URL_EXT + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })).catch(function () { return null; }),
+    !TAB ? null : (window.INEMA ? INEMA.dados("dados-previsao", "temperatura.json") : fetch(URL_DADOS.replace("previsao.json", "temperatura.json") + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })).catch(function () { return null; })
   ])
-    .then(function (r) { iniciar(r[0], r[1]); })
+    .then(function (r) { iniciar(r[0], r[1], r[2]); })
     .catch(function (e) {
       var s = $("ip-status"); s.className = "ip-status err";
       s.textContent = "Não foi possível carregar a previsão (" + e.message + "). Tente recarregar a página.";
