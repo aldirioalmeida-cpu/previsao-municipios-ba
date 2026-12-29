@@ -53,6 +53,14 @@ jobs:
         continue-on-error: true   # se o IUV falhar, a previsão do tempo é publicada mesmo assim
         run: python gerar_iuv.py
 
+      # Tabela de temperaturas do Uso interno: média do ECMWF com o ICON na sede e ajuste único do estado na máxima.
+      # Se falhar, a previsão é publicada do mesmo jeito e fica o temperatura.json anterior.
+      - name: Gerar temperatura.json (tabela de temperaturas do Uso interno)
+        if: steps.verifica.outputs.rodar == 'true'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python temperatura/gerar_temperatura.py
+
       # Só para a tabela de extremos (maior/menor pixel do ECMWF e do GFS por município).
       # Os cards de previsão usam apenas o previsao.json (Open-Meteo) e não dependem desta etapa:
       # se ela falhar ou passar de 20 min, a previsão é publicada normalmente e fica o extremos.json anterior.
@@ -109,4 +117,4 @@ jobs:
         if: steps.verifica.outputs.rodar == 'true' || steps.fina.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash comum/publica_dados.sh dados-previsao previsao.json iuv.json extremos.json agro.json mar.json rpga/resumo.json
+        run: bash comum/publica_dados.sh dados-previsao previsao.json iuv.json extremos.json agro.json mar.json rpga/resumo.json temperatura.json temperatura_acomp.json
