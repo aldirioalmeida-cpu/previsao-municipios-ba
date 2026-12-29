@@ -146,7 +146,7 @@
                  ["z500", "500 hPa: altura geopotencial e vorticidade"], ["vo200", "200 hPa: linhas de corrente e vorticidade"], ["j200", "200 hPa: jato e divergência"],
                  ["pw", "Água precipitável + vento em 850 hPa"], ["te850", "θe (temperatura potencial equivalente) + vento em 850 hPa"],["chuva6", "Chuva em 6 h + pressão"]];
   var NOMES_NE = { chuva3: "Chuva em 3 h", chuva6: "Chuva em 6 h", chuva12: "Chuva em 12 h", chuva24: "Chuva em 24 h (9h a 9h)", cape: "CAPE", cin: "CIN (só GFS)",
-                   li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", cis: "Cisalhamento 10 m–500 hPa",
+                   li: "Índice de levantamento (LI)", k: "Índice K", tt: "Total Totals", gdi: "Índice de Gálvez-Davison (GDI)", cis: "Cisalhamento 10 m–500 hPa",
                    pw: "Água precipitável", ur850: "Umidade em 850 hPa", te850: "Temperatura potencial equivalente (θe) em 850 hPa",ur700: "Umidade em 700 hPa", ur2: "Umidade a 2 m",
                    t2: "Temperatura a 2 m", rajada: "Rajada a 10 m" };
   var FALTA = { cin: "Este modelo não publica a CIN nos dados abertos; ela está disponível só no GFS." };
@@ -154,13 +154,14 @@
   var DICAS = {
     k: "Índice K alto não garante chuva. Ele mede o ar entre 850 e 500 hPa: com o ar seco perto do chão, a nuvem não se forma ou a chuva evapora antes de chegar. Confira a água precipitável e a umidade a 2 m.",
     tt: "Total Totals foi criado para latitudes médias. No interior da Bahia, passa de 44 em muitas tardes sem chuva. Use junto com água precipitável, umidade e CAPE.",
+    gdi: "Criado para os trópicos: mostra se o ar favorece trovoadas, não se elas vão ocorrer. 45 ou mais: trovoadas espalhadas a generalizadas. 35 a 45: trovoadas espalhadas e pancadas. 25 a 35: trovoadas isoladas a espalhadas. 15 a 25: trovoadas isoladas. 5 a 15: só pancadas isoladas. Menos de 5: inversão forte, no máximo chuva fraca. Nas áreas altas, como a Chapada, é menos confiável. Confira com a chuva prevista.",
     cin: "Sem cor: a inibição é menor que 10 J/kg ou o ponto não tem CAPE. Confira a CAPE antes de concluir que nada segura a convecção.",
     rajada: "Cada modelo publica a rajada de um jeito. ECMWF: a maior da última hora. ICON: a maior das últimas 3 horas. GFS: o maior valor entre a rajada e o vento a 10 m em até três horários, um por hora; costuma ser menor. Parte da diferença entre os mapas vem daí."
   };
   // Situações de previsão: trocam recorte, variável e horário de uma vez. hora = hora UTC preferida (null = mantém)
   // alt = variável usada enquanto a principal não existir na publicação
   var SITS = [
-    ["conv", "Convecção", { r: "ne", v: "cape", hora: 18 }, "Abre no mapa das 15h. CAPE é a energia disponível para formar temporais; valor alto não garante chuva. Veja também LI, índice K, CIN e cisalhamento, e confira se há umidade (água precipitável)."],
+    ["conv", "Convecção", { r: "ne", v: "cape", hora: 18 }, "Abre no mapa das 15h. CAPE é a energia disponível para formar temporais; valor alto não garante chuva. Veja também GDI, LI, índice K, CIN e cisalhamento, e confira se há umidade (água precipitável)."],
     ["chuva", "Chuva", { r: "ne", v: "chuva3", hora: null }, "Chuva em 3 h. Troque para 6 ou 12 h na lista de variáveis."],
     ["zcas", "ZCAS", { r: "as", v: "sl850", hora: 12 }, "Zona de Convergência do Atlântico Sul. Procure uma faixa de convergência (verde) da Amazônia ao Atlântico, parada por 3 a 4 dias ou mais. Confira também água precipitável, chuva em 6 h, 500 hPa e a divergência em 200 hPa. Estes mapas vão só até 72 h: para saber se a faixa persiste, acompanhe as próximas rodadas."],
     ["vcan", "VCAN", { r: "as", v: "vo200", alt: "j200", hora: 12 }, "Vórtice ciclônico de altos níveis: um giro fechado de ventos a cerca de 12 km de altura (200 hPa), no sentido horário e em azul. Azul sem giro fechado não é VCAN. No centro, o tempo costuma ficar seco; nas bordas, pode chover. Veja se ele também aparece em 500 hPa e confira a água precipitável."],
@@ -268,7 +269,7 @@
       "Horários na hora da Bahia (UTC−3). Chuva em 3, 6 e 12 h: acumulado que termina no horário escolhido; chuva em 24 h: de 12 a 12 UTC (9h a 9h, o dia pluviométrico). " +
       "Cada modelo mostra a sua rodada mais nova; os mapas lado a lado são sempre do mesmo horário (o \"+ h\" de cada um pode diferir). " +
       "Nos mapas de 850 hPa e de 700 hPa fica sem cor onde o terreno está acima do nível (nos Andes, por exemplo). " +
-      "LI calculado com a parcela de superfície (2 m) até 500 hPa; K e Total Totals com 850, 700 e 500 hPa; cisalhamento entre o vento a 10 m e em 500 hPa (≈ 0–6 km). " +
+      "LI calculado com a parcela de superfície (2 m) até 500 hPa; K e Total Totals com 850, 700 e 500 hPa; GDI (Gálvez e Davison, NOAA) com 950, 850, 700 e 500 hPa e a pressão na superfície (no ECMWF, o nível de 950 hPa é estimado entre 1000 e 925); cisalhamento entre o vento a 10 m e em 500 hPa (≈ 0–6 km). " +
       "O ECMWF publica a CAPE mais instável (MUCAPE), o GFS a CAPE de superfície e o ICON a CAPE de camada de mistura: compare tendências, não só valores. " +
       "Fontes: ECMWF Open Data (CC-BY-4.0), NOAA/NCEP GFS e DWD ICON.</p>";
     botoes("im-sits", SITS.map(function (s) { return [s[0], s[1], s[3]]; }), C.sit, "s");
