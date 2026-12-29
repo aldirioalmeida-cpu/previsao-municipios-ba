@@ -1,16 +1,16 @@
 /* Painel Tempo nas estações — INEMA / Meteorologia.
-   Chuva das últimas horas (INEMA, INMET, Cemaden, ANA), temperatura, umidade e vento (INEMA, INMET, aeroportos) e o histórico mês a mês.
-   Dados: ramo dados-tempo, gerado de hora em hora por telemetria/gera_tempo.py: telemetria/tempo/agora.json, estado.json, hist/<cod>.json,
+   Chuva das últimas horas (INEMA, INMET, Cemaden, ANA, particulares), temperatura, umidade e vento (INEMA, INMET, aeroportos, particulares) e o histórico mês a mês.
+   Dados: ramo dados-tempo, gerado de hora em hora por telemetria/gera_tempo.py: telemetria/tempo/agora.json, particulares.json (Sigma), estado.json, hist/<cod>.json,
    ano/AAAA.json (todas as estações, mês a mês) e dia/AAAA-MM.json (dia a dia, últimos 400 dias).
    A chuva daqui vale só para as últimas horas: a do dia é a do SEIA, com fechamento às 9h (painel Chuva nas estações).
-   Endereço: ?ver=<variável> &estacao=<código> &aba=historico &municipio=<nome> &vis=valores &periodo=AAAA|AAAA-MM|AAAA-MM-DD &medida=<medida> */
+   Endereço: ?ver=<variável> &estacao=<código> &aba=historico &municipio=<nome> &vis=valores &periodo=AAAA|AAAA-MM|AAAA-MM-DD &medida=<medida> &particulares=nao */
 (function () {
   "use strict";
   var RAIZ = document.getElementById("inema-tempo"); if (!RAIZ || !window.INEMA || RAIZ.getAttribute("data-ok")) return; RAIZ.setAttribute("data-ok", "1");
   var I = window.INEMA, esc = I.esc, TESTE = window.INEMA_TN_BASE, BASE = null, D = null, E = [], POR = {}, EST = null, HIST = {}, L = null, MA = null, MH = null, seq = 0, seqH = 0, ARQ = {};
   var BA = [[-18.4, -46.7], [-8.5, -37.3]], MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"], M3 = MES.map(function (m) { return m.slice(0, 3); });
-  var S = { aba: "agora", v: "c24", redes: { INEMA: 1, INMET: 1, CEMADEN: 1, ANA: 1, AEROPORTO: 1 }, sel: null, h: null, hs: null, ord: { k: null, desc: true }, hv: "tm", mes: null, vis: "pontos", fundo: "claro", cam: { mun: 1 }, hm: null, pt: "mes", pm: null, pa: null, pd: null, med: "tm", hord: null, todas: false, tt: false };
-  var CI = {}, ATRASO = 3, REDE = { CEMADEN: "Cemaden", AEROPORTO: "Aeroporto" }, SO_CHUVA = { CEMADEN: 1, ANA: 1 };
+  var S = { aba: "agora", v: "c24", redes: { INEMA: 1, INMET: 1, CEMADEN: 1, ANA: 1, AEROPORTO: 1, PARTICULAR: 1 }, sel: null, h: null, hs: null, ord: { k: null, desc: true }, hv: "tm", mes: null, vis: "pontos", fundo: "claro", cam: { mun: 1 }, hm: null, pt: "mes", pm: null, pa: null, pd: null, med: "tm", hord: null, todas: false, tt: false };
+  var CI = {}, ATRASO = 3, REDE = { CEMADEN: "Cemaden", AEROPORTO: "Aeroporto", PARTICULAR: "Particular" }, SO_CHUVA = { CEMADEN: 1, ANA: 1 };
   function rn(e) { return REDE[e.rede] || e.rede; }
 
   // ---------- variáveis do mapa ----------
@@ -128,9 +128,15 @@
   // ---------- carga ----------
   function script(u) { return new Promise(function (ok, er) { if (window.L) return ok(); var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = function () { er(new Error("mapa")); }; document.head.appendChild(s); }); }
   function arq(a) { return I.json(BASE + "telemetria/tempo/" + a, { cache: "no-cache" }); }
+  // as particulares vêm num arquivo à parte: se ele faltar, ou for de outra rodada, o painel segue só com as redes oficiais
+  function agora() {
+    var p = arq("particulares.json").catch(function () { return null; });
+    return arq("agora.json").then(function (j) { return p.then(function (x) { if (x && x.gerado_em === j.gerado_em) { junta(j.cad, x.cad); junta(j.est, x.est); } return j; }); });
+  }
+  function junta(a, b) { Object.keys(b || {}).forEach(function (k) { if (!tem(a, k)) a[k] = b[k]; }); }
   function abre() {
     var LJ = script("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"); LJ.catch(function () {});          // pedido junto com os dados
-    (TESTE ? Promise.resolve(TESTE) : I.base("dados-tempo")).then(function (b) { BASE = b; return arq("agora.json"); }).then(function (j) {
+    (TESTE ? Promise.resolve(TESTE) : I.base("dados-tempo")).then(function (b) { BASE = b; return agora(); }).then(function (j) {
       prepara(j); endereco(); liga(); pinta();
       return LJ.then(function () { L = window.L; if (S.aba === "agora") pintaMapa(); else pintaHM(); })
         .catch(function () { $("tn-map").innerHTML = $("tn-hmap").innerHTML = "<p class='tn-er' style='margin:1rem'>O mapa não carregou. Os números e a tabela continuam valendo.</p>"; });
@@ -141,7 +147,7 @@
   }
   function prepara(j) {
     D = j; j.campos_dia.forEach(function (c, i) { CI[c] = i; }); E = []; POR = {};
-    Object.keys(j.cad).forEach(function (c) { var x = j.cad[c], e = { c: c, n: x.nome, mun: x.mun, rede: x.rede, op: x.op, lat: x.lat, lon: x.lon, conv: x.conv, fechada: x.fechada, baixando: x.baixando, hist: x.hist, o: j.est[c] || null }; e.nome = e.rede === "AEROPORTO" || norm(e.n).indexOf(norm(e.mun)) === 0 ? e.n : e.n + " (" + e.mun + ")"; E.push(e); POR[c] = e; });
+    Object.keys(j.cad).forEach(function (c) { var x = j.cad[c], e = { c: c, n: x.nome, mun: x.mun, rede: x.rede, op: x.op, lat: x.lat, lon: x.lon, conv: x.conv, fechada: x.fechada, baixando: x.baixando, hist: x.hist, o: j.est[c] || null }; e.nome = e.rede === "AEROPORTO" || e.rede === "PARTICULAR" || norm(e.n).indexOf(norm(e.mun)) === 0 ? e.n : e.n + " (" + e.mun + ")"; E.push(e); POR[c] = e; });
     E.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
     // nome repetido (o Cemaden tem várias por cidade): acrescenta o código
     var q = {}; E.forEach(function (e) { (q[e.nome] = q[e.nome] || []).push(e); }); Object.keys(q).forEach(function (n) { if (q[n].length > 1) q[n].forEach(function (e) { e.nome += " · " + rn(e) + (q[n].filter(function (z) { return z.rede === e.rede; }).length > 1 ? " " + e.c : ""); }); });
@@ -149,14 +155,14 @@
   function endereco() {
     var q = new URLSearchParams(location.search), v = q.get("ver"), c = q.get("estacao"), m = q.get("municipio"); if (tem(V, v)) S.v = v; if (q.get("vis") === "valores") { S.vis = "valores"; marcaVis(); } if (tem(MD, q.get("medida"))) S.med = q.get("medida");
     if (tem(NOMEF, q.get("fundo"))) S.fundo = q.get("fundo"); if (q.has("contornos")) { S.cam = {}; q.get("contornos").split(",").forEach(function (x) { if (CAM.some(function (y) { return y[0] === x; })) S.cam[x] = 1; }); }
-    var p = q.get("periodo") || "", pi = p + "2000-01-01".slice(p.length), pd = new Date(pi + "T00:00:00Z"); if (!/^\d{4}(-\d\d){0,2}$/.test(p) || isNaN(pd) || pd.toISOString().slice(0, 10) !== pi) p = ""; if (p) { S.pt = p.length === 4 ? "ano" : p.length === 7 ? "mes" : "dia"; S[{ ano: "pa", mes: "pm", dia: "pd" }[S.pt]] = p; } if (q.get("aba") === "historico" || p) S.aba = "historico";
-    if (tem(POR, c)) S.sel = POR[c]; else if (m) { var z = E.filter(function (e) { return e.o && norm(e.mun) === norm(m); }); z.sort(function (a, b) { return (b.o.t ? 1 : 0) - (a.o.t ? 1 : 0); }); if (z[0]) S.sel = z[0]; }
+    if (q.get("particulares") === "nao") S.redes.PARTICULAR = 0; var p = q.get("periodo") || "", pi = p + "2000-01-01".slice(p.length), pd = new Date(pi + "T00:00:00Z"); if (!/^\d{4}(-\d\d){0,2}$/.test(p) || isNaN(pd) || pd.toISOString().slice(0, 10) !== pi) p = ""; if (p) { S.pt = p.length === 4 ? "ano" : p.length === 7 ? "mes" : "dia"; S[{ ano: "pa", mes: "pm", dia: "pd" }[S.pt]] = p; } if (q.get("aba") === "historico" || p) S.aba = "historico";
+    if (tem(POR, c)) { S.sel = POR[c]; S.redes[S.sel.rede] = 1; } else if (m) { var z = visiveis().filter(function (e) { return norm(e.mun) === norm(m); }); z.sort(function (a, b) { return (a.rede === "PARTICULAR" ? 1 : 0) - (b.rede === "PARTICULAR" ? 1 : 0) || (b.o.t ? 1 : 0) - (a.o.t ? 1 : 0); }); if (z[0]) S.sel = z[0]; }
   }
   // guarda a escolha no endereço, para compartilhar ou recarregar
   function grava() {
     try {
       var q = new URLSearchParams(location.search), h = S.aba === "historico", e = h ? S.hm : S.sel, p = function (k, v) { if (v) q.set(k, v); else q.delete(k); };
-      p("aba", h && "historico"); p("ver", !h && S.v !== "c24" && S.v); p("estacao", e && e.c); p("vis", S.vis === "valores" && S.vis); p("fundo", S.fundo !== "claro" && S.fundo); var cm = CAM.filter(function (x) { return S.cam[x[0]]; }).map(function (x) { return x[0]; }).join(","); p("contornos", cm !== "mun" && (cm || "nenhum")); p("periodo", h && S[{ ano: "pa", mes: "pm", dia: "pd" }[S.pt]]); p("medida", h && S.med !== "tm" && S.med); q.delete("municipio");
+      p("aba", h && "historico"); p("ver", !h && S.v !== "c24" && S.v); p("estacao", e && e.c); p("vis", S.vis === "valores" && S.vis); p("fundo", S.fundo !== "claro" && S.fundo); var cm = CAM.filter(function (x) { return S.cam[x[0]]; }).map(function (x) { return x[0]; }).join(","); p("contornos", cm !== "mun" && (cm || "nenhum")); p("periodo", h && S[{ ano: "pa", mes: "pm", dia: "pd" }[S.pt]]); p("medida", h && S.med !== "tm" && S.med); p("particulares", !S.redes.PARTICULAR && "nao"); q.delete("municipio");
       q = q.toString(); history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash);
     } catch (e) { /* sem isso o painel funciona igual */ }
   }
@@ -171,7 +177,7 @@
   // ---------- tela ----------
   function visiveis() { return E.filter(function (e) { return e.o && S.redes[e.rede]; }); }
   function pinta() {
-    $("tn-atual").textContent = "Atualizado em " + I.dataHora(D.gerado_em) + " · " + plural(E.filter(function (e) { return e.o; }).length, "estação", "estações") + " com leitura nas últimas horas · INEMA, INMET, Cemaden, ANA e aeroportos";
+    $("tn-atual").textContent = "Atualizado em " + I.dataHora(D.gerado_em) + " · " + plural(E.filter(function (e) { return e.o; }).length, "estação", "estações") + " com leitura nas últimas horas · INEMA, INMET, Cemaden, ANA" + (E.some(function (e) { return e.rede === "PARTICULAR"; }) ? ", aeroportos e particulares" : " e aeroportos");
     avisos(); aba(); metodo();
   }
   function aba() {
@@ -182,7 +188,7 @@
   function destaques() {
     var h = loc(new Date(D.gerado_em)).h, on = h < 17, hj = on ? "ontem" : "hoje, até agora", c = [["c24", "Mais chuva em 24 horas"], [on ? "txo" : "tx", "Maior temperatura de " + hj], [on ? "uno" : "un", "Menor umidade de " + hj], [on ? "rajo" : "raj", "Maior rajada de " + hj]];
     $("tn-dest").innerHTML = c.map(function (q) {
-      var r = melhor(q[0])[0]; if (!r) return "<div><span class='r'>" + q[1] + "</span><span class='n'>–</span><p class='p'>sem leitura</p></div>";
+      var r = melhor(q[0]).filter(function (y) { return y.e.rede !== "PARTICULAR"; })[0]; if (!r) return "<div><span class='r'>" + q[1] + "</span><span class='n'>–</span><p class='p'>sem leitura</p></div>";
       if (q[0] === "c24" && r.x.v < .1) return "<div><span class='r'>" + q[1] + "</span><span class='n'>Sem chuva</span><p class='p'>nas estações com leitura</p></div>";
       return "<div><span class='r'>" + q[1] + "</span><span class='n'>" + nb(r.x.v, V[q[0]][3]) + " " + un(q[0]) + "</span><p class='p'><button type='button' class='tn-lk' data-e='" + esc(r.e.c) + "' data-v='" + q[0] + "'>" + esc(r.e.nome) + "</button> " + esc(quando(q[0], r.x)) + "</p></div>";
     }).join("");
@@ -192,7 +198,7 @@
     $("tn-vt").textContent = g === "chuva" ? "Período" : "Quando"; $("tn-va").innerHTML = Object.keys(V).filter(function (k) { return V[k][0] === g; }).map(function (k) { return "<button type='button' data-v='" + k + "' aria-pressed='" + (k === S.v) + "'>" + V[k][1] + "</button>"; }).join("");
   }
   function redes() {
-    var g = V[S.v][0]; $("tn-redes").innerHTML = [["INEMA", "INEMA"], ["INMET", "INMET"], ["CEMADEN", "Cemaden (só chuva)"], ["ANA", "ANA (só chuva)"], ["AEROPORTO", "Aeroportos (sem chuva)"]].map(function (r) { var n = E.filter(function (e) { return e.rede === r[0] && e.o && valor(S.v, e); }).length; return "<label><input type='checkbox' data-r='" + r[0] + "'" + (S.redes[r[0]] ? " checked" : "") + ((g === "chuva" ? r[0] === "AEROPORTO" : SO_CHUVA[r[0]]) ? " disabled" : "") + "> " + r[1] + " · " + n + "</label>"; }).join("");
+    var g = V[S.v][0]; $("tn-redes").innerHTML = [["INEMA", "INEMA"], ["INMET", "INMET"], ["CEMADEN", "Cemaden (só chuva)"], ["ANA", "ANA (só chuva)"], ["AEROPORTO", "Aeroportos (sem chuva)"], ["PARTICULAR", "Particulares"]].filter(function (r) { return r[0] !== "PARTICULAR" || E.some(function (e) { return e.rede === r[0]; }); }).map(function (r) { var n = E.filter(function (e) { return e.rede === r[0] && e.o && valor(S.v, e); }).length; return "<label><input type='checkbox' data-r='" + r[0] + "'" + (S.redes[r[0]] ? " checked" : "") + ((g === "chuva" ? r[0] === "AEROPORTO" : SO_CHUVA[r[0]]) ? " disabled" : "") + "> " + r[1] + " · " + n + "</label>"; }).join("");
   }
 
   // ---------- mapa (o mesmo nas duas abas: fundo, contornos e modo de ver valem para os dois) ----------
@@ -250,7 +256,7 @@
     return M;
   }
   function camadas(M) {
-    var m = M.m, esri = function (s, z, o) { return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}", L.extend({ maxZoom: z }, o || {})); }, dd = " · Dados: INEMA, INMET, Cemaden, ANA e Aeronáutica (NOAA)", nf = {}, nc = {};
+    var m = M.m, esri = function (s, z, o) { return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}", L.extend({ maxZoom: z }, o || {})); }, dd = " · Dados: INEMA, INMET, Cemaden, ANA, Aeronáutica (NOAA) e Sigma Meteorologia (particulares)", nf = {}, nc = {};
     m.createPane("nomes").style.zIndex = 340; m.getPane("nomes").style.pointerEvents = "none";
     M.fd.claro = L.layerGroup([esri("Canvas/World_Light_Gray_Base", 16, { attribution: "Mapa base © Esri" + dd }), esri("Canvas/World_Light_Gray_Reference", 16, { pane: "nomes", opacity: .85 })]);
     M.fd.satelite = L.layerGroup([esri("World_Imagery", 18, { attribution: "Imagem © Esri, Maxar, Earthstar Geographics" + dd }), esri("Reference/World_Boundaries_and_Places", 18, { pane: "nomes", opacity: .9 })]);
@@ -331,16 +337,16 @@
       var lis = melhor(S.v).slice(0, 10), seca = V[S.v][0] === "chuva"; if (seca) lis = lis.filter(function (r) { return r.x.v >= .1; });
       F.innerHTML = "<h3>" + (V[S.v][4] ? "Os menores valores" : seca ? "Onde mais choveu" : "Os maiores valores") + "</h3><p class='tn-nota' style='margin:0 0 .4rem'>" + V[S.v][2] + ". Toque numa estação para ver a ficha.</p>" + (lis.length ? "<ol class='tn-lis'>" + lis.map(function (r, i) { return "<li><span>" + (i + 1) + "</span><span><button type='button' class='tn-lk' data-e='" + esc(r.e.c) + "'>" + esc(r.e.nome) + "</button><small>" + esc(quando(S.v, r.x)) + faltaTxt(S.v, r.x) + "</small></span><b>" + nb(r.x.v, V[S.v][3]) + " " + un(S.v) + "</b></li>"; }).join("") + "</ol>" : "<p>" + (seca ? "Nenhuma estação registrou chuva neste período." : cedo() ? CEDO : "Sem leitura.") + "</p>"); return;
     }
-    var o = e.o || {}, h = "<div class='tn-fic'><div><h3 id='tn-fn' tabindex='-1'>" + esc(e.nome) + "</h3><p class='tn-nota' style='margin:0'>" + (norm(e.n) === norm(e.mun) ? "" : esc(e.mun) + " · ") + rn(e) + (e.op && e.rede === "ANA" ? ", operada por " + esc(e.op) : "") + (e.conv ? ", convencional" : "") + " · código " + esc(e.c) + "</p></div><button type='button' class='tn-bt' id='tn-fx'>Fechar</button></div>";
+    var o = e.o || {}, h = "<div class='tn-fic'><div><h3 id='tn-fn' tabindex='-1'>" + esc(e.nome) + "</h3><p class='tn-nota' style='margin:0'>" + (norm(e.n) === norm(e.mun) ? "" : esc(e.mun) + " · ") + rn(e) + (e.op && e.rede === "ANA" ? ", operada por " + esc(e.op) : "") + (e.rede === "PARTICULAR" ? ", rede " + esc(e.op) + ", pela Sigma Meteorologia" : "") + (e.conv ? ", convencional" : "") + " · código " + esc(e.c) + "</p></div><button type='button' class='tn-bt' id='tn-fx'>Fechar</button></div>";
     if (!e.o) h += "<p>" + (e.fechada ? "Esta estação está fora de operação." : e.conv ? "Estação com observador: aparece só no histórico." : "Esta estação não transmitiu nas últimas horas.") + "</p>"; else if (V[S.v][0] === "chuva" && e.rede === "AEROPORTO") h += "<p class='tn-av' style='margin:.6rem 0 0'>O aeroporto não informa a chuva em milímetros.</p>"; else if (V[S.v][0] !== "chuva" && SO_CHUVA[e.rede]) h += "<p class='tn-av' style='margin:.6rem 0 0'>Esta estação mede só chuva.</p>"; else if (!valor(S.v, e)) h += "<p class='tn-av' style='margin:.6rem 0 0'>Esta estação não tem leitura recente de " + { chuva: "chuva", temp: "temperatura", umid: "umidade", vento: "vento" }[V[S.v][0]] + ".</p>";
-    var num = linha("agora", "t", e) + linha("umidade agora", "ur", e) + linha("máxima de hoje", "tx", e) + linha("mínima de hoje", "tn", e) + linha("vento médio agora", "v", e) + linha("maior rajada de hoje", "raj", e);
+    if (e.rede === "PARTICULAR") h += "<p class='tn-nota'>Estação de particular: não segue o padrão de instalação das redes oficiais. A posição no mapa é aproximada (cerca de 1 km).</p>"; var num = linha("agora", "t", e) + linha("umidade agora", "ur", e) + linha("máxima de hoje", "tx", e) + linha("mínima de hoje", "tn", e) + linha("vento médio agora", "v", e) + linha("maior rajada de hoje", "raj", e);
     if (num) h += "<div class='tn-num'>" + num + "</div>"; if (/[tuvmc]/.test(o.susp || "")) h += "<p class='tn-av'>Há leitura em conferência nesta estação: o valor foge muito do esperado e pode ser defeito do sensor.</p>";
     if (o.h) {
       h += "<h4>Chuva nas últimas 24 horas (mm por hora)</h4>" + (o.h.some(function (v) { return v != null; }) ? barras(o.h) : ""); h += "<div class='tn-num'>" + linha("na última hora", "c1", e) + linha("em 3 horas", "c3", e) + linha("em 24 horas", "c24", e) + linha("desde as 9h, parcial", "c9", e) + "</div>" + (curso(e) ? "<p class='tn-nota'><b>" + curso(e) + ".</b></p>" : "") + (o.ch ? "" : "<p class='tn-nota'>Sem leitura de chuva nas últimas 3 horas.</p>");
     }
     if (o.seia != null && D.seia_dia) h += "<p class='tn-nota'><b>Chuva do dia " + dBR(D.seia_dia).slice(0, 5) + " (SEIA): " + nb(o.seia, 1) + " mm,</b> das 9h de " + dBR(new Date(Date.parse(D.seia_dia + "T00:00:00Z") - 864e5).toISOString()).slice(0, 5) + " às 9h de " + dBR(D.seia_dia).slice(0, 5) + ". É o valor que vale para o dia.</p>";
     if (o.t) h += "<h4>Temperatura nos últimos 3 dias (°C)</h4>" + linhas(o.t, "#b8481b", "°C", 1); if (o.ur) h += "<h4>Umidade nos últimos 3 dias (%)</h4>" + linhas(o.ur, "#1f7a6e", "%", 0); if (o.v) h += "<h4>Vento médio nos últimos 3 dias (km/h)</h4>" + linhas(o.v.map(kmh), "#4d5f7a", "km/h", 0);
-    var viz = E.filter(function (z) { return z !== e && z.o && norm(z.mun) === norm(e.mun) && valor(S.v, z); }).sort(function (a, b) { return (V[S.v][4] ? 1 : -1) * (valor(S.v, a).v - valor(S.v, b).v); }).slice(0, 8);
+    var viz = E.filter(function (z) { return z !== e && z.o && (S.redes[z.rede] || z.rede !== "PARTICULAR") && norm(z.mun) === norm(e.mun) && valor(S.v, z); }).sort(function (a, b) { return (V[S.v][4] ? 1 : -1) * (valor(S.v, a).v - valor(S.v, b).v); }).slice(0, 8);
     if (viz.length) h += "<h4>Outras estações em " + esc(e.mun) + "</h4><p class='tn-nota' style='margin:0'>" + V[S.v][2] + "</p><ul class='tn-lis'>" + viz.map(function (z) { var x = valor(S.v, z); return "<li style='grid-template-columns:minmax(0,1fr) auto'><span><button type='button' class='tn-lk' data-e='" + esc(z.c) + "'>" + esc(z.nome) + "</button></span><b>" + (vazioSeco(S.v, x) ? "incompleta" : nb(x.v, V[S.v][3]) + " " + un(S.v)) + (x.susp ? " <span class='tn-sus'>?</span>" : "") + "</b></li>"; }).join("") + "</ul>";
     if (e.hist) h += "<div class='tn-ac'><button type='button' class='tn-bt' id='tn-fh'>Ver o histórico desta estação</button></div>";
     F.innerHTML = h; $("tn-fx").onclick = function () { escolhe(null); var b = F.querySelector("button"); if (b) b.focus({ preventScroll: true }); }; if ($("tn-fh")) $("tn-fh").onclick = function () { S.h = S.hs = S.sel; S.hm = S.h; S.rola = true; S.aba = "historico"; aba(); grava(); $("tn-hest").focus({ preventScroll: true }); };
@@ -373,8 +379,8 @@
   }
   function marcaLinha() { [].forEach.call($("tn-tab").querySelectorAll("tr[data-c]"), function (t) { t.className = S.sel && t.getAttribute("data-c") === S.sel.c ? "s" : ""; }); }
   function baixaTab() {
-    var T = linhasTab(), L1 = [["Tempo nas estações, atualizado em " + I.dataHora(D.gerado_em) + ". Chuva das últimas horas, sem consistência; a chuva do dia é a do SEIA."], ["codigo", "estacao", "municipio", "rede", "latitude", "longitude"].concat(Object.keys(V).map(function (k) { return V[k][2] + " (" + un(k) + ")"; }), ["em conferencia"])];
-    T.forEach(function (r) { L1.push([r.e.c, r.e.n, r.e.mun, rn(r.e), r.e.lat, r.e.lon].concat(Object.keys(V).map(function (k) { var x = valor(k, r.e); return x && !vazioSeco(k, x) ? Math.round(x.v * 10) / 10 : null; }), [r.e.o.susp ? (/t/.test(r.e.o.susp) ? "temperatura " : "") + (/u/.test(r.e.o.susp) ? "umidade " : "") + (/[vm]/.test(r.e.o.susp) ? "vento " : "") + (/c/.test(r.e.o.susp) ? "chuva" : "") : ""])); }); I.csv("tempo_nas_estacoes.csv", L1);
+    var T = linhasTab(), L1 = [["Tempo nas estações, atualizado em " + I.dataHora(D.gerado_em) + ". Chuva das últimas horas, sem consistência; a chuva do dia é a do SEIA. As estações particulares não vão neste arquivo."], ["codigo", "estacao", "municipio", "rede", "latitude", "longitude"].concat(Object.keys(V).map(function (k) { return V[k][2] + " (" + un(k) + ")"; }), ["em conferencia"])];
+    T.forEach(function (r) { if (r.e.rede === "PARTICULAR") return; L1.push([r.e.c, r.e.n, r.e.mun, rn(r.e), r.e.lat, r.e.lon].concat(Object.keys(V).map(function (k) { var x = valor(k, r.e); return x && !vazioSeco(k, x) ? Math.round(x.v * 10) / 10 : null; }), [r.e.o.susp ? (/t/.test(r.e.o.susp) ? "temperatura " : "") + (/u/.test(r.e.o.susp) ? "umidade " : "") + (/[vm]/.test(r.e.o.susp) ? "vento " : "") + (/c/.test(r.e.o.susp) ? "chuva" : "") : ""])); }); I.csv("tempo_nas_estacoes.csv", L1);
   }
 
   // ---------- histórico ----------
@@ -388,7 +394,7 @@
   }
   function estacao() {
     var lis = comHist(), s = $("tn-hest");
-    $("tn-hsem").innerHTML = S.sel && !S.sel.hist && !S.hm ? "<p class='tn-av'>" + esc(S.sel.nome) + " não tem histórico aqui" + (SO_CHUVA[S.sel.rede] ? ", porque mede só chuva" : "") + ". Mostrando " + esc(S.h.nome) + ".</p>" : "";
+    $("tn-hsem").innerHTML = S.sel && !S.sel.hist && !S.hm ? "<p class='tn-av'>" + esc(S.sel.nome) + " não tem histórico aqui" + (SO_CHUVA[S.sel.rede] ? ", porque mede só chuva" : S.sel.rede === "PARTICULAR" ? ", porque é de particular" : "") + ". Mostrando " + esc(S.h.nome) + ".</p>" : "";
     var grupo = function (t, f) { var q = lis.filter(f); return q.length ? "<optgroup label='" + t + "'>" + q.map(function (e) { return "<option value='" + esc(e.c) + "'" + (e === S.h ? " selected" : "") + ">" + esc(e.nome) + " · desde " + (e.baixando || e.hist[0].slice(0, 4)) + "</option>"; }).join("") + "</optgroup>" : ""; };
     s.innerHTML = grupo("INEMA", function (e) { return e.rede === "INEMA"; }) + grupo("INMET, automáticas", function (e) { return e.rede === "INMET" && !e.conv; }) + grupo("INMET, convencionais", function (e) { return e.conv; }) + grupo("Aeroportos", function (e) { return e.rede === "AEROPORTO"; });
     var c = S.h.c, m = ++seq; if (!HIST[c]) { I.carregando($("tn-hcorpo"), "Carregando o histórico…"); }
@@ -521,6 +527,7 @@
       "<li><b>Redes:</b> INEMA (" + n("INEMA") + " estações com leitura agora), INMET (" + n("INMET") + "), Cemaden (" + n("CEMADEN") + "), ANA (" + n("ANA") + ") e aeroportos (" + n("AEROPORTO") + "). As do Cemaden e da ANA medem só chuva.</li>" +
       "<li><b>ANA:</b> são estações de rio, de vários operadores, que também medem chuva. Costumam chegar uma ou duas horas depois das outras. As que não marcam nenhuma chuva em 30 dias, enquanto as vizinhas marcam, ficam de fora.</li>" +
       "<li><b>Aeroportos:</b> observação de hora em hora da Aeronáutica (METAR), recebida pela NOAA. A temperatura vem em graus inteiros e a umidade é calculada a partir dela e do ponto de orvalho. A chuva em milímetros e as rajadas fracas não são informadas.</li>" +
+      (n("PARTICULAR") ? "<li><b>Particulares (" + n("PARTICULAR") + "):</b> estações de casas, fazendas e empresas, das redes Davis, Weather Underground, Ambient Weather, WS Clima e WeatherFlow, recebidas pela Sigma Meteorologia. O INEMA não cuida delas nem conhece a instalação. Não entram nos destaques do alto da página, no histórico nem no arquivo para baixar, e a posição é aproximada. Para tirá-las do mapa, da lista e da tabela, desmarque “Particulares” em Redes, abaixo do mapa.</li>" : "") +
       "<li><b>Chuva:</b> serve para acompanhar as últimas 24 horas e depois é descartada. A chuva do dia, fechada às 9h, é a do SEIA e está em <a href='/inema/tempo-e-clima/chuva-nas-estacoes'>Chuva nas estações</a>.</li>" +
       "<li><b>Hora:</b> horário da Bahia. “Até 15h” quer dizer que a soma terminou às 15h. Cada estação transmite num minuto diferente, por isso a última hora pode não ser a mesma para todas.</li>" +
       "<li><b>Leitura incompleta (*):</b> faltou mais de um quarto das horas do período. A chuva real pode ter sido maior. Mínima de temperatura com poucas horas não é mostrada.</li>" +
@@ -534,7 +541,7 @@
   // ---------- eventos ----------
   function sugere() {
     var nq = function (t) { return norm(t).replace(/[^a-z0-9]+/g, " ").trim(); }, q = nq($("tn-bus").value), s = $("tn-sug"); if (q.length < 2) { s.hidden = true; return; }
-    var r = E.filter(function (e) { return (e.o || !e.fechada && !e.conv) && (nq(e.nome).indexOf(q) >= 0 || nq(e.mun).indexOf(q) >= 0 || nq(e.c).indexOf(q) >= 0); }).sort(function (a, b) { return (nq(a.mun).indexOf(q) === 0 ? 0 : 1) - (nq(b.mun).indexOf(q) === 0 ? 0 : 1) || (b.o ? 1 : 0) - (a.o ? 1 : 0) || (b.o && b.o.t ? 1 : 0) - (a.o && a.o.t ? 1 : 0); }).slice(0, 12);
+    var r = E.filter(function (e) { return (e.o || !e.fechada && !e.conv) && (S.redes[e.rede] || e.rede !== "PARTICULAR") && (nq(e.nome).indexOf(q) >= 0 || nq(e.mun).indexOf(q) >= 0 || nq(e.c).indexOf(q) >= 0); }).sort(function (a, b) { return (nq(a.mun).indexOf(q) === 0 ? 0 : 1) - (nq(b.mun).indexOf(q) === 0 ? 0 : 1) || (a.rede === "PARTICULAR" ? 1 : 0) - (b.rede === "PARTICULAR" ? 1 : 0) || (b.o ? 1 : 0) - (a.o ? 1 : 0) || (b.o && b.o.t ? 1 : 0) - (a.o && a.o.t ? 1 : 0); }).slice(0, 12);
     s.innerHTML = r.length ? r.map(function (e) { return "<button type='button' data-e='" + esc(e.c) + "'>" + esc(e.nome) + "<br><small>" + rn(e) + (!e.o ? " · sem leitura nas últimas horas" : (e.o.h ? " · chuva" : "") + (e.o.t ? " · temperatura" : "") + (e.o.ur ? " · umidade" : "")) + "</small></button>"; }).join("") : "<button type='button' disabled>Nenhuma estação com esse nome</button>"; s.hidden = false;
   }
   var ligado = false;
@@ -557,7 +564,7 @@
     });
     function muda(sel) { botoes(); redes(); pintaMapa(); ficha(); tabela(); var b = RAIZ.querySelector(".tn-ctl " + sel); if (b) b.focus({ preventScroll: true }); }
     RAIZ.querySelector(".tn-abas").addEventListener("keydown", function (ev) { if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return; S.aba = S.aba === "agora" ? "historico" : "agora"; aba(); grava(); $("tn-a-" + S.aba).focus(); });
-    $("tn-redes").addEventListener("change", function (ev) { var r = ev.target.getAttribute("data-r"); S.redes[r] = ev.target.checked ? 1 : 0; if (S.sel && !S.redes[S.sel.rede]) S.sel = null; destaques(); pintaMapa(); ficha(); tabela(); });
+    $("tn-redes").addEventListener("change", function (ev) { var r = ev.target.getAttribute("data-r"); S.redes[r] = ev.target.checked ? 1 : 0; if (S.sel && !S.redes[S.sel.rede]) S.sel = null; destaques(); pintaMapa(); ficha(); tabela(); grava(); });
     $("tn-bus").addEventListener("input", sugere); $("tn-bus").addEventListener("keydown", function (ev) { if (ev.key === "Escape") $("tn-sug").hidden = true; if (ev.key === "Enter") { var b = $("tn-sug").querySelector("button[data-e]"); if (b && !$("tn-sug").hidden) { ev.preventDefault(); b.click(); } } });
     document.addEventListener("click", function (ev) { if (!ev.target.closest || !ev.target.closest(".tn-busca")) $("tn-sug").hidden = true; });
     $("tn-csv").onclick = baixaTab; $("tn-hest").onchange = function () { S.h = S.hm = POR[this.value]; marcaHM(); estacao(); grava(); };
@@ -568,7 +575,7 @@
     $("tn-med").onchange = function () { S.med = this.value; S.hord = null; pintaHM(); grava(); };
     $("tn-emes").onchange = $("tn-eano").onchange = function () { var a = $("tn-eano").value, m = a + "-" + p2(+$("tn-emes").value), M = EST.j.meses; S.mes = M[m] ? m : Object.keys(M).filter(function (x) { return x.slice(0, 4) === a; }).pop(); extremos(); };
     // página aberta: relê os dados a cada 10 minutos
-    if (!TESTE) setInterval(function () { if (document.hidden) return; I.dados("dados-tempo", "telemetria/tempo/agora.json", { fresco: true }).then(function (j) { if (j.gerado_em === D.gerado_em) { avisos(); return; } return I.base("dados-tempo").then(function (b) { var c = S.sel && S.sel.c, h = S.h && S.h.c, s = S.hs && S.hs.c; BASE = b; prepara(j); S.sel = POR[c] || null; S.h = POR[h] || null; S.hs = POR[s] || null; S.hm = S.hm && POR[S.hm.c] || null; HIST = {}; ARQ = {}; EST = null; pinta(); }); }).catch(function () { avisos(); }); }, 6e5);
+    if (!TESTE) setInterval(function () { if (document.hidden) return; I.dados("dados-tempo", "telemetria/tempo/agora.json", { fresco: true }).then(function (j) { if (j.gerado_em === D.gerado_em) { avisos(); return; } return I.base("dados-tempo").then(function (b) { BASE = b; return agora(); }).then(function (j) { var c = S.sel && S.sel.c, h = S.h && S.h.c, s = S.hs && S.hs.c; prepara(j); S.sel = POR[c] || null; S.h = POR[h] || null; S.hs = POR[s] || null; S.hm = S.hm && POR[S.hm.c] || null; HIST = {}; ARQ = {}; EST = null; pinta(); }); }).catch(function () { avisos(); }); }, 6e5);
   }
   abre();
 })();
