@@ -8,6 +8,7 @@ Saídas (ramo dados-tempo):
   telemetria/tempo/agora.json        estações, últimas 72 h, hoje, ontem, chuva das últimas horas
   telemetria/tempo/particulares.json as particulares, no mesmo formato e com as mesmas horas; à parte, para não entrarem nas contas das redes
                                      oficiais (vizinhas, extremos, histórico) nem nos outros painéis que leem agora.json
+  telemetria/tempo/particulares/     hist, dia e ano das particulares, como os de baixo, e com a chuva do dia (das 9h às 9h); sem estado.json
   telemetria/tempo/hist/<cod>.json   por estação: resumo de cada mês, desde o começo, e os últimos 400 dias
   telemetria/tempo/estado.json       por mês: as 20 maiores máximas, menores mínimas, menores umidades e maiores rajadas
   telemetria/tempo/dia/AAAA-MM.json  todas as estações, dia a dia ("p": dias com menos de 18 horas de leitura e quantas foram)
@@ -50,6 +51,7 @@ GRAFIA = (("Esctirório", "Escritório"), ("Quinjingue", "Quijingue"), ("Iacú",
 C = {n: i for i, n in enumerate(clima.CAMPOS_DIA)}
 CAMPOS_MES = ["n_t", "t_med", "tx_med", "tn_med", "tx", "dia_tx", "tn", "dia_tn", "n_ur", "ur_med", "ur_min", "dia_ur", "n_v", "v_med",
               "rajada", "dia_raj", "n_x", "n_n", "incompleto"]
+CAMPOS_CHUVA = ["chuva", "chuva_max", "dia_chuva", "n_chuva"]      # só nas particulares; n_chuva: dias com MIN_H horas ou mais
 
 
 def le(*p, padrao=None):
@@ -365,23 +367,40 @@ def mes_de(ds, am):
             len(tx), len(tn), inc]
 
 
-def historico(agora, cad, dias):
-    hoje = agora.astimezone(clima.FUSO).date()
+def chuva_mes(v, am, ec):
+    """v {dia: [mm, horas]} -> lista na ordem de CAMPOS_CHUVA e se faltam dias (menos de 80% com MIN_H horas ou mais; ec = dias que o mês em
+    curso já tem). O total soma também os dias pela metade: é o mínimo que choveu."""
+    cheios = sum(1 for _, n in v.values() if n >= MIN_H)
+    mx = max(((x, -int(d[8:])) for d, (x, _) in v.items()), default=(None, None))
+    n = ec or calendar.monthrange(int(am[:4]), int(am[5:]))[1]
+    return [round(sum(x for x, _ in v.values()), 1), mx[0], -mx[1] if mx[0] else None, cheios], cheios < .8 * n
+
+
+def historico(agora, cad, dias, saida=None, chuva=None):
+    """Grava hist, dia e ano em saida. chuva {estação: {dia: [mm, horas]}} só vem para as particulares: a das outras é a do SEIA."""
+    hoje, saida = agora.astimezone(clima.FUSO).date(), saida or PASTA
     d0 = hoje - dt.timedelta(days=DIAS_SERIE - 1)
-    pasta, estado, tem = os.path.join(PASTA, "hist"), {}, {}
+    pasta, estado, tem = os.path.join(saida, "hist"), {}, {}
     por_dia, por_ano = {}, {}                                            # todas as estações juntas: mapa do histórico e perguntas
     for x in ("hist", "dia", "ano"):
-        os.makedirs(os.path.join(PASTA, x), exist_ok=True)
-        for f in os.listdir(os.path.join(PASTA, x)):
-            os.remove(os.path.join(PASTA, x, f))
+        os.makedirs(os.path.join(saida, x), exist_ok=True)
+        for f in os.listdir(os.path.join(saida, x)):
+            os.remove(os.path.join(saida, x, f))
     for k, ds in dias.items():
         if k not in cad:
             continue
-        por = {}
+        por, chs, pc = {}, (chuva or {}).get(k, {}), {}
         for d, r in ds.items():
             por.setdefault(d[:7], {})[d] = r
-        meses = {m: mes_de(por[m], m) for m in sorted(por)}
-        meses = {m: v for m, v in meses.items() if any(v[i] is not None for i in (1, 4, 6, 9, 10, 13, 14))}
+        for d, r in chs.items():
+            pc.setdefault(d[:7], {})[d] = r
+        meses = {m: mes_de(por.get(m, {}), m) for m in sorted({*por, *pc})}
+        if chuva is not None:
+            for m, v in meses.items():
+                c, falta = chuva_mes(pc[m], m, hoje.day if m == hoje.isoformat()[:7] else 0) if m in pc else ([None, None, None, 0], True)
+                v[18] += 32 * falta
+                v.extend(c)
+        meses = {m: v for m, v in meses.items() if any(v[i] is not None for i in (1, 4, 6, 9, 10, 13, 14, 19) if i < len(v))}
         if not meses:
             continue
         serie = {}
@@ -395,8 +414,11 @@ def historico(agora, cad, dias):
                 v.append(None if r is None or ruim else r[C[c]])
             if any(x is not None for x in v):
                 serie[n] = v
+        if chs:
+            v = [chs.get((d0 + dt.timedelta(days=i)).isoformat()) for i in range(DIAS_SERIE)]
+            serie["ch"] = [r[0] if r and (r[1] >= MIN_H or r[0] > 0) else None for r in v]      # zero com poucas horas não é "sem chuva"
         nome = k.replace("@", "_")
-        clima.Coletor._grava(os.path.join(pasta, nome + ".json"), {"cod": k, "campos": CAMPOS_MES, "meses": meses, "de": d0.isoformat(), "dias": serie,
+        clima.Coletor._grava(os.path.join(pasta, nome + ".json"), {"cod": k, "campos": CAMPOS_MES + CAMPOS_CHUVA * (chuva is not None), "meses": meses, "de": d0.isoformat(), "dias": serie,
                              "conferir": sum(1 for r in ds.values() if r[C["suspeito"]] & (T_BIT | U_BIT | R_BIT))})
         a = sorted(meses)
         tem[k] = [a[0], a[-1], len(meses)]
@@ -411,6 +433,9 @@ def historico(agora, cad, dias):
             r = ds.get(d.isoformat())
             if r and r[C["t_max"]] is not None and r[C["horas_t"]] < MIN_H and k in por_dia.get(d.isoformat()[:7], {}):
                 por_dia[d.isoformat()[:7]][k].setdefault("p", {})[str(d.day)] = r[C["horas_t"]]
+            r = chs.get(d.isoformat())
+            if r and r[0] > 0 and r[1] < MIN_H:
+                por_dia[d.isoformat()[:7]][k].setdefault("pc", {})[str(d.day)] = r[1]
         for m, v in meses.items():
             por_ano.setdefault(m[:4], {}).setdefault(k, {})[m[5:]] = v
             e = estado.setdefault(m, {"tx": [], "tn": [], "ur": [], "raj": []})
@@ -423,7 +448,7 @@ def historico(agora, cad, dias):
             e[c] = sorted(e[c], key=lambda q: q[0], reverse=inv)[:TOPO]
     for x, q in (("dia", por_dia), ("ano", por_ano)):
         for m, est in q.items():
-            clima.Coletor._grava(os.path.join(PASTA, x, m + ".json"), {"est": est})
+            clima.Coletor._grava(os.path.join(saida, x, m + ".json"), {"est": est})
     return tem, estado
 
 
@@ -435,16 +460,61 @@ def chuva_nova(agora):
     return {"erros": dict.fromkeys(("INEMA", "INMET", "CEMADEN", "ANA"), "sem atualização")}
 
 
-def particulares(agora, cad, regs, dias, chuva, cron):
-    """{"cad", "est"} das estações particulares. São conferidas contra todas as vizinhas, mas nada delas volta para as contas das oficiais."""
-    P = le("particulares", "horas.json")
-    if not P.get("gerado_em") or agora - dt.datetime.fromisoformat(P["gerado_em"]) > dt.timedelta(hours=ATRASO):
+def chuva_part():
+    """{estação: {AAAA-MM-DD: [mm, horas]}} de telemetria/particulares/chuva/*.json."""
+    out, p = {}, os.path.join(AQUI, "particulares", "chuva")
+    for f in sorted(os.listdir(p)) if os.path.isdir(p) else ():
+        if re.fullmatch(r"\d{4}\.json", f):
+            for k, ds in le("particulares", "chuva", f)["est"].items():
+                out.setdefault(k, {}).update({f"{f[:4]}-{d}": r for d, r in ds.items()})
+    return out
+
+
+def limpa_chuva(ch, pc, cad, seia, hoje):
+    """Tira da chuva das particulares o que as vizinhas oficiais (SEIA, as 6 mais próximas até 100 km) desmentem: pluviômetro zerado em 30 dias
+    com as vizinhas somando 10 mm ou mais, e dia de 100 mm ou mais sem nenhuma vizinha com 10 mm. Devolve quantos dias saíram."""
+    est, n = seia.get("est") or {}, 0
+    ini = dt.date(seia["ano"], 1, 1) if seia.get("ano") else None
+    of = [(e, est[c]) for k, e in cad.items() if (c := e.get("seia") or k) in est]
+    val = lambda s, d: s[i] if ini and 0 <= (i := (d - ini).days) < len(s) else None
+    for k, ds in ch.items():
+        if k not in pc or not of:
+            continue
+        viz = [s for q, s in sorted(((km(pc[k], e), s) for e, s in of), key=lambda z: z[0])[:6] if q <= 100]
+        for d in [d for d, r in ds.items() if r[0] >= 100]:
+            v = [x for s in viz if (x := val(s, dt.date.fromisoformat(d))) is not None]
+            if len(v) >= 4 and max(v) < 10:
+                del ds[d]
+                n += 1
+        d30 = [dt.date.fromisoformat(d) for d, r in ds.items() if d >= (hoje - dt.timedelta(days=30)).isoformat() and r[1] >= MIN_H]
+        if len(d30) >= 15 and not any(ds[d.isoformat()][0] for d in d30):
+            somas = [sum(x) for s in viz if len(x := [y for d in d30 if (y := val(s, d)) is not None]) >= 15]
+            if len(somas) >= 3 and statistics.median(somas) >= 10:
+                for d in d30:
+                    del ds[d.isoformat()]
+                n += len(d30)
+    return n
+
+
+def particulares(agora, cad, regs, dias, chuva, cron, seia=None):
+    """{"cad", "est"} das estações particulares, e o histórico delas em tempo/particulares. São conferidas contra todas as vizinhas, mas nada
+    delas volta para as contas das oficiais. Com a Sigma parada, some o "agora" e fica o histórico."""
+    P, hoje = le("particulares", "horas.json"), agora.astimezone(clima.FUSO).date()
+    if not P.get("est"):
         return {"cad": {}, "est": {}}
+    velho = not P.get("gerado_em") or agora - dt.datetime.fromisoformat(P["gerado_em"]) > dt.timedelta(hours=ATRASO)
     fora = sigma.repetidas(P["est"], P["regs"])
-    crus = {k: v for k, v in P["regs"].items() if k in P["est"] and k not in fora}
+    crus = {} if velho else {k: v for k, v in P["regs"].items() if k in P["est"] and k not in fora}
     pc = {k: {"rede": "PARTICULAR", "nome": f"{e['mun']}, particular {e['n']}", "mun": e["mun"], "lat": e["lat"], "lon": e["lon"], "op": sigma.REDES[e["rede"]]}
-          for k, e in P["est"].items() if k in crus}
+          for k, e in P["est"].items() if k not in fora}
     pr, todos = sigma.registros(crus), {**cad, **pc}
+    # histórico, com as mesmas regras das outras redes; as oficiais entram como vizinhas, em cópia
+    dp, ch30 = {k: v for k, v in dias_auto("particulares").items() if k in pc}, chuva_part()
+    datas = {d for ds in dp.values() for d in ds}
+    marca(todos, {**{k: q for k, ds in dias.items() if (q := {d: list(ds[d]) for d in datas & ds.keys()})}, **dp})
+    cron = {**(cron or {}), **cronico(dp, hoje)}
+    tirados = limpa_chuva(ch30, pc, cad, seia or {}, hoje)
+    tem, _ = historico(agora, pc, {**{k: {} for k in ch30}, **dp}, os.path.join(PASTA, "particulares"), ch30)
     ontem = (agora.astimezone(clima.FUSO).date() - dt.timedelta(days=1)).isoformat()
     ont = {k: {ontem: list(ds[ontem])} for k, ds in dias.items() if ontem in ds}
     for k, rs in pr.items():
@@ -462,7 +532,8 @@ def particulares(agora, cad, regs, dias, chuva, cron):
                 ch["est"][k] = {"h": h, "desde_9h": round(sum(v for _, v in x), 1) if x else None, "n9": sum(1 for s, _ in x if s < horas[-1])}
     est = agora_json(agora, todos, {**regs, **pr}, ont, ch, {}, cron)["est"]
     est = {k: o for k, o in est.items() if k in pc}
-    return {"gerado_em_fonte": P["gerado_em"], "repetidas": len(fora), "cad": {k: pc[k] for k in est}, "est": est}
+    return {"gerado_em_fonte": P["gerado_em"], "repetidas": len(fora), "dias_de_chuva_tirados": tirados,
+            "cad": {k: {**e, **({"hist": tem[k]} if k in tem else {})} for k, e in pc.items() if k in est or k in tem}, "est": est}
 
 
 def main():
@@ -486,12 +557,12 @@ def main():
     os.makedirs(PASTA, exist_ok=True)
     clima.Coletor._grava(os.path.join(PASTA, "agora.json"), A)
     try:
-        X = particulares(agora, cad, regs, dias, chuva, cron)
+        X = particulares(agora, cad, regs, dias, chuva, cron, le("seia_dia.json"))
     except Exception as e:                                              # uma falha aqui não pode tirar do ar as redes oficiais
         print(f"::warning::particulares: {type(e).__name__}")
         X = {"cad": {}, "est": {}}
     clima.Coletor._grava(os.path.join(PASTA, "particulares.json"), {"gerado_em": A["gerado_em"], **X})
-    print("particulares:", {"mostradas": len(X["est"]), "repetidas": X.get("repetidas", 0), "em_conferencia": sum("susp" in o for o in X["est"].values())})
+    print("particulares:", {"mostradas": len(X["est"]), "repetidas": X.get("repetidas", 0), "historico": sum("hist" in e for e in X["cad"].values()), "dias_de_chuva_tirados": X.get("dias_de_chuva_tirados", 0), "em_conferencia": sum("susp" in o for o in X["est"].values())})
     clima.Coletor._grava(os.path.join(PASTA, "estado.json"), {"gerado_em": A["gerado_em"], "meses": dict(sorted(estado.items()))})
     print("tempo:", {"agora": len(A["est"]), "com_temperatura": sum(1 for o in A["est"].values() if "t" in o), "com_chuva": sum(1 for o in A["est"].values() if "h" in o),
                      "historico": len(tem), "meses": len(estado), "cronicas": cron, "em_conferencia": sorted(k for k, o in A["est"].items() if "susp" in o)})

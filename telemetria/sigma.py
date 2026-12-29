@@ -4,13 +4,17 @@ Uso autorizado pela Sigma, segundo o INEMA (29/12/2026). O robô roda no servido
 o robots.txt e PARA se for recusado: a recusa fica guardada e ele não volta a consultar até RETOMA ser alterado aqui por uma pessoa.
 
 São estações de casas, fazendas e empresas: não se guarda nem se mostra o nome nem o código de origem, e a posição é arredondada (cerca
-de 1 km). O registro do GitHub é público: só contagens. Ficam só as últimas horas; não há histórico.
+de 1 km). O registro do GitHub é público: só contagens. O histórico delas fica à parte (decisão do INEMA, 29/12/2026): serve só ao painel
+Tempo nas estações e nunca entra nas médias, nos recordes nem na chuva oficial, que é a do SEIA.
 
 Arquivo da Sigma: um por rede e hora da Bahia; HH00 traz a última leitura feita entre HH:00 e HH:59. Colunas (conferidas em 29/12/2026
 com telemetria/sigma_teste.py): 0 lat, 1 lon, 2 código, 3 data e hora, 4 temperatura, 7 umidade, 16 vento, 17 direção, 18 rajada (km/h),
 20 chuva da hora, 26 e 27 máxima e mínima do dia, 30 maior rajada do dia. Falta = -999.9.
 
-Saída (ramo dados-particulares): telemetria/particulares/horas.json
+Saída (ramo dados-particulares): telemetria/particulares/
+  dia/AAAA.json    {código: {MM-DD: resumo do dia, da 0h às 24h, na ordem de clima.CAMPOS_DIA}}
+  chuva/AAAA.json  {código: {MM-DD: [mm, horas com leitura]}}, das 9h do dia anterior às 9h do dia, como no SEIA
+  horas.json       as últimas 75 horas:
   est   {código neutro: {mun, n, rede, lat, lon}}; n numera as estações de cada município e não muda
   regs  {código: {AAAAMMDDHH (UTC, fim da hora): [temp, umid, vento, direção, rajada (m/s), chuva, máx. do dia, mín. do dia, rajada do dia]}}
 """
@@ -139,6 +143,46 @@ def registros(regs):
     return out
 
 
+def dia_chuva(s):
+    """Dia pluviométrico da hora s: o que fecha às 9h. A hora que termina às 9h é a última; a que termina às 10h já é do dia seguinte."""
+    return (clima.hora(s).astimezone(clima.FUSO) + dt.timedelta(hours=15, seconds=-1)).date()
+
+
+def fecha(regs, agora, anos):
+    """Resume os dias já terminados e guarda. Um dia guardado só é trocado por outro com pelo menos as mesmas horas (como em clima.py).
+    anos = os que já têm arquivo no ramo: se um deles não veio, falha, para não publicar por cima um histórico vazio."""
+    ag, novos = agora.astimezone(clima.FUSO), {}
+    for k, hs in registros(regs).items():
+        por = {}
+        for s, r in hs.items():
+            por.setdefault(clima.dia_local(s), {})[s] = r
+        for d, rs in por.items():
+            if d < ag.date().isoformat() and (r := clima.Coletor._resume(rs)):
+                novos.setdefault(("dia", d[:4]), []).append((k, d[5:], r, r[0] + r[6] + r[10]))
+    for k, hs in regs.items():
+        por = {}
+        for s, r in hs.items():
+            if r[5] is not None:
+                por.setdefault(dia_chuva(s), []).append(r[5])
+        for d, v in por.items():
+            if ag >= dt.datetime(d.year, d.month, d.day, 9, tzinfo=clima.FUSO):
+                novos.setdefault(("chuva", str(d.year)), []).append((k, f"{d:%m-%d}", [round(sum(v), 1), len(v)], len(v)))
+    tot = {"dia": lambda q: q[0] + q[6] + q[10], "chuva": lambda q: q[1]}
+    mudou = 0
+    for (sub, a), L in novos.items():
+        p = os.path.join(PASTA, sub, a + ".json")
+        if f"{sub}/{a}" in anos and not os.path.exists(p):
+            raise FileNotFoundError(f"{sub}/{a}.json já existe no ramo, mas não veio")
+        j = clima.Coletor._le(p) or {"est": {}}
+        for k, d, r, n in L:
+            e = j["est"].setdefault(k, {})
+            if d not in e or (n >= tot[sub](e[d]) and r != e[d]):
+                e[d], mudou = r, mudou + 1
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        clima.Coletor._grava(p, j)
+    return sorted({*anos, *(f"{s}/{a}" for s, a in novos)}), mudou
+
+
 def repetidas(est, regs):
     """Códigos a esconder: a mesma estação cadastrada em duas redes (perto e com as mesmas leituras). Fica a que tem mais horas."""
     fora, ks = set(), sorted((k for k in regs if k in est), key=lambda k: (-len(regs[k]), list(REDES).index(est[k]["rede"]), k))
@@ -199,9 +243,10 @@ def main():
     regs = {k: v for k, v in ((k, {s: r for s, r in v.items() if s > lim}) for k, v in regs.items()) if v}
     ger = agora.astimezone(clima.FUSO).isoformat(timespec="minutes") if lidos else j.get("gerado_em")
     os.makedirs(PASTA, exist_ok=True)
-    clima.Coletor._grava(os.path.join(PASTA, "horas.json"), {"gerado_em": ger, "fonte": "Sigma Meteorologia", "recusa": recusa, "lidas": sorted(s for s in lidas if s > lim),
+    anos, dias = fecha(regs, agora, j.get("anos", []))
+    clima.Coletor._grava(os.path.join(PASTA, "horas.json"), {"gerado_em": ger, "fonte": "Sigma Meteorologia", "recusa": recusa, "anos": anos, "lidas": sorted(s for s in lidas if s > lim),
                                                              "campos": ["temp", "umid", "vento", "direcao", "rajada", "chuva", "max_dia", "min_dia", "rajada_dia"], "est": est, "regs": regs})
-    log("Sigma:", {"arquivos_lidos": lidos, "falhas": falhas, "estacoes": len(regs), "horas_completas": len(lidas)})
+    log("Sigma:", {"arquivos_lidos": lidos, "falhas": falhas, "estacoes": len(regs), "horas_completas": len(lidas), "dias_atualizados": dias})
 
 
 if __name__ == "__main__":
