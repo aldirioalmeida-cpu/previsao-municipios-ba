@@ -124,7 +124,7 @@ jobs:
         run: bash comum/publica_dados.sh dados-aeroportos telemetria/aeroportos
 
       # estações particulares (Davis e outras), lidas da Sigma Meteorologia com autorização; o robô se identifica e para se for recusado.
-      # Sem histórico: pode faltar o ramo
+      # Guarda também o histórico delas, à parte do das redes oficiais
       - name: Estações particulares (Sigma)
         id: sigma
         continue-on-error: true
