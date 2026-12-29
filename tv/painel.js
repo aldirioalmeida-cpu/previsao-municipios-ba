@@ -3,7 +3,7 @@
    vento máximo), alertas automáticos por tipo e um resumo. As escolhas de quem usa ficam guardadas no navegador (localStorage "inema-tv").
    Monta dentro de #inema-tv. Tudo usa em: o tamanho da letra acompanha a largura da tela; em tela estreita, vira uma coluna só (classe "est").
    Dados: dados-inicio (inicio/resumo.json), fluvio-dados (estacoes.json), dados-tempo (telemetria/tempo/agora.json: INEMA, INMET, Cemaden,
-   ANA e aeroportos), dados-ar, dados-reservatorios; imagens do CPTEC/INPE. */
+   ANA e aeroportos; e telemetria/tempo/particulares.json: Davis e outras, pela Sigma, com botão para tirar), dados-ar, dados-reservatorios; imagens do CPTEC/INPE. */
 (function () {
   "use strict";
   var EL = document.getElementById("inema-tv");
@@ -70,7 +70,7 @@
 
   // versão atual do ramo a cada chamada: INEMA.dados guarda o commit enquanto a página está aberta, e aqui ela fica aberta por dias
   // escolhas de quem usa a tela: ficam no navegador e voltam quando a página é aberta de novo
-  var OP = { raio: 1, rad: [1, 1, 1], v: "chuva", p: { chuva: "24", raj: "24", temp: "t", umid: "ur" }, tipo: "todos", dia: "alterna" };
+  var OP = { raio: 1, rad: [1, 1, 1], v: "chuva", p: { chuva: "24", raj: "24", temp: "t", umid: "ur" }, tipo: "todos", dia: "alterna", part: 1 };
   try { var g0 = JSON.parse(localStorage.getItem("inema-tv") || "null"); if (g0 && g0.rad && g0.p) Object.keys(OP).forEach(function (k) { if (g0[k] != null) OP[k] = g0[k]; }); } catch (e) { /* navegador sem armazenamento */ }
   function guarda() { try { localStorage.setItem("inema-tv", JSON.stringify(OP)); } catch (e) { /* segue só nesta sessão */ } }
   function bt(f, v, rot, on, dica) { return "<button type='button' data-f='" + f + "' data-v='" + v + "' aria-pressed='" + !!on + "'" + (dica ? " title='" + dica + "'" : "") + ">" + rot + "</button>"; }
@@ -300,7 +300,7 @@
     chuva: ["Chuva", "mm", 1, "c", 0, HS], temp: ["Temperatura", "°C", 1, "t", 1, [["t", "Agora", "Temperatura agora"], ["tx", "Máx. hoje", "Temperatura máxima de hoje", "hoje", "t_max", "hora_t_max"], ["tn", "Mín. hoje", "Temperatura mínima de hoje", "hoje", "t_min", "hora_t_min", 1], ["txo", "Máx. ontem", "Temperatura máxima de ontem", "ontem", "t_max", "hora_t_max"], ["tno", "Mín. ontem", "Temperatura mínima de ontem", "ontem", "t_min", "hora_t_min", 1]]],
     umid: ["Umidade", "%", 0, "u", 2, [["ur", "Agora", "Umidade do ar agora", null, null, null, 1], ["un", "Menor hoje", "Menor umidade de hoje", "hoje", "ur_min", "hora_ur_min", 1], ["uno", "Menor ontem", "Menor umidade de ontem", "ontem", "ur_min", "hora_ur_min", 1]]],
     raj: ["Vento máximo", "km/h", 0, "v", 4, HS]
-  }, AG = null, CI = {}, REDE = { CEMADEN: "Cemaden", AEROPORTO: "aeroporto" };
+  }, AG = null, PAR = null, CI = {}, REDE = { CEMADEN: "Cemaden", AEROPORTO: "aeroporto", PARTICULAR: "particular" };
   if (!VAR[OP.v]) OP.v = "chuva"; if (OP.rad.length !== 3) OP.rad = [1, 1, 1];
   function chaveH(k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10))); }   // AAAAMMDDHH em UTC, fim da hora
   function horaDe(k) { var b = ba(chaveH(k)); return b.getUTCHours() + "h" + (b.toISOString().slice(0, 10) === hoje() ? "" : " de " + dois(b.getUTCDate()) + "/" + dois(b.getUTCMonth() + 1)); }
@@ -326,27 +326,29 @@
     var V = VAR[OP.v], P = periodo(), C = V[5], chuva = OP.v === "chuva", hs = chuva || OP.v === "raj";
     if (AG && chuva && AG.chuva.janelas) C = C.filter(function (x) { return AG.chuva.janelas.indexOf(+x[0]) >= 0; });
     if (hs && C.indexOf(P) < 0) P = HS[4];
-    poe("#tv-f-v", Object.keys(VAR).map(function (k) { return bt("v", k, VAR[k][0], k === OP.v); }).join("")); poe("#tv-f-p", C.map(function (x) { return bt("p", x[0], x[1], x === P); }).join(""));
+    poe("#tv-f-v", Object.keys(VAR).map(function (k) { return bt("v", k, VAR[k][0], k === OP.v); }).join("")); poe("#tv-f-p", C.map(function (x) { return bt("p", x[0], x[1], x === P); }).join("") + (PAR ? "<em></em>" + bt("part", 1, "Particulares", OP.part, "mostra ou tira as estações particulares (Davis e outras, pela Sigma Meteorologia)") : ""));
     $("#tv-t-c").textContent = hs ? V[0] + (P[0] === "1" ? " na última hora" : " em " + P[0] + " horas") : P[2]; if (!AG || !MALHA) return;
     var E = chuva ? ESC[+P[0] <= 6 ? "curta" : "longa"] : ESC[OP.v], menor = P[6] === 1, cor = function (v) { var i = 0; v = +v.toFixed(V[2]); while (i < E.q.length && v >= E.q[i]) i++; return i; };
-    var L = Object.keys(AG.est).map(function (k) {
-      var c = AG.cad[k], x = c && valor(AG.est[k], P); if (!x) return null; x.c = c; x.o = AG.est[k]; x.par = x.de && x.n < x.de * .75;
+    var todas = PAR && OP.part ? [AG, PAR] : [AG], L = [].concat.apply([], todas.map(function (F) { return Object.keys(F.est).map(function (k) { return [F.cad[k], F.est[k]]; }); })).map(function (y) {
+      var c = y[0], x = c && valor(y[1], P); if (!x) return null; x.c = c; x.o = y[1]; x.par = x.de && x.n < x.de * .75;
       return x.par && (chuva ? x.v < .2 : P[4] === "t_min") ? null : x;   // zero com poucas horas não é "sem chuva"; mínima sem a madrugada não é a mínima
     }).filter(Boolean).sort(function (a, b) { return menor ? b.v - a.v : a.v - b.v; });
     var num = function (x) { return nb(x.v, V[2]) + (V[1] === "%" ? "" : " ") + V[1]; };
     PT.c = []; var mapa = L.map(function (x) {
       var i = cor(x.v), q = px(x.c.lon, x.c.lat), r = chuva ? (i ? 5 + 1.6 * i : 3.5) : 8;
-      PT.c.push([q[0], q[1], r, [[nome(x.c.nome)], [nome(x.c.mun) + " · " + (REDE[x.c.rede] || x.c.rede)], [num(x) + " " + x.q, "f"], [x.de && x.n < x.de ? x.n + " de " + x.de + " horas com leitura" : ""],
+      PT.c.push([q[0], q[1], r, [[nome(x.c.nome)], [nome(x.c.mun) + " · " + (REDE[x.c.rede] || x.c.rede) + (x.c.rede === "PARTICULAR" ? ", rede " + x.c.op : "")], [num(x) + " " + x.q, "f"], [x.de && x.n < x.de ? x.n + " de " + x.de + " horas com leitura" : ""],
         [chuva && x.o.ch ? AG.chuva.janelas.map(function (j, n) { var a = x.o.ch.a[n]; return a && j !== +P[0] ? j + " h: " + nb(a[0], 1) : ""; }).filter(Boolean).join(" · ") : ""], [x.s ? "valor em conferência" : "", "v"]]]);
       return x.s ? "<circle cx='" + q[0].toFixed(1) + "' cy='" + q[1].toFixed(1) + "' r='" + Math.max(r, 7) + "' fill='none' stroke='" + E.c[i] + "' stroke-width='2' stroke-dasharray='4 3'/>" : ponto(x.c.lon, x.c.lat, r, E.c[i]);
     }).join("");
     var top = L.filter(function (x) { return !x.s && (!chuva || x.v >= .2); }).reverse().slice(0, 5), er = chuva ? Object.keys(AG.chuva.erros || {}) : [];
     poe("#tv-c", "<div>" + svgMapa(fundo() + mapa, $("#tv-t-c").textContent + " nas estações", "c") + "</div><div><ul class='tv-l'>" +
-      (top.length ? top.map(function (x) { return "<li class='q'><span><b style='color:" + E.c[cor(x.v)] + "'>" + num(x) + "</b> " + nome(x.c.mun) + "</span><small>" + (norm(x.c.nome) === norm(x.c.mun) ? REDE[x.c.rede] || x.c.rede : nome(x.c.nome)) + (chuva ? "" : " · " + x.q) + "</small></li>"; }).join("") : "<li>" + (chuva ? "Nenhuma estação com chuva." : "Sem leitura no período.") + "</li>") + "</ul>" +
+      (top.length ? top.map(function (x) { return "<li class='q'><span><b style='color:" + E.c[cor(x.v)] + "'>" + num(x) + "</b> " + nome(x.c.mun) + "</span><small>" + (x.c.rede === "PARTICULAR" ? x.c.nome.slice(x.c.mun.length + 2) : norm(x.c.nome) === norm(x.c.mun) ? REDE[x.c.rede] || x.c.rede : nome(x.c.nome)) + (chuva ? "" : " · " + x.q) + "</small></li>"; }).join("") : "<li>" + (chuva ? "Nenhuma estação com chuva." : "Sem leitura no período.") + "</li>") + "</ul>" +
       "<p class='tv-p'>" + E.t.map(function (x, i) { return "<span style='white-space:nowrap'><i style='display:inline-block;width:.7em;height:.7em;border-radius:50%;background:" + E.c[i] + ";margin:0 .3em 0 .1em'></i>" + x + "</span>"; }).join(" ") + " " + V[1] + " · " + L.length + " estações" + (er.length ? " · sem " + er.map(function (r) { return REDE[r] || r; }).join(" e ") : "") + "</p></div>");
+    var cx = $("#tv-c"), lg = cx.querySelector(".tv-p"), li;   // lista com nomes compridos: tira as últimas para a legenda não ser cortada
+    while (!EL.querySelector(".est") && lg.getBoundingClientRect().bottom > cx.getBoundingClientRect().bottom && (li = cx.querySelectorAll(".tv-l li")).length > 3) li[li.length - 1].parentNode.removeChild(li[li.length - 1]);
     hora("#tv-h-c", chuva && AG.chuva.gerado_em || AG.gerado_em, 3);
   }
-  function leEstacoes() { return Promise.all([fresco("dados-tempo", "telemetria/tempo/agora.json"), malha()]).then(function (r) { AG = r[0]; AG.campos_dia.forEach(function (c, i) { CI[c] = i; }); estacoes(); }); }
+  function leEstacoes() { return Promise.all([fresco("dados-tempo", "telemetria/tempo/agora.json"), malha(), fresco("dados-tempo", "telemetria/tempo/particulares.json").catch(function () { return null; })]).then(function (r) { AG = r[0]; PAR = r[2] && r[2].gerado_em === AG.gerado_em && Object.keys(r[2].est).length ? r[2] : null; AG.campos_dia.forEach(function (c, i) { CI[c] = i; }); estacoes(); }); }
 
   // ---------- alertas e resumo ----------
   var INI = null, dia = 0, NIV = [null, ["Atenção", "#ffd400"], ["Alerta", "#ff8c00"], ["Alerta máximo", "#e5252a"]];
@@ -400,8 +402,8 @@
     var b = ev.target.closest("button[data-f]"); if (!b) return; var f = b.getAttribute("data-f"), v = b.getAttribute("data-v");
     if (f === "raio") OP.raio = OP.raio ? 0 : 1;
     else if (f === "rad") { if (v === "t") { var liga = OP.rad.some(Boolean) ? 0 : 1; OP.rad = [liga, liga, liga]; } else OP.rad[+v] = OP.rad[+v] ? 0 : 1; }
-    else if (f === "v") OP.v = v; else if (f === "p") OP.p[OP.v] = v; else if (f === "tipo") OP.tipo = v; else if (f === "dia") OP.dia = v;
-    guarda(); if (f === "raio" || f === "rad") camadas(); else if (f === "v" || f === "p") { anel(); balao(); estacoes(); } else alertas();
+    else if (f === "v") OP.v = v; else if (f === "p") OP.p[OP.v] = v; else if (f === "tipo") OP.tipo = v; else if (f === "dia") OP.dia = v; else if (f === "part") OP.part = OP.part ? 0 : 1;
+    guarda(); if (f === "raio" || f === "rad") camadas(); else if (f === "v" || f === "p" || f === "part") { anel(); balao(); estacoes(); } else alertas();
   });
   function tudo() { Promise.all([malha(), estados()]).then(satelite).catch(function () { /* tenta de novo em 5 min */ }); rios().catch(avisa("#tv-r")); leEstacoes().catch(avisa("#tv-c")); resumo().catch(avisa("#tv-a")); }
   function parte() { camadas(); estacoes(); alertas(); tudo(); setTimeout(anda, 3000); setInterval(tudo, 5 * 6e4); setInterval(function () { if (OP.dia === "alterna" && !SOBRE) { dia = 1 - dia; alertas(); } }, 20000);   // com o cursor nos alertas, espera
