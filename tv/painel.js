@@ -25,7 +25,7 @@
     "#inema-tv .tv-t.s{grid-row:2/4}",
     "#inema-tv .tv-c{display:flex;align-items:baseline;gap:.6em;padding:.45em .7em .35em;font-size:calc(1em)}#inema-tv .tv-c b{font-size:calc(1.1em)}#inema-tv .tv-c span{margin-left:auto;color:#a9b8c6;font-size:calc(.85em);white-space:nowrap}",
     "#inema-tv .tv-c span.v{color:#ffb347;font-weight:700}",
-    "#inema-tv .tv-sat{position:relative;flex:1;min-height:0;background:#0b141d;overflow:hidden}",
+    "#inema-tv .tv-sat{position:relative;flex:1;min-height:0;background:#0b141d;overflow:hidden;cursor:crosshair}#inema-tv .tv-mu{fill:rgba(255,255,255,.14);stroke:#fff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px #000)}",
     "#inema-tv .tv-q{position:absolute;inset:0;opacity:0}#inema-tv .tv-q.on{opacity:1}#inema-tv .tv-q img,#inema-tv .tv-q svg,#inema-tv .tv-ln svg{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}",
     "#inema-tv .tv-hr{position:absolute;left:.5em;top:.4em;background:rgba(6,12,18,.82);border-radius:.3em;padding:.15em .5em;font-size:calc(1.15em);font-weight:700;font-variant-numeric:tabular-nums}",
     "#inema-tv .tv-lg{position:absolute;left:.5em;right:.5em;bottom:.4em;background:rgba(6,12,18,.82);border-radius:.3em;padding:.25em .6em;font-size:calc(.78em);display:flex;flex-wrap:wrap;gap:.1em 1em;align-items:center}",
@@ -140,8 +140,31 @@
     TV.querySelectorAll(".tv-anel").forEach(function (a) { a.remove(); }); if (!p) return;
     var c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("class", "tv-anel"); c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", p[2] + 5); svg.appendChild(c);
   }
+  // satélite: município sob o cursor (ou sob o toque), pela latitude e longitude do ponto
+  function munEm(lo, la) {
+    for (var i = 0; MALHA && i < MALHA.length; i++) {
+      var m = MALHA[i], b = m.b, d = false;
+      if (!b) { b = m.b = [180, 90, -180, -90]; m.g.forEach(function (an) { an.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); }); }
+      if (lo < b[0] || lo > b[2] || la < b[1] || la > b[3]) continue;
+      m.g.forEach(function (an) { for (var j = 0, k = an.length - 1; j < an.length; k = j++) if ((an[j][1] > la) !== (an[k][1] > la) && lo < (an[k][0] - an[j][0]) * (la - an[j][1]) / (an[k][1] - an[j][1]) + an[j][0]) d = !d; });
+      if (d) return m;
+    }
+    return null;
+  }
+  function realca(m) {   // contorno do município no satélite
+    var a = $(".tv-mu"); if (a && m && a.getAttribute("data-k") === m.k) return; if (a) a.remove(); if (!m) return;
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "path"); c.setAttribute("class", "tv-mu"); c.setAttribute("data-k", m.k); c.setAttribute("d", caminho(m.g, sx)); $(".tv-ln svg").appendChild(c);
+  }
   function aponta(ev) {
-    var s = ev.target.closest && ev.target.closest("svg[data-p]"), m = ev.target.closest && ev.target.closest("[data-mun]");
+    var s = ev.target.closest && ev.target.closest("svg[data-p]"), m = ev.target.closest && ev.target.closest("[data-mun]"), z = ev.target.closest && ev.target.closest(".tv-sat");
+    if (z && R && $(".tv-ln svg")) {
+      var q = $(".tv-ln").parentNode.getBoundingClientRect(), u = null;
+      if (!ev.target.closest(".tv-lg,.tv-hr")) [[0, 0], [-6, 0], [6, 0], [0, -6], [0, 6]].some(function (o) {   // folga de 6 px na costa e na divisa
+        return (u = munEm(R[0] + (ev.clientX + o[0] - q.left) / q.width * (R[2] - R[0]), R[3] - (ev.clientY + o[1] - q.top) / q.height * (R[3] - R[1])));
+      });
+      anel(); realca(u); return balao(u && [[esc(u.n)]], ev.clientX, ev.clientY);
+    }
+    realca();
     if (m) { anel(); return balao(linhasMun(+m.getAttribute("data-mun")), ev.clientX, ev.clientY); }
     var melhor = null, d0 = 1e9;
     if (s && s.getScreenCTM()) {   // a estação mais próxima do cursor, até 14 px (26 px no toque): os pontos são pequenos
@@ -152,7 +175,7 @@
   }
   TV.addEventListener("pointermove", function (ev) { if (ev.pointerType !== "touch") { SOBRE = !!ev.target.closest("#tv-a,#tv-f-a"); aponta(ev); } });
   TV.addEventListener("click", aponta);
-  TV.addEventListener("pointerleave", function (ev) { if (ev.pointerType !== "touch") { SOBRE = false; anel(); balao(); } });
+  TV.addEventListener("pointerleave", function (ev) { if (ev.pointerType !== "touch") { SOBRE = false; anel(); realca(); balao(); } });
 
   // ---------- satélite, raios e radar ----------
   // mesmos endereços do painel Satélite e radar: o servidor de mapas do CPTEC recorta a área pedida, em latitude e longitude
