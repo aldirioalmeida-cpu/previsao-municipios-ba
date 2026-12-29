@@ -129,8 +129,9 @@
       "<p class='ip-nota'>As listas usam, para cada município (malha IBGE 2024), o maior valor (máxima, chuva, rajada, vento) ou o menor (mínima, umidade) dentro do município. " +
       "No ECMWF, a grade é a de 0,1° (≈ 11 km), ou a de 0,25° (≈ 28 km) enquanto a fina não sai; no GFS e no ICON, 0,25°.</p>"
       :
-      "<div class='ip-rot' id='ip-nd-r'>Dias da previsão <span>(a partir de hoje; vale também para a planilha e a imagem)</span></div>" +
-      "<div class='ip-dias' id='ip-nd' role='group' aria-labelledby='ip-nd-r'></div>" +
+      "<div class='ip-rot' id='ip-nd-r'>Dias da previsão <span>(<span id='ip-nd-de'>a partir de amanhã</span>; vale também para a planilha e a imagem)</span></div>" +
+      "<div class='ip-ferr'><div class='ip-dias' id='ip-nd' style='margin:0' role='group' aria-labelledby='ip-nd-r'></div>" +
+      "<label style='min-height:40px'><input type='checkbox' id='ip-hoje'> <span id='ip-hoje-r'>Incluir hoje</span></label></div>" +
       "<div class='ip-ferr'>" +
         "<label><input type='checkbox' id='ip-todos'> Mostrar todos os municípios</label>" +
         "<input type='search' id='ip-busca' placeholder='Buscar município…' aria-label='Buscar município' hidden>" +
@@ -145,7 +146,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], LISTA_T = [], ordem = { col: null, asc: true };
+  var dados, nomes, datas, diaSel = 0, ND = 2, DIAS_T = [], HOJE = "", LISTA_T = [], ordem = { col: null, asc: true };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sa(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
@@ -431,12 +432,16 @@
     e.clipboardData.setData("text/html", r.html); e.clipboardData.setData("text/plain", r.texto); e.preventDefault();
   }
 
-  // quantos dias a tabela e a planilha mostram, a partir de hoje (abre sempre com 2)
+  // quantos dias a tabela e a planilha mostram (abre sempre com 2, sem o dia de hoje).
+  // O número é o total de colunas de dia: marcar "Incluir hoje" soma um dia, desmarcar tira.
   function escolheDias(n) {
-    ND = Math.min(n, DIAS_T.length); datas = DIAS_T.slice(0, ND);
-    if (ordem.col && ordem.col !== "mun" && +ordem.col.slice(3) >= ND) ordem = { col: null, asc: true };
+    var com = $("ip-hoje").checked, L = com ? DIAS_T : DIAS_T.filter(function (d) { return d !== HOJE; });
+    var por = ordem.col && ordem.col !== "mun" ? datas[+ordem.col.slice(3)] : null;   // a ordenação acompanha a data, não a posição da coluna
+    ND = Math.min(n, L.length); datas = L.slice(0, ND);
+    if (por) { var p = datas.indexOf(por); if (p < 0) ordem = { col: null, asc: true }; else ordem.col = ordem.col.slice(0, 3) + p; }
+    $("ip-nd-de").textContent = "a partir de " + (com ? "hoje" : "amanhã");
     $("ip-nd").innerHTML = [2, 3, 4, 5, 6, 7].map(function (k) {
-      return "<button type='button' data-n='" + k + "' aria-pressed='" + (k === ND) + "'" + (k > DIAS_T.length ? " disabled title='A previsão atual não chega a " + k + " dias'" : "") + ">" + k + "</button>";
+      return "<button type='button' data-n='" + k + "' aria-pressed='" + (k === ND) + "'" + (k > L.length ? " disabled title='" + (k > DIAS_T.length ? "A previsão atual não chega a " + k + " dias" : "Para ver " + k + " dias, marque Incluir hoje") + "'" : "") + ">" + k + "</button>";
     }).join("");
     raiz.querySelector(".ip-tab-wrap").style.maxWidth = 240 + ND * 120 + "px";
     cabecalho(); desenhaTabela();
@@ -459,7 +464,7 @@
     EXT = ext && ext.modelos && ext.modelos.ecmwf ? ext : null;
     datas = EXT ? EXT.datas : j.datas;
     var hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    if (TAB) { var fut = j.datas.filter(function (d) { return d >= hoje; }); datas = DIAS_T = (fut.length ? fut : j.datas).slice(0, 7); }
+    if (TAB) { var fut = j.datas.filter(function (d) { return d >= hoje; }); datas = DIAS_T = (fut.length ? fut : j.datas).slice(0, 8); HOJE = hoje; }
     nomes = Object.keys(j.municipios).sort(function (a, b) { return a.localeCompare(b, "pt"); });
     var g = new Date((EXT || j).gerado_em || "");
     if (TAB) g = new Date(j.gerado_em || "");
@@ -478,6 +483,9 @@
       $("ip-todos").onchange = function () { ordem = { col: null, asc: true }; desenhaTabela(); };
       $("ip-xls").onclick = baixarXls; $("ip-png").onclick = baixarPng;
       $("ip-nd").onclick = function (e) { var b = e.target.closest("button"); if (b && !b.disabled) { escolheDias(+b.getAttribute("data-n")); var f = $("ip-nd").querySelector("[aria-pressed=true]"); if (f) f.focus(); } };
+      var tem = DIAS_T.indexOf(hoje) >= 0, ch = $("ip-hoje");
+      ch.checked = false; ch.disabled = !tem; $("ip-hoje-r").textContent = "Incluir hoje (" + rotDia(hoje) + ")" + (tem ? "" : ": sem previsão");
+      ch.onchange = function () { escolheDias(Math.max(2, Math.min(7, ND + (ch.checked ? 1 : -1)))); };
       escolheDias(2);
       $("ip-status").hidden = true; $("ip-conteudo").hidden = false;
       return;
