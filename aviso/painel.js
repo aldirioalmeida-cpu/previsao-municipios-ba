@@ -201,7 +201,7 @@
   var CAN = [["1222", "Infravermelho realçado", "ams_realcada_alta", "Topos frios em azul, rosa e vermelho. Dia e noite."], ["1223", "Infravermelho colorido", "ams_col_alta", "Nuvens em branco sobre o continente verde. Dia e noite."],
     ["1102", "Visível", "ams_ret_ch02_alta", "Nuvens baixas e detalhes. Só de dia."], ["1208", "Vapor d'água 6,2 µm", "ams_ret_ch08_baixa", "Umidade em altos níveis: cavados e VCAN."], ["1209", "Vapor d'água 6,9 µm", "ams_ret_ch09_baixa", "Umidade em níveis médios e altos."]];
   var VARS = [["chuva24", "Chuva em 24 h (9h a 9h)"], ["chuva12", "Chuva em 12 h"], ["chuva6", "Chuva em 6 h"], ["chuva3", "Chuva em 3 h"], ["pw", "Água precipitável"], ["ur850", "Umidade em 850 hPa"], ["ur700", "Umidade em 700 hPa"], ["te850", "θe em 850 hPa"],
-    ["cape", "CAPE"], ["li", "Índice de levantamento (LI)"], ["k", "Índice K"], ["tt", "Total Totals"], ["cis", "Cisalhamento"], ["cin", "CIN (só GFS)"], ["rajada", "Rajada a 10 m"], ["ur2", "Umidade a 2 m"], ["t2", "Temperatura a 2 m"]];
+    ["cape", "CAPE"], ["li", "Índice de levantamento (LI)"], ["k", "Índice K"], ["tt", "Total Totals"], ["gdi", "Gálvez-Davison (GDI)"], ["cis", "Cisalhamento"], ["cin", "CIN (só GFS)"], ["rajada", "Rajada a 10 m"], ["ur2", "Umidade a 2 m"], ["t2", "Temperatura a 2 m"]];
   var JAN = { chuva3: 3, chuva6: 6, chuva12: 12, chuva24: 24 }, MODS = [["ecmwf", "ECMWF"], ["gfs", "GFS"], ["icon", "ICON"]];
   var F = { t: "nada", can: "1222", hora: null, recente: null, mod: "ecmwf", v: "chuva24", vt: null, op: .5, inc: false, img: null, txt: "" }, CURTO = null, pedido = 0;
   function urlGoes(c, t, w) {
