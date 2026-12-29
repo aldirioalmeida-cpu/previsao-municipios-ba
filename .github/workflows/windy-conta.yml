@@ -1,0 +1,26 @@
+name: Windy (contagem de estações)
+
+# Teste, só à mão: conta as estações particulares de licença aberta da Windy dentro da Bahia. Não grava nem publica dados;
+# no registro saem apenas contagens. Segredo: WINDY_KEY.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windy-conta
+  cancel-in-progress: false
+
+jobs:
+  contar:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contar as estações da Bahia
+        env:
+          WINDY_KEY: ${{ secrets.WINDY_KEY }}
+        shell: bash
+        run: python3 telemetria/windy_conta.py | tee -a "$GITHUB_STEP_SUMMARY"
