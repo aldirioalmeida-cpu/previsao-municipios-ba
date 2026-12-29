@@ -71,15 +71,18 @@ def main():
     for st in ("online", "offline"):
         P, pg, n = [], 0, 1
         while pg < n and pg < 400:
-            j = pega(f"{BASE}?status={st}&page={pg}"); n = int(j["pagination"]["totalPages"]); P += j["data"]; pg += 1; time.sleep(PAUSA)
+            j = pega(f"{BASE}?status={st}&page={pg}"); n = int(j["pagination"]["totalPages"]) + 1; P += j["data"]; pg += 1; time.sleep(PAUSA)   # totalPages é o número da última página, contando do zero
+            if not j["data"]:
+                break
         C = [(float(e["lat"]), float(e["lon"])) for e in P if e.get("lat") is not None and e.get("lon") is not None]
         print(st, "| lidas:", len(P), "de", j["pagination"]["totalItems"], "| com posição:", len(C), "| América do Sul (caixa):", sum(-56 < a < 13 and -82 < o < -34 for a, o in C),
               "| caixa do Brasil:", sum(-34 < a < 5.5 and -74 < o < -34 for a, o in C), "| dentro da Bahia:", sum(bool(municipio(M, o, a)) for a, o in C),
-              "| a mais próxima de Salvador, km:", round(min((km(c, (-12.97, -38.5)) for c in C), default=-1)))
+              "| a mais próxima de Salvador, km:", round(min((km(c, (-12.97, -38.5)) for c in C), default=-1)),
+              "| última leitura das da Bahia, por ano:", dict(collections.Counter(str(e.get("last_observation_time") or "nunca")[:4] for e in P if e.get("lat") is not None and e.get("lon") is not None and municipio(M, float(e["lon"]), float(e["lat"])))))
     L, pag, tot = [], 0, 1
     while pag < tot and pag < 400:
         j = pega(f"{BASE}?status=online&page={pag}")
-        tot = int(j["pagination"]["totalPages"])
+        tot = int(j["pagination"]["totalPages"]) + 1
         if pag == 0:
             print("catálogo:", j["pagination"]["totalItems"], "estações ligadas no mundo,", tot, "páginas")
         L += [(float(e["lat"]), float(e["lon"]), str(e["id"]), str(e.get("station_type") or "não informado"), bool(e.get("operator_text") or e.get("operator_url")))
