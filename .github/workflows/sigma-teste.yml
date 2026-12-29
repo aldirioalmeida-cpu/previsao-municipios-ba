@@ -1,0 +1,24 @@
+name: Sigma (teste de acesso)
+
+# Teste, só à mão: vê se a Sigma aceita consultas do nosso servidor de São Paulo. Identifica-se como robô e para na
+# primeira recusa. Não grava nem publica dados; no registro saem apenas o código da resposta e contagens.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sigma-teste
+  cancel-in-progress: false
+
+jobs:
+  testar:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar o acesso
+        shell: bash
+        run: python3 -B telemetria/sigma_teste.py | tee -a "$GITHUB_STEP_SUMMARY"
