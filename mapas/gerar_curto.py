@@ -4,6 +4,7 @@ Mapas de CURTO PRAZO (0 a 72 h) — ECMWF × GFS × ICON — para o previsor do 
 Dois recortes:
   ne  Bahia em destaque e vizinhança (0,25°), de 3 em 3 horas:
       chuva em 3, 6 e 12 h · CAPE · CIN (só GFS) · índice de levantamento (LI, calculado) · índice K · Total Totals ·
+      índice de Gálvez-Davison (GDI, calculado) ·
       cisalhamento 10 m–500 hPa · água precipitável · UR em 850 e 700 hPa (com vento) · UR e temperatura a 2 m · rajada
   as  América do Sul (0,5°), de 6 em 6 horas:
       pressão + vento em 850 hPa · linhas de corrente e convergência em 850 hPa · linhas de corrente e vorticidade em 700 hPa ·
@@ -130,6 +131,7 @@ def regular_para_alvo(vals, lats, lons):
 # Cada modelo devolve F[(nome, passo)] na grade de trabalho, com nomes e unidades padronizados:
 #   tp mm acumulado desde o início · cape J/kg · cin J/kg · pw mm · gust m/s · t2, td2 °C · ps, msl hPa
 #   u10 v10 m/s · t850 t700 t500 °C · rh850 rh700 % · u/v 850 700 500 200 m/s · z500 m
+#   só para o GDI: t950 °C (no ECMWF, t1000 e t925, pois o open data não tem 950 hPa) · q950 q850 q700 q500 kg/kg (umidade específica)
 
 # ---------------------------------------------------------------- ECMWF
 # Os mesmos arquivos em três servidores oficiais do open data. Desde 18/12/2026 o data.ecmwf.int às vezes fica lento ou fora
@@ -167,6 +169,8 @@ ECMWF_PEDIDOS = [  # (param, levtype, nível, nome padronizado, fator, soma)
     ("t", "pl", 850, "t850", 1, -273.15), ("t", "pl", 700, "t700", 1, -273.15), ("t", "pl", 500, "t500", 1, -273.15),
     ("r", "pl", 850, "rh850", 1, 0), ("r", "pl", 700, "rh700", 1, 0), ("gh", "pl", 500, "z500", 1, 0),
 ] + [(c, "pl", lv, f"{c}{lv}", 1, 0) for lv in (850, 700, 500, 200) for c in ("u", "v")]
+ECMWF_PEDIDOS += [("t", "pl", lv, f"t{lv}", 1, -273.15) for lv in (1000, 925)] + [("q", "pl", lv, f"q{lv}", 1, 0) for lv in (1000, 925, 850, 700, 500)]
+SO_GDI = {"t1000", "t925", "q1000", "q925", "q850", "q700", "q500"}     # se um destes falhar, perde-se só o mapa do GDI
 
 
 def ecmwf_passo(ciclo, p):
@@ -177,7 +181,12 @@ def ecmwf_passo(ciclo, p):
         for par, lt, lv, nome, fat, soma in ECMWF_PEDIDOS:
             if j.get("param") == par and j.get("levtype") == lt and (lv is None or str(j.get("levelist")) == str(lv)):
                 a, n = int(j["_offset"]), int(j["_length"])
-                raw = ecmwf_get(ciclo, p, "grib2", (a, n))
+                try:
+                    raw = ecmwf_get(ciclo, p, "grib2", (a, n))
+                except RuntimeError:
+                    if nome not in SO_GDI:
+                        raise
+                    log(f"ECMWF: {nome} +{p} h indisponível; sem GDI neste horário"); continue
                 for k, vals, la, lo in mensagens(raw):
                     out[nome] = regular_para_alvo(vals, la, lo) * fat + soma
     return out
@@ -200,8 +209,8 @@ def gfs_idx(ciclo, passo):
     return f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{passo:03d}.idx"
 
 
-GFS_VARS = ["APCP", "CAPE", "CIN", "PWAT", "GUST", "TMP", "DPT", "RH", "PRES", "UGRD", "VGRD", "PRMSL", "HGT"]
-GFS_NIVEIS = ["surface", "2_m_above_ground", "10_m_above_ground", "mean_sea_level", "850_mb", "700_mb", "500_mb",
+GFS_VARS = ["APCP", "CAPE", "CIN", "PWAT", "GUST", "TMP", "DPT", "RH", "PRES", "UGRD", "VGRD", "PRMSL", "HGT", "SPFH"]
+GFS_NIVEIS = ["surface", "2_m_above_ground", "10_m_above_ground", "mean_sea_level", "950_mb", "850_mb", "700_mb", "500_mb",
               "200_mb", "entire_atmosphere_%28considered_as_a_single_layer%29"]
 GFS_MAPA = {  # (shortName, typeOfLevel, nível) -> (nome, fator, soma)
     ("tp", "surface", 0): ("apcp", 1, 0), ("cape", "surface", 0): ("cape", 1, 0), ("cin", "surface", 0): ("cin", 1, 0),
@@ -213,7 +222,10 @@ GFS_MAPA = {  # (shortName, typeOfLevel, nível) -> (nome, fator, soma)
     ("t", "isobaricInhPa", 850): ("t850", 1, -273.15), ("t", "isobaricInhPa", 700): ("t700", 1, -273.15),
     ("t", "isobaricInhPa", 500): ("t500", 1, -273.15), ("r", "isobaricInhPa", 850): ("rh850", 1, 0),
     ("r", "isobaricInhPa", 700): ("rh700", 1, 0), ("gh", "isobaricInhPa", 500): ("z500", 1, 0),
+    ("t", "isobaricInhPa", 950): ("t950", 1, -273.15),
 }
+for _lv in (950, 850, 700, 500):
+    GFS_MAPA[("q", "isobaricInhPa", _lv)] = (f"q{_lv}", 1, 0)
 for _lv in (850, 700, 500, 200):
     GFS_MAPA[("u", "isobaricInhPa", _lv)] = (f"u{_lv}", 1, 0)
     GFS_MAPA[("v", "isobaricInhPa", _lv)] = (f"v{_lv}", 1, 0)
@@ -316,7 +328,8 @@ ICON_SUP = [("TOT_PREC", None, "tp", 1, 0), ("CAPE_ML", None, "cape", 1, 0), ("T
             ("T", 850, "t850", 1, -273.15), ("T", 700, "t700", 1, -273.15), ("T", 500, "t500", 1, -273.15),
             ("RELHUM", 850, "rh850", 1, 0), ("RELHUM", 700, "rh700", 1, 0),
             ("U", 850, "u850", 1, 0), ("V", 850, "v850", 1, 0), ("U", 700, "u700", 1, 0), ("V", 700, "v700", 1, 0),
-            ("U", 500, "u500", 1, 0), ("V", 500, "v500", 1, 0)]
+            ("U", 500, "u500", 1, 0), ("V", 500, "v500", 1, 0),
+            ("T", 950, "t950", 1, -273.15)] + [("QV", lv, f"q{lv}", 1, 0) for lv in (950, 850, 700, 500)]
 ICON_SIN = [("PMSL", None, "msl", 0.01, 0), ("U", 200, "u200", 1, 0), ("V", 200, "v200", 1, 0),
             ("FI", 500, "z500", 1 / 9.80665, 0)]
 
@@ -399,6 +412,30 @@ def li_superficie(t2, td2, ps, t500):
     return (t500 + 273.15) - Tp
 
 
+def gdi(t950, t850, t700, t500, r950, r850, r700, r500, ps):
+    """Índice de Gálvez-Davison (Gálvez e Davison, 2015, WPC/NOAA): potencial de convecção nos trópicos.
+    Temperaturas em °C, razões de mistura em kg/kg, pressão à superfície em hPa. Mesmas constantes da MetPy (galvez_davison_index).
+    Soma de quatro partes: empuxo da coluna (CBI), aquecimento em 500 hPa (MWI), inversão dos alísios (II) e correção do terreno."""
+    L0, cp, k = 2.69e6, 1004.6662, 2.0 / 7.0
+    T950, T850, T700, T500 = (np.asarray(t, dtype=float) + 273.15 for t in (t950, t850, t700, t500))
+    th = lambda T, p: T * (1000.0 / p) ** k
+    ea = th(T950, 950.0) * np.exp(L0 * r950 / (cp * T850))
+    eb = (th(T850, 850.0) + th(T700, 700.0)) / 2 * np.exp(L0 * (r850 + r700) / 2 / (cp * T850)) - 10.0
+    ec = th(T500, 500.0) * np.exp(L0 * r500 / (cp * T850)) - 10.0
+    le, me = ea - 303.0, ec - 303.0
+    cbi = np.where(le > 0, 6.5e-2 * le * me, 0.0)
+    mwi = np.where(T500 > 263.15, -7.0 * (T500 - 263.15), 0.0)
+    s = (T950 - T700) + (eb - ea)
+    ii = np.where(s < 0, 1.5 * s, 0.0)
+    return cbi + mwi + ii + 18.0 - 9000.0 / (np.asarray(ps, dtype=float) - 500.0)
+
+
+def em_950(v1000, v925):
+    """valor em 950 hPa entre 1000 e 925 hPa, linear no logaritmo da pressão (ECMWF)"""
+    f = np.log(1000.0 / 950.0) / np.log(1000.0 / 925.0)
+    return v1000 * (1 - f) + v925 * f
+
+
 def suaviza(c, s=1.5):
     c = np.where(np.isfinite(c), c, np.nanmean(c))
     return gaussian_filter(c, s)
@@ -463,6 +500,13 @@ def campos(F, p, hora0=0):
         td850, td700 = ponto_orvalho(g("t850"), g("rh850")), ponto_orvalho(g("t700"), g("rh700"))
         P[("ne", "k")] = dict(c=(g("t850") - g("t500")) + td850 - (g("t700") - td700))
         P[("ne", "tt")] = dict(c=g("t850") + td850 - 2 * g("t500"))
+    t950, q950 = g("t950"), g("q950")
+    if t950 is None and all(g(n) is not None for n in ("t1000", "t925", "q1000", "q925")):
+        t950, q950 = em_950(g("t1000"), g("t925")), em_950(g("q1000"), g("q925"))
+    if t950 is not None and q950 is not None and all(g(n) is not None for n in ("t850", "t700", "t500", "q850", "q700", "q500", "ps")):
+        r = [np.clip(q, 0, 0.05) / (1 - np.clip(q, 0, 0.05)) for q in (q950, g("q850"), g("q700"), g("q500"))]    # umidade específica → razão de mistura
+        # onde a superfície passa de 850 hPa, t850 já vem sem valor (mascara_terreno) e o índice fica sem cor
+        P[("ne", "gdi")] = dict(c=gdi(t950, g("t850"), g("t700"), g("t500"), *r, np.maximum(g("ps"), 600.0)).astype(np.float32))
     if all(g(n) is not None for n in ("t2", "td2", "ps", "t500")):
         P[("ne", "li")] = dict(c=li_superficie(g("t2"), g("td2"), g("ps"), g("t500")))
     if all(g(n) is not None for n in ("u500", "v500", "u10", "v10")):
@@ -529,6 +573,8 @@ VAR = {
                                                                  "#d1e5f0", "#92c5de", "#4393c3", "#2166ac", "#053061"], ext="both"),
     "k": dict(rot="Índice K (°C)", grupo="Convecção", niveis=[20, 24, 28, 30, 32, 34, 36, 38, 40, 42], cmap="YlOrRd"),
     "tt": dict(rot="Total Totals (°C)", grupo="Convecção", niveis=[40, 42, 44, 46, 48, 50, 52, 54, 56], cmap="YlOrRd"),
+    "gdi": dict(rot="Índice de Gálvez-Davison (GDI) — potencial de trovoadas nos trópicos", grupo="Convecção", niveis=[5, 15, 25, 35, 45],
+                cores=["#e3e7ec", "#c7e3f4", "#8fd19e", "#ffe066", "#f59f3a", "#c9302c"], ext="both"),
     "cis": dict(rot="Cisalhamento 10 m–500 hPa (≈0–6 km, m/s)", grupo="Convecção", niveis=[5, 10, 15, 20, 25, 30, 35, 40], cmap="PuRd"),
     "pw": dict(rot="Água precipitável (mm) · vento em 850 hPa", grupo="Umidade e temperatura", niveis=[10, 20, 30, 35, 40, 45, 50, 55, 60, 65, 70], cmap="YlGnBu"),
     "ur850": dict(rot="Umidade relativa em 850 hPa (%) · vento", grupo="Umidade e temperatura", niveis=UR_NIVEIS, cmap="BrBG", ext="neither"),
@@ -559,7 +605,7 @@ DENS = {"vo700": 1.7, "j200": 2.0, "vo200": 2.2}             # linhas de corrent
 BARBELAS = {"cape", "cis", "pw", "ur850", "te850", "ur700", "t2", "z500"}   # mapas com barbelas de vento (nós)
 BARBELAS_AS = {"pw", "te850", "z500"}
 JANELA = {"chuva3": 3, "chuva6": 6, "chuva12": 12, "chuva24": 24}   # chuva acumulada nas N horas que terminam no horário do mapa
-MASC850 = {"pnmm850", "sl850", "ur850", "te850", "k", "tt"}      # usam 850 hPa: sem cor onde o terreno fica acima desse nível
+MASC850 = {"pnmm850", "sl850", "ur850", "te850", "k", "tt", "gdi"}      # usam 850 hPa: sem cor onde o terreno fica acima desse nível
 MASC700 = {"vo700"}
 
 
@@ -725,7 +771,7 @@ class Mapa:
 
 
 CURTO = {"chuva3": "chuva 3 h", "chuva6": "chuva 6 h", "chuva12": "chuva 12 h", "chuva24": "chuva 24 h (12–12 UTC)", "cape": "CAPE",
-         "cin": "CIN", "li": "LI", "k": "índice K", "tt": "Total Totals", "cis": "cisalhamento", "pw": "água precipitável",
+         "cin": "CIN", "li": "LI", "k": "índice K", "tt": "Total Totals", "gdi": "GDI", "cis": "cisalhamento", "pw": "água precipitável",
          "ur850": "UR 850 hPa", "te850": "θe 850 hPa", "ur700": "UR 700 hPa", "ur2": "UR 2 m", "t2": "temperatura 2 m", "rajada": "rajada",
          "pnmm850": "pressão e vento 850 hPa", "sl850": "corrente e divergência 850 hPa", "vo700": "corrente e vorticidade 700 hPa", "z500": "500 hPa", "j200": "jato e divergência 200 hPa",
          "vo200": "corrente e vorticidade 200 hPa"}
