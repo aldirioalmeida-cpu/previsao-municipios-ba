@@ -44,33 +44,36 @@ def med(v):
 
 
 def chuva(rede, H, n):
-    """Em que janela a soma da coluna base bate com cada coluna? Mostra a parte das estações com chuva em que bate."""
+    """O que é cada acumulado? Compara com a soma da coluna 20 em cada janela, e o aumento de cada acumulado de uma hora para a outra com a coluna 20."""
     R = {}
     for i in range(n):
-        for la, lo, k, q, p in le(rede, H - dt.timedelta(hours=i)):
-            R.setdefault(k, {})[q.replace(minute=0)] = p
+        h = H - dt.timedelta(hours=i)
+        for la, lo, k, q, p in le(rede, h):
+            if len(p) > 30 and q - h < dt.timedelta(hours=1) and h - q <= dt.timedelta(hours=1):
+                R.setdefault(k, {})[h] = [num(x) for x in p[20:26]]
     print(f"{rede}: {len(R)} estações em {n} horas")
-    for b in (20, 21):
-        for c in range(21, 26):
-            res = {}
-            for j in (1, 2, 3, 6, 12, 24):
-                if j > n:
+    jan = {f"{j}h": (lambda h, j=j: j) for j in (1, 2, 3, 6, 9, 10, 12, 15, 18, 20, 23, 24)}
+    jan["desde 0h"], jan["desde 21h"], jan["desde 9h"] = (lambda h: h.hour + 1), (lambda h: (h.hour - 21) % 24 + 1), (lambda h: (h.hour - 9) % 24 + 1)
+    for c in range(1, 6):
+        res = []
+        for nome, f in jan.items():
+            ok = tot = 0
+            for ds in R.values():
+                s = [ds.get(H - dt.timedelta(hours=i)) for i in range(f(H))]
+                if f(H) > n or any(x is None or x[0] is None for x in s) or s[0][c] is None or max(s[0][c], sum(x[0] for x in s)) < 1:
                     continue
-                ok = tot = 0
-                for ds in R.values():
-                    for q0 in sorted(ds)[-3:]:
-                        q = [ds.get(q0 - dt.timedelta(hours=i)) for i in range(j)]
-                        if any(x is None or len(x) < 31 for x in q):
-                            continue
-                        s, a = [num(x[b]) for x in q], num(q[0][c])
-                        if a is None or any(x is None for x in s) or max(a, sum(s)) < 1:
-                            continue
-                        tot += 1; ok += abs(a - sum(s)) <= max(.3, .1 * a)
-                if tot:
-                    res[f"{j}h"] = f"{round(100 * ok / tot)}% de {tot}"
-            print(f"  coluna {c} x soma da coluna {b}:", res)
+                tot += 1; ok += abs(s[0][c] - sum(x[0] for x in s)) <= max(.4, .1 * s[0][c])
+            if tot:
+                res.append((ok / tot, f"{nome}: {ok} de {tot}"))
+        print(f"  coluna {20 + c}, as 4 janelas que mais batem:", " | ".join(x for _, x in sorted(res, reverse=True)[:4]))
+        pares = [(ds[h], ds[h - dt.timedelta(hours=1)], h.hour) for ds in R.values() for h in ds if h - dt.timedelta(hours=1) in ds]
+        g = [(a[c] - b[c], a[0], hh) for a, b, hh in pares if None not in (a[c], b[c], a[0])]
+        ch = [(d, a) for d, a, _ in g if a >= 1 and d >= 0]
+        su = [(d, a) for d, a, _ in g if d >= 1]
+        cai = collections.Counter(hh for d, _, hh in g if d < -.05)
+        print(f"     quando a coluna 20 tem 1 mm ou mais ({len(ch)}), o aumento bate em {sum(abs(d - a) <= max(.4, .1 * a) for d, a in ch)}; quando sobe 1 mm ou mais ({len(su)}), a coluna 20 bate em {sum(abs(d - a) <= max(.4, .1 * d) for d, a in su)} e está zerada em {sum(a == 0 for _, a in su)}")
+        print("     diminui nas horas:", dict(sorted(cai.items())))
     return R
-
 
 def main():
     try:
@@ -79,39 +82,8 @@ def main():
             print("RESULTADO: o robots.txt não permite; parei aqui."); return
         agora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(hours=3)
         H = (agora - dt.timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
-        I = chuva("inmet", H, 25)
-        with urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/dados-chuva24/telemetria/chuva24/chuva24.json", timeout=60) as r:
-            N = json.load(r)
-        for c in range(20, 26):                                  # a coluna da hora, contra a chuva do INMET que já temos (hora final em UTC)
-            for desl in (-1, 0, 1):
-                ok = tot = 0
-                for k, ds in I.items():
-                    e = N["est"].get(k)
-                    for q, p in ds.items() if e else ():
-                        s = (q + dt.timedelta(hours=3 + desl)).strftime("%Y%m%d%H")
-                        a = num(p[c]) if len(p) > c else None; b = e["h"][N["horas"].index(s)] if s in N["horas"] else None
-                        if a is not None and b is not None and max(a, b) >= .4:
-                            tot += 1; ok += abs(a - b) <= .25
-                print(f"INMET nosso x coluna {c}, deslocamento {desl} h: {ok} de {tot}")
-        D = chuva("davis", H, 7)
-        M = carrega_mun(); mun, P = {}, []
-        for rede in PART:
-            for la, lo, k, q, p in le(rede, H):
-                m = municipio(M, lo, la) if -18.6 < la < -8.3 and -46.8 < lo < -37.0 else None
-                if m:
-                    P.append((la, lo, rede, q, p)); mun[m] = mun.get(m, 0) + 1
-        print("particulares na Bahia:", len(P), "| municípios:", len(mun), "| por rede:", dict(collections.Counter(x[2] for x in P)))
-        print("  tamanho das linhas:", dict(collections.Counter(len(x[4]) for x in P)))
-        print("  idade da leitura no fim da hora, min: mediana", med([(H + dt.timedelta(hours=1) - x[3]).total_seconds() / 60 for x in P]), "| mais de 60:", sum((H + dt.timedelta(hours=1) - x[3]).total_seconds() > 3600 for x in P))
-        for c, n in ((4, "temp"), (7, "umidade"), (16, "vento"), (17, "direção"), (18, "rajada"), (20, "c20"), (21, "c21"), (22, "c22"), (23, "c23"), (24, "c24"), (25, "c25"), (26, "máx. do dia"), (27, "mín. do dia"), (29, "umid. mín."), (30, "rajada do dia")):
-            v = [y for y in (num(x[4][c]) for x in P if len(x[4]) > c) if y is not None]
-            print(f"  {n}: {len(v)} com valor | menor {min(v, default=None)} | mediana {med(v)} | maior {max(v, default=None)}")
-        perto = [(a, b) for i, a in enumerate(P) for b in P[i + 1:] if km(a[:2], b[:2]) < .3]
-        print("pares a menos de 300 m:", len(perto), "| em redes diferentes:", sum(a[2] != b[2] for a, b in perto), "| mesma temperatura (0,5 °C):", sum(None not in (num(a[4][4]), num(b[4][4])) and abs(num(a[4][4]) - num(b[4][4])) <= .5 for a, b in perto))
-        for h in (0, 1, 6):                                      # a máxima do dia zera à meia-noite daqui?
-            L = le("davis", H.replace(hour=h) if H.hour >= h else H.replace(hour=h) - dt.timedelta(days=1)); z = [(num(p[26]) - num(p[4])) for *_, p in L if len(p) > 30 and num(p[26]) is not None and num(p[4]) is not None and num(p[26]) < 60]
-            f = [num(p[25]) for *_, p in L if len(p) > 30 and num(p[25]) is not None]
-            print(f"Davis às {h}h59: máxima do dia menos temperatura: mediana {med(z)} | acima de 5 °C: {sum(x > 5 for x in z)} de {len(z)} | coluna 25 acima de zero: {sum(x > 0 for x in f)} de {len(f)}")
+        for rede in ("inmet", "davis", "wu"):
+            chuva(rede, H, 25)
     except urllib.error.HTTPError as e:
         print("resposta:", e.code, "| RESULTADO: recusado; parei aqui."); return
     print("RESULTADO: sonda completa.")
