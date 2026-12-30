@@ -120,10 +120,11 @@
      ou falhar, lê direto do ramo. Devolve a URL-base terminada em "/". */
   // info.json mais novo do ramo. O jsDelivr limita os pedidos de limpeza de cache e às vezes fica horas com o info.json antigo; por isso o
   // robô grava também cópias por faixa de 10 minutos do dia (i/0.json a i/143.json), que ainda não estão em cache. Vale a mais nova das duas.
+  // "no-cache" na segunda: o jsDelivr deixa o navegador guardar por 7 dias, e quem abria no mesmo horário de outro dia recebia a cópia velha.
   function info(ramo, pasta) {
     var b = CDN + ramo + "/" + (pasta || ""), nada = function () { return null; };
     return Promise.all([json(b + "info.json?t=" + Math.floor(Date.now() / 60000), { tempo: 15000 }).catch(nada),
-      json(b + "i/" + Math.floor(Date.now() % 864e5 / 6e5) + ".json", { tempo: 15000 }).catch(nada)]).then(function (r) {
+      json(b + "i/" + Math.floor(Date.now() % 864e5 / 6e5) + ".json", { tempo: 15000, cache: "no-cache" }).catch(nada)]).then(function (r) {
       var a = r[0], n = r[1]; if (!a && !n) throw new Error("sem info.json");
       return !n ? a : !a ? n : new Date(n.gerado_em) > new Date(a.gerado_em) ? n : a;
     });
