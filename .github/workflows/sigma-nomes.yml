@@ -1,0 +1,24 @@
+name: Sigma (nomes das estações)
+
+# Só à mão: traz os nomes das estações particulares para o INEMA avaliar. A lista sai cifrada; no registro aparecem só contagens.
+# Não grava nem publica dados.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sigma-teste
+  cancel-in-progress: false
+
+jobs:
+  nomes:
+    if: github.repository == 'aldirioalmeida-cpu/previsao-municipios-ba'
+    runs-on: [self-hosted, linux, seia]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler os nomes
+        shell: bash
+        run: python3 -B telemetria/sigma_nomes.py
